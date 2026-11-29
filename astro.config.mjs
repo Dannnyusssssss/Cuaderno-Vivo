@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import { SITE } from './src/config/site.ts';
+import { paginaDeEstilos } from './src/integraciones/pagina-estilos.ts';
 
 // Directivas de la política de seguridad de contenido que se suman a las que
 // Astro genera con hashes (script-src y style-src). Solo recursos propios.
@@ -21,7 +22,9 @@ export default defineConfig({
   site: SITE.origin,
   base: SITE.base,
   output: 'static',
-  integrations: [mdx()],
+  integrations: [mdx(), paginaDeEstilos()],
+  // Sin barra de desarrollo: algunas de sus secciones consultan servicios externos.
+  devToolbar: { enabled: false },
   markdown: {
     // El resaltado de código lo hace un tokenizador propio con clases:
     // los resaltadores incluidos usan estilos en línea que la CSP bloquea.

@@ -128,6 +128,10 @@ export default defineConfig(
       // Marca todo <script> sin src, también los que Astro procesa y cubre por
       // hash. is:inline se prohíbe con un selector propio (selectoresProhibidos).
       'astro/no-unsafe-inline-scripts': 'off',
+      // El parser de Astro no da tipo a los elementos de la plantilla dentro de
+      // expresiones ({lista.map(() => <li />)}): los ve como «error» y esta regla
+      // da un falso positivo en cada map. Las reglas de seguridad no cambian.
+      '@typescript-eslint/no-unsafe-return': 'off',
     },
   },
   {

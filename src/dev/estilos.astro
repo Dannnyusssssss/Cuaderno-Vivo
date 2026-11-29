@@ -1,0 +1,705 @@
+---
+// Página de estilos solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts
+// con `astro dev`; no existe en el build). Muestra los tokens de DESIGN.md:
+// colores, tipografía, estados, espacios, sombras y el contraste medido.
+import '../styles/tokens.css';
+import '../styles/fuentes.css';
+import '../styles/fuente-mano.css';
+import '../styles/base.css';
+import tokensCss from '../styles/tokens.css?raw';
+import { SITE } from '../config/site.ts';
+import { PARES_CONTRASTE } from '../config/contraste.ts';
+import { contraste } from '../lib/contraste.ts';
+import { resolverFondo, resolverTexto, variablesCss } from '../lib/tokens-css.ts';
+
+const variables = variablesCss(tokensCss);
+
+const paleta = [
+  'ink',
+  'ink-soft',
+  'paper',
+  'paper-line',
+  'text-dark',
+  'text-light',
+  'muted',
+  'muted-paper',
+  'highlight',
+];
+const materias = [
+  ['Estructura de Datos', 'estructura-de-datos'],
+  ['Estadística', 'estadistica'],
+  ['Usabilidad', 'usabilidad'],
+  ['Modelos de Procesos', 'modelos-de-procesos'],
+  ['Materia 5', '5'],
+  ['Materia 6', '6'],
+] as const;
+const codigo = ['base', 'keyword', 'type', 'string', 'number', 'preprocessor', 'comment'] as const;
+const espacios = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+const filas = PARES_CONTRASTE.map((par) => {
+  const valor = contraste(resolverTexto(variables, par.texto), resolverFondo(variables, par.fondo));
+  return { ...par, valor: valor.toFixed(2).replace('.', ','), cumple: valor >= par.minimo };
+});
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Estilos (desarrollo) · {SITE.name}</title>
+  </head>
+  <body class="ambiente-papel">
+    <header class="cabecera ambiente-ink">
+      <h1 class="titulo">Página de estilos</h1>
+      <p>Solo en desarrollo: no se publica. Todo lo que aparece aquí está en DESIGN.md.</p>
+    </header>
+
+    <main class="contenido">
+      <section aria-labelledby="t-paleta">
+        <h2 id="t-paleta">Paleta base</h2>
+        <ul class="muestras">
+          {paleta.map((nombre) => (
+            <li class="muestra">
+              <span class="muestra__color" data-color={nombre} />
+              <code>{nombre}</code>
+              <span class="muestra__valor">{variables.get(`--color-${nombre}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="t-materias">
+        <h2 id="t-materias">Color por materia</h2>
+        <ul class="muestras">
+          {materias.map(([nombre, slug]) => (
+            <li class="muestra">
+              <span class="muestra__color" data-materia={slug} />
+              <span>{nombre}</span>
+              <span class="muestra__valor">{variables.get(`--materia-${slug}`)}</span>
+            </li>
+          ))}
+        </ul>
+        <div class="ambiente-ink panel">
+          <p class="sobre-ink">
+            Estructura de Datos sobre ink:{' '}
+            <span class="texto-ed-ink">texto y bordes en #378CAA</span>
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="t-tipos">
+        <h2 id="t-tipos">Tipografía</h2>
+        <p class="etiqueta">Portada: 96 px (mínimo de DESIGN.md) — en 375 px no cabe:</p>
+        <div class="desborde" tabindex="0" role="region" aria-label="Ejemplo de título a 96 px">
+          <p class="t-portada-min">Cuaderno Vivo</p>
+        </div>
+        <p class="etiqueta">Título de portada fluido de 56 a 160 px (el que se usa):</p>
+        <p class="t-portada-fluido">Cuaderno Vivo</p>
+        <p class="etiqueta">Título de materia (56 px):</p>
+        <p class="t-materia">Estructura de Datos</p>
+        <p class="etiqueta">Título de unidad (36 px):</p>
+        <p class="t-unidad">Pilas y colas</p>
+        <p class="etiqueta">Cuerpo (18 px, línea 1,65, máximo 68 caracteres):</p>
+        <p class="t-cuerpo">
+          Una pila guarda los elementos uno encima de otro: el último que entra es el primero que
+          sale. En papel la dibujo como una columna de cajas; en memoria, cada caja es un nodo con
+          su dato y un puntero al de abajo. Énfasis con <em>cursiva real</em> y peso
+          <strong>seminegrita</strong>.
+        </p>
+        <p class="etiqueta">Código (JetBrains Mono):</p>
+        <p class="t-codigo">Nodo* cima = NULL; // 0123456789</p>
+        <p class="etiqueta">Mano (Caveat 500, solo notas):</p>
+        <p class="t-mano">¡Ojo! El tope se mueve antes de leer.</p>
+      </section>
+
+      <section aria-labelledby="t-detalles">
+        <h2 id="t-detalles">Detalles físicos</h2>
+        <p>
+          El fondo de esta página es <code>paper</code> con grano al 3,5 %. Frase con
+          <mark class="resaltador">resaltador al 55 %</mark>.
+        </p>
+        <div class="tarjeta">Tarjeta: radio 14 px, sin bordes duros.</div>
+      </section>
+
+      <section aria-labelledby="t-estados">
+        <h2 id="t-estados">Estados y colores</h2>
+
+        <h3>Botón principal sobre papel (Estructura de Datos)</h3>
+        <div class="fila-botones">
+          <button type="button" class="boton">
+            Reposo
+          </button>
+          <button type="button" class="boton boton--hover">
+            Cursor encima
+          </button>
+          <button type="button" class="boton boton--active">
+            Pulsado
+          </button>
+          <button type="button" class="boton boton--foco">
+            Con foco
+          </button>
+          <button type="button" class="boton" disabled>
+            Deshabilitado
+          </button>
+        </div>
+        <p class="etiqueta">
+          Los botones de arriba también responden de verdad: pasa el cursor o usa Tab.
+        </p>
+
+        <div class="ambiente-ink panel">
+          <h3>Botón de la portada sobre ink</h3>
+          <div class="fila-botones">
+            <button type="button" class="boton boton--portada">
+              Reposo
+            </button>
+            <button type="button" class="boton boton--portada boton--hover">
+              Cursor encima
+            </button>
+            <button type="button" class="boton boton--portada boton--active">
+              Pulsado
+            </button>
+            <button type="button" class="boton boton--portada boton--foco">
+              Con foco
+            </button>
+            <button type="button" class="boton boton--portada" disabled>
+              Deshabilitado
+            </button>
+          </div>
+          <p>
+            <a class="enlace" href="#t-estados">
+              Enlace sobre ink
+            </a>{' '}
+            (foco amarillo con Tab)
+          </p>
+        </div>
+
+        <h3>Acierto y error (siempre con icono y texto)</h3>
+        <p class="aviso aviso--acierto">
+          <span aria-hidden="true">✓</span> Correcto: la cima es 7.
+        </p>
+        <p class="aviso aviso--error">
+          <span aria-hidden="true">✗</span> No: primero se mueve la cima.
+        </p>
+        <div class="ambiente-ink panel">
+          <p class="aviso aviso--acierto">
+            <span aria-hidden="true">✓</span> Correcto sobre ink.
+          </p>
+          <p class="aviso aviso--error">
+            <span aria-hidden="true">✗</span> Error sobre ink.
+          </p>
+        </div>
+
+        <h3>Nota adhesiva</h3>
+        <aside class="nota">
+          <p>
+            Si la pila está vacía, <code>cima</code> vale <code>NULL</code>.
+          </p>
+        </aside>
+
+        <h3>Resaltado de código sobre ink</h3>
+        <pre
+          class="codigo"
+          tabindex="0"
+          role="region"
+          aria-label="Ejemplo de código C++"
+        ><code><span class="c-preprocesador">#include</span> <span class="c-texto">"Pila.h"</span>
+<span class="c-comentario">// Apila un valor: el nuevo nodo pasa a ser la cima</span>
+<span class="c-palabra-clave">void</span> <span class="c-tipo">Pila</span>::apilar(<span class="c-palabra-clave">int</span> valor) &#123;
+    <span class="c-tipo">Nodo</span>* nuevo = <span class="c-palabra-clave">new</span> <span class="c-tipo">Nodo</span>(valor);
+    nuevo-&gt;setSiguiente(cima);
+    cima = nuevo;
+    tamanio = tamanio + <span class="c-numero">1</span>;
+&#125;</code></pre>
+        <ul class="muestras">
+          {codigo.map((nombre) => (
+            <li class="muestra">
+              <span class="muestra__color" data-codigo={nombre} />
+              <code>{nombre}</code>
+              <span class="muestra__valor">{variables.get(`--color-code-${nombre}`)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <h3>Espacios (base 4 px)</h3>
+        <ul class="espacios">
+          {espacios.map((n) => (
+            <li>
+              <span class="espacio" data-espacio={n} />
+              <code>
+                espacio-{n} = {variables.get(`--espacio-${String(n)}`)}
+              </code>
+            </li>
+          ))}
+        </ul>
+
+        <h3>Sombras</h3>
+        <div class="fila-sombras">
+          <div class="tarjeta">Suave (tapa, tarjeta)</div>
+          <div class="tarjeta tarjeta--ligera">Ligera (nota)</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="t-contraste">
+        <h2 id="t-contraste">Contraste medido</h2>
+        <div class="tabla-envoltura" tabindex="0" role="region" aria-labelledby="t-contraste">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Uso</th>
+                <th scope="col">Contraste</th>
+                <th scope="col">Mínimo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f) => (
+                <tr>
+                  <td>{f.uso}</td>
+                  <td class="numero">
+                    {f.valor}:1 {f.cumple ? '✓' : '✗ no cumple'}
+                  </td>
+                  <td class="numero">{String(f.minimo).replace('.', ',')}:1</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  .cabecera {
+    padding: var(--espacio-6) var(--espacio-5);
+  }
+  .titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: 400;
+    font-size: var(--texto-unidad);
+  }
+  .contenido {
+    display: grid;
+    /* minmax(0, …): sin esto, el ejemplo de 96 px ensancha la columna en celular. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-7);
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: var(--espacio-6) var(--espacio-5) var(--espacio-9);
+  }
+  h2 {
+    font-family: var(--fuente-display);
+    font-weight: 400;
+    font-size: 2rem;
+    margin: 0 0 var(--espacio-4);
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: var(--peso-texto-fuerte);
+    margin: var(--espacio-6) 0 var(--espacio-3);
+  }
+  .etiqueta {
+    margin: var(--espacio-4) 0 var(--espacio-1);
+    color: var(--color-muted-paper);
+    font-size: 0.9rem;
+  }
+  .panel {
+    margin-top: var(--espacio-4);
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+  }
+  .panel h3 {
+    margin-top: 0;
+  }
+  .sobre-ink {
+    margin: 0;
+  }
+  .texto-ed-ink {
+    color: var(--materia-estructura-de-datos-sobre-ink);
+    border-bottom: 2px solid currentColor;
+  }
+
+  .muestras {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--espacio-4);
+    padding: 0;
+    list-style: none;
+  }
+  .muestra {
+    display: grid;
+    gap: var(--espacio-1);
+    font-size: 0.9rem;
+  }
+  .muestra__color {
+    display: block;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radio);
+    box-shadow: inset 0 0 0 1px rgb(14 13 11 / 20%);
+  }
+  .muestra__valor {
+    font-family: var(--fuente-codigo);
+    color: var(--color-muted-paper);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-color='ink'] {
+    background: var(--color-ink);
+  }
+  [data-color='ink-soft'] {
+    background: var(--color-ink-soft);
+  }
+  [data-color='paper'] {
+    background: var(--color-paper);
+  }
+  [data-color='paper-line'] {
+    background: var(--color-paper-line);
+  }
+  [data-color='text-dark'] {
+    background: var(--color-text-dark);
+  }
+  [data-color='text-light'] {
+    background: var(--color-text-light);
+  }
+  [data-color='muted'] {
+    background: var(--color-muted);
+  }
+  [data-color='muted-paper'] {
+    background: var(--color-muted-paper);
+  }
+  [data-color='highlight'] {
+    background: var(--color-highlight);
+  }
+  [data-materia='estructura-de-datos'] {
+    background: var(--materia-estructura-de-datos);
+  }
+  [data-materia='estadistica'] {
+    background: var(--materia-estadistica);
+  }
+  [data-materia='usabilidad'] {
+    background: var(--materia-usabilidad);
+  }
+  [data-materia='modelos-de-procesos'] {
+    background: var(--materia-modelos-de-procesos);
+  }
+  [data-materia='5'] {
+    background: var(--materia-5);
+  }
+  [data-materia='6'] {
+    background: var(--materia-6);
+  }
+  [data-codigo] {
+    background: var(--color-ink);
+  }
+  [data-codigo='base'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-base);
+  }
+  [data-codigo='keyword'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-keyword);
+  }
+  [data-codigo='type'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-type);
+  }
+  [data-codigo='string'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-string);
+  }
+  [data-codigo='number'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-number);
+  }
+  [data-codigo='preprocessor'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-preprocessor);
+  }
+  [data-codigo='comment'] {
+    box-shadow: inset 0 -1.5rem 0 var(--color-code-comment);
+  }
+
+  .desborde {
+    overflow-x: auto;
+    border: 1px dashed var(--color-muted-paper);
+    border-radius: var(--radio);
+  }
+  .t-portada-min,
+  .t-portada-fluido,
+  .t-materia,
+  .t-unidad {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: 400;
+    line-height: 1;
+  }
+  .t-portada-min {
+    font-size: var(--texto-portada-min);
+    white-space: nowrap;
+  }
+  .t-portada-fluido {
+    font-size: var(--texto-portada-fluido);
+    overflow-wrap: anywhere;
+  }
+  .t-materia {
+    font-size: var(--texto-materia);
+  }
+  .t-unidad {
+    font-size: var(--texto-unidad);
+  }
+  .t-cuerpo {
+    max-width: var(--ancho-lectura);
+    margin: 0;
+  }
+  .t-codigo {
+    margin: 0;
+    font-family: var(--fuente-codigo);
+    font-size: 1rem;
+  }
+  .t-mano {
+    margin: 0;
+    font-family: var(--fuente-mano);
+    font-weight: var(--peso-mano);
+    font-size: 1.6rem;
+  }
+
+  .resaltador {
+    background: var(--color-highlight);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+  .tarjeta {
+    max-width: 24rem;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    box-shadow: var(--sombra-suave);
+  }
+  .tarjeta--ligera {
+    box-shadow: var(--sombra-ligera);
+  }
+  .fila-sombras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-6);
+  }
+
+  /* botón principal */
+  .ambiente-papel {
+    --color-foco: var(--color-focus-paper);
+  }
+  .ambiente-ink {
+    --color-foco: var(--color-focus-ink);
+  }
+  .fila-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-4);
+    align-items: center;
+  }
+  .boton {
+    --fondo-boton: var(--materia-estructura-de-datos);
+    --texto-boton: var(--color-text-light);
+    min-height: 44px;
+    padding: var(--espacio-3) var(--espacio-5);
+    border: 0;
+    border-radius: var(--radio-total);
+    background: var(--fondo-boton);
+    color: var(--texto-boton);
+    font: inherit;
+    font-size: var(--boton-texto);
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+    box-shadow: var(--sombra-ligera);
+    cursor: pointer;
+    transition:
+      background-color var(--duracion-feedback) var(--curva-salida),
+      box-shadow var(--duracion-feedback) var(--curva-salida),
+      transform var(--duracion-feedback) var(--curva-salida);
+  }
+  .boton--portada {
+    --fondo-boton: var(--color-text-light);
+    --texto-boton: var(--color-ink);
+  }
+  .boton:hover:not(:disabled),
+  .boton--hover {
+    background: color-mix(in srgb, var(--fondo-boton) var(--boton-hover-mezcla), var(--color-ink));
+    box-shadow: var(--sombra-suave);
+    transform: translateY(calc(var(--boton-desplazamiento) * -1));
+  }
+  .boton:active:not(:disabled),
+  .boton--active {
+    box-shadow: none;
+    transform: translateY(var(--boton-desplazamiento));
+  }
+  .boton:focus-visible,
+  .boton--foco,
+  .enlace:focus-visible {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+  .boton:disabled {
+    background: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .ambiente-ink .boton:disabled {
+    background: var(--color-ink-soft);
+    color: var(--color-muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boton:hover:not(:disabled),
+    .boton--hover,
+    .boton:active:not(:disabled),
+    .boton--active {
+      transform: none;
+    }
+  }
+  .enlace {
+    color: var(--color-text-light);
+    text-underline-offset: 0.2em;
+  }
+
+  /* acierto y error */
+  .aviso {
+    display: flex;
+    gap: var(--espacio-2);
+    margin: var(--espacio-2) 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+  .aviso--acierto {
+    color: var(--color-success);
+  }
+  .aviso--error {
+    color: var(--color-error);
+  }
+  .ambiente-ink .aviso--acierto {
+    color: var(--color-success-ink);
+  }
+  .ambiente-ink .aviso--error {
+    color: var(--color-error-ink);
+  }
+
+  /* nota adhesiva */
+  .nota {
+    max-width: 18rem;
+    padding: var(--espacio-4) var(--espacio-5);
+    background: var(--color-note);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-mano);
+    font-weight: var(--peso-mano);
+    font-size: 1.4rem;
+    line-height: 1.3;
+    box-shadow: var(--sombra-ligera);
+    transform: rotate(calc(var(--nota-giro) * -1));
+  }
+  .nota p {
+    margin: 0;
+  }
+  .nota code {
+    font-size: 0.75em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nota {
+      transform: none;
+    }
+  }
+
+  /* resaltado de código */
+  .codigo {
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+  .c-palabra-clave {
+    color: var(--color-code-keyword);
+  }
+  .c-tipo {
+    color: var(--color-code-type);
+  }
+  .c-texto {
+    color: var(--color-code-string);
+  }
+  .c-numero {
+    color: var(--color-code-number);
+  }
+  .c-preprocesador {
+    color: var(--color-code-preprocessor);
+  }
+  .c-comentario {
+    color: var(--color-code-comment);
+  }
+
+  .espacios {
+    display: grid;
+    gap: var(--espacio-2);
+    padding: 0;
+    list-style: none;
+  }
+  .espacios li {
+    display: flex;
+    gap: var(--espacio-4);
+    align-items: center;
+  }
+  .espacio {
+    display: block;
+    height: 1rem;
+    background: var(--materia-estructura-de-datos);
+  }
+  [data-espacio='1'] {
+    width: var(--espacio-1);
+  }
+  [data-espacio='2'] {
+    width: var(--espacio-2);
+  }
+  [data-espacio='3'] {
+    width: var(--espacio-3);
+  }
+  [data-espacio='4'] {
+    width: var(--espacio-4);
+  }
+  [data-espacio='5'] {
+    width: var(--espacio-5);
+  }
+  [data-espacio='6'] {
+    width: var(--espacio-6);
+  }
+  [data-espacio='7'] {
+    width: var(--espacio-7);
+  }
+  [data-espacio='8'] {
+    width: var(--espacio-8);
+  }
+  [data-espacio='9'] {
+    width: var(--espacio-9);
+  }
+
+  .tabla-envoltura {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    padding: var(--espacio-2) var(--espacio-3);
+    border-bottom: 1px solid var(--color-paper-line);
+    text-align: left;
+  }
+  .numero {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .codigo:focus-visible,
+  .tabla-envoltura:focus-visible,
+  .desborde:focus-visible {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+</style>

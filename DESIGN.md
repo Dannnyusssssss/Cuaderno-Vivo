@@ -40,6 +40,28 @@ Tres ideas guían todo:
 - El color de la tapa sirve como fondo (tapa, botón principal) y como texto sobre `paper`. Sobre `ink` o `ink-soft`, el texto y los bordes usan la columna «sobre `ink`», que cumple contraste AA en los dos fondos.
 - **Contraste pendiente** (se resuelve antes de dar contenido a cada materia): sobre `ink`, Usabilidad, Modelos de Procesos, Materia 5 y Materia 6 no llegan a 4,5:1 y necesitan su variante; en el botón principal, `text-light` sobre mostaza (Estadística) no llega a 4,5:1 y conviene `text-dark`, y sobre terracota (Usabilidad) queda justo por debajo.
 
+### Colores de apoyo
+| Token | Valor | Uso |
+|---|---|---|
+| `success` | `#2F6B3A` | Acierto sobre `paper` (siempre con icono y texto) |
+| `error` | `#A23B2A` | Error sobre `paper` (siempre con icono y texto) |
+| `success-ink` | `#7CC08A` | Acierto sobre `ink` e `ink-soft` |
+| `error-ink` | `#EE8A78` | Error sobre `ink` e `ink-soft` |
+| `note` | `#F7E9A0` | Fondo de la nota adhesiva |
+| `focus-paper` | `#1C1A17` | Indicador de foco sobre `paper` |
+| `focus-ink` | `#F4D35E` | Indicador de foco sobre `ink` e `ink-soft` |
+
+### Resaltado de código (sobre `ink` o `ink-soft`)
+| Token | Valor | Uso |
+|---|---|---|
+| `code-base` | `#ECE7DD` | Texto normal, nombres y signos |
+| `code-keyword` | `#F4D35E` | Palabras reservadas (`void`, `int`, `new`, `return`) |
+| `code-type` | `#7FB8C9` | Clases y tipos propios (`Nodo`, `Pila`) |
+| `code-string` | `#D9B98C` | Textos y caracteres |
+| `code-number` | `#E8A06B` | Números |
+| `code-preprocessor` | `#C9A2C2` | `#include` y demás directivas |
+| `code-comment` | `#8C867B` | Comentarios (sin cursiva) |
+
 ### Tipografía (licencias libres para web)
 | Rol | Fuente sugerida | Uso |
 |---|---|---|
@@ -49,6 +71,8 @@ Tres ideas guían todo:
 | Mano | Caveat | Solo notas al margen y notas adhesivas, con moderación |
 
 - Escala: display 96–160 px en la portada, 56 px en títulos de materia, 36 px en unidades; cuerpo de 18 px con línea de 1,65; ancho de lectura máximo de 68 caracteres.
+- Pesos que se cargan: IBM Plex Sans 400, 400 cursiva y 600; Instrument Serif 400; JetBrains Mono 400; Caveat 500 (solo en páginas con notas a mano). Solo el subconjunto latino.
+- En celular, el título de la portada es fluido de 56 a 160 px: a 96 px no cabe en una pantalla de 375 px sin desplazamiento horizontal.
 
 ### Texturas y detalles físicos
 - Grano de papel muy sutil sobre `paper` (ruido al 3–4 %).
@@ -56,6 +80,11 @@ Tres ideas guían todo:
 - Resaltador que se "pinta" detrás de una frase clave al entrar en pantalla.
 - Notas adhesivas ligeramente giradas (±2°) para avisos o tips.
 - Sello de "última revisión: [fecha]" en cada unidad.
+
+### Espacio, sombra y movimiento
+- Espacios en múltiplos de 4 px: 4, 8, 12, 16, 24, 32, 48, 64 y 96.
+- Sombra suave (tapa y tarjeta): `0 1px 2px` al 12 % y `0 10px 28px` al 16 %, en `ink`. Sobre `ink`: negro al 40 % y al 55 % (`0 2px 4px`, `0 14px 36px`). Sombra ligera (nota adhesiva): `0 1px 2px` al 14 % y `0 4px 10px` al 10 %.
+- Curva de salida: `cubic-bezier(0.22, 1, 0.36, 1)`, sin rebote. Respuesta de botones y enlaces: 150 ms.
 
 ## 3. Mapa del sitio
 
@@ -121,6 +150,11 @@ Tres ideas guían todo:
 | Botón principal | Fondo del color de la materia (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |
 | Nota adhesiva | Amarilla pálida, fuente a mano, giro de ±2°, sombra ligera. |
 | Resaltador | Se pinta de izquierda a derecha en 600 ms al entrar en pantalla, una sola vez. |
+| Estados del botón | Cursor encima: el fondo se mezcla al 85 % con `ink`, sube 1 px y toma la sombra suave. Pulsado: baja 1 px, sin sombra. Deshabilitado: fondo `paper-line` y texto `muted-paper` (sobre `ink`: `ink-soft` y `muted`), cursor de prohibido. Con reducir movimiento, sin desplazamiento. Zona táctil mínima de 44 px. |
+| Foco | Contorno de 3 px separado 3 px: `focus-paper` sobre papel y `focus-ink` sobre `ink`. Solo al usar el teclado (`:focus-visible`). Nunca se quita sin reemplazo. |
+| Acierto y error | Color de apoyo más un icono (✓ o ✗) y un texto que dice qué pasó; nunca solo color. |
+
+- «Mayúsculas pequeñas» del botón principal: mayúsculas a 14 px, espaciado de 0,06 em y peso 600 (IBM Plex Sans no trae versalitas reales).
 
 ## 6. Movimiento
 
@@ -133,7 +167,7 @@ Tres ideas guían todo:
 
 - **Celular:** el abanico de la portada pasa a un carrusel horizontal deslizable; la ficha apila el cuaderno arriba y los datos abajo; las notas al margen se vuelven notas desplegables dentro del texto; las pestañas pasan a un selector fijo abajo.
 - Zonas táctiles de al menos 44 px. Todo navegable con teclado y con foco visible.
-- Contraste AA mínimo en todo el texto.
+- Contraste AA mínimo en todo el texto. Única excepción: el texto de un control deshabilitado (`muted-paper` sobre `paper-line`, 3,5:1), que WCAG 2.1 exime por estar inactivo; sigue siendo legible y no es la única señal del estado.
 
 ## 8. Contenido
 

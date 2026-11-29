@@ -64,6 +64,14 @@ describe('dist/', () => {
   it('no carga ningún recurso externo (no-external)', () => {
     expect(cargasExternasDist(DIST)).toEqual([]);
   });
+
+  it('no incluye la página de estilos de desarrollo', () => {
+    const archivos = listarArchivos(DIST);
+    expect(archivos.filter((a) => a.startsWith('estilos'))).toEqual([]);
+    for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
+      expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
+    }
+  });
 });
 
 describe.each(paginas)('%s', (pagina) => {

@@ -1,0 +1,289 @@
+// tokens.css debe reflejar DESIGN.md: si cambia uno, este test obliga a
+// cambiar el otro.
+
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { variablesCss } from '../src/lib/tokens-css.ts';
+
+const design = readFileSync('DESIGN.md', 'utf8');
+const tokens = variablesCss(readFileSync('src/styles/tokens.css', 'utf8'));
+
+/** Tablas de DESIGN.md cuyas filas son tokens de color (`--color-<token>`). */
+const TABLAS_DE_COLOR = [
+  '### Paleta base',
+  '### Colores de apoyo',
+  '### Resaltado de código',
+] as const;
+
+/** Filas de la tabla que sigue a un encabezado de DESIGN.md. */
+function filasDeTabla(encabezado: string): string[][] {
+  const inicio = design.indexOf(encabezado);
+  expect(inicio, `DESIGN.md no tiene «${encabezado}»`).toBeGreaterThanOrEqual(0);
+  const filas: string[][] = [];
+  let enTabla = false;
+  for (const linea of design.slice(inicio).split('\n').slice(1)) {
+    if (linea.startsWith('|')) {
+      enTabla = true;
+      const celdas = linea
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim());
+      if (!celdas.every((c) => /^-+$/.test(c))) {
+        filas.push(celdas);
+      }
+    } else if (enTabla) {
+      break;
+    }
+  }
+  return filas.slice(1); // sin la fila de títulos
+}
+
+const hexDe = (celda: string): string | undefined =>
+  /#[0-9a-fA-F]{6}/.exec(celda)?.[0].toLowerCase();
+
+const slug = (nombre: string): string =>
+  nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, '-');
+
+const remAPx = (valor: string | undefined): number => {
+  const m = /^([\d.]+)rem$/.exec(valor ?? '');
+  return m ? Number(m[1]) * 16 : Number.NaN;
+};
+
+/** Primer grupo de una regex sobre DESIGN.md; falla si la frase cambió. */
+function deDesign(regex: RegExp, descripcion: string): string[] {
+  const m = regex.exec(design);
+  expect(m, `DESIGN.md cambió la frase de ${descripcion}`).not.toBeNull();
+  return m === null ? [] : m.slice(1);
+}
+
+describe('tokens.css refleja DESIGN.md', () => {
+  it.each(TABLAS_DE_COLOR)('%s', (encabezado) => {
+    const filas = filasDeTabla(encabezado);
+    expect(filas.length).toBeGreaterThanOrEqual(7);
+    for (const [celdaToken = '', celdaValor = ''] of filas) {
+      const nombre = celdaToken.replace(/`/g, '');
+      const hex = hexDe(celdaValor);
+      expect(hex, `valor de ${nombre}`).toBeDefined();
+      const valor = tokens.get(`--color-${nombre}`);
+      const alfa = /al (\d+) ?%/.exec(celdaValor)?.[1];
+      if (alfa === undefined) {
+        expect(valor?.toLowerCase(), nombre).toBe(hex);
+      } else {
+        const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt((hex ?? '').slice(i, i + 2), 16));
+        expect(valor, nombre).toBe(`rgb(${String(r)} ${String(g)} ${String(b)} / ${alfa}%)`);
+      }
+    }
+  });
+
+  it('color por materia y su variante sobre ink', () => {
+    const filas = filasDeTabla('### Color por materia');
+    expect(filas).toHaveLength(6);
+    for (const [materia = '', color = '', sobreInk = ''] of filas) {
+      // «Materia 5» → --materia-5 (sin repetir «materia»).
+      const base = `--materia-${slug(materia).replace(/^materia-/, '')}`;
+      expect(tokens.get(base)?.toLowerCase(), materia).toBe(hexDe(color));
+      const variante = hexDe(sobreInk);
+      if (variante === undefined) {
+        expect(tokens.has(`${base}-sobre-ink`), `${materia} no tiene variante aprobada`).toBe(
+          false,
+        );
+      } else {
+        expect(tokens.get(`${base}-sobre-ink`)?.toLowerCase(), `${materia} sobre ink`).toBe(
+          variante,
+        );
+      }
+    }
+  });
+
+  it('familias tipográficas', () => {
+    const filas = filasDeTabla('### Tipografía');
+    const familia = (rol: string) => filas.find(([r]) => r === rol)?.[1]?.replace(/\s*\(.*\)$/, '');
+    expect(tokens.get('--fuente-display')).toContain(`'${familia('Display') ?? ''}'`);
+    expect(tokens.get('--fuente-texto')).toContain(`'${familia('Texto') ?? ''}'`);
+    expect(tokens.get('--fuente-codigo')).toContain(`'${familia('Código') ?? ''}'`);
+    expect(tokens.get('--fuente-mano')).toContain(`'${familia('Mano') ?? ''}'`);
+  });
+
+  it('escala tipográfica, ancho de lectura y título fluido de la portada', () => {
+    const [min, max, materia, unidad, cuerpo, linea, ancho] = deDesign(
+      /display (\d+)–(\d+) px en la portada, (\d+) px en títulos de materia, (\d+) px en unidades; cuerpo de (\d+) px con línea de ([\d,]+); ancho de lectura máximo de (\d+) caracteres/,
+      'la escala',
+    );
+    expect(remAPx(tokens.get('--texto-portada-min'))).toBe(Number(min));
+    expect(remAPx(tokens.get('--texto-portada-max'))).toBe(Number(max));
+    expect(remAPx(tokens.get('--texto-materia'))).toBe(Number(materia));
+    expect(remAPx(tokens.get('--texto-unidad'))).toBe(Number(unidad));
+    expect(remAPx(tokens.get('--texto-cuerpo'))).toBe(Number(cuerpo));
+    expect(tokens.get('--interlineado-cuerpo')).toBe((linea ?? '').replace(',', '.'));
+    expect(tokens.get('--ancho-lectura')).toBe(`${ancho ?? ''}ch`);
+
+    const [fluidoMin, fluidoMax] = deDesign(/fluido de (\d+) a (\d+) px/, 'el título fluido');
+    const clamp = /^clamp\(([\d.]+rem), [\d.]+vw, ([\d.]+rem)\)$/.exec(
+      tokens.get('--texto-portada-fluido') ?? '',
+    );
+    expect(clamp, '--texto-portada-fluido debe ser clamp(rem, vw, rem)').not.toBeNull();
+    expect(remAPx(clamp?.[1])).toBe(Number(fluidoMin));
+    expect(remAPx(clamp?.[2])).toBe(Number(fluidoMax));
+  });
+
+  it('pesos de las fuentes y archivos que se cargan', () => {
+    const [plex, plexCursiva, plexFuerte, serif, mono, mano] = deDesign(
+      /IBM Plex Sans (\d+), (\d+) cursiva y (\d+); Instrument Serif (\d+); JetBrains Mono (\d+); Caveat (\d+)/,
+      'los pesos',
+    );
+    expect(tokens.get('--peso-texto')).toBe(plex);
+    expect(tokens.get('--peso-texto-fuerte')).toBe(plexFuerte);
+    expect(tokens.get('--peso-mano')).toBe(mano);
+
+    const importados = (archivo: string) =>
+      [...readFileSync(archivo, 'utf8').matchAll(/@import '@fontsource\/([^']+)\.css';/g)].map(
+        (m) => m[1],
+      );
+    expect(importados('src/styles/fuentes.css').sort()).toEqual(
+      [
+        `ibm-plex-sans/latin-${plex ?? ''}`,
+        `ibm-plex-sans/latin-${plexCursiva ?? ''}-italic`,
+        `ibm-plex-sans/latin-${plexFuerte ?? ''}`,
+        `instrument-serif/latin-${serif ?? ''}`,
+        `jetbrains-mono/latin-${mono ?? ''}`,
+      ].sort(),
+    );
+    expect(importados('src/styles/fuente-mano.css')).toEqual([`caveat/latin-${mano ?? ''}`]);
+  });
+
+  it('espacios en múltiplos de 4 px', () => {
+    const [lista] = deDesign(/Espacios en múltiplos de 4 px: ([\d, y]+)\./, 'los espacios');
+    const px = (lista ?? '').split(/,\s*|\s+y\s+/).map(Number);
+    expect(px).toHaveLength(9);
+    px.forEach((valor, i) => {
+      expect(remAPx(tokens.get(`--espacio-${String(i + 1)}`)), `espacio-${String(i + 1)}`).toBe(
+        valor,
+      );
+    });
+  });
+
+  it('sombras', () => {
+    const [s1, a1, s2, a2] = deDesign(
+      /Sombra suave \(tapa y tarjeta\): `([^`]+)` al (\d+) % y `([^`]+)` al (\d+) %, en `ink`/,
+      'la sombra suave',
+    );
+    expect(tokens.get('--sombra-suave')).toBe(
+      `${s1 ?? ''} rgb(14 13 11 / ${a1 ?? ''}%), ${s2 ?? ''} rgb(14 13 11 / ${a2 ?? ''}%)`,
+    );
+    const [b1, b2, i1, i2] = deDesign(
+      /Sobre `ink`: negro al (\d+) % y al (\d+) % \(`([^`]+)`, `([^`]+)`\)/,
+      'la sombra sobre ink',
+    );
+    expect(tokens.get('--sombra-suave-ink')).toBe(
+      `${i1 ?? ''} rgb(0 0 0 / ${b1 ?? ''}%), ${i2 ?? ''} rgb(0 0 0 / ${b2 ?? ''}%)`,
+    );
+    const [l1, la1, l2, la2] = deDesign(
+      /Sombra ligera \(nota adhesiva\): `([^`]+)` al (\d+) % y `([^`]+)` al (\d+) %/,
+      'la sombra ligera',
+    );
+    expect(tokens.get('--sombra-ligera')).toBe(
+      `${l1 ?? ''} rgb(14 13 11 / ${la1 ?? ''}%), ${l2 ?? ''} rgb(14 13 11 / ${la2 ?? ''}%)`,
+    );
+  });
+
+  it('radio, proporción de la tapa, giro de la nota y grano', () => {
+    expect(design).toMatch(/radio 14 px/);
+    expect(tokens.get('--radio')).toBe('14px');
+    expect(design).toMatch(/radio total/);
+    expect(tokens.get('--radio-total')).toBe('999px');
+    expect(design).toMatch(/Proporción 3:4/);
+    expect(tokens.get('--tapa-proporcion')).toBe('3 / 4');
+    expect(design).toMatch(/±2°/);
+    expect(tokens.get('--nota-giro')).toBe('2deg');
+    expect(design).toMatch(/ruido al 3–4 %/);
+    const grano = Number(tokens.get('--grano-opacidad'));
+    expect(grano).toBeGreaterThanOrEqual(0.03);
+    expect(grano).toBeLessThanOrEqual(0.04);
+  });
+
+  it('foco y estados del botón', () => {
+    const [grosor, separacion] = deDesign(
+      /Contorno de (\d+) px separado (\d+) px/,
+      'el estilo del foco',
+    );
+    expect(tokens.get('--foco-grosor')).toBe(`${grosor ?? ''}px`);
+    expect(tokens.get('--foco-separacion')).toBe(`${separacion ?? ''}px`);
+    const [mezcla, sube] = deDesign(
+      /el fondo se mezcla al (\d+) % con `ink`, sube (\d+) px/,
+      'el botón con el cursor encima',
+    );
+    expect(tokens.get('--boton-hover-mezcla')).toBe(`${mezcla ?? ''}%`);
+    expect(tokens.get('--boton-desplazamiento')).toBe(`${sube ?? ''}px`);
+    const [tamano, espaciado] = deDesign(
+      /mayúsculas a (\d+) px, espaciado de ([\d,]+) em/,
+      'el texto del botón',
+    );
+    expect(remAPx(tokens.get('--boton-texto'))).toBe(Number(tamano));
+    expect(tokens.get('--boton-espaciado')).toBe(`${(espaciado ?? '').replace(',', '.')}em`);
+  });
+
+  it('movimiento', () => {
+    expect(design).toMatch(/ease-out de 400–700 ms/);
+    expect(tokens.get('--duracion-min')).toBe('400ms');
+    expect(tokens.get('--duracion-max')).toBe('700ms');
+    expect(design).toMatch(/en 600 ms/);
+    expect(tokens.get('--duracion-resaltador')).toBe('600ms');
+    const [curva] = deDesign(/Curva de salida: `([^`]+)`/, 'la curva');
+    expect(tokens.get('--curva-salida')).toBe(curva);
+    const [respuesta] = deDesign(/Respuesta de botones y enlaces: (\d+) ms/, 'la respuesta');
+    expect(tokens.get('--duracion-feedback')).toBe(`${respuesta ?? ''}ms`);
+  });
+
+  it('tiene exactamente los tokens que DESIGN.md respalda, ni uno más', () => {
+    const esperados = new Set<string>([
+      '--fuente-display',
+      '--fuente-texto',
+      '--fuente-codigo',
+      '--fuente-mano',
+      '--texto-portada-min',
+      '--texto-portada-max',
+      '--texto-portada-fluido',
+      '--texto-materia',
+      '--texto-unidad',
+      '--texto-cuerpo',
+      '--interlineado-cuerpo',
+      '--ancho-lectura',
+      '--peso-texto',
+      '--peso-texto-fuerte',
+      '--peso-mano',
+      '--radio',
+      '--radio-total',
+      '--tapa-proporcion',
+      '--nota-giro',
+      '--grano-opacidad',
+      '--sombra-suave',
+      '--sombra-suave-ink',
+      '--sombra-ligera',
+      '--foco-grosor',
+      '--foco-separacion',
+      '--boton-hover-mezcla',
+      '--boton-desplazamiento',
+      '--boton-texto',
+      '--boton-espaciado',
+      '--curva-salida',
+      '--duracion-feedback',
+      '--duracion-min',
+      '--duracion-max',
+      '--duracion-resaltador',
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `--espacio-${String(n)}`),
+    ]);
+    for (const tabla of TABLAS_DE_COLOR) {
+      for (const [celdaToken = ''] of filasDeTabla(tabla)) {
+        esperados.add(`--color-${celdaToken.replace(/`/g, '')}`);
+      }
+    }
+    for (const [materia = '', , sobreInk = ''] of filasDeTabla('### Color por materia')) {
+      const base = `--materia-${slug(materia).replace(/^materia-/, '')}`;
+      esperados.add(base);
+      if (hexDe(sobreInk) !== undefined) {
+        esperados.add(`${base}-sobre-ink`);
+      }
+    }
+    expect([...tokens.keys()].sort()).toEqual([...esperados].sort());
+  });
+});

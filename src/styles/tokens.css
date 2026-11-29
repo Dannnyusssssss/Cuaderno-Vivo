@@ -1,0 +1,98 @@
+/*
+ * Tokens de DESIGN.md (fuente única del diseño). Un test los compara con
+ * DESIGN.md: si cambia uno, tiene que cambiar el otro. Los tamaños de texto y
+ * los espacios van en rem (16 px = 1 rem) para respetar el tamaño de letra del
+ * navegador.
+ */
+:root {
+  /* Paleta base */
+  --color-ink: #0e0d0b;
+  --color-ink-soft: #1a1916;
+  --color-paper: #f2ede3;
+  --color-paper-line: #d9d2c3;
+  --color-text-dark: #1c1a17;
+  --color-text-light: #ece7dd;
+  --color-muted: #8c867b;
+  --color-muted-paper: #716b60;
+  --color-highlight: rgb(244 211 94 / 55%);
+
+  /* Color por materia (tapa, pestañas, acentos) y su variante sobre ink */
+  --materia-estructura-de-datos: #1f4e5f;
+  --materia-estructura-de-datos-sobre-ink: #378caa;
+  --materia-estadistica: #c8962e;
+  --materia-usabilidad: #b5523b;
+  --materia-modelos-de-procesos: #3e6b48;
+  --materia-5: #5b3a5e;
+  --materia-6: #4a5560;
+
+  /* Colores de apoyo (acierto y error siempre con icono y texto) */
+  --color-success: #2f6b3a;
+  --color-error: #a23b2a;
+  --color-success-ink: #7cc08a;
+  --color-error-ink: #ee8a78;
+  --color-note: #f7e9a0;
+  --color-focus-paper: #1c1a17;
+  --color-focus-ink: #f4d35e;
+
+  /* Resaltado de código sobre ink o ink-soft */
+  --color-code-base: #ece7dd;
+  --color-code-keyword: #f4d35e;
+  --color-code-type: #7fb8c9;
+  --color-code-string: #d9b98c;
+  --color-code-number: #e8a06b;
+  --color-code-preprocessor: #c9a2c2;
+  --color-code-comment: #8c867b;
+
+  /* Tipografía */
+  --fuente-display: 'Instrument Serif', georgia, serif;
+  --fuente-texto: 'IBM Plex Sans', system-ui, sans-serif;
+  --fuente-codigo: 'JetBrains Mono', ui-monospace, monospace;
+  --fuente-mano: 'Caveat', cursive;
+  --texto-portada-min: 6rem;
+  --texto-portada-max: 10rem;
+  --texto-portada-fluido: clamp(3.5rem, 14vw, 10rem);
+  --texto-materia: 3.5rem;
+  --texto-unidad: 2.25rem;
+  --texto-cuerpo: 1.125rem;
+  --interlineado-cuerpo: 1.65;
+  --ancho-lectura: 68ch;
+  --peso-texto: 400;
+  --peso-texto-fuerte: 600;
+  --peso-mano: 500;
+
+  /* Espacios (múltiplos de 4 px) */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+  --espacio-8: 4rem;
+  --espacio-9: 6rem;
+
+  /* Detalles físicos */
+  --radio: 14px;
+  --radio-total: 999px;
+  --tapa-proporcion: 3 / 4;
+  --nota-giro: 2deg;
+  --grano-opacidad: 0.035;
+  --sombra-suave: 0 1px 2px rgb(14 13 11 / 12%), 0 10px 28px rgb(14 13 11 / 16%);
+  --sombra-suave-ink: 0 2px 4px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 55%);
+  --sombra-ligera: 0 1px 2px rgb(14 13 11 / 14%), 0 4px 10px rgb(14 13 11 / 10%);
+
+  /* Foco y botón */
+  --foco-grosor: 3px;
+  --foco-separacion: 3px;
+  --boton-hover-mezcla: 85%;
+  --boton-desplazamiento: 1px;
+  --boton-texto: 0.875rem;
+  --boton-espaciado: 0.06em;
+
+  /* Movimiento */
+  --curva-salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --duracion-feedback: 150ms;
+  --duracion-min: 400ms;
+  --duracion-max: 700ms;
+  --duracion-resaltador: 600ms;
+}

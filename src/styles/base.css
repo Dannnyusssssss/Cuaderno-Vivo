@@ -1,0 +1,85 @@
+/*
+ * Base de todas las páginas. Requiere tokens.css. El foco usa el indicador
+ * del navegador hasta que se apruebe su estilo propio: nunca se quita.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-cuerpo);
+  line-height: var(--interlineado-cuerpo);
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Con width y height en el HTML (para no mover el diseño), se escala sin deformarse. */
+img,
+picture,
+video,
+canvas {
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Ambiente cerrado: oscuro y editorial. */
+.ambiente-ink {
+  background-color: var(--color-ink);
+  color: var(--color-text-light);
+}
+
+/*
+ * Ambiente abierto: papel cálido con grano muy sutil. El grano es claro
+ * (solo aclara el papel): uno oscuro bajaría el texto secundario de AA.
+ */
+.ambiente-papel {
+  isolation: isolate;
+  background-color: var(--color-paper);
+  color: var(--color-text-dark);
+}
+
+.ambiente-papel::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--grano-opacidad);
+  background-image: url('data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%22160%22 height%3D%22160%22%3E%3Cfilter id%3D%22g%22%3E%3CfeTurbulence type%3D%22fractalNoise%22 baseFrequency%3D%22.85%22 numOctaves%3D%223%22 stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix values%3D%220 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0%22%2F%3E%3C%2Ffilter%3E%3Crect width%3D%22100%25%22 height%3D%22100%25%22 filter%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E');
+}
+
+/* Reducir movimiento: sin animaciones ni transiciones largas. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
