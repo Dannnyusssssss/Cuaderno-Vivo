@@ -1,0 +1,275 @@
+// Tubería de C++: piezas puras y, si hay compilador, compilación real con
+// mutaciones (warning, salida alterada, ciclo infinito, código de salida).
+//
+// Las mutaciones se compilan en una copia temporal del propio ejercicio del
+// repo, creada y borrada por el test: nunca código traído de fuera.
+
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  argumentosCompilacion,
+  BANDERAS_GCC,
+  BANDERAS_SANITIZERS,
+  compiladorDisponible,
+  cabecerasSinIncluir,
+  describirFallo,
+  elegirCompilador,
+  primeraDiferencia,
+  sanear,
+  verificarEjercicio,
+  type Compilador,
+} from '../scripts/lib/cpp.ts';
+
+const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
+
+describe('elegirCompilador', () => {
+  const hay = (lista: Compilador[]) => (c: Compilador) => lista.includes(c);
+
+  it('CXX solo de la lista blanca y disponible', () => {
+    expect(elegirCompilador('clang++', hay(['clang++']))).toBe('clang++');
+    expect(elegirCompilador('g++ -v', hay(['g++']))).toBeInstanceOf(Error);
+    expect(elegirCompilador('/usr/bin/g++', hay(['g++']))).toBeInstanceOf(Error);
+    expect(elegirCompilador('cl', hay(['g++']))).toBeInstanceOf(Error);
+  });
+
+  it('sin CXX: g++ y, si no, cl; sin ninguno, un error que dice qué instalar', () => {
+    expect(elegirCompilador(undefined, hay(['g++', 'cl']))).toBe('g++');
+    expect(elegirCompilador('', hay(['cl']))).toBe('cl');
+    const error = elegirCompilador(undefined, hay([]));
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/g\+\+.*Developer PowerShell/);
+  });
+});
+
+describe('argumentosCompilacion', () => {
+  it('g++ con warnings como errores y, a pedido, sanitizers', () => {
+    expect(argumentosCompilacion('g++', ['a.cpp'], 'p', 't', false)).toEqual([
+      ...BANDERAS_GCC,
+      '-o',
+      'p',
+      'a.cpp',
+    ]);
+    expect(argumentosCompilacion('g++', ['a.cpp'], 'p', 't', true)).toEqual([
+      ...BANDERAS_GCC,
+      ...BANDERAS_SANITIZERS,
+      '-o',
+      'p',
+      'a.cpp',
+    ]);
+  });
+
+  it('MSVC con /W4 /WX /permissive- y la salida en la carpeta temporal', () => {
+    const args = argumentosCompilacion('cl', ['a.cpp'], 't\\p.exe', 't', false);
+    expect(args).toEqual(
+      expect.arrayContaining([
+        '/W4',
+        '/WX',
+        '/permissive-',
+        '/std:c++14',
+        '/Fe:t\\p.exe',
+        '/Fo:t\\',
+        'a.cpp',
+      ]),
+    );
+  });
+
+  it('cpp/compile_flags.txt (para el editor) usa las mismas banderas', () => {
+    const lineas = readFileSync(join('cpp', 'compile_flags.txt'), 'utf8')
+      .split('\n')
+      .filter((l) => l !== '');
+    expect(lineas).toEqual(['-xc++', ...BANDERAS_GCC]);
+  });
+});
+
+describe('describirFallo', () => {
+  const privadas: [string, string][] = [['C:\\Users\\ana\\tmp\\x', '<tmp>']];
+
+  it('distingue tiempo agotado, salida enorme, señal y código de salida', () => {
+    expect(
+      describirFallo({ code: 'ETIMEDOUT', signal: 'SIGTERM', status: null }, '1', 5000, privadas),
+    ).toBe('caso 1: tardó más de 5 s (¿ciclo infinito o espera más entrada?).');
+    expect(
+      describirFallo({ code: 'ENOBUFS', signal: 'SIGTERM', status: null }, '2', 5000, privadas),
+    ).toBe('caso 2: la salida pasa de 1 MiB (¿un ciclo que imprime sin parar?).');
+    // Una señal que no es por tiempo (doble delete en Linux): se informa con su diagnóstico.
+    expect(
+      describirFallo(
+        {
+          signal: 'SIGABRT',
+          status: null,
+          stderr: 'free(): double free en C:\\Users\\ana\\tmp\\x\\p',
+        },
+        '3',
+        5000,
+        privadas,
+      ),
+    ).toBe('caso 3: el programa terminó por SIGABRT:\nfree(): double free en <tmp>\\p');
+    expect(describirFallo({ signal: null, status: 2, stderr: '' }, '4', 5000, privadas)).toBe(
+      'caso 4: terminó con código 2.',
+    );
+  });
+});
+
+describe('cabecerasSinIncluir', () => {
+  it('encuentra los .h que ningún .cpp incluye', () => {
+    const fuentes: Record<string, string> = {
+      'Nodo.cpp': '#include "Nodo.h"\n#include <cstddef>\n',
+      'main.cpp': '  #  include "Lista.h"\n// #include "Comentado.h" no cuenta\n',
+    };
+    const leer = (a: string) => fuentes[a] ?? '';
+    expect(
+      cabecerasSinIncluir(['Nodo.h', 'Lista.h', 'Comentado.h', 'Nodo.cpp', 'main.cpp'], leer),
+    ).toEqual(['Comentado.h']);
+  });
+});
+
+describe('primeraDiferencia y sanear', () => {
+  it('señala la línea y la columna con el texto alrededor', () => {
+    expect(primeraDiferencia('a\nb\n', 'a\nb\n')).toBeUndefined();
+    expect(primeraDiferencia('uno\ndos 0 tres\n', 'uno\ndos 1 tres\n')).toBe(
+      'línea 2, columna 5: se esperaba "dos 0 tres" y salió "dos 1 tres"',
+    );
+    expect(primeraDiferencia('a\n', 'a\nextra\n')).toMatch(/línea 2.*se esperaba ""/);
+    expect(primeraDiferencia('a\nb', 'a\n')).toMatch(
+      /línea 2, columna 1: se esperaba "b" y salió ""/,
+    );
+  });
+
+  it('recorta líneas largas alrededor de la diferencia', () => {
+    const larga = `${'x'.repeat(100)}A${'y'.repeat(100)}`;
+    const mensaje = primeraDiferencia(larga, larga.replace('A', 'B')) ?? '';
+    expect(mensaje).toContain('columna 101');
+    expect(mensaje).toContain('…xxxxxxxxxxxxxxxxxxxxxxxxxAyyyyyyyyyyyyyyyyyyyyyyyy…');
+  });
+
+  it('quita rutas con barras de los dos tipos', () => {
+    const texto = 'C:\\Users\\ana\\repo\\cpp\\a.cpp y C:/Users/ana/repo/x';
+    expect(sanear(texto, [['C:\\Users\\ana\\repo', '.']])).toBe('.\\cpp\\a.cpp y ./x');
+  });
+});
+
+const compilador = (['g++', 'clang++'] as const).find((c) => compiladorDisponible(c));
+
+describe.runIf(compilador !== undefined)(
+  `compilación real (${compilador ?? 'sin compilador'})`,
+  () => {
+    const cc = compilador ?? 'g++';
+    let raiz = '';
+    let carpeta = '';
+    let original: Record<string, string> = {};
+
+    beforeAll(() => {
+      raiz = mkdtempSync(join(tmpdir(), 'cuaderno-cpp-test-'));
+      carpeta = join(raiz, 'cpp', ...RUTA.split('/'));
+      cpSync(join('cpp', ...RUTA.split('/')), carpeta, { recursive: true });
+      original = {
+        main: readFileSync(join(carpeta, 'main.cpp'), 'utf8'),
+        salida: readFileSync(join(carpeta, 'casos', '2.salida.txt'), 'utf8'),
+      };
+    });
+    afterAll(() => {
+      rmSync(raiz, { recursive: true, force: true });
+    });
+
+    const verificar = (tiempoCasoMs?: number) =>
+      verificarEjercicio(RUTA, {
+        compilador: cc,
+        sanitizers: false,
+        raiz,
+        ...(tiempoCasoMs === undefined ? {} : { tiempoCasoMs }),
+      });
+    const restaurar = () => {
+      writeFileSync(join(carpeta, 'main.cpp'), original['main'] ?? '');
+      writeFileSync(join(carpeta, 'casos', '2.salida.txt'), original['salida'] ?? '');
+    };
+
+    it('el ejercicio tal cual compila y pasa sus 3 casos', () => {
+      expect(verificar()).toEqual({ ruta: RUTA, casos: 3, errores: [], avisos: [] });
+    });
+
+    it('un .h listado que ningún .cpp incluye lo hace fallar sin compilar', () => {
+      writeFileSync(join(carpeta, 'Suelto.h'), '#ifndef SUELTO_H\n#define SUELTO_H\n#endif\n');
+      const metaRuta = join(carpeta, 'meta.json');
+      const metaOriginal = readFileSync(metaRuta, 'utf8');
+      writeFileSync(metaRuta, metaOriginal.replace('"archivos": [', '"archivos": ["Suelto.h", '));
+      const { errores } = verificar();
+      writeFileSync(metaRuta, metaOriginal);
+      rmSync(join(carpeta, 'Suelto.h'));
+      expect(errores).toEqual(['ningún .cpp incluye «Suelto.h»: se mostraría sin compilarse.']);
+    });
+
+    it('un warning lo hace fallar (sin mostrar rutas personales)', () => {
+      writeFileSync(
+        join(carpeta, 'main.cpp'),
+        (original['main'] ?? '').replace('int a = 0;', 'int a = 0;\n    int sinUso = 1;'),
+      );
+      const { errores } = verificar();
+      restaurar();
+      expect(errores).toHaveLength(1);
+      expect(errores[0]).toMatch(/no compila sin warnings[\s\S]*sinUso/);
+      expect(errores[0]).not.toContain(raiz);
+      expect(errores[0]).not.toContain(tmpdir());
+    });
+
+    it('una salida esperada alterada lo hace fallar', () => {
+      writeFileSync(
+        join(carpeta, 'casos', '2.salida.txt'),
+        (original['salida'] ?? '').replace('-5 -> 0', '-5 -> 1'),
+      );
+      const { errores } = verificar();
+      restaurar();
+      expect(errores).toEqual([
+        'caso 2: línea 2, columna 82: se esperaba "…rcer nodo: Cadena: -5 -> 1 -> 7 -> NULL" y salió "…rcer nodo: Cadena: -5 -> 0 -> 7 -> NULL".',
+      ]);
+    });
+
+    it('un ciclo infinito agota el tiempo máximo', () => {
+      writeFileSync(
+        join(carpeta, 'main.cpp'),
+        (original['main'] ?? '').replace('int main() {', 'int main() {\n    while (true) {\n    }'),
+      );
+      const { errores } = verificar(1000);
+      restaurar();
+      expect(errores.length).toBeGreaterThan(0);
+      expect(errores[0]).toMatch(/tardó más de 1 s/);
+    });
+
+    it('un código de salida distinto de 0 lo hace fallar', () => {
+      writeFileSync(
+        join(carpeta, 'main.cpp'),
+        (original['main'] ?? '').replace('    return 0;\n}', '    return 3;\n}'),
+      );
+      const { errores } = verificar();
+      restaurar();
+      // El caso 3 sale antes, por la rama de fin de entrada, con 0.
+      expect(errores).toEqual(['caso 1: terminó con código 3.', 'caso 2: terminó con código 3.']);
+    });
+
+    it('«casos» que no es una carpeta da un error claro', () => {
+      const casos = join(carpeta, 'casos');
+      const respaldo = join(raiz, 'casos-respaldo');
+      cpSync(casos, respaldo, { recursive: true });
+      rmSync(casos, { recursive: true });
+      writeFileSync(casos, 'no soy una carpeta');
+      const { errores } = verificar();
+      rmSync(casos);
+      cpSync(respaldo, casos, { recursive: true });
+      expect(errores).toEqual(['«casos» debe ser una carpeta.']);
+      expect(verificar().errores).toEqual([]);
+    });
+
+    it('un archivo de más en la carpeta o un caso que falta lo hacen fallar sin compilar', () => {
+      writeFileSync(join(carpeta, 'Extra.cpp'), 'int x;\n');
+      expect(verificar().errores).toEqual([
+        '«Extra.cpp» no está en la lista de archivos de meta.json.',
+      ]);
+      rmSync(join(carpeta, 'Extra.cpp'));
+      rmSync(join(carpeta, 'casos', '2.salida.txt'));
+      expect(verificar().errores).toEqual(['falta casos/2.salida.txt.']);
+      restaurar();
+      expect(verificar().errores).toEqual([]);
+    });
+  },
+);

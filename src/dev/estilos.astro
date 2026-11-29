@@ -4,11 +4,13 @@
 // componentes base reales, en papel y sobre ink, con el contraste medido.
 import Abierto from '../layouts/Abierto.astro';
 import Boton from '../components/Boton.astro';
+import Codigo from '../components/Codigo.astro';
 import Cuaderno from '../components/Cuaderno.astro';
 import NotaAdhesiva from '../components/NotaAdhesiva.astro';
 import Resaltador from '../components/Resaltador.astro';
 import Sello from '../components/Sello.astro';
 import Tarjeta from '../components/Tarjeta.astro';
+import Uml from '../components/Uml.astro';
 import '../styles/fuente-mano.css';
 import tokensCss from '../styles/tokens.css?raw';
 import { PARES_CONTRASTE } from '../config/contraste.ts';
@@ -277,6 +279,16 @@ const filas = PARES_CONTRASTE.map((par) => {
         Al bajar hasta aquí, esta <Resaltador>frase clave se pinta una sola vez</Resaltador>. Con
         «reducir movimiento» o sin JavaScript aparece pintada desde el principio.
       </p>
+    </section>
+
+    <section aria-labelledby="t-ejercicio">
+      <h2 id="t-ejercicio">Código y diagrama de un ejercicio</h2>
+      <p class="t-cuerpo">
+        Leídos en el build de <code>cpp/estructura-de-datos/00-bases/nodo-cadena/</code>: el mismo
+        código que compila y prueba <code>check:cpp</code>.
+      </p>
+      <Codigo ejercicio="estructura-de-datos/00-bases/nodo-cadena" archivo="Nodo.h" />
+      <Uml ejercicio="estructura-de-datos/00-bases/nodo-cadena" />
     </section>
   </div>
 </Abierto>

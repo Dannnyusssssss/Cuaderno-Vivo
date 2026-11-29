@@ -1,0 +1,2 @@
+Dato del primer nodo: Dato del segundo nodo: 
+No hay mas datos.

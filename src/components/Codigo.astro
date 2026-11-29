@@ -1,0 +1,86 @@
+---
+// Bloque de código de un ejercicio (DESIGN.md §4.4: fondo ink, tipografía mono).
+// Lee el archivo real de cpp/ en el build: lo que se muestra es lo mismo que
+// compila y prueba check-cpp. Resaltado con el tokenizador propio y clases (la
+// CSP bloquea los estilos en línea).
+//
+// Versión mínima del Hito 1. Las pestañas .h/.cpp/main.cpp, copiar, descargar,
+// la notación a[i] y la marca del núcleo de examen llegan en el Hito 3.
+import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { CLASE_TOKEN, tokenizar } from '../lib/tokenizador-cpp.ts';
+
+interface Props {
+  /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
+  ejercicio: string;
+  /** Archivo listado en su meta.json: «Nodo.h». */
+  archivo: string;
+}
+
+const { ejercicio, archivo } = Astro.props;
+// Valida la ruta y el archivo (lista blanca); un error detiene el build.
+const codigo = leerArchivo(ejercicio, archivo).replace(/\n$/, '');
+const tokens = tokenizar(codigo).map((t) => ({ texto: t.texto, clase: CLASE_TOKEN[t.tipo] }));
+---
+
+<figure class="codigo">
+  <figcaption class="codigo__archivo">{archivo}</figcaption>
+  <pre
+    class="codigo__bloque"
+    tabindex="0"
+    role="region"
+    aria-label={`Código de ${archivo}`}
+  ><code>{tokens.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
+</figure>
+
+<style>
+  .codigo {
+    margin: var(--espacio-5) 0 0;
+  }
+
+  .codigo__archivo {
+    margin-block-end: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-family: var(--fuente-codigo);
+    /* Medida fina de componente: el mismo cuerpo que el código. */
+    font-size: 0.95rem;
+  }
+
+  :global(.ambiente-ink) .codigo__archivo {
+    color: var(--color-muted);
+  }
+
+  .codigo__bloque {
+    /* El bloque es oscuro: foco amarillo, como sobre ink. */
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  .c-keyword {
+    color: var(--color-code-keyword);
+  }
+  .c-type {
+    color: var(--color-code-type);
+  }
+  .c-string {
+    color: var(--color-code-string);
+  }
+  .c-number {
+    color: var(--color-code-number);
+  }
+  .c-preprocessor {
+    color: var(--color-code-preprocessor);
+  }
+  .c-comment {
+    /* Sin cursiva: de JetBrains Mono solo se carga la normal 400. */
+    color: var(--color-code-comment);
+  }
+</style>

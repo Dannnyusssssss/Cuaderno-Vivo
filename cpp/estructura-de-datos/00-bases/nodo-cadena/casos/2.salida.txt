@@ -1,0 +1,2 @@
+Dato del primer nodo: Entrada invalida: escribe un numero entero.
+Dato del primer nodo: Dato del segundo nodo: Dato del tercer nodo: Cadena: -5 -> 0 -> 7 -> NULL

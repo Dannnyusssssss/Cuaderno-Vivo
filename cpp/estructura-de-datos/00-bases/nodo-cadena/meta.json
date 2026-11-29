@@ -1,0 +1,73 @@
+{
+  "titulo": "Nodo y cadena de tres nodos",
+  "nivel": "basico",
+  "enunciado": "Escribe la clase Nodo (un dato entero y un puntero al siguiente) separada en Nodo.h y Nodo.cpp. En main.cpp, lee tres enteros, crea tres nodos en el heap, enlázalos en una cadena, muéstrala y libera cada nodo antes de terminar.",
+  "archivos": ["Nodo.h", "Nodo.cpp", "main.cpp"],
+  "nucleo": ["Nodo"],
+  "casos": [
+    { "id": "1", "descripcion": "Tres datos válidos: 10, 20 y 30." },
+    {
+      "id": "2",
+      "descripcion": "Entrada inválida (texto) que se vuelve a pedir, y datos negativos y cero.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "La entrada se acaba antes del segundo dato: termina sin crear nodos.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "dato", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "sig", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [{ "nombre": "siguiente", "tipo": "Nodo*" }],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

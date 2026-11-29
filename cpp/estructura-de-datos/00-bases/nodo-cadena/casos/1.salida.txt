@@ -1,0 +1,1 @@
+Dato del primer nodo: Dato del segundo nodo: Dato del tercer nodo: Cadena: 10 -> 20 -> 30 -> NULL

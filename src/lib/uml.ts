@@ -1,0 +1,433 @@
+// Lee las declaraciones de clases de un .h y las compara con el diagrama de
+// clases de meta.json: cada atributo y operación del diagrama existe en el .h
+// con su visibilidad y tipos, y al revés. Cubre el C++ del curso (clases con
+// secciones private/public, plantillas simples, métodos en línea); no es un
+// analizador completo de C++.
+
+import { tokenizar } from './tokenizador-cpp.ts';
+import type { ClaseUml, Uml } from './meta-ejercicio.ts';
+
+type Visibilidad = '+' | '-' | '#';
+
+export interface AtributoDeclarado {
+  readonly visibilidad: Visibilidad;
+  readonly nombre: string;
+  readonly tipo: string;
+  readonly estatico: boolean;
+}
+
+export interface OperacionDeclarada {
+  readonly visibilidad: Visibilidad;
+  readonly nombre: string;
+  readonly parametros: readonly { readonly nombre: string; readonly tipo: string }[];
+  readonly retorno: string | undefined;
+  readonly consulta: boolean;
+  readonly estatico: boolean;
+  /** Virtual pura («= 0»). */
+  readonly abstracta: boolean;
+}
+
+export interface ClaseDeclarada {
+  readonly nombre: string;
+  readonly plantilla: string | undefined;
+  /** Clases de las que hereda («class Pila : public Lista»). */
+  readonly bases: readonly string[];
+  readonly atributos: readonly AtributoDeclarado[];
+  readonly operaciones: readonly OperacionDeclarada[];
+}
+
+const PALABRA = /^[A-Za-z_0-9]/;
+const VISIBILIDAD: Readonly<Record<string, Visibilidad>> = {
+  public: '+',
+  private: '-',
+  protected: '#',
+};
+const MODIFICADORES = new Set(['virtual', 'static', 'inline', 'explicit']);
+
+/** Piezas del código sin comentarios, espacios ni líneas del preprocesador. */
+export function lexemas(fuente: string): string[] {
+  const sinPreprocesador = fuente
+    .split('\n')
+    .map((linea) => (linea.trimStart().startsWith('#') ? '' : linea))
+    .join('\n');
+  const piezas: string[] = [];
+  for (const token of tokenizar(sinPreprocesador)) {
+    if (token.tipo === 'comentario') continue;
+    if (token.tipo !== 'texto') {
+      piezas.push(token.texto);
+      continue;
+    }
+    for (const caracter of token.texto) {
+      if (caracter.trim() === '') continue;
+      const anterior = piezas[piezas.length - 1];
+      // «::» es una sola pieza.
+      if (caracter === ':' && anterior === ':') piezas[piezas.length - 1] = '::';
+      else piezas.push(caracter);
+    }
+  }
+  return piezas;
+}
+
+/** Une piezas de un tipo con un espacio solo entre dos palabras: «const Nodo&». */
+function unir(piezas: readonly string[]): string {
+  let resultado = '';
+  piezas.forEach((pieza, i) => {
+    const anterior = piezas[i - 1];
+    if (anterior !== undefined && PALABRA.test(anterior) && PALABRA.test(pieza)) resultado += ' ';
+    resultado += pieza;
+  });
+  return resultado;
+}
+
+/** Forma canónica de un tipo escrito a mano: «Nodo *» y «Nodo*» son iguales. */
+export function normalizarTipo(tipo: string): string {
+  return unir(lexemas(tipo));
+}
+
+/** Índice del cierre que corresponde a la apertura en `inicio`. */
+function cierre(piezas: readonly string[], inicio: number, abre: string, cierra: string): number {
+  let profundidad = 0;
+  for (let i = inicio; i < piezas.length; i += 1) {
+    if (piezas[i] === abre) profundidad += 1;
+    else if (piezas[i] === cierra) {
+      profundidad -= 1;
+      if (profundidad === 0) return i;
+    }
+  }
+  return piezas.length - 1;
+}
+
+/** Divide por comas que no estén dentro de <…> ni (…). */
+function dividirPorComas(piezas: readonly string[]): string[][] {
+  const partes: string[][] = [[]];
+  let profundidad = 0;
+  for (const pieza of piezas) {
+    if (pieza === '<' || pieza === '(') profundidad += 1;
+    if (pieza === '>' || pieza === ')') profundidad -= 1;
+    if (pieza === ',' && profundidad === 0) partes.push([]);
+    else partes[partes.length - 1]?.push(pieza);
+  }
+  return partes.filter((p) => p.length > 0);
+}
+
+/** Separa «Nodo* sig» o «int datos[MAX]» en nombre y tipo. */
+function nombreYTipo(piezas: readonly string[]): { nombre: string; tipo: string } {
+  const sinValor = piezas.includes('=') ? piezas.slice(0, piezas.indexOf('=')) : [...piezas];
+  const corchete = sinValor.indexOf('[');
+  const base = corchete === -1 ? sinValor : sinValor.slice(0, corchete);
+  const arreglo = corchete === -1 ? [] : sinValor.slice(corchete);
+  const ultima = base[base.length - 1] ?? '';
+  if (base.length >= 2 && /^[A-Za-z_]/.test(ultima)) {
+    return { nombre: ultima, tipo: unir([...base.slice(0, -1), ...arreglo]) };
+  }
+  return { nombre: '', tipo: unir(sinValor) };
+}
+
+function leerOperacion(
+  piezas: readonly string[],
+  visibilidad: Visibilidad,
+  estatico: boolean,
+): OperacionDeclarada | undefined {
+  let parentesis = piezas.indexOf('(');
+  let nombre: string;
+  let inicioNombre: number;
+  const posOperator = piezas.indexOf('operator');
+  if (posOperator !== -1 && posOperator < parentesis + 2) {
+    // operator() lleva sus propios paréntesis antes de los parámetros.
+    if (piezas[posOperator + 1] === '(' && piezas[posOperator + 2] === ')') {
+      parentesis = posOperator + 3;
+    }
+    nombre = `operator${piezas.slice(posOperator + 1, parentesis).join('')}`;
+    inicioNombre = posOperator;
+  } else {
+    const anterior = piezas[parentesis - 1] ?? '';
+    const esDestructor = piezas[parentesis - 2] === '~';
+    nombre = esDestructor ? `~${anterior}` : anterior;
+    inicioNombre = esDestructor ? parentesis - 2 : parentesis - 1;
+  }
+  if (nombre === '') return undefined;
+  const fin = cierre(piezas, parentesis, '(', ')');
+  const parametros = dividirPorComas(piezas.slice(parentesis + 1, fin))
+    .filter((p) => !(p.length === 1 && p[0] === 'void'))
+    .map(nombreYTipo);
+  const retorno = unir(piezas.slice(0, inicioNombre));
+  return {
+    visibilidad,
+    nombre,
+    parametros,
+    retorno: retorno === '' ? undefined : retorno,
+    consulta: piezas[fin + 1] === 'const',
+    estatico,
+    abstracta: piezas[piezas.length - 2] === '=' && piezas[piezas.length - 1] === '0',
+  };
+}
+
+function leerCuerpo(
+  piezas: readonly string[],
+  inicio: number,
+  fin: number,
+  visibilidadInicial: Visibilidad,
+): { atributos: AtributoDeclarado[]; operaciones: OperacionDeclarada[] } {
+  const atributos: AtributoDeclarado[] = [];
+  const operaciones: OperacionDeclarada[] = [];
+  let visibilidad = visibilidadInicial;
+  let actual: string[] = [];
+
+  const cerrarDeclaracion = () => {
+    const estatico = actual.includes('static');
+    let declaracion = actual.filter((p) => !MODIFICADORES.has(p));
+    actual = [];
+    if (declaracion.length === 0) return;
+    const primera = declaracion[0] ?? '';
+    if (['friend', 'typedef', 'using', 'enum', 'class', 'struct'].includes(primera)) return;
+    if (declaracion.includes('(')) {
+      const operacion = leerOperacion(declaracion, visibilidad, estatico);
+      if (operacion !== undefined) operaciones.push(operacion);
+      return;
+    }
+    declaracion = declaracion.includes('=')
+      ? declaracion.slice(0, declaracion.indexOf('='))
+      : declaracion;
+    const [primeraParte = [], ...resto] = dividirPorComas(declaracion);
+    const { nombre, tipo } = nombreYTipo(primeraParte);
+    atributos.push({ visibilidad, nombre, tipo, estatico });
+    // «int a, b;»: los siguientes repiten el tipo base.
+    const tipoBase = unir(primeraParte.slice(0, -1).filter((p) => p !== '*' && p !== '&'));
+    for (const parte of resto) {
+      const otro = nombreYTipo([tipoBase, ...parte]);
+      atributos.push({ visibilidad, nombre: otro.nombre, tipo: otro.tipo, estatico });
+    }
+  };
+
+  for (let i = inicio; i < fin; i += 1) {
+    const pieza = piezas[i] ?? '';
+    const vis = VISIBILIDAD[pieza];
+    if (vis !== undefined && piezas[i + 1] === ':' && actual.length === 0) {
+      visibilidad = vis;
+      i += 1;
+      continue;
+    }
+    if (pieza === ';') {
+      cerrarDeclaracion();
+      continue;
+    }
+    if (pieza === '{') {
+      // Cuerpo en línea de un método: termina la declaración.
+      i = cierre(piezas, i, '{', '}');
+      if (piezas[i + 1] === ';') i += 1;
+      cerrarDeclaracion();
+      continue;
+    }
+    actual.push(pieza);
+  }
+  return { atributos, operaciones };
+}
+
+/** Clases declaradas en el código de un .h. */
+export function leerClases(fuente: string): ClaseDeclarada[] {
+  const piezas = lexemas(fuente);
+  const clases: ClaseDeclarada[] = [];
+  let plantilla: string | undefined;
+
+  for (let i = 0; i < piezas.length; i += 1) {
+    const pieza = piezas[i];
+    if (pieza === 'template' && piezas[i + 1] === '<') {
+      const fin = cierre(piezas, i + 1, '<', '>');
+      // Solo cuenta si la plantilla es de una clase (no de una función suelta).
+      const siguiente = piezas[fin + 1];
+      plantilla = siguiente === 'class' || siguiente === 'struct' ? piezas[fin - 1] : undefined;
+      i = fin;
+      continue;
+    }
+    if ((pieza === 'class' || pieza === 'struct') && piezas[i + 1] !== undefined) {
+      const nombre = piezas[i + 1] ?? '';
+      let apertura = i + 2;
+      while (apertura < piezas.length && piezas[apertura] !== '{' && piezas[apertura] !== ';') {
+        apertura += 1;
+      }
+      if (piezas[apertura] !== '{') {
+        plantilla = undefined;
+        continue;
+      }
+      // «: public Base, private Otra»: el último nombre de cada parte.
+      const dosPuntos = piezas.indexOf(':', i + 2);
+      const bases =
+        dosPuntos !== -1 && dosPuntos < apertura
+          ? dividirPorComas(piezas.slice(dosPuntos + 1, apertura))
+              .map((parte) =>
+                parte.filter((p) => !Object.hasOwn(VISIBILIDAD, p) && p !== 'virtual'),
+              )
+              .map((parte) => unir(parte))
+          : [];
+      const fin = cierre(piezas, apertura, '{', '}');
+      const cuerpo = leerCuerpo(piezas, apertura + 1, fin, pieza === 'class' ? '-' : '+');
+      clases.push({ nombre, plantilla, bases, ...cuerpo });
+      plantilla = undefined;
+      i = fin;
+    }
+  }
+  return clases;
+}
+
+/** Firma de una operación; incluye const porque puede haber dos versiones. */
+function firma(nombre: string, tipos: readonly string[], consulta: boolean): string {
+  return `${nombre}(${tipos.map(normalizarTipo).join(', ')})${consulta ? ' const' : ''}`;
+}
+
+function compararClase(meta: ClaseUml, declarada: ClaseDeclarada): string[] {
+  const diferencias: string[] = [];
+  const en = `${meta.nombre}:`;
+  if ((meta.plantilla ?? undefined) !== declarada.plantilla) {
+    diferencias.push(
+      `${en} la plantilla no coincide (diagrama «${meta.plantilla ?? '-'}», .h «${declarada.plantilla ?? '-'}»).`,
+    );
+  }
+
+  const atributosH = new Map(declarada.atributos.map((a) => [a.nombre, a]));
+  for (const a of meta.atributos) {
+    const h = atributosH.get(a.nombre);
+    if (h === undefined) {
+      diferencias.push(`${en} el .h no declara el atributo «${a.nombre}».`);
+      continue;
+    }
+    atributosH.delete(a.nombre);
+    if (h.visibilidad !== a.visibilidad) {
+      diferencias.push(
+        `${en} el atributo «${a.nombre}» es «${h.visibilidad}» en el .h y «${a.visibilidad}» en el diagrama.`,
+      );
+    }
+    if (h.tipo !== normalizarTipo(a.tipo)) {
+      diferencias.push(
+        `${en} el atributo «${a.nombre}» es «${h.tipo}» en el .h y «${a.tipo}» en el diagrama.`,
+      );
+    }
+    if (h.estatico !== (a.estatico === true)) {
+      diferencias.push(
+        `${en} el atributo «${a.nombre}» ${h.estatico ? 'es' : 'no es'} static en el .h y el diagrama dice lo contrario.`,
+      );
+    }
+  }
+  for (const nombre of atributosH.keys()) {
+    diferencias.push(`${en} el diagrama no muestra el atributo «${nombre}» del .h.`);
+  }
+
+  const operacionesH = new Map(
+    declarada.operaciones.map((o) => [
+      firma(
+        o.nombre,
+        o.parametros.map((p) => p.tipo),
+        o.consulta,
+      ),
+      o,
+    ]),
+  );
+  for (const o of meta.operaciones) {
+    const clave = firma(
+      o.nombre,
+      o.parametros.map((p) => p.tipo),
+      o.consulta === true,
+    );
+    const h = operacionesH.get(clave);
+    if (h === undefined) {
+      diferencias.push(`${en} el .h no declara la operación «${clave}».`);
+      continue;
+    }
+    operacionesH.delete(clave);
+    if (h.visibilidad !== o.visibilidad) {
+      diferencias.push(
+        `${en} «${clave}» es «${h.visibilidad}» en el .h y «${o.visibilidad}» en el diagrama.`,
+      );
+    }
+    const retornoMeta = o.retorno === undefined ? undefined : normalizarTipo(o.retorno);
+    if (h.retorno !== retornoMeta) {
+      diferencias.push(
+        `${en} «${clave}» devuelve «${h.retorno ?? '-'}» en el .h y «${o.retorno ?? '-'}» en el diagrama.`,
+      );
+    }
+    if (h.estatico !== (o.estatico === true)) {
+      diferencias.push(
+        `${en} «${clave}» ${h.estatico ? 'es' : 'no es'} static en el .h y el diagrama dice lo contrario.`,
+      );
+    }
+    if (h.abstracta !== (o.abstracta === true)) {
+      diferencias.push(
+        `${en} «${clave}» ${h.abstracta ? 'es' : 'no es'} virtual pura en el .h y el diagrama dice lo contrario.`,
+      );
+    }
+    const nombresH = h.parametros.map((p) => p.nombre).join(', ');
+    const nombresMeta = o.parametros.map((p) => p.nombre).join(', ');
+    if (nombresH !== nombresMeta) {
+      diferencias.push(
+        `${en} «${clave}» nombra sus parámetros «${nombresH}» en el .h y «${nombresMeta}» en el diagrama.`,
+      );
+    }
+  }
+  for (const clave of operacionesH.keys()) {
+    diferencias.push(`${en} el diagrama no muestra la operación «${clave}» del .h.`);
+  }
+  return diferencias;
+}
+
+/** ¿El tipo menciona la clase como palabra entera? («Nodo*», «Nodo<T>*» sí; «NodoDoble» no). */
+function mencionaClase(tipo: string, clase: string): boolean {
+  return lexemas(tipo).includes(clase);
+}
+
+/**
+ * Las relaciones del diagrama contra los .h: la herencia en los dos sentidos y
+ * el rol, que debe ser un atributo de la clase «desde» cuyo tipo nombre a «hasta».
+ */
+function compararRelaciones(uml: Uml, declaradas: ReadonlyMap<string, ClaseDeclarada>): string[] {
+  const diferencias: string[] = [];
+  const herencias = uml.relaciones.filter((r) => r.tipo === 'generalizacion');
+  for (const r of herencias) {
+    const hija = declaradas.get(r.desde);
+    if (hija !== undefined && !hija.bases.includes(r.hasta)) {
+      diferencias.push(`«${r.desde}» no hereda de «${r.hasta}» en el .h, como dice el diagrama.`);
+    }
+  }
+  const enDiagrama = new Set(uml.clases.map((c) => c.nombre));
+  for (const clase of declaradas.values()) {
+    for (const base of clase.bases) {
+      const dibujada = herencias.some((r) => r.desde === clase.nombre && r.hasta === base);
+      if (enDiagrama.has(clase.nombre) && !dibujada) {
+        diferencias.push(`El diagrama no muestra que «${clase.nombre}» hereda de «${base}».`);
+      }
+    }
+  }
+  const clases = new Map(uml.clases.map((c) => [c.nombre, c]));
+  for (const r of uml.relaciones) {
+    if (r.rol === undefined) continue;
+    const atributo = clases.get(r.desde)?.atributos.find((a) => a.nombre === r.rol);
+    if (atributo === undefined || !mencionaClase(atributo.tipo, r.hasta)) {
+      diferencias.push(
+        `La relación de «${r.desde}» con «${r.hasta}» usa el rol «${r.rol}», que no es un atributo de «${r.desde}» con tipo «${r.hasta}».`,
+      );
+    }
+  }
+  return diferencias;
+}
+
+/**
+ * Diferencias entre el diagrama y las clases de los .h, en los dos sentidos.
+ * Lista vacía: coinciden.
+ */
+export function compararUml(uml: Uml, declaradas: readonly ClaseDeclarada[]): string[] {
+  const diferencias: string[] = [];
+  const todas = new Map(declaradas.map((c) => [c.nombre, c]));
+  const pendientes = new Map(todas);
+  for (const clase of uml.clases) {
+    const declarada = pendientes.get(clase.nombre);
+    if (declarada === undefined) {
+      diferencias.push(`Ningún .h declara la clase «${clase.nombre}» del diagrama.`);
+      continue;
+    }
+    pendientes.delete(clase.nombre);
+    diferencias.push(...compararClase(clase, declarada));
+  }
+  for (const nombre of pendientes.keys()) {
+    diferencias.push(`El diagrama no muestra la clase «${nombre}» de los .h.`);
+  }
+  diferencias.push(...compararRelaciones(uml, todas));
+  return diferencias;
+}
