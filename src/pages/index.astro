@@ -1,19 +1,20 @@
 ---
 // Página mínima de los cimientos: comprueba build, CSP y lint.
 // La portada real llega con su hito.
+import { SITE } from '../config/site.ts';
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={SITE.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>Cuaderno Vivo</title>
+    <title>{SITE.name}</title>
   </head>
   <body>
     <main>
-      <h1>Cuaderno Vivo</h1>
+      <h1>{SITE.name}</h1>
       <p>En construcción.</p>
     </main>
   </body>

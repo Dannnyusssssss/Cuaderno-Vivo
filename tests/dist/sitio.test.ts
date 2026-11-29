@@ -1,0 +1,182 @@
+// Tests del sitio construido. Corren con `npm run test:dist` dentro de
+// `npm run build:publish`, después de `astro build`.
+
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  cargasExternasDist,
+  etiquetas,
+  leerTexto,
+  listarArchivos,
+  urlsDeSrcset,
+} from '../../scripts/lib/dist.ts';
+
+const DIST = join(process.cwd(), 'dist');
+
+if (!existsSync(DIST)) {
+  throw new Error('No existe dist/: ejecuta `npm run build` antes de `npm run test:dist`.');
+}
+
+const paginas = listarArchivos(DIST).filter((a) => a.endsWith('.html'));
+
+const DIRECTIVAS_OBLIGATORIAS = [
+  "default-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+];
+
+const DIRECTIVAS_CONOCIDAS = new Set([
+  ...DIRECTIVAS_OBLIGATORIAS.map((d) => d.split(' ')[0]),
+  'script-src',
+  'style-src',
+]);
+
+/** Lista blanca de valores por directiva: cualquier otro hace fallar el test. */
+function fuentePermitida(directiva: string, fuente: string): boolean {
+  if (fuente === "'self'" || fuente === "'none'") {
+    return true;
+  }
+  if (/^'sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}'$/.test(fuente)) {
+    return directiva === 'script-src' || directiva === 'style-src';
+  }
+  return fuente === 'data:' && directiva === 'img-src';
+}
+
+/** Valor de una URL como la interpreta el navegador: sin tabuladores ni saltos de línea. */
+const normalizar = (valor: string): string =>
+  valor
+    .replace(/[\t\n\r]/g, '')
+    .trim()
+    .toLowerCase();
+
+describe('dist/', () => {
+  it('tiene al menos una página', () => {
+    expect(paginas.length).toBeGreaterThan(0);
+  });
+
+  it('no carga ningún recurso externo (no-external)', () => {
+    expect(cargasExternasDist(DIST)).toEqual([]);
+  });
+});
+
+describe.each(paginas)('%s', (pagina) => {
+  const html = leerTexto(DIST, pagina);
+  const todas = etiquetas(html);
+  const metasCsp = todas.filter(
+    (e) =>
+      e.nombre === 'meta' &&
+      e.atributos.get('http-equiv')?.toLowerCase() === 'content-security-policy',
+  );
+  const csp = metasCsp[0]?.atributos.get('content') ?? '';
+
+  it('tiene exactamente una CSP en <meta>, con las directivas obligatorias', () => {
+    expect(metasCsp).toHaveLength(1);
+    for (const directiva of DIRECTIVAS_OBLIGATORIAS) {
+      expect(csp).toContain(directiva);
+    }
+    expect(csp).toMatch(/script-src 'self'/);
+    expect(csp).toMatch(/style-src 'self'/);
+  });
+
+  it('la CSP solo usa valores de la lista blanca (sin unsafe-*, hosts, comodines ni data: fuera de img-src)', () => {
+    const vistas = new Set<string>();
+    const noPermitidas: string[] = [];
+    for (const parte of csp.split(';')) {
+      const [directiva = '', ...fuentes] = parte.trim().split(/\s+/);
+      if (directiva === '') {
+        continue;
+      }
+      expect(DIRECTIVAS_CONOCIDAS.has(directiva), `directiva desconocida: ${directiva}`).toBe(true);
+      expect(vistas.has(directiva), `directiva repetida: ${directiva}`).toBe(false);
+      vistas.add(directiva);
+      for (const fuente of fuentes) {
+        if (!fuentePermitida(directiva, fuente)) {
+          noPermitidas.push(`${directiva} ${fuente}`);
+        }
+      }
+    }
+    expect(noPermitidas).toEqual([]);
+  });
+
+  it('la CSP aparece antes de cualquier script, estilo o enlace a recursos', () => {
+    const posicionCsp = metasCsp[0]?.posicion ?? Number.POSITIVE_INFINITY;
+    const primeraCarga = todas.find(
+      (e) =>
+        e.nombre === 'script' ||
+        e.nombre === 'style' ||
+        (e.nombre === 'link' && e.atributos.has('href')),
+    );
+    if (primeraCarga) {
+      expect(posicionCsp).toBeLessThan(primeraCarga.posicion);
+    }
+  });
+
+  it('tiene la política de referencia', () => {
+    const referrer = todas.find(
+      (e) => e.nombre === 'meta' && e.atributos.get('name') === 'referrer',
+    );
+    expect(referrer?.atributos.get('content')).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('está en español', () => {
+    const raiz = todas.find((e) => e.nombre === 'html');
+    expect(raiz?.atributos.get('lang')).toBe('es');
+  });
+
+  it('tiene un solo h1', () => {
+    expect(todas.filter((e) => e.nombre === 'h1')).toHaveLength(1);
+  });
+
+  it('no tiene manejadores de eventos ni estilos en atributos', () => {
+    for (const e of todas) {
+      for (const nombre of e.atributos.keys()) {
+        expect(nombre, `<${e.nombre} ${nombre}>`).not.toMatch(/^on[a-z]+$/);
+      }
+      expect(e.atributos.has('style'), `<${e.nombre} style>`).toBe(false);
+    }
+  });
+
+  it('no tiene URL javascript: ni data: (salvo imágenes data: en <img src>)', () => {
+    const atributosUrl = [
+      'href',
+      'src',
+      'action',
+      'formaction',
+      'xlink:href',
+      'data',
+      'poster',
+      'ping',
+    ];
+    for (const e of todas) {
+      const valores: [string, string][] = [];
+      for (const atributo of atributosUrl) {
+        const v = e.atributos.get(atributo);
+        if (v !== undefined) {
+          valores.push([atributo, v]);
+        }
+      }
+      for (const atributo of ['srcset', 'imagesrcset']) {
+        for (const url of urlsDeSrcset(e.atributos.get(atributo) ?? '')) {
+          valores.push([atributo, url]);
+        }
+      }
+      for (const [atributo, crudo] of valores) {
+        const valor = normalizar(crudo);
+        expect(valor, `<${e.nombre} ${atributo}>`).not.toMatch(/^javascript:/);
+        if (valor.startsWith('data:')) {
+          expect(
+            e.nombre === 'img' && atributo === 'src' && valor.startsWith('data:image/'),
+            `<${e.nombre} ${atributo}> con data:`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+});

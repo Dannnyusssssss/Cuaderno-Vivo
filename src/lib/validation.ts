@@ -1,0 +1,135 @@
+// Borde único de validación: toda entrada externa (campos de los simuladores,
+// lo leído de localStorage, parámetros de URL si algún día los hay) pasa por
+// aquí antes de llegar a la lógica. Lista blanca, topes y mensajes en lenguaje
+// humano. Nunca eval ni regex con retroceso catastrófico.
+
+export type Resultado<T> =
+  { readonly ok: true; readonly valor: T } | { readonly ok: false; readonly error: string };
+
+/** Un validador recibe cualquier cosa y devuelve un valor tipado o un error. */
+export type Validador<T> = (entrada: unknown) => Resultado<T>;
+
+export const ok = <T>(valor: T): Resultado<T> => ({ ok: true, valor });
+export const error = <T = never>(mensaje: string): Resultado<T> => ({ ok: false, error: mensaje });
+
+// ---------------------------------------------------------------------------
+// Lista de enteros (simuladores de ordenamiento, pilas, colas, listas…)
+
+export interface OpcionesListaEnteros {
+  /** Valor mínimo permitido (entero). */
+  readonly min: number;
+  /** Valor máximo permitido (entero). */
+  readonly max: number;
+  /** Cantidad máxima de valores. */
+  readonly maxCantidad: number;
+  /** Cantidad mínima de valores (por defecto, 1). */
+  readonly minCantidad?: number;
+}
+
+/** Tope de caracteres del texto antes de analizarlo, sea cual sea el simulador. */
+export const MAX_CARACTERES_LISTA = 200;
+
+// Solo espacios ASCII: \s también aceptaría espacios Unicode (U+2028, U+00A0…).
+const CARACTERES_PERMITIDOS = /^[0-9, \t\r\n-]*$/;
+const SEPARADORES = /[ \t\r\n,]+/;
+const ENTERO = /^-?[0-9]{1,6}$/;
+
+/** Recorta un fragmento de la entrada para mostrarlo en un mensaje. */
+function recortar(texto: string, maximo = 10): string {
+  return texto.length > maximo ? `${texto.slice(0, maximo)}…` : texto;
+}
+
+function opcionesValidas(o: OpcionesListaEnteros): boolean {
+  const minCantidad = o.minCantidad ?? 1;
+  return (
+    Number.isSafeInteger(o.min) &&
+    Number.isSafeInteger(o.max) &&
+    o.min <= o.max &&
+    Number.isSafeInteger(o.maxCantidad) &&
+    Number.isSafeInteger(minCantidad) &&
+    minCantidad >= 0 &&
+    minCantidad <= o.maxCantidad
+  );
+}
+
+/**
+ * Valida un texto como «5, 3, 8» o «5 3 8» y devuelve la lista de enteros.
+ * Rechaza lo que no sea dígitos, comas, espacios o el signo menos (cuando el
+ * rango admite negativos), los valores fuera de rango y las listas largas.
+ */
+export function validarListaEnteros(
+  entrada: unknown,
+  opciones: OpcionesListaEnteros,
+): Resultado<number[]> {
+  if (!opcionesValidas(opciones)) {
+    throw new Error('Opciones de validación inválidas');
+  }
+  const { min, max, maxCantidad } = opciones;
+  const minCantidad = opciones.minCantidad ?? 1;
+
+  if (typeof entrada !== 'string') {
+    return error('Escribe los números separados por comas o espacios.');
+  }
+  if (entrada.length > MAX_CARACTERES_LISTA) {
+    return error(
+      `El texto es demasiado largo: escribe como máximo ${String(maxCantidad)} números.`,
+    );
+  }
+  if (!CARACTERES_PERMITIDOS.test(entrada)) {
+    return error('Solo se aceptan números enteros separados por comas o espacios.');
+  }
+  if (min >= 0 && entrada.includes('-')) {
+    return error(`Usa números de ${String(min)} a ${String(max)}, sin signo menos.`);
+  }
+
+  const textoLimpio = entrada.trim();
+  const partes = textoLimpio === '' ? [] : textoLimpio.split(SEPARADORES).filter((p) => p !== '');
+
+  if (partes.length < minCantidad) {
+    return error(
+      minCantidad === 1
+        ? 'Escribe al menos un número.'
+        : `Escribe al menos ${String(minCantidad)} números.`,
+    );
+  }
+  if (partes.length > maxCantidad) {
+    return error(`Son demasiados números: el máximo es ${String(maxCantidad)}.`);
+  }
+
+  const valores: number[] = [];
+  for (const parte of partes) {
+    if (!ENTERO.test(parte)) {
+      return error(`«${recortar(parte)}» no es un número entero válido.`);
+    }
+    // + 0 convierte -0 en 0.
+    const valor = Number(parte) + 0;
+    if (valor < min || valor > max) {
+      return error(
+        `${String(valor)} está fuera del rango: usa números de ${String(min)} a ${String(max)}.`,
+      );
+    }
+    valores.push(valor);
+  }
+  return ok(valores);
+}
+
+// ---------------------------------------------------------------------------
+// Validadores pequeños y combinables (datos guardados en el navegador)
+
+/** Acepta solo uno de los valores de la lista (comparación estricta). */
+export function unoDe<const T extends readonly (string | number | boolean)[]>(
+  permitidos: T,
+): Validador<T[number]> {
+  return (entrada) =>
+    permitidos.includes(entrada as T[number])
+      ? ok(entrada as T[number])
+      : error('Valor no permitido.');
+}
+
+/** Entero seguro dentro de un rango cerrado. */
+export function enteroEnRango(min: number, max: number): Validador<number> {
+  return (entrada) =>
+    typeof entrada === 'number' && Number.isSafeInteger(entrada) && entrada >= min && entrada <= max
+      ? ok(entrada)
+      : error(`Se esperaba un entero de ${String(min)} a ${String(max)}.`);
+}

@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MARCADOR_PENDIENTE,
+  cargasExternasCss,
+  cargasExternasHtml,
+  cargasExternasJs,
+  esUrlExterna,
+  etiquetas,
+} from '../scripts/lib/dist.ts';
+import { buscarSecretos, esArchivoProhibido } from '../scripts/lib/secretos.ts';
+
+// Los secretos de prueba se arman en tiempo de ejecución para que este archivo
+// no contenga ninguno literal (check-secrets también lo revisa).
+const repetir = (c: string, n: number) => c.repeat(n);
+const FALSOS: [string, string][] = [
+  ['clave privada', ['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ')],
+  ['clave de acceso de AWS', `AKIA${repetir('Q', 16)}`],
+  ['token de GitHub', `ghp_${repetir('a1', 18)}`],
+  ['token de GitHub (fine-grained)', `github_pat_${repetir('b2', 33)}`],
+  ['token de Slack', `xoxb-${repetir('1', 12)}-abc`],
+  ['clave de API de Google', `AIza${repetir('c', 35)}`],
+  ['clave secreta de Stripe', `sk_live_${repetir('d', 24)}`],
+  ['clave de API con prefijo sk-', `sk-${repetir('e', 40)}`],
+  ['token de npm', `npm_${repetir('f', 36)}`],
+  ['JWT', `eyJ${repetir('g', 20)}.eyJ${repetir('h', 20)}.${repetir('i', 20)}`],
+  ['asignación de secreto', `const api_key = "${repetir('j', 20)}";`],
+  ['asignación de secreto', `"password": "${repetir('k', 16)}"`],
+  ['URL con credenciales', `https://usuario:${repetir('l', 10)}@ejemplo.com/`],
+  ['asignación de secreto', `AWS_SECRET_ACCESS_KEY = "${repetir('m', 40)}"`],
+  ['asignación de secreto', `DB_PASSWORD="${repetir('n', 16)}"`],
+  ['asignación de secreto', `MY_SECRET: "${repetir('o', 16)}"`],
+  ['asignación de secreto', `GITHUB_TOKEN='${repetir('p', 16)}'`],
+  ['clave de API de Google', `AIza${repetir('c', 34)}-`],
+  ['clave de API con prefijo sk-', `sk-${repetir('e', 39)}-`],
+];
+
+describe('buscarSecretos', () => {
+  it.each(FALSOS)('detecta %s', (tipo, texto) => {
+    expect(buscarSecretos(`linea uno\n${texto}\n`)).toContainEqual({ linea: 2, tipo });
+  });
+
+  it.each([
+    'const tokenizador = crearTokenizador();',
+    '| Token | Valor | Uso |',
+    'password: string;',
+    '"integrity": "sha512-abc"',
+    'https://dannnyusssssss.github.io/Cuaderno-Vivo/',
+    'token = obtenerToken()',
+  ])('no da falsos positivos con «%s»', (texto) => {
+    expect(buscarSecretos(texto)).toEqual([]);
+  });
+
+  // Entradas adversas que empiezan cada patrón y no lo completan.
+  it.each([
+    ['JWT', 'eyJ' + 'a'.repeat(100_000)],
+    ['Slack', ('xoxb-' + 'a'.repeat(240) + '-').repeat(400)],
+    ['asignación', ('token="' + 'a'.repeat(511)).repeat(200)],
+    ['asignación con prefijo', ('MY_SECRET_' + 'a'.repeat(30) + '=').repeat(2000)],
+    ['URL con credenciales', ('https://' + 'a'.repeat(60) + ':').repeat(2000)],
+    ['clave privada', '-----BEGIN '.repeat(20_000)],
+  ])('no tarda con una entrada adversa (%s)', (_nombre, texto) => {
+    const inicio = performance.now();
+    buscarSecretos(texto);
+    expect(performance.now() - inicio).toBeLessThan(500);
+  });
+});
+
+describe('esArchivoProhibido', () => {
+  it.each([
+    '.env',
+    '.env.local',
+    'config/.env.production',
+    'clave.pem',
+    'a.key',
+    'credentials.json',
+    'service-account-x.json',
+  ])('prohíbe %s', (ruta) => {
+    expect(esArchivoProhibido(ruta)).toBe(true);
+  });
+  it.each(['.env.example', 'src/lib/storage.ts', 'keyboard.ts', 'package.json'])(
+    'permite %s',
+    (ruta) => {
+      expect(esArchivoProhibido(ruta)).toBe(false);
+    },
+  );
+});
+
+describe('análisis de dist/', () => {
+  it('lee etiquetas con atributos entre comillas, sin comillas y sin valor', () => {
+    const [etq] = etiquetas('<script type=module src="/a.js" defer>');
+    expect(etq?.nombre).toBe('script');
+    expect(etq?.atributos.get('type')).toBe('module');
+    expect(etq?.atributos.get('src')).toBe('/a.js');
+    expect(etq?.atributos.has('defer')).toBe(true);
+  });
+
+  it('lee atributos pegados tras una comilla o separados por «/», y decodifica entidades', () => {
+    const [a] = etiquetas('<img/src="https://x.com/a.png">');
+    expect(a?.atributos.get('src')).toBe('https://x.com/a.png');
+    const [b] = etiquetas('<img alt="a"src="https://x.com/b.png">');
+    expect(b?.atributos.get('src')).toBe('https://x.com/b.png');
+    const [c] = etiquetas('<IMG SRC="&#47;&#47;x.com/c.png">');
+    expect(c?.nombre).toBe('img');
+    expect(c?.atributos.get('src')).toBe('//x.com/c.png');
+  });
+
+  it('no mira etiquetas dentro de comentarios ni de <script> o <style>', () => {
+    const lista = etiquetas('<!-- <img src="x"> --><script>if (a<b) { "<p>" }</script><p>');
+    expect(lista.map((e) => e.nombre)).toEqual(['script', 'p']);
+  });
+
+  it('es lineal con muchas etiquetas sin cerrar', () => {
+    const inicio = performance.now();
+    etiquetas('<a b'.repeat(50_000));
+    etiquetas('<a b="'.repeat(50_000));
+    expect(performance.now() - inicio).toBeLessThan(1000);
+  });
+
+  it.each([
+    ['https://cdn.ejemplo.com/x.js', true],
+    ['http://ejemplo.com', true],
+    ['//cdn.ejemplo.com/x.css', true],
+    ['\\\\x.com/a.js', true],
+    ['http:x.com/a.js', true],
+    ['ht\ttps://x.com/a.js', true],
+    ['https://dannnyusssssss.github.io/otro-repo/x.js', true],
+    ['/otro-repo/x.js', true],
+    ['ftp://x.com/a', true],
+    ['/Cuaderno-Vivo/_astro/x.js', false],
+    ['https://dannnyusssssss.github.io/Cuaderno-Vivo/x.js', false],
+    ['_astro/x.js', false],
+    ['data:image/svg+xml,x', false],
+    ['#ancla', false],
+  ])('esUrlExterna(%s) = %s', (url, esperado) => {
+    expect(esUrlExterna(url)).toBe(esperado);
+  });
+
+  it.each([
+    '<script src="https://cdn.ejemplo.com/x.js"></script>',
+    '<link rel="stylesheet" href="https://fonts.ejemplo.com/css">',
+    '<link rel="preconnect" href="https://fonts.ejemplo.com">',
+    '<link rel="icon" href="//ejemplo.com/favicon.ico">',
+    '<img src="https://ejemplo.com/a.png" alt="">',
+    '<img srcset="/a.png 1x, https://ejemplo.com/b.png 2x" alt="">',
+    '<iframe src="https://ejemplo.com"></iframe>',
+    '<video poster="https://ejemplo.com/p.jpg"></video>',
+    '<form action="https://ejemplo.com/enviar"></form>',
+    '<meta http-equiv="refresh" content="0;url=https://ejemplo.com">',
+    '<style>body{background:url(https://ejemplo.com/a.png)}</style>',
+    '<img/src="https://x.com/a.png">',
+    '<img alt="a"src="https://x.com/a.png">',
+    '<svg><image href="https://x.com/a.png"/></svg>',
+    '<svg><use xlink:href="https://x.com/s.svg#a"/></svg>',
+    '<base href="https://x.com/">',
+    '<link rel="preload" as="image" imagesrcset="https://x.com/a.png 1x">',
+    '<object data="https://x.com/a.swf"></object>',
+    '<embed src="https://x.com/a">',
+    '<a href="/x" ping="https://x.com/rastreo">x</a>',
+    '<div style="background:url(https://x.com/a.png)"></div>',
+    '<style>a::before{content:"<"}body{background:url(https://x.com/a.png)}</style>',
+    '<script type="module">import("https://x.com/m.js")</script>',
+    '<img src="&#104;ttps://x.com/a.png">',
+  ])('detecta la carga externa en %s', (html) => {
+    expect(cargasExternasHtml(html).length).toBeGreaterThan(0);
+  });
+
+  it('no confunde enlaces de navegación ni recursos propios con cargas externas', () => {
+    const html = [
+      '<a href="https://es.wikipedia.org/wiki/Pila" rel="noopener noreferrer">Pila</a>',
+      '<link rel="canonical" href="https://dannnyusssssss.github.io/Cuaderno-Vivo/">',
+      '<meta property="og:url" content="https://dannnyusssssss.github.io/Cuaderno-Vivo/">',
+      '<script type="module" src="/Cuaderno-Vivo/_astro/a.js"></script>',
+      '<link rel="stylesheet" href="/Cuaderno-Vivo/_astro/a.css">',
+      '<img src="data:image/svg+xml,%3Csvg%3E" alt="">',
+    ].join('\n');
+    expect(cargasExternasHtml(html)).toEqual([]);
+  });
+
+  it('detecta cargas externas en CSS y JS', () => {
+    expect(cargasExternasCss('@import "https://ejemplo.com/a.css";')).toHaveLength(1);
+    expect(cargasExternasCss("@font-face{src:url('//ejemplo.com/f.woff2')}")).toHaveLength(1);
+    expect(cargasExternasCss('a{background:url(/Cuaderno-Vivo/x.png)}')).toEqual([]);
+    expect(cargasExternasCss('@import"https://x.com/a.css";')).toHaveLength(1);
+    expect(cargasExternasCss('@import url(https://x.com/a.css);')).toHaveLength(1);
+    expect(cargasExternasCss('a{background:url("https://x.com/a b.png")}')).toHaveLength(1);
+    expect(cargasExternasCss('a{background:url(\\68ttps://x.com/a.png)}')).toHaveLength(1);
+    expect(cargasExternasCss('a{background:image-set("https://x.com/a.png" 1x)}')).toHaveLength(1);
+    expect(
+      cargasExternasCss('/* https://x.com/licencia */ a{font-family:"IBM Plex Sans"}'),
+    ).toEqual([]);
+    expect(cargasExternasJs('import("https://ejemplo.com/m.js")')).toHaveLength(1);
+    expect(cargasExternasJs('import x from "https://ejemplo.com/m.js"')).toHaveLength(1);
+    expect(cargasExternasJs('import x from "./m.js"; const u = "https://ejemplo.com";')).toEqual(
+      [],
+    );
+  });
+
+  it('el marcador de dato pendiente es el esperado', () => {
+    expect(MARCADOR_PENDIENTE).toBe('[' + 'COMPLETAR');
+  });
+});

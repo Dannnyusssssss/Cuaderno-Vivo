@@ -1,8 +1,8 @@
 # Dependencias y salidas de build
 node_modules/
-dist/
+/dist/
 .astro/
-coverage/
+/coverage/
 *.log
 
 # Secretos y credenciales (nunca en el repo)

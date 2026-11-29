@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { SITE } from './src/config/site.ts';
 
 // Directivas de la política de seguridad de contenido que se suman a las que
 // Astro genera con hashes (script-src y style-src). Solo recursos propios.
@@ -17,8 +18,8 @@ const directivasCsp = /** @type {const} */ ([
 ]);
 
 export default defineConfig({
-  site: 'https://dannnyusssssss.github.io',
-  base: '/Cuaderno-Vivo/',
+  site: SITE.origin,
+  base: SITE.base,
   output: 'static',
   integrations: [mdx()],
   markdown: {

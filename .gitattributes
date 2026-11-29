@@ -1,0 +1,17 @@
+# Finales de línea LF en todos los equipos (Prettier los exige), aunque Git
+# esté configurado para convertir a CRLF.
+* text=auto eol=lf
+
+# Binarios: sin conversión.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
