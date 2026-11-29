@@ -1,0 +1,35 @@
+import Algo from './algo.astro';
+
+# Usos que el registro cerrado rechaza
+
+<div>HTML suelto</div>
+
+<Desconocido />
+
+{1 + 1}
+
+{/* a */ alert(1) /* b */}
+
+<>fragmento</>
+
+<NotaAdhesiva {...props}>spread</NotaAdhesiva>
+
+<NotaAdhesiva class="x">clase</NotaAdhesiva>
+
+<NotaAdhesiva client:load>directiva</NotaAdhesiva>
+
+<NotaAdhesiva giro={algo}>identificador</NotaAdhesiva>
+
+<NotaAdhesiva giro={{ "__proto__": {} }}>prototipo</NotaAdhesiva>
+
+<NotaAdhesiva.Parte />
+
+Texto con <span>HTML en línea</span>.
+
+<NotaAdhesiva giro={{ "\u005f_proto__": {} }}>escape</NotaAdhesiva>
+
+[enlace](javascript:alert(1))
+
+![imagen](https://example.com/x.png)
+
+[ref]: data:text/html,hola

@@ -5,3 +5,5 @@ node_modules/
 package-lock.json
 # Guía de diseño: se edita a mano y solo con aprobación.
 DESIGN.md
+# Fixture de MDX con usos prohibidos a propósito: el formateador no debe cambiarla.
+/tests/fixtures/mdx/

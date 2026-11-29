@@ -1,0 +1,466 @@
+// Esquemas del contenido: los datos reales de las materias, la unidad de prueba
+// (tests/fixtures, no se publica) y cada forma de contenido inválido que debe
+// detener el build con el campo y un mensaje claro.
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { SITE } from '../src/config/site.ts';
+import {
+  construirTemarios,
+  crearEsquemaUnidad,
+  esEnlaceSeguro,
+  esSubtemaDe,
+  esquemaMateria,
+  esquemaTrabajo,
+  tieneCaracteresDeControl,
+  type Materia,
+} from '../src/lib/esquemas-contenido.ts';
+
+const CARPETA_MATERIAS = join(import.meta.dirname, '..', 'src', 'content', 'materias');
+
+function leerMaterias(): Record<string, unknown> {
+  const archivos: Record<string, unknown> = {};
+  for (const nombre of readdirSync(CARPETA_MATERIAS)) {
+    archivos[`./content/materias/${nombre}`] = JSON.parse(
+      readFileSync(join(CARPETA_MATERIAS, nombre), 'utf8'),
+    ) as unknown;
+  }
+  return archivos;
+}
+
+interface Problema {
+  readonly campo: string;
+  readonly mensaje: string;
+}
+
+/** Problemas como los muestra Astro: «campo: mensaje». */
+function problemas(
+  esquema: {
+    safeParse: (d: unknown) => {
+      success: boolean;
+      error?: { issues: readonly { path: readonly PropertyKey[]; message: string }[] };
+    };
+  },
+  datos: unknown,
+): Problema[] {
+  const resultado = esquema.safeParse(datos);
+  if (resultado.success) return [];
+  return (resultado.error?.issues ?? []).map((i) => ({
+    campo: i.path.map(String).join('.'),
+    mensaje: i.message,
+  }));
+}
+
+const clonar = <T>(valor: T): T => structuredClone(valor);
+
+// ---------------------------------------------------------------------------
+
+describe('materias (src/content/materias)', () => {
+  const archivos = leerMaterias();
+
+  it('hay un JSON por cada materia visible y ninguno más', () => {
+    const slugs = Object.keys(archivos)
+      .map((ruta) => /([^/]+)\.json$/.exec(ruta)?.[1])
+      .sort();
+    expect(slugs).toEqual([...SITE.materiasVisibles].sort());
+  });
+
+  it('cada JSON pasa el esquema', () => {
+    for (const [ruta, datos] of Object.entries(archivos)) {
+      expect(problemas(esquemaMateria, datos), ruta).toEqual([]);
+    }
+  });
+
+  it('Estructura de Datos tiene las unidades y subtemas del sílabo (DOMAIN.md §3)', () => {
+    const temarios = construirTemarios(archivos);
+    const ed = temarios.get('estructura-de-datos');
+    expect(ed?.estado).toBe('abierta');
+    const resumen = ed?.unidades.map((u) => [u.numero, u.subtemas.length]);
+    expect(resumen).toEqual([
+      ['0', 7],
+      ['1.1', 5],
+      ['1.2', 4],
+      ['1.3', 3],
+      ['1.4', 5],
+      ['1.5', 4],
+      ['2.1', 6],
+      ['2.2', 2],
+      ['2.3', 3],
+      ['2.4', 3],
+      ['2.5', 4],
+    ]);
+    // Solo la Unidad 0 está fuera del sílabo.
+    expect(ed?.unidades.filter((u) => u.fueraDelSilabo === true).map((u) => u.numero)).toEqual([
+      '0',
+    ]);
+  });
+
+  it('las demás materias están «en preparación», sin unidades ni datos de ficha', () => {
+    const temarios = construirTemarios(archivos);
+    for (const [slug, materia] of temarios) {
+      if (slug === 'estructura-de-datos') continue;
+      expect(materia.estado, slug).toBe('en-preparacion');
+      expect(materia.unidades, slug).toEqual([]);
+      expect(Object.keys(materia).sort(), slug).toEqual(['estado', 'nombre', 'unidades']);
+    }
+  });
+
+  describe('rechaza', () => {
+    const base = {
+      nombre: 'Materia',
+      estado: 'abierta',
+      unidades: [{ numero: '1.1', titulo: 'Uno', subtemas: [{ numero: '1.1.1', titulo: 'A' }] }],
+    };
+
+    it('una materia abierta sin unidades', () => {
+      expect(problemas(esquemaMateria, { ...base, unidades: [] })).toContainEqual({
+        campo: 'unidades',
+        mensaje: 'Una materia abierta necesita la lista de unidades del sílabo.',
+      });
+    });
+
+    it('un subtema que no pertenece a su unidad y uno repetido', () => {
+      const datos = clonar(base);
+      datos.unidades[0]?.subtemas.push(
+        { numero: '1.2.1', titulo: 'B' },
+        { numero: '1.1.1', titulo: 'C' },
+      );
+      const lista = problemas(esquemaMateria, datos);
+      expect(lista).toContainEqual({
+        campo: 'unidades.0.subtemas.1.numero',
+        mensaje: 'El subtema «1.2.1» no pertenece a la unidad 1.1.',
+      });
+      expect(lista).toContainEqual({
+        campo: 'unidades.0.subtemas.2.numero',
+        mensaje: 'Subtema repetido.',
+      });
+    });
+
+    it('una unidad repetida', () => {
+      const datos = clonar(base);
+      const primera = datos.unidades[0];
+      if (primera) datos.unidades.push(clonar(primera));
+      expect(problemas(esquemaMateria, datos)).toContainEqual({
+        campo: 'unidades.1.numero',
+        mensaje: 'Unidad repetida.',
+      });
+    });
+
+    it('un campo desconocido (objeto estricto) y el color, que vive en tokens.css', () => {
+      expect(problemas(esquemaMateria, { ...base, docnte: 'X' })).toEqual([
+        { campo: '', mensaje: 'Campo desconocido (¿mal escrito o de más?): «docnte».' },
+      ]);
+      expect(problemas(esquemaMateria, { ...base, color: '#1F4E5F' })).toHaveLength(1);
+    });
+
+    it('un dato pendiente [COMPLETAR], créditos fuera de rango y números mal formados', () => {
+      expect(
+        problemas(esquemaMateria, { ...base, docente: '[COMPLETAR: docente]' })[0]?.campo,
+      ).toBe('docente');
+      expect(problemas(esquemaMateria, { ...base, creditos: 0 })[0]?.campo).toBe('creditos');
+      expect(problemas(esquemaMateria, { ...base, creditos: 2.5 })[0]?.campo).toBe('creditos');
+      const datos = clonar(base);
+      if (datos.unidades[0]) datos.unidades[0].numero = '1.01';
+      expect(problemas(esquemaMateria, datos).map((p) => p.campo)).toContain('unidades.0.numero');
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('construirTemarios', () => {
+  it('usa el nombre del archivo como slug y omite los JSON inválidos', () => {
+    const temarios = construirTemarios({
+      './content/materias/buena.json': { nombre: 'Buena', estado: 'en-preparacion', unidades: [] },
+      'C:\\x\\mala.json': { nombre: '' },
+    });
+    expect([...temarios.keys()]).toEqual(['buena']);
+  });
+});
+
+describe('esSubtemaDe', () => {
+  it('exige exactamente un nivel más', () => {
+    expect(esSubtemaDe('1.3.2', '1.3')).toBe(true);
+    expect(esSubtemaDe('0.4', '0')).toBe(true);
+    expect(esSubtemaDe('1.3', '1')).toBe(true);
+    expect(esSubtemaDe('1.3.2', '1')).toBe(false);
+    expect(esSubtemaDe('1.31', '1.3')).toBe(false);
+    expect(esSubtemaDe('10.1', '1')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('unidades', () => {
+  let temarios: Map<string, Materia>;
+  let esquema: ReturnType<typeof crearEsquemaUnidad>;
+  let valida: Record<string, unknown>;
+
+  beforeAll(async () => {
+    temarios = construirTemarios(leerMaterias());
+    esquema = crearEsquemaUnidad(temarios);
+    // Vite compila la fixture con la misma configuración del sitio (incluido el
+    // plugin que hace cumplir el registro MDX) y expone su frontmatter.
+    const modulo = (await import('./fixtures/contenido/unidad-completa.mdx')) as {
+      frontmatter: Record<string, unknown>;
+    };
+    valida = modulo.frontmatter;
+  });
+
+  const con = (cambios: Record<string, unknown>) => ({ ...clonar(valida), ...cambios });
+  const sin = (campo: string) =>
+    Object.fromEntries(Object.entries(clonar(valida)).filter(([clave]) => clave !== campo));
+
+  it('la unidad de prueba completa pasa', () => {
+    expect(problemas(esquema, valida)).toEqual([]);
+  });
+
+  it('falta la frase → campo «frase»', () => {
+    const lista = problemas(esquema, sin('frase'));
+    expect(lista).toHaveLength(1);
+    expect(lista[0]?.campo).toBe('frase');
+  });
+
+  it('falta un campo → mensaje propio en español (no «Required»)', () => {
+    expect(problemas(esquema, sin('frase'))).toEqual([
+      { campo: 'frase', mensaje: 'Falta este campo (es obligatorio).' },
+    ]);
+    expect(problemas(esquema, con({ frase: 12 }))).toEqual([
+      { campo: 'frase', mensaje: 'Debe ser un texto.' },
+    ]);
+    expect(problemas(esquema, sin('tarjetas'))).toEqual([
+      { campo: 'tarjetas', mensaje: 'Falta este campo (es obligatorio).' },
+    ]);
+  });
+
+  it('los tres problemas del criterio del hito salen juntos, en una sola pasada', () => {
+    const datos = {
+      ...sin('frase'),
+      subtemas: ['1.3.1', '1.3.3'],
+      tarjetas: (valida['tarjetas'] as unknown[]).slice(0, 7),
+    };
+    expect(problemas(esquema, datos)).toEqual([
+      { campo: 'frase', mensaje: 'Falta este campo (es obligatorio).' },
+      { campo: 'tarjetas', mensaje: 'Hacen falta al menos 8 tarjetas de repaso.' },
+      { campo: 'subtemas', mensaje: 'Falta el subtema del sílabo «1.3.2 Operaciones básicas».' },
+    ]);
+  });
+
+  it('falta un subtema del sílabo → lo nombra', () => {
+    expect(problemas(esquema, con({ subtemas: ['1.3.1', '1.3.3'] }))).toEqual([
+      { campo: 'subtemas', mensaje: 'Falta el subtema del sílabo «1.3.2 Operaciones básicas».' },
+    ]);
+  });
+
+  it('menos de 8 tarjetas → campo «tarjetas»', () => {
+    const tarjetas = (valida['tarjetas'] as unknown[]).slice(0, 7);
+    expect(problemas(esquema, con({ tarjetas }))).toEqual([
+      { campo: 'tarjetas', mensaje: 'Hacen falta al menos 8 tarjetas de repaso.' },
+    ]);
+  });
+
+  it('un subtema ajeno o repetido', () => {
+    const lista = problemas(
+      esquema,
+      con({ subtemas: ['1.3.1', '1.3.2', '1.3.3', '1.4.1', '1.3.1'] }),
+    );
+    expect(lista).toContainEqual({
+      campo: 'subtemas.3',
+      mensaje: 'El subtema «1.4.1» no está en el sílabo de la unidad 1.3.',
+    });
+    expect(lista).toContainEqual({ campo: 'subtemas.4', mensaje: 'Subtema repetido.' });
+  });
+
+  it('una unidad que no está en el sílabo', () => {
+    expect(problemas(esquema, con({ unidad: '1.9' }))).toEqual([
+      { campo: 'unidad', mensaje: 'La unidad 1.9 no está en el sílabo de Estructura de Datos.' },
+    ]);
+  });
+
+  it('prerrequisitos que no son unidades anteriores', () => {
+    const lista = problemas(esquema, con({ prerrequisitos: ['0', '1.3', '2.1', '0'] }));
+    expect(lista.map((p) => p.campo).sort()).toEqual([
+      'prerrequisitos.1',
+      'prerrequisitos.2',
+      'prerrequisitos.3',
+    ]);
+    expect(lista).toContainEqual({ campo: 'prerrequisitos.3', mensaje: 'Prerrequisito repetido.' });
+  });
+
+  it('una materia desconocida o «en preparación»: un solo error, sin mensajes engañosos', () => {
+    expect(problemas(esquema, con({ materia: 'quimica' }))).toEqual([
+      {
+        campo: 'materia',
+        mensaje:
+          'Materia desconocida: usa una de estructura-de-datos, estadistica, usabilidad, modelos-de-procesos.',
+      },
+    ]);
+    expect(problemas(esquema, con({ materia: 'estadistica' }))).toEqual([
+      {
+        campo: 'materia',
+        mensaje: 'La materia está «en preparación»: no puede tener unidades publicadas.',
+      },
+    ]);
+  });
+
+  it('la idea fuera de 3 a 5 líneas y «recordar» fuera de 5 a 10', () => {
+    expect(problemas(esquema, con({ idea: ['Una.', 'Dos.'] }))[0]?.campo).toBe('idea');
+    expect(problemas(esquema, con({ idea: ['1', '2', '3', '4', '5', '6'] }))[0]?.campo).toBe(
+      'idea',
+    );
+    expect(problemas(esquema, con({ recordar: ['1', '2', '3', '4'] }))[0]?.campo).toBe('recordar');
+  });
+
+  it('menos de 3 trampas, de 2 consejos de papel o de 5 preguntas', () => {
+    const recortar = (campo: string, n: number) =>
+      problemas(esquema, con({ [campo]: (valida[campo] as unknown[]).slice(0, n) }))[0]?.campo;
+    expect(recortar('trampas', 2)).toBe('trampas');
+    expect(recortar('papel', 1)).toBe('papel');
+    expect(recortar('quiz', 4)).toBe('quiz');
+  });
+
+  it('preguntas del quiz mal formadas', () => {
+    const quiz = clonar(valida['quiz']) as Record<string, unknown>[];
+    const primera = { ...quiz[0] };
+    const variantes = [
+      { ...primera, opciones: ['a', 'b', 'c'] },
+      { ...primera, correcta: 4 },
+      { ...primera, opciones: ['a', 'b', 'A ', 'c'] },
+      { ...primera, explicacion: undefined },
+    ];
+    const campos = variantes.map(
+      (v) => problemas(esquema, con({ quiz: [v, ...quiz.slice(1)] }))[0]?.campo,
+    );
+    expect(campos).toEqual([
+      'quiz.0.opciones',
+      'quiz.0.correcta',
+      'quiz.0.opciones.2',
+      'quiz.0.explicacion',
+    ]);
+  });
+
+  it('chips: o los chips o «sinChips» con motivo, sin repetir', () => {
+    expect(problemas(esquema, sin('chips'))[0]?.campo).toBe('chips');
+    expect(
+      problemas(esquema, con({ sinChips: 'La unidad no tiene un algoritmo que medir.' }))[0]?.campo,
+    ).toBe('chips');
+    const sinChips = { ...sin('chips'), sinChips: 'La unidad no tiene un algoritmo que medir.' };
+    expect(problemas(esquema, sinChips)).toEqual([]);
+    const repetidos = [
+      { tipo: 'memoria', valor: 'O(n)' },
+      { tipo: 'memoria', valor: 'O(1)' },
+    ];
+    expect(problemas(esquema, con({ chips: repetidos }))[0]?.campo).toBe('chips.1');
+    expect(problemas(esquema, con({ chips: [{ tipo: 'memoria', valor: 'n' }] }))[0]?.campo).toBe(
+      'chips.0.valor',
+    );
+  });
+
+  it('sinBloqueVivo necesita un motivo de verdad', () => {
+    expect(problemas(esquema, con({ sinBloqueVivo: 'No.' }))[0]?.campo).toBe('sinBloqueVivo');
+    expect(
+      problemas(esquema, con({ sinBloqueVivo: 'Es una unidad de lectura sobre el método.' })),
+    ).toEqual([]);
+  });
+
+  it('un campo mal escrito (objeto estricto)', () => {
+    const lista = problemas(esquema, { ...sin('tarjetas'), tarjeta: valida['tarjetas'] });
+    expect(lista.map((p) => p.campo).sort()).toEqual(['', 'tarjetas']);
+  });
+
+  it('tarjetas repetidas', () => {
+    const tarjetas = clonar(valida['tarjetas']) as unknown[];
+    tarjetas.push(tarjetas[0]);
+    expect(problemas(esquema, con({ tarjetas }))).toEqual([
+      { campo: 'tarjetas.8.pregunta', mensaje: 'Tarjeta repetida.' },
+    ]);
+  });
+
+  it('textos con [COMPLETAR], vacíos o con caracteres invisibles', () => {
+    expect(problemas(esquema, con({ frase: 'La frase es [COMPLETAR].' }))[0]?.campo).toBe('frase');
+    expect(problemas(esquema, con({ titulo: '   ' }))[0]?.campo).toBe('titulo');
+    const separador = String.fromCharCode(0x2028);
+    expect(problemas(esquema, con({ titulo: `Lis${separador}tas` }))[0]?.campo).toBe('titulo');
+  });
+
+  it('la fecha de revisión: AAAA-MM-DD, con o sin comillas', () => {
+    expect(problemas(esquema, con({ revisado: '2026-11-29' }))).toEqual([]);
+    expect(problemas(esquema, con({ revisado: '29/11/2026' }))[0]?.campo).toBe('revisado');
+    expect(problemas(esquema, con({ revisado: '2026-02-30' }))[0]?.campo).toBe('revisado');
+    expect(problemas(esquema, con({ revisado: '2026-02-30T00:00:00.000Z' }))[0]?.campo).toBe(
+      'revisado',
+    );
+    expect(problemas(esquema, con({ revisado: '2026-11-29T00:00:00.000Z' }))).toEqual([]);
+  });
+
+  it('devuelve la fecha como Date', () => {
+    const resultado = esquema.safeParse(con({ revisado: '2026-11-29' }));
+    expect(resultado.success && resultado.data.revisado.toISOString()).toBe(
+      '2026-11-29T00:00:00.000Z',
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('trabajos', () => {
+  const trabajo = {
+    titulo: 'Simulador de pilas',
+    materia: 'estructura-de-datos',
+    fecha: '2026-11-29',
+    descripcion: 'Un simulador hecho para la clase.',
+    aprendido: 'A separar la lógica de la interfaz.',
+    enlaces: [{ texto: 'Código', url: 'https://example.com/pilas' }],
+  };
+
+  it('un trabajo válido pasa', () => {
+    expect(problemas(esquemaTrabajo, trabajo)).toEqual([]);
+  });
+
+  it('rechaza enlaces que no son https completos o llevan credenciales', () => {
+    for (const url of [
+      'http://example.com',
+      // Armado por partes: el literal entero lo marca la regla no-script-url.
+      ['javascript', 'alert(1)'].join(':'),
+      '//example.com',
+      '/ruta',
+      // Credenciales falsas armadas por partes, como en tests/scripts.test.ts:
+      // el literal entero lo marca check-secrets.
+      ['https://usuario', 'clave@example.com'].join(':'),
+      'data:text/html,hola',
+    ]) {
+      expect(
+        problemas(esquemaTrabajo, { ...trabajo, enlaces: [{ texto: 'X', url }] })[0]?.campo,
+        url,
+      ).toBe('enlaces.0.url');
+    }
+  });
+
+  it('rechaza una materia desconocida', () => {
+    expect(problemas(esquemaTrabajo, { ...trabajo, materia: 'quimica' })[0]?.campo).toBe('materia');
+  });
+});
+
+describe('ayudantes', () => {
+  it('esEnlaceSeguro', () => {
+    expect(esEnlaceSeguro('https://example.com/a?b=c')).toBe(true);
+    expect(esEnlaceSeguro('HTTPS://EXAMPLE.COM')).toBe(true);
+    expect(esEnlaceSeguro('https:example.com')).toBe(false);
+    expect(esEnlaceSeguro('ftp://example.com')).toBe(false);
+    expect(esEnlaceSeguro('no es una url')).toBe(false);
+  });
+
+  it('tieneCaracteresDeControl', () => {
+    expect(tieneCaracteresDeControl('Texto normal, con tildes: ñ á ü.')).toBe(false);
+    for (const codigo of [
+      0x00, 0x09, 0x0a, 0x1b, 0x7f, 0x85, 0x9f, 0x200b, 0x200f, 0x2028, 0x2029, 0x202e, 0x2066,
+      0x2069, 0xfeff,
+    ]) {
+      expect(
+        tieneCaracteresDeControl(`a${String.fromCharCode(codigo)}b`),
+        codigo.toString(16),
+      ).toBe(true);
+    }
+  });
+});

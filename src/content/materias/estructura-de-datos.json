@@ -1,0 +1,119 @@
+{
+  "nombre": "Estructura de Datos",
+  "estado": "abierta",
+  "unidades": [
+    {
+      "numero": "0",
+      "titulo": "Antes de empezar",
+      "fueraDelSilabo": true,
+      "subtemas": [
+        { "numero": "0.1", "titulo": "Cómo se compila C++" },
+        { "numero": "0.2", "titulo": "Variables y memoria" },
+        { "numero": "0.3", "titulo": "Punteros y referencias" },
+        { "numero": "0.4", "titulo": "Memoria dinámica" },
+        { "numero": "0.5", "titulo": "Clases y objetos" },
+        { "numero": "0.6", "titulo": "Cómo leer un diagrama de clases" },
+        { "numero": "0.7", "titulo": "Cómo estudiar con este cuaderno" }
+      ]
+    },
+    {
+      "numero": "1.1",
+      "titulo": "Tipos de datos abstractos",
+      "subtemas": [
+        { "numero": "1.1.1", "titulo": "Uso de TDA" },
+        { "numero": "1.1.2", "titulo": "Manejo de plantillas (clases genéricas)" },
+        { "numero": "1.1.3", "titulo": "Sobrecarga de operadores y funciones" },
+        { "numero": "1.1.4", "titulo": "Gestión de memoria estática con TDA" },
+        { "numero": "1.1.5", "titulo": "Gestión de memoria dinámica con TDA" }
+      ]
+    },
+    {
+      "numero": "1.2",
+      "titulo": "Recursividad",
+      "subtemas": [
+        { "numero": "1.2.1", "titulo": "Conceptos" },
+        { "numero": "1.2.2", "titulo": "Principios de los algoritmos recursivos" },
+        { "numero": "1.2.3", "titulo": "Tipos de recursividad" },
+        { "numero": "1.2.4", "titulo": "Programas recursivos" }
+      ]
+    },
+    {
+      "numero": "1.3",
+      "titulo": "Listas",
+      "subtemas": [
+        { "numero": "1.3.1", "titulo": "Tipos de listas" },
+        { "numero": "1.3.2", "titulo": "Operaciones básicas" },
+        { "numero": "1.3.3", "titulo": "Aplicaciones" }
+      ]
+    },
+    {
+      "numero": "1.4",
+      "titulo": "Pilas",
+      "subtemas": [
+        { "numero": "1.4.1", "titulo": "Representación en memoria estática y dinámica" },
+        { "numero": "1.4.2", "titulo": "Operaciones básicas" },
+        { "numero": "1.4.3", "titulo": "Notación infija, prefija y postfija" },
+        { "numero": "1.4.4", "titulo": "Recursividad con ayuda de pilas" },
+        { "numero": "1.4.5", "titulo": "Aplicaciones" }
+      ]
+    },
+    {
+      "numero": "1.5",
+      "titulo": "Colas",
+      "subtemas": [
+        { "numero": "1.5.1", "titulo": "Representación en memoria estática y dinámica" },
+        { "numero": "1.5.2", "titulo": "Tipos de colas" },
+        { "numero": "1.5.3", "titulo": "Operaciones con colas" },
+        { "numero": "1.5.4", "titulo": "Aplicaciones: colas de prioridad" }
+      ]
+    },
+    {
+      "numero": "2.1",
+      "titulo": "Algoritmos de ordenación interna",
+      "subtemas": [
+        { "numero": "2.1.1", "titulo": "Intercambio" },
+        { "numero": "2.1.2", "titulo": "Burbuja" },
+        { "numero": "2.1.3", "titulo": "Quicksort" },
+        { "numero": "2.1.4", "titulo": "Shellsort" },
+        { "numero": "2.1.5", "titulo": "Ordenación por distribución" },
+        { "numero": "2.1.6", "titulo": "Ordenación por radix" }
+      ]
+    },
+    {
+      "numero": "2.2",
+      "titulo": "Algoritmos de ordenación externa",
+      "subtemas": [
+        { "numero": "2.2.1", "titulo": "Mezcla directa" },
+        { "numero": "2.2.2", "titulo": "Mezcla natural" }
+      ]
+    },
+    {
+      "numero": "2.3",
+      "titulo": "Algoritmos de búsqueda",
+      "subtemas": [
+        { "numero": "2.3.1", "titulo": "Secuencial" },
+        { "numero": "2.3.2", "titulo": "Binaria" },
+        { "numero": "2.3.3", "titulo": "Hash" }
+      ]
+    },
+    {
+      "numero": "2.4",
+      "titulo": "Árboles",
+      "subtemas": [
+        { "numero": "2.4.1", "titulo": "Concepto de árbol" },
+        { "numero": "2.4.2", "titulo": "Clasificación de árboles" },
+        { "numero": "2.4.3", "titulo": "Operaciones básicas" }
+      ]
+    },
+    {
+      "numero": "2.5",
+      "titulo": "Grafos",
+      "subtemas": [
+        { "numero": "2.5.1", "titulo": "Representación de grafos" },
+        { "numero": "2.5.2", "titulo": "Operaciones básicas en un grafo" },
+        { "numero": "2.5.3", "titulo": "Algoritmo de Dijkstra" },
+        { "numero": "2.5.4", "titulo": "Grafos bipartitos" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+---
+materia: estructura-de-datos
+unidad: '1.3'
+titulo: Listas
+subtemas: ['1.3.1', '1.3.2', '1.3.3']
+revisado: 2026-11-29
+prerrequisitos: ['0', '1.1']
+frase: 'Antes de soltar un enlace, engancha el nuevo: primero nuevo->sig, después anterior->sig.'
+idea:
+  - Una lista enlazada guarda cada dato en un nodo separado, creado en el heap.
+  - Cada nodo apunta al siguiente; el último apunta a NULL.
+  - Insertar o eliminar solo cambia punteros, sin mover los demás datos.
+  - A cambio, llegar a la posición i obliga a recorrer i nodos desde la cabeza.
+chips:
+  - { tipo: complejidad, caso: mejor, valor: 'O(1)' }
+  - { tipo: complejidad, caso: peor, valor: 'O(n)' }
+  - { tipo: memoria, valor: 'O(n)' }
+trampas:
+  - error: Cambiar anterior->sig antes de enganchar el nuevo nodo.
+    explicacion: Se pierde la única referencia al resto de la lista; esos nodos quedan inaccesibles y su memoria se fuga.
+  - error: Olvidar actualizar la cabeza al insertar o eliminar en la primera posición.
+    explicacion: La cabeza sigue apuntando al nodo viejo o a uno ya liberado, y la lista queda incompleta o con un puntero colgante.
+  - error: Leer aux->sig después de delete aux.
+    explicacion: Usar un nodo liberado es comportamiento indefinido; hay que guardar el siguiente antes de liberar.
+papel:
+  - Dibuja cada nodo como una caja con dos casillas, dato y sig, y la flecha saliendo de sig.
+  - Al re-enlazar, numera las flechas en el orden en que cambian.
+quiz:
+  - pregunta: ¿Qué vale el campo sig del último nodo de una lista simple no circular?
+    opciones:
+      [
+        'NULL',
+        'La dirección de la cabeza',
+        'La dirección del propio nodo',
+        'Un valor basura que no importa',
+      ]
+    correcta: 0
+    explicacion: NULL marca el final de una lista simple no circular. En una lista circular apuntaría a la cabeza.
+  - pregunta: ¿Cuánto cuesta insertar al inicio de una lista simple con puntero a la cabeza?
+    opciones: ['O(1)', 'O(n)', 'O(log n)', 'O(n²)']
+    correcta: 0
+    explicacion: Solo se crea un nodo y se cambian dos punteros, sin recorrer la lista.
+  - pregunta: Para eliminar un nodo en medio de una lista simple, ¿qué otro nodo hace falta tener a mano?
+    opciones: ['El anterior', 'El último', 'Ninguno', 'Siempre la cabeza']
+    correcta: 0
+    explicacion: Hay que cambiar el sig del anterior para que salte al siguiente del borrado, y en una lista simple no se puede volver atrás.
+  - pregunta: ¿Qué ventaja tiene la lista doble sobre la simple?
+    opciones:
+      [
+        'Se recorre en los dos sentidos',
+        'Ocupa menos memoria',
+        'Busca en O(log n)',
+        'No necesita NULL',
+      ]
+    correcta: 0
+    explicacion: Cada nodo guarda ant y sig. A cambio, ocupa un puntero más por nodo.
+  - pregunta: Al recorrer una lista circular simple, ¿cuándo diste la vuelta completa?
+    opciones:
+      [
+        'Al volver al nodo de partida',
+        'Al encontrar NULL',
+        'Cuando un dato se repite',
+        'Cuando aux->sig es igual a aux',
+      ]
+    correcta: 0
+    explicacion: En la circular no hay NULL; el último apunta al primero, así que el recorrido termina al volver al punto de partida.
+recordar:
+  - Cada nodo vive en el heap y se crea con new.
+  - El último nodo de una lista simple apunta a NULL.
+  - Al insertar, primero se engancha el nuevo nodo y después se cambia el anterior.
+  - Al eliminar, se guarda el siguiente antes de hacer delete.
+  - Buscar es O(n) en el peor caso, porque no hay acceso directo por posición.
+tarjetas:
+  - {
+      pregunta: ¿Qué guarda un nodo de lista simple?,
+      respuesta: Un dato y un puntero al siguiente nodo.,
+    }
+  - { pregunta: ¿Qué indica que la cabeza valga NULL?, respuesta: Que la lista está vacía. }
+  - { pregunta: ¿Cuánto cuesta insertar al inicio?, respuesta: 'O(1).' }
+  - { pregunta: ¿Cuánto cuesta buscar un valor?, respuesta: 'O(n) en el peor caso.' }
+  - pregunta: ¿Qué pasa si cambias anterior->sig antes de enganchar el nuevo nodo?
+    respuesta: Pierdes el resto de la lista y su memoria queda fugada.
+  - { pregunta: ¿Qué tiene de más un nodo de lista doble?, respuesta: Un puntero al nodo anterior. }
+  - {
+      pregunta: ¿A qué apunta el último nodo de una lista circular simple?,
+      respuesta: Al primer nodo.,
+    }
+  - pregunta: ¿Por qué el destructor de la lista debe liberar los nodos?
+    respuesta: Porque cada nodo se creó con new; sin delete, su memoria se fuga.
+---
+
+{/* Fixture de los tests del esquema de contenido: no se publica. */}
+
+## 1.3.1 Tipos de listas
+
+Una **lista enlazada** es una secuencia de nodos en la que cada uno conoce al siguiente. En la
+lista simple cada nodo tiene un enlace; en la doble, dos; en la circular, el último vuelve al
+primero.
+
+<NotaAdhesiva giro="derecha">El último nodo de una lista simple apunta a `NULL`.</NotaAdhesiva>
+
+## 1.3.2 Operaciones básicas
+
+Para insertar después de un nodo, <Resaltador>primero se engancha el nuevo</Resaltador> y
+después se cambia el anterior.
+
+```cpp
+nuevo->sig = anterior->sig;
+anterior->sig = nuevo;
+```
+
+## 1.3.3 Aplicaciones
+
+Un polinomio se puede guardar como una lista de términos, con un nodo por coeficiente y
+exponente.
