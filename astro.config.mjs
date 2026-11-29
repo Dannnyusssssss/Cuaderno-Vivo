@@ -1,0 +1,34 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+// Directivas de la política de seguridad de contenido que se suman a las que
+// Astro genera con hashes (script-src y style-src). Solo recursos propios.
+const directivasCsp = /** @type {const} */ ([
+  "default-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+]);
+
+export default defineConfig({
+  site: 'https://dannnyusssssss.github.io',
+  base: '/Cuaderno-Vivo/',
+  output: 'static',
+  integrations: [mdx()],
+  markdown: {
+    // El resaltado de código lo hace un tokenizador propio con clases:
+    // los resaltadores incluidos usan estilos en línea que la CSP bloquea.
+    syntaxHighlight: false,
+  },
+  security: {
+    csp: {
+      directives: [...directivasCsp],
+    },
+  },
+});
