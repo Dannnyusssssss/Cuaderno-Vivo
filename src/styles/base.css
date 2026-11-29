@@ -1,7 +1,10 @@
 /*
- * Base de todas las páginas. Requiere tokens.css. El foco usa el indicador
- * del navegador hasta que se apruebe su estilo propio: nunca se quita.
+ * Base de todas las páginas. Requiere tokens.css. El foco nunca se quita: se
+ * reemplaza por el de DESIGN.md (§5, «Foco»), visible solo con el teclado.
  */
+:root {
+  --color-foco: var(--color-focus-paper);
+}
 *,
 *::before,
 *::after {
@@ -46,8 +49,36 @@ p {
   text-wrap: pretty;
 }
 
+:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-separacion);
+}
+
+/* Enlace para saltar al contenido: oculto hasta que recibe el foco. */
+.saltar {
+  position: absolute;
+  inset-inline-start: var(--espacio-4);
+  inset-block-start: var(--espacio-4);
+  z-index: 10;
+  padding: var(--espacio-3) var(--espacio-5);
+  border-radius: var(--radio-total);
+  background: var(--color-paper);
+  color: var(--color-text-dark);
+  font-weight: var(--peso-texto-fuerte);
+  transform: translateY(-200%);
+}
+
+/* El contorno va por dentro de la píldora de papel: se ve sobre ink y sobre papel. */
+.saltar:focus-visible {
+  --color-foco: var(--color-focus-paper);
+  outline-offset: calc(var(--foco-grosor) * -2);
+  transform: none;
+}
+
 /* Ambiente cerrado: oscuro y editorial. */
 .ambiente-ink {
+  --color-foco: var(--color-focus-ink);
+  color-scheme: dark;
   background-color: var(--color-ink);
   color: var(--color-text-light);
 }
@@ -57,6 +88,8 @@ p {
  * (solo aclara el papel): uno oscuro bajaría el texto secundario de AA.
  */
 .ambiente-papel {
+  --color-foco: var(--color-focus-paper);
+  color-scheme: light;
   isolation: isolate;
   background-color: var(--color-paper);
   color: var(--color-text-dark);

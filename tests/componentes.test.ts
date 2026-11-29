@@ -1,0 +1,186 @@
+// HTML que genera cada componente base (contenedor de Astro, sin navegador).
+
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, it } from 'vitest';
+import Boton from '../src/components/Boton.astro';
+import Cuaderno from '../src/components/Cuaderno.astro';
+import NotaAdhesiva from '../src/components/NotaAdhesiva.astro';
+import Resaltador from '../src/components/Resaltador.astro';
+import Sello from '../src/components/Sello.astro';
+import Tarjeta from '../src/components/Tarjeta.astro';
+import { etiquetas } from '../scripts/lib/dist.ts';
+
+let contenedor: AstroContainer;
+
+beforeAll(async () => {
+  contenedor = await AstroContainer.create();
+});
+
+type Componente = Parameters<AstroContainer['renderToString']>[0];
+
+const pintar = (componente: Componente, props: Record<string, unknown> = {}, texto = 'Texto') =>
+  contenedor.renderToString(componente, { props, slots: { default: texto } });
+
+const ED = { materia: 'estructura-de-datos' } as const;
+
+describe('Boton', () => {
+  it('sin enlace es un <button type="button">', async () => {
+    const html = await pintar(Boton, { variante: ED }, 'Abrir cuaderno');
+    const [boton] = etiquetas(html).filter((e) => e.nombre === 'button');
+    expect(boton?.atributos.get('type')).toBe('button');
+    expect(boton?.atributos.get('data-materia')).toBe('estructura-de-datos');
+    expect(html).toContain('Abrir cuaderno');
+  });
+
+  it('con ruta es un enlace interno que pasa por url.ts', async () => {
+    const html = await pintar(Boton, { variante: 'portada', ruta: 'materias/' });
+    const [enlace] = etiquetas(html).filter((e) => e.nombre === 'a');
+    // En Vitest la base es «/». Que unirRuta añada /Cuaderno-Vivo/ lo prueba
+    // tests/escape-url.test.ts; que el build la use, el test de dist/.
+    expect(import.meta.env.BASE_URL).toBe('/');
+    expect(enlace?.atributos.get('href')).toBe('/materias/');
+    expect(enlace?.atributos.get('data-variante')).toBe('portada');
+    expect(enlace?.atributos.has('rel')).toBe(false);
+  });
+
+  it('un enlace externo https lleva rel="noopener noreferrer"', async () => {
+    const html = await pintar(Boton, { variante: ED, enlaceExterno: 'https://es.wikipedia.org/' });
+    const [enlace] = etiquetas(html).filter((e) => e.nombre === 'a');
+    expect(enlace?.atributos.get('rel')).toBe('noopener noreferrer');
+  });
+
+  it.each([
+    ['enlace externo http', { variante: ED, enlaceExterno: 'http://ejemplo.com/' }, /solo https/],
+    [
+      'enlace externo javascript:',
+      { variante: ED, enlaceExterno: ['javascript', 'x'].join(':') },
+      /solo https/,
+    ],
+    [
+      'ruta y enlace a la vez',
+      { variante: ED, ruta: 'a/', enlaceExterno: 'https://x.com/' },
+      /no los dos/,
+    ],
+    ['enlace deshabilitado', { variante: ED, ruta: 'a/', deshabilitado: true }, /deshabilitar/],
+    ['ruta que sale del sitio', { variante: ED, ruta: '//x.com/' }, /Ruta interna inválida/],
+    [
+      'materia sin contraste aprobado',
+      { variante: { materia: 'estadistica' } },
+      /variante no permitida/,
+    ],
+    ['materia inexistente', { variante: { materia: 'no-existe' } }, /variante no permitida/],
+    ['variante vacía', {}, /variante no permitida/],
+    ['tipo en un enlace', { variante: ED, ruta: 'a/', tipo: 'submit' }, /tipo/],
+  ])('rechaza %s (detiene el build)', async (_caso, props, mensaje) => {
+    await expect(pintar(Boton, props)).rejects.toThrow(mensaje);
+  });
+
+  it('rechaza un botón sin texto', async () => {
+    await expect(contenedor.renderToString(Boton, { props: { variante: ED } })).rejects.toThrow(
+      /falta el texto/,
+    );
+  });
+
+  it('deshabilitado es un <button disabled>', async () => {
+    const html = await pintar(Boton, { variante: ED, deshabilitado: true });
+    const [boton] = etiquetas(html).filter((e) => e.nombre === 'button');
+    expect(boton?.atributos.has('disabled')).toBe(true);
+  });
+});
+
+describe('Cuaderno', () => {
+  it('con nombre muestra la etiqueta y no es decorativo', async () => {
+    const html = await pintar(Cuaderno, {
+      materia: 'estructura-de-datos',
+      nombre: 'Estructura de Datos',
+    });
+    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+    expect(tapa?.atributos.get('data-materia')).toBe('estructura-de-datos');
+    expect(tapa?.atributos.get('data-tamano')).toBe('portada');
+    expect(tapa?.atributos.has('aria-hidden')).toBe(false);
+    expect(html).toContain('Estructura de Datos');
+  });
+
+  it('sin nombre es decorativo', async () => {
+    const html = await pintar(Cuaderno, { materia: 'usabilidad', tamano: 'menu' });
+    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+    expect(tapa?.atributos.get('aria-hidden')).toBe('true');
+    expect(tapa?.atributos.get('data-tamano')).toBe('menu');
+  });
+
+  it.each([
+    ['materia inexistente', { materia: 'no-existe' }, /materia desconocida/],
+    ['materia sin valor', {}, /materia desconocida/],
+    ['tamaño inexistente', { materia: 'estadistica', tamano: 'gigante' }, /tamaño desconocido/],
+  ])('rechaza %s (detiene el build)', async (_caso, props, mensaje) => {
+    await expect(pintar(Cuaderno, props)).rejects.toThrow(mensaje);
+  });
+
+  it('escapa el nombre (no interpreta HTML)', async () => {
+    const html = await pintar(Cuaderno, {
+      materia: 'estadistica',
+      nombre: '<img src=x onerror=1>',
+    });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img');
+  });
+});
+
+describe('Sello', () => {
+  it('escribe la fecha en español con <time>', async () => {
+    const html = await pintar(Sello, { fecha: '2026-11-29' });
+    expect(html).toContain('Última revisión:');
+    expect(html).toContain('29 de noviembre de 2026');
+    const [hora] = etiquetas(html).filter((e) => e.nombre === 'time');
+    expect(hora?.atributos.get('datetime')).toBe('2026-11-29');
+  });
+
+  it.each(['29/11/2026', '2026-02-30', '2026-13-01', '', '2026-1-1'])(
+    'rechaza la fecha «%s»',
+    async (fecha) => {
+      await expect(pintar(Sello, { fecha })).rejects.toThrow(/fecha inválida/);
+    },
+  );
+});
+
+describe('NotaAdhesiva, Tarjeta y Resaltador', () => {
+  it('la nota es role="note" con su giro', async () => {
+    const html = await pintar(NotaAdhesiva, { giro: 'derecha' }, 'Ojo con NULL');
+    const [nota] = etiquetas(html).filter((e) => e.atributos.get('role') === 'note');
+    expect(nota?.atributos.get('data-giro')).toBe('derecha');
+  });
+
+  it('la tarjeta usa la etiqueta pedida', async () => {
+    const html = await pintar(Tarjeta, { etiqueta: 'article' });
+    expect(etiquetas(html).some((e) => e.nombre === 'article')).toBe(true);
+  });
+
+  it('el resaltador es un <mark> que se ve pintado sin JavaScript', async () => {
+    const html = await pintar(Resaltador, {}, 'idea clave');
+    const [marca] = etiquetas(html).filter((e) => e.nombre === 'mark');
+    expect(marca?.atributos.has('data-resaltador')).toBe(true);
+    // Sin la clase «pendiente» de inicio: solo el script la añade.
+    expect(marca?.atributos.get('class')).not.toContain('pendiente');
+  });
+});
+
+describe('ningún componente emite estilos en línea ni manejadores en atributos', () => {
+  const casos: [string, Componente, Record<string, unknown>][] = [
+    ['Boton', Boton, { variante: ED }],
+    ['Boton enlace', Boton, { variante: 'portada', ruta: 'a/' }],
+    ['Cuaderno', Cuaderno, { materia: 'estructura-de-datos', nombre: 'ED', tamano: 'ficha' }],
+    ['Tarjeta', Tarjeta, {}],
+    ['NotaAdhesiva', NotaAdhesiva, {}],
+    ['Resaltador', Resaltador, {}],
+    ['Sello', Sello, { fecha: '2026-11-29' }],
+  ];
+
+  it.each(casos)('%s', async (_nombre, componente, props) => {
+    for (const e of etiquetas(await pintar(componente, props))) {
+      expect(e.atributos.has('style'), `<${e.nombre} style>`).toBe(false);
+      for (const nombre of e.atributos.keys()) {
+        expect(nombre).not.toMatch(/^on[a-z]+$/);
+      }
+    }
+  });
+});

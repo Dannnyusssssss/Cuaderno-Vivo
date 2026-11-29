@@ -1,21 +1,25 @@
 ---
-// Página mínima de los cimientos: comprueba build, CSP y lint.
-// La portada real llega con su hito.
+// Página mínima de los cimientos: comprueba build, CSP, estilos y fuentes con
+// el layout real. La portada llega con su hito.
+import Cerrado from '../layouts/Cerrado.astro';
 import { SITE } from '../config/site.ts';
 ---
 
-<!doctype html>
-<html lang={SITE.lang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>{SITE.name}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{SITE.name}</h1>
-      <p>En construcción.</p>
-    </main>
-  </body>
-</html>
+<Cerrado titulo={SITE.name}>
+  <div class="pagina">
+    <h1>{SITE.name}</h1>
+    <p>En construcción.</p>
+  </div>
+</Cerrado>
+
+<style>
+  .pagina {
+    padding: var(--espacio-8) var(--espacio-5);
+  }
+  h1 {
+    margin: 0 0 var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-materia);
+  }
+</style>

@@ -1,0 +1,41 @@
+---
+// Sello de «última revisión» (DESIGN.md §2, texturas). La fecha se escribe en el
+// build con Intl, en español; una fecha mal escrita detiene el build.
+interface Props {
+  /** Fecha de la última revisión, «AAAA-MM-DD». */
+  fecha: string;
+}
+
+const { fecha } = Astro.props;
+const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+const dia =
+  m === null ? undefined : new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+if (dia === undefined || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha) {
+  throw new Error(`Sello: fecha inválida «${fecha}» (usa AAAA-MM-DD)`);
+}
+const texto = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(dia);
+---
+
+<p class="sello">
+  Última revisión: <time datetime={fecha}>{texto}</time>
+</p>
+
+<style>
+  .sello {
+    display: inline-block;
+    margin: 0;
+    padding: var(--espacio-1) var(--espacio-3);
+    border: 2px solid currentColor;
+    border-radius: var(--radio-total);
+    color: var(--color-muted-paper);
+    font-size: var(--boton-texto);
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.ambiente-ink) .sello {
+    color: var(--color-muted);
+  }
+</style>

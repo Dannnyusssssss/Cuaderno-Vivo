@@ -1,0 +1,49 @@
+---
+// Nota adhesiva (DESIGN.md §5): amarilla pálida, fuente a mano, giro de ±2° y
+// sombra ligera. Para avisos o tips; con moderación. El giro es estático: no es
+// movimiento, así que se mantiene con «reducir movimiento».
+import '../styles/fuente-mano.css';
+
+interface Props {
+  giro?: 'izquierda' | 'derecha';
+}
+
+const { giro = 'izquierda' } = Astro.props;
+---
+
+<div class="nota" role="note" data-giro={giro}>
+  <slot />
+</div>
+
+<style>
+  .nota {
+    /* El fondo es claro aunque la nota esté sobre ink: foco oscuro. */
+    --color-foco: var(--color-focus-paper);
+    max-inline-size: 20rem;
+    padding: var(--espacio-4) var(--espacio-5);
+    background: var(--color-note);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-mano);
+    font-weight: var(--peso-mano);
+    font-size: calc(var(--texto-cuerpo) * 1.25);
+    line-height: 1.3;
+    box-shadow: var(--sombra-ligera);
+    transform: rotate(calc(var(--nota-giro) * -1));
+  }
+
+  .nota[data-giro='derecha'] {
+    transform: rotate(var(--nota-giro));
+  }
+
+  .nota > :global(:first-child) {
+    margin-block-start: 0;
+  }
+  .nota > :global(:last-child) {
+    margin-block-end: 0;
+  }
+
+  .nota :global(code) {
+    font-family: var(--fuente-codigo);
+    font-size: 0.75em;
+  }
+</style>

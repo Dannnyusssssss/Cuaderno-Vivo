@@ -1,0 +1,53 @@
+---
+// Estructura común de todas las páginas: cabecera HTML, estilos base, fuentes,
+// enlace para saltar al contenido y el <main>. La usan Cerrado y Abierto.
+import '../styles/tokens.css';
+import '../styles/fuentes.css';
+import '../styles/materias.css';
+import '../styles/base.css';
+import tokensCss from '../styles/tokens.css?raw';
+import { SITE } from '../config/site.ts';
+import { variablesCss } from '../lib/tokens-css.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  ambiente: 'ink' | 'papel';
+  /** Título de la página; si es el nombre del sitio, no se repite. */
+  titulo: string;
+  descripcion?: string;
+}
+
+const { ambiente, titulo, descripcion = SITE.description } = Astro.props;
+const tituloCompleto = titulo === SITE.name ? SITE.name : `${titulo} · ${SITE.name}`;
+const colorTema = variablesCss(tokensCss).get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{tituloCompleto}</title>
+    {descripcion !== undefined && <meta name="description" content={descripcion} />}
+    <meta name="theme-color" content={colorTema} />
+    <meta name="color-scheme" content={ambiente === 'ink' ? 'dark' : 'light'} />
+    <link rel="icon" href={ruta('favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body class={`ambiente-${ambiente}`}>
+    <a class="saltar" href="#contenido">
+      Saltar al contenido
+    </a>
+    <slot name="cabecera" />
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    <slot name="pie" />
+  </body>
+</html>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+</style>

@@ -1,0 +1,60 @@
+---
+// Resaltador (DESIGN.md §5): se pinta de izquierda a derecha en 600 ms al
+// entrar en pantalla, una sola vez. Sin JavaScript, con «reducir movimiento» o
+// si ya está a la vista al cargar, aparece pintado desde el principio.
+//
+// Solo sobre papel: el amarillo al 55 % sobre ink no llega a AA (3,4:1). Si se
+// usa en un ambiente ink, se muestra sin fondo (texto normal) en vez de con mal
+// contraste.
+---
+
+<mark class="resaltador" data-resaltador>
+  <slot />
+</mark>
+
+<script>
+  import '../islands/resaltador.ts';
+</script>
+
+<style>
+  .resaltador {
+    padding-inline: 0.15em;
+    background-color: transparent;
+    background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    background-size: 100% 100%;
+    color: inherit;
+    box-decoration-break: clone;
+  }
+
+  :global(.ambiente-ink) .resaltador {
+    background-image: none;
+  }
+
+  .resaltador:global(.resaltador--pendiente) {
+    background-size: 0% 100%;
+  }
+
+  .resaltador:global(.resaltador--pintando) {
+    animation: pintar var(--duracion-resaltador) var(--curva-salida) both;
+  }
+
+  @keyframes pintar {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .resaltador:global(.resaltador--pendiente) {
+      background-size: 100% 100%;
+    }
+    .resaltador:global(.resaltador--pintando) {
+      animation: none;
+    }
+  }
+</style>

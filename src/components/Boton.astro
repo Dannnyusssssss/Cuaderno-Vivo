@@ -1,0 +1,151 @@
+---
+// Botón principal (DESIGN.md §5): fondo del color de la materia o text-light en
+// la portada, mayúsculas, radio total, zona táctil de 44 px. Un solo botón
+// principal por vista, con un texto que dice la acción y su objeto.
+//
+// Solo admite materias con el contraste del botón aprobado en DESIGN.md:
+// hoy, Estructura de Datos. Las demás se agregan al resolver su contraste.
+import { esEnlaceExternoSeguro, ruta as rutaInterna } from '../lib/url.ts';
+
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+const MATERIAS_CON_BOTON = ['estructura-de-datos'] as const;
+type MateriaConBoton = (typeof MATERIAS_CON_BOTON)[number];
+
+interface Props {
+  /** Color del botón: el de una materia o el de la portada (text-light sobre ink). */
+  variante: { materia: MateriaConBoton } | 'portada';
+  /** Ruta interna relativa a la base del sitio: convierte el botón en enlace. */
+  ruta?: string;
+  /** Enlace externo (solo https): se abre en la misma pestaña, con rel seguro. */
+  enlaceExterno?: string;
+  tipo?: 'button' | 'submit';
+  deshabilitado?: boolean;
+  /** Solo para la página de estilos: muestra un estado sin interactuar. */
+  forzarEstado?: 'hover' | 'active' | 'foco';
+}
+
+const { variante, ruta, enlaceExterno, tipo, deshabilitado = false, forzarEstado } = Astro.props;
+
+const varianteValida =
+  variante === 'portada' ||
+  (typeof variante === 'object' &&
+    (MATERIAS_CON_BOTON as readonly string[]).includes(
+      (variante as { materia?: unknown }).materia as string,
+    ));
+if (!varianteValida) {
+  throw new Error(
+    `Boton: variante no permitida (${JSON.stringify(variante)}); solo «portada» o una materia con contraste aprobado: ${MATERIAS_CON_BOTON.join(', ')}.`,
+  );
+}
+if (!Astro.slots.has('default')) {
+  throw new Error('Boton: falta el texto (la acción y su objeto).');
+}
+if (forzarEstado !== undefined && !import.meta.env.DEV) {
+  throw new Error('Boton: forzarEstado es solo para la página de estilos de desarrollo.');
+}
+if (tipo !== undefined && (ruta !== undefined || enlaceExterno !== undefined)) {
+  throw new Error('Boton: «tipo» es para botones; un enlace no lo usa.');
+}
+if (ruta !== undefined && enlaceExterno !== undefined) {
+  throw new Error('Boton: usa ruta o enlaceExterno, no los dos.');
+}
+if (enlaceExterno !== undefined && !esEnlaceExternoSeguro(enlaceExterno)) {
+  throw new Error(`Boton: enlace externo no permitido (solo https): ${enlaceExterno}`);
+}
+if (deshabilitado && (ruta !== undefined || enlaceExterno !== undefined)) {
+  throw new Error('Boton: un enlace no se puede deshabilitar; quita el enlace o el estado.');
+}
+
+const materia = variante === 'portada' ? undefined : variante.materia;
+const atributos = {
+  class: 'boton',
+  'data-materia': materia,
+  'data-variante': variante === 'portada' ? 'portada' : 'materia',
+  'data-forzar': forzarEstado,
+};
+const href = ruta !== undefined ? rutaInterna(ruta) : enlaceExterno;
+---
+
+{href !== undefined ? (
+  <a
+    {...atributos}
+    href={href}
+    rel={enlaceExterno !== undefined ? 'noopener noreferrer' : undefined}
+  >
+    <slot />
+  </a>
+) : (
+  <button {...atributos} type={tipo ?? 'button'} disabled={deshabilitado}>
+    <slot />
+  </button>
+)}
+
+<style>
+  .boton {
+    --fondo-boton: var(--materia);
+    --texto-boton: var(--color-text-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--zona-tactil);
+    min-inline-size: var(--zona-tactil);
+    padding: var(--espacio-3) var(--espacio-5);
+    border: 0;
+    border-radius: var(--radio-total);
+    background: var(--fondo-boton);
+    color: var(--texto-boton);
+    font: inherit;
+    font-size: var(--boton-texto);
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: var(--boton-espaciado);
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: uppercase;
+    box-shadow: var(--sombra-ligera);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color var(--duracion-feedback) var(--curva-salida),
+      box-shadow var(--duracion-feedback) var(--curva-salida),
+      transform var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .boton[data-variante='portada'] {
+    --fondo-boton: var(--color-text-light);
+    --texto-boton: var(--color-ink);
+  }
+
+  .boton:not(:disabled):is(:hover, [data-forzar='hover']) {
+    background: color-mix(in srgb, var(--fondo-boton) var(--boton-hover-mezcla), var(--color-ink));
+    box-shadow: var(--sombra-suave);
+    transform: translateY(calc(var(--boton-desplazamiento) * -1));
+  }
+
+  .boton:not(:disabled):is(:active, [data-forzar='active']) {
+    box-shadow: none;
+    transform: translateY(var(--boton-desplazamiento));
+  }
+
+  .boton[data-forzar='foco'] {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+
+  .boton:disabled {
+    background: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  :global(.ambiente-ink) .boton:disabled {
+    background: var(--color-ink-soft);
+    color: var(--color-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .boton:not(:disabled):is(:hover, :active, [data-forzar]) {
+      transform: none;
+    }
+  }
+</style>

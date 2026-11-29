@@ -1,0 +1,15 @@
+---
+// Vista «cerrada» (DESIGN.md §1): fondo ink, oscura y editorial.
+import Base from './Base.astro';
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+}
+---
+
+<Base ambiente="ink" {...Astro.props}>
+  <slot name="cabecera" slot="cabecera" />
+  <slot />
+  <slot name="pie" slot="pie" />
+</Base>

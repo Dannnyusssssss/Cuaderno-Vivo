@@ -1,0 +1,36 @@
+---
+// Tarjeta (DESIGN.md §5): sin bordes duros, fondo paper (o ink-soft dentro de
+// un ambiente ink), radio 14 px y sombra suave.
+interface Props {
+  etiqueta?: 'div' | 'article' | 'section' | 'li';
+}
+
+const { etiqueta: Elemento = 'div' } = Astro.props;
+---
+
+<Elemento class="tarjeta">
+  <slot />
+</Elemento>
+
+<style>
+  .tarjeta {
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    box-shadow: var(--sombra-suave);
+  }
+
+  :global(.ambiente-ink) .tarjeta {
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    box-shadow: var(--sombra-suave-ink);
+  }
+
+  .tarjeta > :global(:first-child) {
+    margin-block-start: 0;
+  }
+  .tarjeta > :global(:last-child) {
+    margin-block-end: 0;
+  }
+</style>

@@ -220,6 +220,8 @@ describe('tokens.css refleja DESIGN.md', () => {
     );
     expect(remAPx(tokens.get('--boton-texto'))).toBe(Number(tamano));
     expect(tokens.get('--boton-espaciado')).toBe(`${(espaciado ?? '').replace(',', '.')}em`);
+    const [zona] = deDesign(/Zonas táctiles de al menos (\d+) px/, 'la zona táctil');
+    expect(tokens.get('--zona-tactil')).toBe(`${zona ?? ''}px`);
   });
 
   it('movimiento', () => {
@@ -259,6 +261,7 @@ describe('tokens.css refleja DESIGN.md', () => {
       '--sombra-suave',
       '--sombra-suave-ink',
       '--sombra-ligera',
+      '--zona-tactil',
       '--foco-grosor',
       '--foco-separacion',
       '--boton-hover-mezcla',

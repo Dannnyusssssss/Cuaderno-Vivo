@@ -1,0 +1,22 @@
+/*
+ * Color de cada materia según el atributo data-materia (sin estilos en línea).
+ * --materia: tapa, botón principal y texto sobre papel.
+ * --materia-sobre-ink: texto y bordes sobre ink; solo existe para las materias
+ * con variante aprobada en DESIGN.md (las demás no usan texto de color sobre ink).
+ */
+[data-materia='estructura-de-datos'] {
+  --materia: var(--materia-estructura-de-datos);
+  --materia-sobre-ink: var(--materia-estructura-de-datos-sobre-ink);
+}
+
+[data-materia='estadistica'] {
+  --materia: var(--materia-estadistica);
+}
+
+[data-materia='usabilidad'] {
+  --materia: var(--materia-usabilidad);
+}
+
+[data-materia='modelos-de-procesos'] {
+  --materia: var(--materia-modelos-de-procesos);
+}

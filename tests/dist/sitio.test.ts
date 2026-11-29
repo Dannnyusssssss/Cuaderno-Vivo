@@ -1,10 +1,12 @@
 // Tests del sitio construido. Corren con `npm run test:dist` dentro de
 // `npm run build:publish`, después de `astro build`.
 
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  analizarHtml,
   cargasExternasDist,
   etiquetas,
   leerTexto,
@@ -113,16 +115,31 @@ describe.each(paginas)('%s', (pagina) => {
     expect(noPermitidas).toEqual([]);
   });
 
-  it('la CSP aparece antes de cualquier script, estilo o enlace a recursos', () => {
+  // La CSP por <meta> solo protege lo que viene después. Astro la inserta al
+  // final de nuestro <head> (después del favicon, que la CSP no gobierna) y
+  // antes de sus estilos y scripts: eso es lo que se comprueba.
+  it('la CSP aparece antes de cualquier script, estilo u hoja de estilos', () => {
     const posicionCsp = metasCsp[0]?.posicion ?? Number.POSITIVE_INFINITY;
+    const RELS_GOBERNADOS = new Set(['stylesheet', 'preload', 'modulepreload', 'prefetch']);
     const primeraCarga = todas.find(
       (e) =>
         e.nombre === 'script' ||
         e.nombre === 'style' ||
-        (e.nombre === 'link' && e.atributos.has('href')),
+        (e.nombre === 'link' &&
+          (e.atributos.get('rel') ?? '')
+            .toLowerCase()
+            .split(/\s+/)
+            .some((r) => RELS_GOBERNADOS.has(r))),
     );
-    if (primeraCarga) {
-      expect(posicionCsp).toBeLessThan(primeraCarga.posicion);
+    expect(primeraCarga, 'la página debería tener al menos un estilo o script').toBeDefined();
+    expect(posicionCsp).toBeLessThan(primeraCarga?.posicion ?? 0);
+  });
+
+  it('cada script en línea está cubierto por un hash de la CSP', () => {
+    const scriptSrc = /script-src([^;]*)/.exec(csp)?.[1] ?? '';
+    for (const contenido of analizarHtml(html).scripts) {
+      const hash = `'sha256-${createHash('sha256').update(contenido).digest('base64')}'`;
+      expect(scriptSrc, `script en línea sin hash: ${contenido.slice(0, 60)}`).toContain(hash);
     }
   });
 
@@ -140,6 +157,17 @@ describe.each(paginas)('%s', (pagina) => {
 
   it('tiene un solo h1', () => {
     expect(todas.filter((e) => e.nombre === 'h1')).toHaveLength(1);
+  });
+
+  it('las rutas internas absolutas llevan la base del sitio', () => {
+    for (const e of todas) {
+      for (const atributo of ['href', 'src']) {
+        const valor = e.atributos.get(atributo);
+        if (valor?.startsWith('/') === true && !valor.startsWith('//')) {
+          expect(valor, `<${e.nombre} ${atributo}>`).toMatch(/^\/Cuaderno-Vivo\//);
+        }
+      }
+    }
   });
 
   it('no tiene manejadores de eventos ni estilos en atributos', () => {
