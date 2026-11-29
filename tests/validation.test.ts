@@ -63,7 +63,7 @@ describe('validarListaEnteros', () => {
   });
 });
 
-// SECURITY.md §14: entradas hostiles. Todas se rechazan sin romper nada.
+// Entradas hostiles: todas se rechazan sin romper nada.
 describe('validarListaEnteros ante entradas hostiles', () => {
   const hostiles: [string, unknown][] = [
     ['vacío', ''],

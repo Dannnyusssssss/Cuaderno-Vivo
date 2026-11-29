@@ -294,7 +294,8 @@ export function construirTemarios(
 }
 
 // ---------------------------------------------------------------------------
-// Unidades (src/content/unidades/<materia>/<archivo>.mdx), DOMAIN.md §4
+// Unidades (src/content/unidades/<materia>/<archivo>.mdx): la anatomía completa
+// de una unidad en el frontmatter.
 
 export const MINIMOS_UNIDAD = {
   idea: [3, 5],
@@ -517,8 +518,8 @@ export function crearEsquemaUnidad(temarios: ReadonlyMap<string, Materia>) {
 }
 
 // ---------------------------------------------------------------------------
-// Trabajos (src/content/trabajos/<slug>.md), DOMAIN.md §12: solo trabajos
-// reales del responsable, con enlaces https que él aporte.
+// Trabajos (src/content/trabajos/<slug>.md): solo trabajos reales del
+// responsable, con los enlaces https que aporte.
 
 /** Enlace https absoluto, sin usuario ni contraseña en la URL. */
 export function esEnlaceSeguro(valor: string): boolean {

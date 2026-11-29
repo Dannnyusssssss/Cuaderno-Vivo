@@ -1,4 +1,4 @@
-// Pares de color que deben cumplir contraste AA (QUALITY.md §3). Los valores
+// Pares de color que deben cumplir contraste AA (WCAG 2.1). Los valores
 // salen de tokens.css (DESIGN.md); un test los mide y la página de estilos los muestra.
 
 import type { ParContraste } from '../lib/tokens-css.ts';

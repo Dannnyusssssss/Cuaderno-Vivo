@@ -1,0 +1,58 @@
+# Cuaderno Vivo
+
+Mis materias de la universidad como cuadernos interactivos: apuntes, simuladores que muestran
+paso a paso lo que pasa en memoria y ejercicios de C++ que se compilan y prueban de verdad. El
+primer cuaderno es **Estructura de Datos**, desde cero hasta nivel de examen.
+
+Es un sitio estático: no tiene servidor, cuentas, formularios ni analítica, y solo carga recursos
+propios.
+
+> **Estado:** en construcción. Hoy están los cimientos (configuración segura, sistema de diseño,
+> componentes base, esquema de contenido y la tubería que compila y prueba el C++). El sitio
+> todavía no está publicado.
+
+## Requisitos
+
+- **Node.js 26.13.1** (la versión exacta está en `.nvmrc`) y npm.
+- **Para los ejercicios de C++** (opcional si no se tocan): g++ (en Windows, MinGW-w64) o MSVC
+  (`cl`, desde «Developer PowerShell for VS»).
+
+## Cómo correrlo
+
+```sh
+npm ci          # instala las versiones exactas del lockfile, sin scripts de instalación
+npm run dev     # servidor de desarrollo en http://localhost:4321/Cuaderno-Vivo/
+```
+
+Con `npm run dev` también existe una página de estilos en `/Cuaderno-Vivo/estilos`, con los
+colores, las tipografías y los componentes base. Esa página no se incluye en el build.
+
+| Orden                   | Qué hace                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `npm run build`         | Genera el sitio estático en `dist/`.                                                  |
+| `npm run preview`       | Sirve `dist/` en local para revisarlo.                                                |
+| `npm run verify`        | Lint y formato, comprobación de tipos, tests y compilación y casos del C++.           |
+| `npm run build:publish` | Build y controles de publicación: sin datos pendientes ni cargas externas en `dist/`. |
+| `npm run check:cpp`     | Compila cada ejercicio de `cpp/` sin warnings y corre sus casos de prueba.            |
+| `npm run check:secrets` | Busca secretos en los archivos del repositorio y en `dist/`.                          |
+
+Cada push y cada pull request pasan por la misma verificación en el CI
+(`.github/workflows/verify.yml`), que además compila el C++ con los sanitizers de g++ para
+detectar fugas de memoria y comportamiento indefinido.
+
+## Qué guarda
+
+**Nada, por ahora.** El sitio no usa cookies, no recolecta datos y no guarda nada en el navegador.
+Si en el futuro guarda preferencias o progreso de estudio en el dispositivo, quedará anotado en
+[docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
+
+## Más información
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cómo está hecho el proyecto.
+- [DESIGN.md](DESIGN.md): sistema de diseño (colores, tipografías, componentes y movimiento).
+- [docs/LICENSES.md](docs/LICENSES.md): dependencias y fuentes de terceros, con su licencia.
+
+## Licencia
+
+Todos los derechos reservados. Titular: Danny Sivinta. Ver [LICENSE](LICENSE). Los componentes de
+terceros conservan sus propias licencias ([docs/LICENSES.md](docs/LICENSES.md)).

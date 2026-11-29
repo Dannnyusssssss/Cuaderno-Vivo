@@ -1,0 +1,60 @@
+# Verificación completa en cada push y pull request.
+# Las acciones van fijadas por hash de commit (la etiqueta queda como comentario)
+# y el job solo puede leer el repositorio. No usa secretos.
+name: Verificación
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          package-manager-cache: false
+
+      - name: Instalar dependencias desde el lockfile
+        run: npm ci
+
+      - name: Auditar dependencias
+        run: npm audit --audit-level=high
+
+      - name: Lint y formato
+        run: npm run lint
+
+      - name: Comprobar tipos y plantillas
+        run: npm run check
+
+      - name: Tests
+        run: npm run test
+
+      - name: Compilar y probar el C++ (g++ con sanitizers)
+        run: npm run check:cpp
+        env:
+          CXX: g++
+          CHECK_CPP_SANITIZERS: '1'
+
+      - name: Build de publicación y tests de dist
+        run: npm run build:publish
+
+      - name: Buscar secretos en archivos versionados y dist
+        run: npm run check:secrets

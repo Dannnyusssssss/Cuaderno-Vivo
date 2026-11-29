@@ -212,7 +212,7 @@ describe('obtenerAlmacen', () => {
   });
 });
 
-// SECURITY.md §14 y §20.4: otros sitios del mismo origen pueden escribir estas claves.
+// Valores manipulados: otros sitios del mismo origen pueden escribir estas claves.
 describe('storage ante valores manipulados', () => {
   const manipulados: [string, string][] = [
     ['JSON roto', '{"modo":'],

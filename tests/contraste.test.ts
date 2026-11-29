@@ -45,7 +45,7 @@ describe('contraste', () => {
   });
 });
 
-describe('pares de color (QUALITY.md §3, AA)', () => {
+describe('pares de color (WCAG 2.1 AA)', () => {
   it.each(PARES_CONTRASTE.map((p) => [p.uso, p] as const))('%s', (_uso, par) => {
     const valor = contraste(
       resolverTexto(variables, par.texto),

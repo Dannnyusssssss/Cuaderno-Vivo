@@ -1,5 +1,5 @@
 // Compila y prueba un ejercicio de C++ (lo usa scripts/check-cpp.ts y lo
-// prueban los tests). Reglas (ARCHITECTURE.md §4, SECURITY.md §20.1):
+// prueban los tests). Reglas:
 //   - solo código de la carpeta cpp/ del proyecto, con los archivos que lista
 //     su meta.json (ni uno más, ni uno menos);
 //   - execFile sin shell y con argumentos fijos; el compilador sale de una

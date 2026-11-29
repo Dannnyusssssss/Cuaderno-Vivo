@@ -1,4 +1,4 @@
-// Reglas del C++ del curso (DOMAIN.md §7) que el compilador no comprueba:
+// Reglas de estilo del C++ del curso que el compilador no comprueba:
 // se revisan en cada archivo de cada ejercicio de cpp/.
 
 import { describe, expect, it } from 'vitest';

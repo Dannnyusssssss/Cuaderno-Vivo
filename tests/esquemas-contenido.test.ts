@@ -72,7 +72,7 @@ describe('materias (src/content/materias)', () => {
     }
   });
 
-  it('Estructura de Datos tiene las unidades y subtemas del sílabo (DOMAIN.md §3)', () => {
+  it('Estructura de Datos tiene las unidades y subtemas del sílabo ', () => {
     const temarios = construirTemarios(archivos);
     const ed = temarios.get('estructura-de-datos');
     expect(ed?.estado).toBe('abierta');
