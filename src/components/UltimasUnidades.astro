@@ -1,0 +1,89 @@
+---
+// «Últimas unidades agregadas» (DESIGN.md §4.1, accesos): las tres unidades
+// revisadas más recientemente. Mientras no hay ninguna publicada, un estado
+// vacío lo dice (nada se inventa).
+import { getCollection } from 'astro:content';
+import Tarjeta from './Tarjeta.astro';
+import { listaDeMaterias } from '../lib/materias.ts';
+import { ultimasUnidades } from '../lib/unidades.ts';
+
+const nombres = new Map<string, string>(
+  listaDeMaterias(await getCollection('materias')).map((m) => [m.slug, m.nombre]),
+);
+const recientes = ultimasUnidades(
+  (await getCollection('unidades')).map((entrada) => ({
+    id: entrada.id,
+    materia: entrada.data.materia,
+    titulo: entrada.data.titulo,
+    revisado: entrada.data.revisado,
+  })),
+);
+---
+
+<section class="ultimas" aria-labelledby="ultimas-titulo">
+  <h2 id="ultimas-titulo" class="ultimas__titulo">
+    Últimas unidades agregadas
+  </h2>
+  {recientes.length === 0 ? (
+    <p class="ultimas__vacio">Todavía no hay unidades publicadas.</p>
+  ) : (
+    <ul class="ultimas__lista">
+      {recientes.map((unidad) => {
+        // Las fechas del contenido son de día (medianoche UTC): se muestran en UTC.
+        const dia = unidad.revisado.toISOString().slice(0, 10);
+        return (
+          <Tarjeta etiqueta="li">
+            {/* Sin enlace hasta que exista la página de la unidad (Hito 3). */}
+            <p class="ultimas__nombre">{unidad.titulo}</p>
+            <p class="ultimas__meta">
+              {`${nombres.get(unidad.materia) ?? unidad.materia} · revisada el `}
+              <time datetime={dia}>{dia}</time>
+            </p>
+          </Tarjeta>
+        );
+      })}
+    </ul>
+  )}
+</section>
+
+<style>
+  .ultimas {
+    max-inline-size: 68rem;
+    margin-inline: auto;
+    padding: var(--espacio-8) var(--espacio-5) var(--espacio-9);
+  }
+
+  .ultimas__titulo {
+    margin: 0 0 var(--espacio-5);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .ultimas__vacio {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .ultimas__lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ultimas__nombre {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-size: 1.5rem;
+  }
+
+  .ultimas__meta {
+    margin: var(--espacio-2) 0 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+</style>

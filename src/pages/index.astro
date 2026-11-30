@@ -1,11 +1,13 @@
 ---
 // Portada (DESIGN.md §4.1): el título del sitio enorme en serif sobre ink, con
 // la última palabra en cursiva, y debajo el estante en cascada con todas las
-// materias.
+// materias; después, las últimas unidades agregadas. La presentación y la línea
+// del semestre no aparecen hasta que haya texto y fechas reales.
 import { getCollection } from 'astro:content';
 import Cerrado from '../layouts/Cerrado.astro';
 import Estante from '../components/Estante.astro';
 import OrnamentoTitulo from '../components/OrnamentoTitulo.astro';
+import UltimasUnidades from '../components/UltimasUnidades.astro';
 import { SITE } from '../config/site.ts';
 import { listaDeMaterias } from '../lib/materias.ts';
 import '../styles/fuente-portada.css';
@@ -32,6 +34,7 @@ const inicio = palabras.join(' ');
     </header>
     <Estante materias={materias} />
   </div>
+  <UltimasUnidades />
 </Cerrado>
 
 <style>

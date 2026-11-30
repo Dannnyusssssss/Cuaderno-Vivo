@@ -22,10 +22,18 @@ interface Props {
   nombre?: string;
   /** Texto del lomo (el nombre corto de la materia). */
   nombreCorto?: string;
+  /** Decorativo aunque tenga nombre (cuando el nombre ya está al lado, p. ej. en el h1). */
+  decorativo?: boolean;
   tamano?: Tamano;
 }
 
-const { materia, nombre, nombreCorto, tamano = 'estante' } = Astro.props;
+const {
+  materia,
+  nombre,
+  nombreCorto,
+  tamano = 'estante',
+  decorativo: decorativoPedido = false,
+} = Astro.props;
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
 if (!esSlugMateria(materia)) {
@@ -34,7 +42,8 @@ if (!esSlugMateria(materia)) {
 if (!['estante', 'menu', 'ficha', 'tarjeta'].includes(tamano)) {
   throw new Error(`Libro: tamaño desconocido «${tamano}».`);
 }
-const decorativo = nombre === undefined || nombre.trim() === '';
+const sinNombre = nombre === undefined || nombre.trim() === '';
+const decorativo = decorativoPedido || sinNombre;
 const portada = portadaDe(materia);
 
 // Anchos de la imagen por tamaño (1x y 2x del ancho mayor que alcanza).
@@ -76,7 +85,7 @@ const [ancho1x, ancho2x] = ANCHOS[tamano];
           decoding="async"
         />
       ) : (
-        <span class="libro__titulo">{decorativo ? '' : nombre}</span>
+        <span class="libro__titulo">{sinNombre ? '' : nombre}</span>
       )}
     </span>
   </div>

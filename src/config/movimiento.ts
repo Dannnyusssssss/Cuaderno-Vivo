@@ -52,3 +52,37 @@ export const RESORTES_ESTANTE: ParametrosResortes = {
   reposoDistancia: 0.05,
   reposoVelocidad: 0.5,
 };
+
+/** Parámetros del giro de una ficha: un resorte amortiguado sobre un solo ángulo. */
+export interface ParametrosGiro {
+  /** Frecuencia natural del resorte, en hercios. */
+  readonly frecuencia: number;
+  /** Razón de amortiguamiento ζ (1 = crítico). 0,85 sobrepasa menos del 1 %. */
+  readonly amortiguamiento: number;
+  /** Paso fijo de integración, en segundos. */
+  readonly paso: number;
+  /** Tiempo máximo que se simula de una vez (vuelta de una pestaña oculta), en segundos. */
+  readonly tiempoMaximo: number;
+  /** Cuánto proyecta la velocidad al soltar (s): objetivo = ángulo + velocidad × proyección. */
+  readonly proyeccion: number;
+  /** Velocidad máxima aceptada al soltar, en grados por segundo (en los dos sentidos). */
+  readonly velocidadMaxima: number;
+  /** Salto máximo de la proyección al soltar, en grados (en los dos sentidos). */
+  readonly saltoMaximo: number;
+  /** Reposo: distancia al objetivo (°) y velocidad (°/s) por debajo de las cuales se detiene. */
+  readonly reposoAngulo: number;
+  readonly reposoVelocidad: number;
+}
+
+/** El giro de la ficha abierta. */
+export const GIRO_FICHA: ParametrosGiro = {
+  frecuencia: 1.1,
+  amortiguamiento: 0.85,
+  paso: 1 / 120,
+  tiempoMaximo: 0.1,
+  proyeccion: 0.22,
+  velocidadMaxima: 720,
+  saltoMaximo: 180,
+  reposoAngulo: 0.05,
+  reposoVelocidad: 0.5,
+};

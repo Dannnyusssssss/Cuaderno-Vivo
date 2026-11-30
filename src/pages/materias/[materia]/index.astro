@@ -1,0 +1,275 @@
+---
+// Ficha de la materia (DESIGN.md §4.2): el libro de la materia, que se puede
+// girar (arrastrando o con botones), y sus datos reales: nombre, área,
+// semestre, estado, descripción si la hay y el anillo de unidades documentadas.
+// Créditos y horario solo aparecen cuando el JSON los tenga. El botón «Abrir
+// cuaderno» queda deshabilitado, con su explicación, hasta que exista la página
+// del cuaderno abierto.
+import { getCollection } from 'astro:content';
+import AnilloProgreso from '../../../components/AnilloProgreso.astro';
+import Boton from '../../../components/Boton.astro';
+import Libro from '../../../components/Libro.astro';
+import Cerrado from '../../../layouts/Cerrado.astro';
+import { SITE } from '../../../config/site.ts';
+import { ordinalSemestre, textoEstado } from '../../../lib/estante.ts';
+import { listaDeMaterias, type MateriaConSlug } from '../../../lib/materias.ts';
+import { progresoMateria } from '../../../lib/progreso.ts';
+import { ruta } from '../../../lib/url.ts';
+
+export async function getStaticPaths() {
+  const materias = listaDeMaterias(await getCollection('materias'));
+  return materias.map((materia) => ({ params: { materia: materia.slug }, props: { materia } }));
+}
+
+interface Props {
+  materia: MateriaConSlug;
+}
+
+const { materia } = Astro.props;
+const area = SITE.areas.find((a) => a.slug === materia.area);
+if (area === undefined) throw new Error(`Ficha: área desconocida «${materia.area}».`);
+
+const publicadas = (await getCollection('unidades'))
+  .filter((entrada) => entrada.data.materia === materia.slug)
+  .map((entrada) => ({ unidad: entrada.data.unidad }));
+const progreso = progresoMateria(materia, publicadas);
+const abierta = materia.estado === 'abierta';
+---
+
+<Cerrado
+  titulo={materia.nombre}
+  {...(materia.descripcion !== undefined ? { descripcion: materia.descripcion } : {})}
+>
+  <div class="ficha">
+    <div class="ficha__libro" data-ficha-libro>
+      <div class="ficha__escena" data-ficha-escena>
+        <Libro
+          materia={materia.slug}
+          nombre={materia.nombre}
+          nombreCorto={materia.nombreCorto}
+          tamano="ficha"
+          decorativo
+        />
+      </div>
+      <div class="ficha__controles" data-ficha-controles></div>
+    </div>
+
+    <div class="ficha__datos">
+      <p class="ficha__contexto">
+        {area.nombre} · {ordinalSemestre(materia.semestre)}
+      </p>
+      <h1 class="ficha__nombre">{materia.nombre}</h1>
+      {materia.descripcion !== undefined && <p class="ficha__descripcion">{materia.descripcion}</p>}
+
+      {(materia.creditos !== undefined || materia.horario !== undefined) && (
+        <dl class="ficha__lista">
+          {materia.creditos !== undefined && (
+            <div>
+              <dt>Créditos</dt>
+              <dd>{materia.creditos}</dd>
+            </div>
+          )}
+          {materia.horario !== undefined && (
+            <div>
+              <dt>Horario</dt>
+              <dd>{materia.horario}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {progreso !== null ? (
+        <AnilloProgreso
+          materia={materia.slug}
+          publicadas={progreso.publicadas}
+          total={progreso.total}
+          porcentaje={progreso.porcentaje}
+        />
+      ) : (
+        <p class="ficha__estado">{textoEstado(materia.estado)}</p>
+      )}
+
+      {abierta && (
+        <div class="ficha__accion">
+          <Boton
+            variante={{ materia: materia.slug }}
+            deshabilitado
+            describidoPor="ficha-nota-abrir"
+          >
+            Abrir cuaderno de {materia.nombre}
+          </Boton>
+          <p class="ficha__nota" id="ficha-nota-abrir">
+            El cuaderno abierto, con el índice de unidades, llega con la primera unidad publicada.
+          </p>
+        </div>
+      )}
+
+      <p class="ficha__volver">
+        <a href={ruta('')}>Volver al estante</a>
+      </p>
+    </div>
+  </div>
+</Cerrado>
+
+<script>
+  import '../../../islands/ficha.ts';
+</script>
+
+<style>
+  /*
+   * Escritorio: el libro a la izquierda y los datos en columna a la derecha.
+   * Celular: el libro arriba y los datos debajo (DESIGN.md §7).
+   */
+  .ficha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: var(--espacio-8);
+    max-inline-size: 68rem;
+    min-block-size: 100svh;
+    margin-inline: auto;
+    padding: var(--espacio-8) var(--espacio-5);
+  }
+
+  .ficha__libro {
+    display: grid;
+    justify-items: center;
+    gap: var(--espacio-5);
+  }
+
+  /* Pose de reposo: girado para mostrar el lomo; la isla lo hace girar. */
+  .ficha__escena {
+    touch-action: pan-y;
+  }
+
+  .ficha__escena :global(.libro) {
+    --libro-giro-y: 24deg;
+    --libro-giro-x: -6deg;
+    --libro-perspectiva: 70rem;
+  }
+
+  .ficha__controles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espacio-2);
+  }
+
+  .ficha__controles :global(.ficha__girar) {
+    min-block-size: 2.75rem;
+    padding: 0 var(--espacio-3);
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
+    cursor: pointer;
+  }
+
+  .ficha__controles :global(.ficha__girar:hover) {
+    color: var(--color-text-light);
+    text-decoration-color: currentcolor;
+  }
+
+  .ficha__datos > * {
+    margin-block: 0;
+  }
+
+  .ficha__datos {
+    display: grid;
+    gap: var(--espacio-5);
+    justify-items: start;
+  }
+
+  .ficha__contexto {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ficha__nombre {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-materia);
+    line-height: 1;
+  }
+
+  .ficha__descripcion {
+    max-inline-size: 46ch;
+    font-size: var(--texto-cuerpo);
+  }
+
+  .ficha__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-5);
+  }
+
+  .ficha__lista dt {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .ficha__lista dd {
+    margin: 0;
+  }
+
+  .ficha__estado {
+    padding: var(--espacio-1) var(--espacio-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .ficha__accion {
+    display: grid;
+    gap: var(--espacio-2);
+    justify-items: start;
+  }
+
+  .ficha__nota {
+    max-inline-size: 42ch;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .ficha__volver a {
+    color: var(--color-text-light);
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 48rem) {
+    .ficha {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--espacio-6);
+      padding-block: var(--espacio-6) var(--espacio-8);
+    }
+
+    /* Con el tamaño en el selector, para ganar a la regla de tamaño del libro. */
+    .ficha__escena :global(.libro[data-tamano='ficha']) {
+      --ancho: min(14rem, 60vw);
+    }
+
+    .ficha__controles :global(.ficha__girar) {
+      padding-inline: var(--espacio-2);
+      font-size: 0.9375rem;
+    }
+
+    .ficha__datos {
+      justify-items: center;
+      text-align: center;
+    }
+
+    .ficha__accion {
+      justify-items: center;
+    }
+  }
+</style>

@@ -16,11 +16,24 @@ interface Props {
   enlaceExterno?: string;
   tipo?: 'button' | 'submit';
   deshabilitado?: boolean;
+  /** id del texto que explica el botón (aria-describedby), p. ej. por qué está deshabilitado. */
+  describidoPor?: string;
   /** Solo para la página de estilos: muestra un estado sin interactuar. */
   forzarEstado?: 'hover' | 'active' | 'foco';
 }
 
-const { variante, ruta, enlaceExterno, tipo, deshabilitado = false, forzarEstado } = Astro.props;
+const {
+  variante,
+  ruta,
+  enlaceExterno,
+  tipo,
+  deshabilitado = false,
+  describidoPor,
+  forzarEstado,
+} = Astro.props;
+if (describidoPor !== undefined && !/^[a-z][a-z0-9-]*$/.test(describidoPor)) {
+  throw new Error(`Boton: describidoPor debe ser un id simple (recibido «${describidoPor}»).`);
+}
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
 const materiaPedida: unknown =
@@ -58,6 +71,7 @@ const atributos = {
   'data-tapa': materia === undefined ? undefined : tapaDe(materia),
   'data-variante': variante === 'portada' ? 'portada' : 'materia',
   'data-forzar': forzarEstado,
+  'aria-describedby': describidoPor,
 };
 const href = ruta !== undefined ? rutaInterna(ruta) : enlaceExterno;
 ---

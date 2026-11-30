@@ -1,0 +1,101 @@
+---
+// Anillo de progreso de la ficha (DESIGN.md §4.2): unidades documentadas del
+// sílabo. El arco se calcula en el build (atributo stroke-dasharray, sin estilos
+// en línea) y el número se lee también como texto.
+import { esSlugMateria, type SlugMateria } from '../config/site.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+
+interface Props {
+  materia: SlugMateria;
+  publicadas: number;
+  total: number;
+  porcentaje: number;
+}
+
+const { materia, publicadas, total, porcentaje } = Astro.props;
+if (!esSlugMateria(materia)) {
+  throw new Error(`AnilloProgreso: materia desconocida «${String(materia)}».`);
+}
+const enteros = [publicadas, total, porcentaje].every((n) => Number.isInteger(n));
+if (
+  !enteros ||
+  total < 1 ||
+  publicadas < 0 ||
+  publicadas > total ||
+  porcentaje < 0 ||
+  porcentaje > 100
+) {
+  throw new Error(
+    `AnilloProgreso: valores no válidos (${String(publicadas)} de ${String(total)}, ${String(porcentaje)} %).`,
+  );
+}
+const unidadesTexto = total === 1 ? 'unidad' : 'unidades';
+---
+
+<div class="anillo" data-tapa={tapaDe(materia)}>
+  <svg class="anillo__dibujo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <circle class="anillo__pista" cx="50" cy="50" r="42" pathLength="100"></circle>
+    {porcentaje > 0 && (
+      <circle
+        class="anillo__arco"
+        cx="50"
+        cy="50"
+        r="42"
+        pathLength="100"
+        stroke-dasharray={`${String(porcentaje)} 100`}
+      />
+    )}
+  </svg>
+  <p class="anillo__texto">
+    <span class="anillo__numero">{porcentaje} %</span>
+    <span class="anillo__detalle">
+      {`${String(publicadas)} de ${String(total)} ${unidadesTexto} documentadas`}
+    </span>
+  </p>
+</div>
+
+<style>
+  .anillo {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-4);
+  }
+
+  .anillo__dibujo {
+    flex: none;
+    inline-size: var(--espacio-8);
+    block-size: var(--espacio-8);
+    rotate: -90deg;
+  }
+
+  .anillo__pista,
+  .anillo__arco {
+    fill: none;
+    stroke-width: 8;
+  }
+
+  .anillo__pista {
+    stroke: var(--color-ink-soft);
+  }
+
+  .anillo__arco {
+    stroke: var(--materia-sobre-ink);
+    stroke-linecap: round;
+  }
+
+  .anillo__texto {
+    display: grid;
+    margin: 0;
+  }
+
+  .anillo__numero {
+    font-family: var(--fuente-display);
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  .anillo__detalle {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+</style>
