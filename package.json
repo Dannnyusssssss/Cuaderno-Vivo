@@ -20,6 +20,7 @@
     "check:secrets": "node scripts/check-secrets.ts",
     "check:cpp": "node scripts/check-cpp.ts",
     "gen:estante": "node scripts/generar-estante-indices.ts",
+    "gen:transiciones": "node scripts/generar-transiciones.ts",
     "build:publish": "npm run build && npm run check:publish && npm run test:dist",
     "verify": "npm run lint && npm run check && npm run test && npm run check:cpp"
   },

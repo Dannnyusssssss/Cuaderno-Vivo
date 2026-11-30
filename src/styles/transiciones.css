@@ -1,0 +1,25 @@
+/* Generado por scripts/generar-transiciones.ts; no editar a mano. Nombre de la transición compartida de cada libro, sin estilos en línea. */
+
+.libro[data-transicion][data-materia='estructura-de-datos'] {
+  view-transition-name: cuaderno-estructura-de-datos;
+}
+
+.libro[data-transicion][data-materia='estadistica'] {
+  view-transition-name: cuaderno-estadistica;
+}
+
+.libro[data-transicion][data-materia='metodos-numericos'] {
+  view-transition-name: cuaderno-metodos-numericos;
+}
+
+.libro[data-transicion][data-materia='modelos-discretos'] {
+  view-transition-name: cuaderno-modelos-discretos;
+}
+
+.libro[data-transicion][data-materia='usabilidad'] {
+  view-transition-name: cuaderno-usabilidad;
+}
+
+.libro[data-transicion][data-materia='modelos-de-procesos'] {
+  view-transition-name: cuaderno-modelos-de-procesos;
+}

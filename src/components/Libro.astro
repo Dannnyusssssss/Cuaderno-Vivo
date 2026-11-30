@@ -24,6 +24,8 @@ interface Props {
   nombreCorto?: string;
   /** Decorativo aunque tenga nombre (cuando el nombre ya está al lado, p. ej. en el h1). */
   decorativo?: boolean;
+  /** Lleva el nombre de la transición compartida (estante, menú y ficha; ver transiciones.css). */
+  transicion?: boolean;
   tamano?: Tamano;
 }
 
@@ -33,6 +35,7 @@ const {
   nombreCorto,
   tamano = 'estante',
   decorativo: decorativoPedido = false,
+  transicion = false,
 } = Astro.props;
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
@@ -61,6 +64,7 @@ const [ancho1x, ancho2x] = ANCHOS[tamano];
   data-materia={materia}
   data-tapa={tapaDe(materia)}
   data-tamano={tamano}
+  data-transicion={transicion ? '' : undefined}
   aria-hidden={decorativo ? 'true' : undefined}
 >
   <div class="libro__cuerpo">
