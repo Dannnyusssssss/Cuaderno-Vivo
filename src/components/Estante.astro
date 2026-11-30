@@ -62,6 +62,7 @@ const nombreArea = (slug: string): string => {
               nombre={m.nombre}
               nombreCorto={m.nombreCorto}
               tamano="estante"
+              decorativo
               transicion
             />
           </span>
@@ -177,8 +178,8 @@ const nombreArea = (slug: string): string => {
 
   .estante :global(.estante__opcion),
   .estante :global(.estante__flecha) {
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
+    min-block-size: var(--zona-tactil);
+    min-inline-size: var(--zona-tactil);
     padding: 0 var(--espacio-3);
     border: 0;
     background: transparent;

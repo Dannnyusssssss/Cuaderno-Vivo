@@ -89,7 +89,7 @@ if (SITE.contacto !== undefined) {
   .pie__enlaces a {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2.75rem;
+    min-block-size: var(--zona-tactil);
     color: inherit;
     text-underline-offset: 0.2em;
   }
@@ -102,7 +102,7 @@ if (SITE.contacto !== undefined) {
   }
 
   .pie__opcion {
-    min-block-size: 2.75rem;
+    min-block-size: var(--zona-tactil);
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-muted);
     border-radius: var(--radio-total);
@@ -163,9 +163,9 @@ if (SITE.contacto !== undefined) {
     }
   }
 
+  /* Solo se mueve: sin fundido, el texto conserva siempre su contraste. */
   @keyframes pie-cajon {
     from {
-      opacity: 0.5;
       transform: perspective(60rem) rotateX(-12deg) translateY(calc(var(--espacio-6) * -1));
     }
   }

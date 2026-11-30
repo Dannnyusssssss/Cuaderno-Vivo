@@ -149,3 +149,13 @@ describe('estante: el alza nunca pisa la barra de filtros', () => {
     expect(estante).not.toMatch(/margin-block-start:\s*calc\(var\(--reserva-alza\)\s*\*\s*-1/);
   });
 });
+
+describe('zona táctil', () => {
+  it('ninguna hoja escribe a mano el tamaño táctil: se usa el token --zona-tactil', () => {
+    const conLiteral = HOJAS.filter(
+      ({ ruta, texto }) => !ruta.startsWith('dev/') && texto.includes('2.75rem'),
+    ).map(({ ruta }) => ruta);
+    expect(HOJAS.length).toBeGreaterThan(10);
+    expect(conLiteral).toEqual([]);
+  });
+});

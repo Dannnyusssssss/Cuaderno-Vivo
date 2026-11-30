@@ -177,6 +177,10 @@ describe.each(paginas)('%s', (pagina) => {
     const materias = [...fuera.matchAll(/data-materia="([a-z0-9-]+)"[^>]*data-transicion/g)].map(
       (m) => m[1],
     );
+    // Si cambia el orden de los atributos, la búsqueda no encontraría nada: se exige alguno.
+    if (pagina === 'index.html' || pagina.startsWith('materias')) {
+      expect(materias.length).toBeGreaterThan(0);
+    }
     expect(new Set(materias).size).toBe(materias.length);
   });
 

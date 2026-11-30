@@ -54,7 +54,7 @@ const ANCHOS: Record<Tamano, [number, number]> = {
   estante: [240, 480],
   ficha: [320, 640],
   tarjeta: [96, 192],
-  menu: [64, 128],
+  menu: [32, 64],
 };
 const [ancho1x, ancho2x] = ANCHOS[tamano];
 ---
@@ -120,8 +120,8 @@ const [ancho1x, ancho2x] = ANCHOS[tamano];
     --grosor: 0.5rem;
   }
   .libro[data-tamano='menu'] {
-    --ancho: var(--espacio-8);
-    --grosor: 0.375rem;
+    --ancho: var(--espacio-6);
+    --grosor: 0.25rem;
   }
 
   /* El cuerpo gira en 3D con su propia perspectiva; las caras se colocan en él. */
