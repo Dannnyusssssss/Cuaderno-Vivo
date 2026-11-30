@@ -3,13 +3,14 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import Boton from '../src/components/Boton.astro';
-import Cuaderno from '../src/components/Cuaderno.astro';
+import Libro from '../src/components/Libro.astro';
 import NotaAdhesiva from '../src/components/NotaAdhesiva.astro';
 import Resaltador from '../src/components/Resaltador.astro';
 import Sello from '../src/components/Sello.astro';
 import Tarjeta from '../src/components/Tarjeta.astro';
 import { etiquetas } from '../scripts/lib/dist.ts';
-import { SITE } from '../src/config/site.ts';
+import { esSlugMateria, SITE } from '../src/config/site.ts';
+import { portadaDe, slugsConPortada } from '../src/lib/portadas.ts';
 import { tapaDe } from '../src/lib/tapas-materias.ts';
 
 let contenedor: AstroContainer;
@@ -95,32 +96,37 @@ describe('Boton', () => {
   });
 });
 
-describe('Cuaderno', () => {
+describe('Libro', () => {
   it('con nombre muestra la etiqueta y no es decorativo', async () => {
-    const html = await pintar(Cuaderno, {
+    const html = await pintar(Libro, {
       materia: 'estructura-de-datos',
       nombre: 'Estructura de Datos',
     });
-    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('libro'));
     expect(tapa?.atributos.get('data-materia')).toBe('estructura-de-datos');
     expect(tapa?.atributos.get('data-tapa')).toBe('petroleo');
-    expect(tapa?.atributos.get('data-tamano')).toBe('portada');
+    expect(tapa?.atributos.get('data-tamano')).toBe('estante');
     expect(tapa?.atributos.has('aria-hidden')).toBe(false);
     expect(html).toContain('Estructura de Datos');
   });
 
   it('la tapa (y su color) sale del JSON de cada materia', async () => {
     for (const materia of SITE.materiasVisibles) {
-      const html = await pintar(Cuaderno, { materia });
-      const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+      const html = await pintar(Libro, { materia });
+      const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('libro'));
       expect(tapa?.atributos.get('data-tapa'), materia).toBe(tapaDe(materia));
     }
   });
 
   it('sin nombre es decorativo', async () => {
-    const html = await pintar(Cuaderno, { materia: 'usabilidad', tamano: 'menu' });
-    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+    const html = await pintar(Libro, { materia: 'usabilidad', tamano: 'menu' });
+    const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('libro'));
     expect(tapa?.atributos.get('aria-hidden')).toBe('true');
+    expect(
+      etiquetas(html)
+        .find((e) => e.nombre === 'img')
+        ?.atributos.get('alt'),
+    ).toBe('');
     expect(tapa?.atributos.get('data-tamano')).toBe('menu');
   });
 
@@ -129,16 +135,52 @@ describe('Cuaderno', () => {
     ['materia sin valor', {}, /materia desconocida/],
     ['tamaño inexistente', { materia: 'estadistica', tamano: 'gigante' }, /tamaño desconocido/],
   ])('rechaza %s (detiene el build)', async (_caso, props, mensaje) => {
-    await expect(pintar(Cuaderno, props)).rejects.toThrow(mensaje);
+    await expect(pintar(Libro, props)).rejects.toThrow(mensaje);
   });
 
   it('escapa el nombre (no interpreta HTML)', async () => {
-    const html = await pintar(Cuaderno, {
+    const html = await pintar(Libro, {
       materia: 'estadistica',
       nombre: '<img src=x onerror=1>',
     });
-    expect(html).not.toContain('<img');
-    expect(html).toContain('&lt;img');
+    // La portada es un <img> legítimo con el nombre en alt (entre comillas, el
+    // texto no se interpreta); lo que no puede aparecer es una etiqueta salida
+    // del nombre.
+    const imagenes = etiquetas(html).filter((e) => e.nombre === 'img');
+    expect(imagenes).toHaveLength(1);
+    expect(imagenes[0]?.atributos.get('alt')).toBe('<img src=x onerror=1>');
+    expect(etiquetas(html).some((e) => e.atributos.has('onerror'))).toBe(false);
+  });
+
+  it('usa la portada ilustrada en WebP, del tamaño del libro y sin estilos en línea', async () => {
+    const html = await pintar(Libro, { materia: 'estadistica', nombre: 'Estadística' });
+    const [imagen] = etiquetas(html).filter((e) => e.nombre === 'img');
+    expect(imagen?.atributos.get('alt')).toBe('Estadística');
+    expect(imagen?.atributos.get('width')).toBe('240');
+    expect(imagen?.atributos.get('srcset')).toMatch(/240w.*480w/);
+    expect(imagen?.atributos.get('src')).toMatch(/\.webp|f=webp/);
+    expect(imagen?.atributos.has('width')).toBe(true);
+    expect(imagen?.atributos.has('height')).toBe(true);
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it('el lomo lleva el nombre corto', async () => {
+    const html = await pintar(Libro, {
+      materia: 'estructura-de-datos',
+      nombre: 'Estructura de Datos',
+      nombreCorto: 'Estructura de Datos',
+    });
+    expect(html).toMatch(/class="libro__lomo-texto"[^>]*>Estructura de Datos</);
+  });
+});
+
+describe('portadas', () => {
+  it('cada archivo de portada corresponde a una materia visible (ninguno sobra)', () => {
+    for (const slug of slugsConPortada()) expect(esSlugMateria(slug), slug).toBe(true);
+  });
+
+  it('una materia sin imagen usa la portada tipográfica con su nombre', () => {
+    expect(portadaDe('no-existe')).toBeUndefined();
   });
 });
 
@@ -184,7 +226,7 @@ describe('ningún componente emite estilos en línea ni manejadores en atributos
   const casos: [string, Componente, Record<string, unknown>][] = [
     ['Boton', Boton, { variante: ED }],
     ['Boton enlace', Boton, { variante: 'portada', ruta: 'a/' }],
-    ['Cuaderno', Cuaderno, { materia: 'estructura-de-datos', nombre: 'ED', tamano: 'ficha' }],
+    ['Libro', Libro, { materia: 'estructura-de-datos', nombre: 'ED', tamano: 'ficha' }],
     ['Tarjeta', Tarjeta, {}],
     ['NotaAdhesiva', NotaAdhesiva, {}],
     ['Resaltador', Resaltador, {}],

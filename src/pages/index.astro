@@ -1,25 +1,79 @@
 ---
-// Página mínima de los cimientos: comprueba build, CSP, estilos y fuentes con
-// el layout real. La portada llega con su hito.
+// Portada (DESIGN.md §4.1): el título del sitio enorme en serif sobre ink, con
+// la última palabra en cursiva, y debajo el estante en cascada con todas las
+// materias.
+import { getCollection } from 'astro:content';
 import Cerrado from '../layouts/Cerrado.astro';
+import Estante from '../components/Estante.astro';
+import OrnamentoTitulo from '../components/OrnamentoTitulo.astro';
 import { SITE } from '../config/site.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import '../styles/fuente-portada.css';
+
+const materias = listaDeMaterias(await getCollection('materias'));
+
+// «Cuaderno Vivo» → «Cuaderno» recto y «Vivo» en cursiva.
+const palabras = SITE.name.split(' ');
+const ultima = palabras.pop() ?? '';
+const inicio = palabras.join(' ');
 ---
 
 <Cerrado titulo={SITE.name}>
-  <div class="pagina">
-    <h1>{SITE.name}</h1>
-    <p>En construcción.</p>
+  <div class="portada">
+    <header class="portada__cabecera">
+      <div class="portada__marca">
+        <OrnamentoTitulo />
+        <h1 class="portada__titulo">
+          {inicio !== '' && <>{inicio} </>}
+          <em>{ultima}</em>
+        </h1>
+      </div>
+      {SITE.tagline !== undefined && <p class="portada__lema">{SITE.tagline}</p>}
+    </header>
+    <Estante materias={materias} />
   </div>
 </Cerrado>
 
 <style>
-  .pagina {
-    padding: var(--espacio-8) var(--espacio-5);
+  /* Hero centrado que llena la primera pantalla: cabecera arriba y estante debajo. */
+  .portada {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 100svh;
+    padding-block: var(--espacio-6) var(--espacio-4);
   }
-  h1 {
-    margin: 0 0 var(--espacio-4);
+
+  .portada__cabecera {
+    padding-inline: var(--espacio-5);
+    text-align: center;
+  }
+
+  /* Caja del título: el ornamento se coloca respecto de ella, detrás de las letras. */
+  .portada__marca {
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+  }
+
+  .portada__titulo {
+    margin: 0;
     font-family: var(--fuente-display);
     font-weight: var(--peso-texto);
-    font-size: var(--texto-materia);
+    font-size: var(--texto-portada-fluido);
+    font-synthesis: none;
+    line-height: 0.88;
+    letter-spacing: -0.025em;
+  }
+
+  .portada__titulo em {
+    font-style: italic;
+  }
+
+  .portada__lema {
+    max-inline-size: 46ch;
+    margin: var(--espacio-4) auto var(--espacio-3);
+    color: var(--color-muted);
+    text-wrap: balance;
   }
 </style>

@@ -1,0 +1,457 @@
+---
+// Estante de la portada (DESIGN.md §4.1): los libros de todas las materias en una
+// fila diagonal escalonada, girados para dejar ver el lomo con su nombre corto.
+// Sin JS se ve y se usa todo: cada libro es un enlace a su ficha. La isla
+// (src/islands/estante.ts) suma los filtros, la ola y los botones de anterior y
+// siguiente.
+//
+// Sin estilos en línea (CSP): la posición sale de data-i y data-n, con las reglas
+// generadas en src/styles/estante-indices.css.
+import Libro from './Libro.astro';
+import { SITE } from '../config/site.ts';
+import type { MateriaConSlug } from '../lib/materias.ts';
+import { textoAccesibleCuaderno } from '../lib/estante.ts';
+import { ruta } from '../lib/url.ts';
+import '../styles/estante-indices.css';
+
+interface Props {
+  /** Materias ya ordenadas (semestre → área → nombre). */
+  materias: readonly MateriaConSlug[];
+}
+
+const { materias } = Astro.props;
+if (materias.length === 0 || materias.length > SITE.maxMaterias) {
+  throw new Error(
+    `Estante: se esperaban entre 1 y ${String(SITE.maxMaterias)} materias y llegaron ${String(materias.length)}.`,
+  );
+}
+
+const nombreArea = (slug: string): string => {
+  const area = SITE.areas.find((a) => a.slug === slug);
+  if (area === undefined) throw new Error(`Estante: área desconocida «${slug}».`);
+  return area.nombre;
+};
+---
+
+<section class="estante" aria-label="Estante de materias" data-estante>
+  <a class="estante__saltar" href="#despues-del-estante">
+    Saltar el estante
+  </a>
+  <div class="estante__controles" data-estante-controles></div>
+  <ul class="estante__fila" data-n={String(materias.length)} data-estante-fila>
+    {materias.map((m, i) => (
+      <li
+        class="estante__item"
+        data-i={String(i)}
+        data-area={m.area}
+        data-area-nombre={nombreArea(m.area)}
+        data-semestre={String(m.semestre)}
+      >
+        <a class="estante__enlace" href={ruta(`materias/${m.slug}/`)}>
+          <span class="visualmente-oculto">
+            {textoAccesibleCuaderno({
+              nombre: m.nombre,
+              areaNombre: nombreArea(m.area),
+              semestre: m.semestre,
+              estado: m.estado,
+            })}
+          </span>
+          <span class="estante__tapa" aria-hidden="true">
+            <Libro
+              materia={m.slug}
+              nombre={m.nombre}
+              nombreCorto={m.nombreCorto}
+              tamano="estante"
+            />
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <div class="estante__despues" id="despues-del-estante" tabindex="-1"></div>
+</section>
+
+<script>
+  import '../islands/estante.ts';
+</script>
+
+<style>
+  /*
+   * Propiedades del movimiento: --alza (px) y --giro (grados) las escribe la isla
+   * con números; sin herencia, cada cambio no recalcula los hijos. --alza-destacado se
+   * registra para poder animar la subida del libro destacado.
+   */
+  @property --alza {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+  }
+
+  @property --giro {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+  }
+
+  @property --alza-destacado {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  /*
+   * Geometría: cada libro se adelanta un paso a la derecha y baja un poco; el de
+   * la derecha tapa al anterior y deja ver su franja izquierda (lomo y borde de la
+   * portada). El paso nunca baja de 56 px; si no caben, la fila se desplaza en
+   * horizontal. Si caben, la cascada queda centrada.
+   */
+  .estante {
+    --franja-minima: 3.5rem;
+    --ancho-tapa: clamp(9.5rem, 15vw, 14rem);
+    /*
+     * Reserva arriba para el alza: el alza máxima de la ola (RESORTES_ESTANTE,
+     * 24 px) más la del destacado (10 px) caben en ella con margen para la
+     * perspectiva, así ningún libro pisa la barra de filtros (lo vigila un test).
+     */
+    --reserva-alza: var(--espacio-7);
+    --alza-destacado: 0;
+    position: relative;
+  }
+
+  .estante__fila {
+    --paso: clamp(
+      var(--franja-minima),
+      (100cqi - var(--ancho-tapa) - var(--espacio-6) * 2) / max(var(--n, 1) - 1, 1),
+      var(--ancho-tapa) * 0.74
+    );
+    --bajada: min(var(--paso) * 0.16, var(--espacio-9) * 2 / max(var(--n, 1) - 1, 1));
+    /* Los centros de la ola se miden respecto de la fila (offsetLeft). */
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: safe center;
+    margin: 0;
+    /* Reserva arriba para el alza y abajo para la sombra: el desplazamiento recorta. */
+    padding: var(--reserva-alza) var(--espacio-6) var(--espacio-4);
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--espacio-6);
+    scrollbar-width: none;
+    container-type: inline-size;
+  }
+
+  /*
+   * Controles que crea la isla (filtros, anterior y siguiente). Van con :global
+   * porque el JS no lleva el atributo de ámbito de Astro. Tipográficos, sin
+   * bordes: el activo se marca con contraste y un subrayado fino.
+   */
+  .estante__controles {
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--espacio-5);
+  }
+
+  .estante :global(.estante__filtros),
+  .estante :global(.estante__grupo),
+  .estante :global(.estante__desplazamiento) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .estante :global(.estante__filtros) {
+    gap: 0 var(--espacio-6);
+  }
+
+  .estante :global(.estante__grupo-titulo) {
+    margin-inline-end: var(--espacio-1);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .estante :global(.estante__opcion),
+  .estante :global(.estante__flecha) {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: 0 var(--espacio-3);
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
+    cursor: pointer;
+    transition:
+      color var(--duracion-feedback),
+      text-decoration-color var(--duracion-feedback);
+  }
+
+  .estante :global(.estante__opcion:hover),
+  .estante :global(.estante__flecha:hover) {
+    color: var(--color-text-light);
+  }
+
+  .estante :global(.estante__opcion[aria-pressed='true']) {
+    color: var(--color-text-light);
+    text-decoration-color: currentcolor;
+  }
+
+  .estante :global(.estante__flecha[aria-disabled='true']) {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .estante :global(.estante__desplazamiento) {
+    gap: var(--espacio-4);
+    margin-block-start: calc(var(--espacio-5) * -1);
+  }
+
+  .estante :global(.estante__vacio) {
+    padding: var(--espacio-7) var(--espacio-5);
+    text-align: center;
+  }
+
+  /* Un solo lugar para `hidden`: las reglas con display de arriba no lo pisan. */
+  .estante :global([hidden]) {
+    display: none;
+  }
+
+  .estante__item {
+    --alza-total: calc(var(--alza, 0) + var(--alza-destacado));
+    position: relative;
+    flex: none;
+    inline-size: var(--ancho-tapa);
+    margin-block-start: calc(var(--i, 0) * var(--bajada));
+    scroll-snap-align: start;
+    transform: translateY(calc(var(--alza-total) * -1px)) rotate(calc(var(--giro, 0) * 1deg));
+    transform-origin: 50% 100%;
+  }
+
+  /*
+   * El solapamiento depende del índice entre los visibles (la isla lo reescribe
+   * al filtrar), no del orden en el HTML: así el primer visible nunca se corre.
+   */
+  .estante__item:not([data-i='0']) {
+    margin-inline-start: calc(var(--paso) - var(--ancho-tapa));
+  }
+
+  .estante__enlace {
+    display: block;
+    border-radius: var(--radio);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .estante__tapa {
+    position: relative;
+    display: block;
+  }
+
+  /*
+   * Pose del libro: girado hacia la cámara para mostrar el lomo, visto un poco
+   * desde arriba (asoma el canto superior de las hojas). La portada proyecta su
+   * sombra sobre el libro que queda debajo, a la izquierda.
+   */
+  .estante__tapa :global(.libro) {
+    --ancho: var(--ancho-tapa);
+    --libro-giro-y: 42deg;
+    --libro-giro-x: -12deg;
+    --libro-perspectiva: 60rem;
+    --grosor: 1.375rem;
+  }
+
+  .estante__tapa :global(.libro__portada) {
+    box-shadow:
+      -1.25rem 0.5rem 1.75rem -0.25rem color-mix(in srgb, var(--color-ink) 80%, transparent),
+      var(--sombra-suave-ink);
+  }
+
+  /*
+   * Libro destacado: con el foco del teclado, al pulsarlo o bajo el cursor (solo
+   * con puntero que permite pasar por encima; en táctil :hover se queda pegado),
+   * pasa al frente. Sin «reducir movimiento», además sube un poco más que la ola
+   * y gira hacia el frente (ver más abajo).
+   */
+  .estante__item:is(:active, :has(.estante__enlace:focus-visible)) {
+    z-index: 2;
+  }
+
+  @media (hover: hover) {
+    .estante__item:hover {
+      z-index: 2;
+    }
+  }
+
+  .estante__enlace:focus-visible {
+    outline-offset: var(--espacio-2);
+  }
+
+  .estante__saltar,
+  .estante__despues {
+    position: absolute;
+  }
+
+  .estante__saltar {
+    inset-inline-start: 50%;
+    inset-block-start: 0;
+    z-index: 3;
+    padding: var(--espacio-2) var(--espacio-4);
+    border-radius: var(--radio-total);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    translate: -50% 0;
+  }
+
+  /* Oculto (pero alcanzable con Tab) hasta que recibe el foco. */
+  .estante__saltar:not(:focus) {
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .estante__saltar:focus-visible {
+    --color-foco: var(--color-focus-paper);
+    outline-offset: calc(var(--foco-grosor) * -2);
+  }
+
+  .estante__despues {
+    inset-block-end: 0;
+  }
+
+  .estante__despues:focus {
+    outline: none;
+  }
+
+  /* Movimiento: ola, giro al enfocar y entrada escalonada, solo sin «reducir movimiento». */
+  @media (prefers-reduced-motion: no-preference) {
+    .estante__tapa :global(.libro__cuerpo) {
+      transition: transform var(--duracion-min) var(--curva-salida);
+    }
+
+    /*
+     * Plus del destacado: 10 px sobre la ola y un giro leve hacia el frente (de
+     * 42° a 30°): se distingue sin salir de la reserva ni romper la cascada.
+     */
+    .estante__item:is(:active, :has(.estante__enlace:focus-visible)) {
+      --alza-destacado: 10;
+    }
+
+    .estante__item:is(:active, :has(.estante__enlace:focus-visible)) :global(.libro) {
+      --libro-giro-y: 30deg;
+      --libro-giro-x: -8deg;
+    }
+
+    @media (hover: hover) {
+      .estante__item:hover {
+        --alza-destacado: 10;
+      }
+
+      .estante__item:hover :global(.libro) {
+        --libro-giro-y: 30deg;
+        --libro-giro-x: -8deg;
+      }
+    }
+
+    .estante__item {
+      transition: --alza-destacado var(--duracion-min) var(--curva-salida);
+      animation: estante-entrada var(--duracion-max) var(--curva-salida) backwards;
+      /* Toda la entrada termina antes de 1 s (DESIGN.md §4.1). */
+      animation-delay: min(calc(var(--i, 0) * 40ms), 280ms);
+    }
+
+    .estante[data-ola-activa] .estante__item {
+      will-change: transform;
+    }
+  }
+
+  @keyframes estante-entrada {
+    from {
+      opacity: 0;
+      translate: 0 var(--espacio-6);
+    }
+  }
+
+  /*
+   * Táctil o pantalla estrecha: carrusel con menos solapamiento, sin ola; el
+   * libro centrado sube con una animación ligada a su posición en la fila.
+   */
+  @media (hover: none), (max-width: 40rem) {
+    .estante {
+      --ancho-tapa: min(11rem, 52vw);
+      --reserva-alza: var(--espacio-7);
+    }
+
+    .estante__fila {
+      --paso: calc(var(--ancho-tapa) * 0.82);
+      --bajada: 0px;
+      justify-content: flex-start;
+      scroll-snap-type: x mandatory;
+      padding-inline: calc(50% - var(--ancho-tapa) / 2);
+    }
+
+    .estante__item {
+      scroll-snap-align: center;
+    }
+
+    .estante__tapa :global(.libro) {
+      --libro-giro-y: 22deg;
+    }
+  }
+
+  /*
+   * Pantalla estrecha: los filtros caben en dos líneas. Los rótulos «Área» y
+   * «Semestre» siguen nombrando cada grupo para los lectores de pantalla.
+   */
+  @media (max-width: 40rem) {
+    .estante :global(.estante__grupo-titulo) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .estante :global(.estante__opcion) {
+      padding-inline: var(--espacio-2);
+      font-size: 0.9375rem;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media ((hover: none) or (max-width: 40rem)) and (prefers-reduced-motion: no-preference) {
+      /*
+       * Propiedades sueltas a propósito: el minificador fusiona un atajo
+       * `animation` con `animation-timeline`, y Chrome descarta ese atajo.
+       */
+      .estante__item {
+        animation-name: estante-centrado;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-delay: 0s;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+
+  @keyframes estante-centrado {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 calc(var(--espacio-6) * -1);
+    }
+  }
+</style>

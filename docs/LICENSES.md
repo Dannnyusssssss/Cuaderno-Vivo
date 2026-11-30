@@ -10,17 +10,23 @@ Hoy lo único de terceros que llega al sitio construido (`dist/`) son las fuente
 subconjunto latino y solo con los pesos que se usan. Se sirven desde el propio sitio, sin
 servicios externos. El build actual no incluye código JavaScript de terceros.
 
-| Fuente           | Paquete                              | Pesos que se usan     | Licencia | Titular de los derechos                             |
-| ---------------- | ------------------------------------ | --------------------- | -------- | --------------------------------------------------- |
-| IBM Plex Sans    | `@fontsource/ibm-plex-sans` 5.3.0    | 400, 400 cursiva, 600 | OFL-1.1  | Copyright 2019 IBM Corp.                            |
-| Instrument Serif | `@fontsource/instrument-serif` 5.3.0 | 400                   | OFL-1.1  | Copyright 2022 The Instrument Serif Project Authors |
-| JetBrains Mono   | `@fontsource/jetbrains-mono` 5.3.0   | 400                   | OFL-1.1  | Copyright 2020 The JetBrains Mono Project Authors   |
-| Caveat           | `@fontsource/caveat` 5.3.0           | 500 (notas adhesivas) | OFL-1.1  | Copyright 2014 The Caveat Project Authors           |
+| Fuente           | Paquete                              | Pesos que se usan                     | Licencia | Titular de los derechos                             |
+| ---------------- | ------------------------------------ | ------------------------------------- | -------- | --------------------------------------------------- |
+| IBM Plex Sans    | `@fontsource/ibm-plex-sans` 5.3.0    | 400, 400 cursiva, 600                 | OFL-1.1  | Copyright 2019 IBM Corp.                            |
+| Instrument Serif | `@fontsource/instrument-serif` 5.3.0 | 400, 400 cursiva (solo en la portada) | OFL-1.1  | Copyright 2022 The Instrument Serif Project Authors |
+| JetBrains Mono   | `@fontsource/jetbrains-mono` 5.3.0   | 400                                   | OFL-1.1  | Copyright 2020 The JetBrains Mono Project Authors   |
+| Caveat           | `@fontsource/caveat` 5.3.0           | 500 (notas adhesivas)                 | OFL-1.1  | Copyright 2014 The Caveat Project Authors           |
 
 Las cuatro se distribuyen bajo la [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/),
 que permite usarlas, incluirlas en un sitio web y redistribuirlas, siempre que no se vendan por
 separado y conserven su aviso de derechos y su licencia. El texto completo de cada licencia viene
 en el archivo `LICENSE` de su paquete.
+
+## Imágenes propias
+
+Las portadas ilustradas de las materias (`src/assets/portadas/`) son obra propia del responsable,
+con todos los derechos reservados. No son de terceros ni tienen licencia libre. El build las
+convierte a WebP con las herramientas de imagen que trae Astro, y quedan sin metadatos.
 
 ## Herramientas de desarrollo (no se distribuyen)
 

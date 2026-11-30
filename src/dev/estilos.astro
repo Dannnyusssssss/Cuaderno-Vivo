@@ -5,7 +5,7 @@
 import Abierto from '../layouts/Abierto.astro';
 import Boton from '../components/Boton.astro';
 import Codigo from '../components/Codigo.astro';
-import Cuaderno from '../components/Cuaderno.astro';
+import Libro from '../components/Libro.astro';
 import NotaAdhesiva from '../components/NotaAdhesiva.astro';
 import Resaltador from '../components/Resaltador.astro';
 import Sello from '../components/Sello.astro';
@@ -36,7 +36,7 @@ const paleta = [
 ];
 const apoyo = ['success', 'error', 'success-ink', 'error-ink', 'note', 'focus-paper', 'focus-ink'];
 const codigo = ['base', 'keyword', 'type', 'string', 'number', 'preprocessor', 'comment'];
-const tamanos = ['portada', 'ficha', 'tarjeta', 'menu'] as const;
+const tamanos = ['estante', 'ficha', 'tarjeta', 'menu'] as const;
 const espacios = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 const ED = { materia: 'estructura-de-datos' } as const;
 
@@ -90,14 +90,14 @@ const filas = PARES_CONTRASTE.map((par) => {
     </section>
 
     <section aria-labelledby="t-cuadernos">
-      <h2 id="t-cuadernos">Cuaderno (tapa)</h2>
-      <p class="etiqueta">Tamaños: portada, ficha, tarjeta y menú (sin nombre: decorativo).</p>
+      <h2 id="t-cuadernos">Libro (tapa dura)</h2>
+      <p class="etiqueta">Tamaños: estante, ficha, tarjeta y menú (sin nombre: decorativo).</p>
       <div class="fila-cuadernos">
         {tamanos.map((tamano) =>
           tamano === 'menu' ? (
-            <Cuaderno materia="estructura-de-datos" tamano={tamano} />
+            <Libro materia="estructura-de-datos" tamano={tamano} />
           ) : (
-            <Cuaderno materia="estructura-de-datos" nombre="Estructura de Datos" tamano={tamano} />
+            <Libro materia="estructura-de-datos" nombre="Estructura de Datos" tamano={tamano} />
           ),
         )}
       </div>
@@ -107,7 +107,12 @@ const filas = PARES_CONTRASTE.map((par) => {
         </p>
         <div class="fila-cuadernos">
           {materias.map((materia) => (
-            <Cuaderno materia={materia.slug} nombre={materia.nombreCorto} tamano="tarjeta" />
+            <Libro
+              materia={materia.slug}
+              nombre={materia.nombreCorto}
+              nombreCorto={materia.nombreCorto}
+              tamano="tarjeta"
+            />
           ))}
         </div>
       </div>

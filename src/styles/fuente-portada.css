@@ -1,0 +1,6 @@
+/*
+ * Instrument Serif 400 cursiva (paquete @fontsource, licencia OFL-1.1), solo el
+ * subconjunto latino. La usa únicamente el título de la portada («Vivo»), así
+ * que solo la importa la portada y no suma peso al resto de páginas.
+ */
+@import '@fontsource/instrument-serif/latin-400-italic.css';

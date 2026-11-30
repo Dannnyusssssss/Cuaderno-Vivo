@@ -123,8 +123,8 @@ describe('tokens.css refleja DESIGN.md', () => {
   });
 
   it('pesos de las fuentes y archivos que se cargan', () => {
-    const [plex, plexCursiva, plexFuerte, serif, mono, mano] = deDesign(
-      /IBM Plex Sans (\d+), (\d+) cursiva y (\d+); Instrument Serif (\d+); JetBrains Mono (\d+); Caveat (\d+)/,
+    const [plex, plexCursiva, plexFuerte, serif, serifCursiva, mono, mano] = deDesign(
+      /IBM Plex Sans (\d+), (\d+) cursiva y (\d+); Instrument Serif (\d+) y (\d+) cursiva \(la cursiva, solo en la portada[^)]*\); JetBrains Mono (\d+); Caveat (\d+).*Nunca negrita ni cursiva sintéticas\./,
       'los pesos',
     );
     expect(tokens.get('--peso-texto')).toBe(plex);
@@ -145,6 +145,18 @@ describe('tokens.css refleja DESIGN.md', () => {
       ].sort(),
     );
     expect(importados('src/styles/fuente-mano.css')).toEqual([`caveat/latin-${mano ?? ''}`]);
+    // La cursiva del título solo se carga en la portada, con su propia hoja.
+    expect(importados('src/styles/fuente-portada.css')).toEqual([
+      `instrument-serif/latin-${serifCursiva ?? ''}-italic`,
+    ]);
+    const quienesImportan = (hoja: string) =>
+      [
+        'src/pages/index.astro',
+        'src/layouts/Base.astro',
+        'src/layouts/Cerrado.astro',
+        'src/layouts/Abierto.astro',
+      ].filter((archivo) => readFileSync(archivo, 'utf8').includes(hoja));
+    expect(quienesImportan('fuente-portada.css')).toEqual(['src/pages/index.astro']);
   });
 
   it('espacios en múltiplos de 4 px', () => {
@@ -187,8 +199,8 @@ describe('tokens.css refleja DESIGN.md', () => {
     expect(tokens.get('--radio')).toBe('14px');
     expect(design).toMatch(/radio total/);
     expect(tokens.get('--radio-total')).toBe('999px');
-    expect(design).toMatch(/Proporción 3:4/);
-    expect(tokens.get('--tapa-proporcion')).toBe('3 / 4');
+    expect(design).toMatch(/Proporción 2:3/);
+    expect(tokens.get('--tapa-proporcion')).toBe('2 / 3');
     expect(design).toMatch(/±2°/);
     expect(tokens.get('--nota-giro')).toBe('2deg');
     expect(design).toMatch(/ruido al 3–4 %/);

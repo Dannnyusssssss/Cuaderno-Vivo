@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PARES_CONTRASTE } from '../src/config/contraste.ts';
+import { RESORTES_ESTANTE } from '../src/config/movimiento.ts';
 import { TAPAS } from '../src/config/tapas.ts';
 
 const SRC = join(import.meta.dirname, '..', 'src');
@@ -33,9 +34,9 @@ const leer = (ruta: string): string => HOJAS.find((h) => h.ruta === ruta)?.texto
 
 /**
  * Propiedades que escribe el JavaScript de una isla con `style.setProperty` (no
- * tienen declaración en CSS). Hoy, ninguna; el estante de la portada las sumará.
+ * tienen declaración en CSS): el alza y el giro de la ola del estante.
  */
-const DEFINIDAS_POR_JS: readonly string[] = [];
+const DEFINIDAS_POR_JS: readonly string[] = ['--alza', '--giro'];
 
 describe('roles de color en los componentes', () => {
   it('el botón pinta su fondo con la versión oscura de la tapa (la que mide el contraste)', () => {
@@ -54,9 +55,9 @@ describe('roles de color en los componentes', () => {
     );
   });
 
-  it('el fondo de la tapa (--materia a secas) solo lo usa la tapa del cuaderno', () => {
+  it('el fondo de la tapa (--materia a secas) solo lo usa la tapa del libro (portada tipográfica)', () => {
     const usan = HOJAS.filter((h) => h.texto.includes('var(--materia)')).map((h) => h.ruta);
-    expect(usan).toEqual(['components/Cuaderno.astro']);
+    expect(usan).toEqual(['components/Libro.astro']);
   });
 
   it('los componentes no usan los tokens de tapa directamente: pasan por --materia*', () => {
@@ -109,5 +110,42 @@ describe('pares de contraste de la paleta', () => {
       );
       for (const par of pares) expect(par.minimo, par.uso).toBe(4.5);
     }
+  });
+});
+
+describe('estante', () => {
+  it('el solapamiento depende del índice entre los visibles, no del orden en el HTML', () => {
+    const estante = leer('components/Estante.astro');
+    // Con «.item + .item», al filtrar fuera el primero, el primer visible heredaría
+    // el margen negativo y se saldría de la cascada.
+    expect(estante).not.toMatch(/\.estante__item\s*\+\s*\.estante__item/);
+    expect(estante).toMatch(
+      /\.estante__item:not\(\[data-i='0'\]\)\s*\{\s*margin-inline-start: calc\(var\(--paso\) - var\(--ancho-tapa\)\);/,
+    );
+  });
+});
+
+describe('estante: el alza nunca pisa la barra de filtros', () => {
+  const estante = leer('components/Estante.astro');
+  const tokens = leer('styles/tokens.css');
+
+  it('la ola más el destacado (y un margen para la perspectiva) caben en la reserva sobre la fila', () => {
+    const reservas = [...estante.matchAll(/--reserva-alza: var\(--espacio-(\d)\);/g)].map((m) => {
+      const rem = new RegExp(`--espacio-${m[1] ?? ''}: ([0-9.]+)rem;`).exec(tokens)?.[1];
+      return Number(rem) * 16;
+    });
+    expect(reservas.length).toBeGreaterThan(0);
+    const destacados = [...estante.matchAll(/--alza-destacado: (\d+);/g)].map((m) => Number(m[1]));
+    expect(destacados.length).toBeGreaterThan(1);
+    // Margen para lo que la perspectiva y la inclinación suben el borde superior.
+    const margenPerspectiva = 14;
+    const alzaMaxima = RESORTES_ESTANTE.alzaMaxima + Math.max(...destacados);
+    for (const reserva of reservas) {
+      expect(alzaMaxima + margenPerspectiva).toBeLessThanOrEqual(reserva);
+    }
+  });
+
+  it('la fila no se monta sobre los controles (sin margen negativo con la reserva)', () => {
+    expect(estante).not.toMatch(/margin-block-start:\s*calc\(var\(--reserva-alza\)\s*\*\s*-1/);
   });
 });

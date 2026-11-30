@@ -1,0 +1,277 @@
+---
+// Ornamento botánico fino alrededor del título de la portada: tres ramas de
+// trazo crema apagado con hojas pequeñas y un brote en el color de una tapa.
+// Es decorativo (aria-hidden) y queda detrás de las letras, así no resta lectura.
+//
+// Movimiento (solo sin «reducir movimiento»): al cargar, los tallos se dibujan,
+// brotan las hojas y las ramas se asientan con un vaivén breve; todo termina en
+// menos de 5 s y queda quieto. Después solo responde al puntero: la isla
+// src/islands/ornamento.ts escribe --orn-x y --orn-y (números de −1 a 1) y las
+// ramas se inclinan un poco hacia él.
+//
+// Coordenadas: el SVG cubre el título con un margen de 14 % a los lados y 30 %
+// arriba y abajo; el viewBox (1000 × 234) tiene esa misma proporción, así las
+// ramas acompañan al título a cualquier tamaño.
+---
+
+<svg
+  class="orn"
+  data-ornamento
+  viewBox="0 0 1000 234"
+  preserveAspectRatio="xMidYMid meet"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <path id="orn-hoja" d="M0 0C5-5.5 15-6.5 23 0C15 6.5 5 5.5 0 0Z"></path>
+  </defs>
+
+  <!-- Rama izquierda: nace bajo la «C» y sube por fuera con un rizo. -->
+  <g class="orn__rama orn__rama--izquierda">
+    <path
+      class="orn__tallo"
+      pathLength="1"
+      d="M120 184C74 190 40 156 50 116C58 84 96 70 92 42C90 28 74 24 68 34C63 42 70 50 77 46"
+    ></path>
+    <path
+      class="orn__tallo orn__tallo--fino"
+      pathLength="1"
+      d="M52 114C40 104 28 102 16 106"
+    ></path>
+    <g transform="translate(62 150) rotate(196)">
+      <use class="orn__hoja orn__hoja--1" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(50 120) rotate(-128) scale(0.9)">
+      <use class="orn__hoja orn__hoja--2" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(84 74) rotate(-28) scale(0.85)">
+      <use class="orn__hoja orn__hoja--3" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(22 105) rotate(160) scale(0.7)">
+      <use class="orn__hoja orn__hoja--4" href="#orn-hoja"></use>
+    </g>
+    <g class="orn__brote-pos" data-tapa="terracota" transform="translate(93 40) rotate(12)">
+      <g class="orn__brote">
+        <ellipse cx="0" cy="-7" rx="5" ry="7.5"></ellipse>
+        <path class="orn__caliz" d="M-4.5-1Q0-4 4.5-1"></path>
+      </g>
+    </g>
+  </g>
+
+  <!-- Brote sobre «Vivo»: asoma por detrás de las letras. -->
+  <g class="orn__rama orn__rama--centro">
+    <path class="orn__tallo" pathLength="1" d="M744 78C746 56 736 40 718 30"></path>
+    <g transform="translate(742 60) rotate(-122) scale(0.75)">
+      <use class="orn__hoja orn__hoja--5" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(729 41) rotate(-12) scale(0.7)">
+      <use class="orn__hoja orn__hoja--6" href="#orn-hoja"></use>
+    </g>
+    <g class="orn__brote-pos" data-tapa="petroleo" transform="translate(716 29) rotate(-58)">
+      <g class="orn__brote">
+        <ellipse cx="0" cy="-6" rx="4.2" ry="6.5"></ellipse>
+        <path class="orn__caliz" d="M-4-1Q0-3.5 4-1"></path>
+      </g>
+    </g>
+  </g>
+
+  <!-- Rama derecha: sale tras la «o» final y sube hacia afuera con un zarcillo. -->
+  <g class="orn__rama orn__rama--derecha">
+    <path
+      class="orn__tallo"
+      pathLength="1"
+      d="M886 160C926 160 952 130 946 98C940 68 958 46 982 42"
+    ></path>
+    <path
+      class="orn__tallo orn__tallo--fino"
+      pathLength="1"
+      d="M946 100C964 96 976 108 970 120C966 128 956 126 958 118"
+    ></path>
+    <g transform="translate(926 154) rotate(24)">
+      <use class="orn__hoja orn__hoja--7" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(949 122) rotate(-60) scale(0.85)">
+      <use class="orn__hoja orn__hoja--8" href="#orn-hoja"></use>
+    </g>
+    <g transform="translate(944 78) rotate(204) scale(0.8)">
+      <use class="orn__hoja orn__hoja--9" href="#orn-hoja"></use>
+    </g>
+    <g class="orn__brote-pos" data-tapa="mostaza" transform="translate(982 42) rotate(72)">
+      <g class="orn__brote">
+        <ellipse cx="0" cy="-7" rx="5" ry="7.5"></ellipse>
+        <path class="orn__caliz" d="M-4.5-1Q0-4 4.5-1"></path>
+      </g>
+    </g>
+  </g>
+</svg>
+
+<style>
+  /*
+   * --orn-x y --orn-y: posición del puntero respecto del título, de −1 a 1 (las
+   * escribe la isla; 0 = en reposo). Registradas para poder suavizarlas.
+   */
+  @property --orn-x {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @property --orn-y {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  .orn {
+    --orn-x: 0;
+    --orn-y: 0;
+    position: absolute;
+    inset: -30% -14%;
+    z-index: -1;
+    inline-size: 128%;
+    max-inline-size: none;
+    block-size: 160%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .orn__tallo {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .orn__tallo--fino {
+    stroke-width: 1.6;
+  }
+
+  .orn__hoja {
+    fill: color-mix(in srgb, var(--color-text-light) 58%, transparent);
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
+
+  .orn__brote ellipse {
+    fill: var(--materia-sobre-ink);
+  }
+
+  .orn__caliz {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  .orn__brote {
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
+
+  /* Cada rama gira desde su base. */
+  .orn__rama {
+    transform-box: view-box;
+  }
+  .orn__rama--izquierda {
+    transform-origin: 120px 184px;
+  }
+  .orn__rama--centro {
+    transform-origin: 744px 78px;
+  }
+  .orn__rama--derecha {
+    transform-origin: 886px 160px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Respuesta al puntero: inclinación leve y suavizada (sin bucle propio). */
+    .orn__rama {
+      transform: rotate(calc(var(--orn-x) * 3.5deg + var(--orn-y) * 1deg));
+      transition: transform var(--duracion-max) var(--curva-salida);
+    }
+    .orn__rama--izquierda {
+      transform: rotate(calc(var(--orn-x) * 2.5deg - var(--orn-y) * 1.5deg));
+    }
+
+    /* Entrada: el tallo se dibuja, las hojas y el brote brotan, la rama se asienta. */
+    .orn__tallo {
+      animation: orn-trazo 1.4s var(--curva-salida) 0.25s backwards;
+    }
+    .orn__tallo--fino {
+      animation-delay: 0.9s;
+      animation-duration: 0.9s;
+    }
+
+    .orn__hoja,
+    .orn__brote {
+      animation: orn-brotar 0.7s var(--curva-salida) backwards;
+    }
+    .orn__hoja--1,
+    .orn__hoja--7 {
+      animation-delay: 0.6s;
+    }
+    .orn__hoja--2,
+    .orn__hoja--8 {
+      animation-delay: 0.8s;
+    }
+    .orn__hoja--3,
+    .orn__hoja--9,
+    .orn__hoja--5 {
+      animation-delay: 1s;
+    }
+    .orn__hoja--4,
+    .orn__hoja--6 {
+      animation-delay: 1.2s;
+    }
+    .orn__brote {
+      animation-delay: 1.45s;
+      animation-duration: 0.9s;
+    }
+
+    .orn__rama {
+      animation: orn-asentarse 2.4s ease-in-out 1.2s backwards;
+    }
+  }
+
+  @keyframes orn-trazo {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes orn-brotar {
+    from {
+      scale: 0;
+      opacity: 0;
+    }
+    60% {
+      scale: 1.12;
+      opacity: 1;
+    }
+  }
+
+  /* Vaivén breve que se amortigua; se suma al giro del puntero (propiedad rotate). */
+  @keyframes orn-asentarse {
+    0% {
+      rotate: 0deg;
+    }
+    30% {
+      rotate: 2.4deg;
+    }
+    60% {
+      rotate: -1.2deg;
+    }
+    85% {
+      rotate: 0.4deg;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+</style>
+
+<script>
+  import '../islands/ornamento.ts';
+</script>

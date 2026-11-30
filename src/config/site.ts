@@ -62,6 +62,9 @@ export const SITE: ConfiguracionSitio = {
     { slug: 'computacion', nombre: 'Computación' },
   ],
   maxMaterias: 40,
+  tagline: 'Apuntes, código compilado y diagramas de Ingeniería de Software.',
+  description:
+    'Cuaderno Vivo reúne apuntes verificados, ejercicios en C++ y diagramas de la carrera de Ingeniería de Software.',
 };
 
 /** ¿Es el slug de una materia visible? Única comprobación (esquemas, componentes, listas). */

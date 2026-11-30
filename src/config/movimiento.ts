@@ -41,7 +41,9 @@ export const RESORTES_ESTANTE: ParametrosResortes = {
   frecuencia: 2.2,
   amortiguamiento: 0.8,
   acople: 0.3,
-  alzaMaxima: 48,
+  // Contenida: junto con el destacado del estante cabe en la reserva sobre la
+  // fila y nunca pisa la barra de filtros.
+  alzaMaxima: 24,
   radio: 110,
   giroPorVelocidad: 0.02,
   giroMaximo: 4,

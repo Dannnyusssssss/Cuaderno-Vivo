@@ -9,7 +9,7 @@ Guía de diseño del sitio. Toda página o componente nuevo debe salir de aquí.
 Tres ideas guían todo:
 1. **Cerrado = oscuro y editorial; abierto = papel y cálido.** El cambio de fondo es la metáfora de abrir el cuaderno.
 2. **"Vivo" significa interactivo.** Cada materia tiene al menos un elemento que se manipula, no solo texto.
-3. **Hecho a mano, con criterio.** Detalles físicos (espiral, grano de papel, resaltador, notas adhesivas) en lugar de efectos genéricos.
+3. **Hecho a mano, con criterio.** Detalles físicos (lomo y canto de hojas de los libros, grano de papel, resaltador, notas adhesivas) en lugar de efectos genéricos.
 
 ## 2. Sistema visual
 
@@ -79,12 +79,12 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | Mano | Caveat | Solo notas al margen y notas adhesivas, con moderación |
 
 - Escala: display 96–160 px en la portada, 56 px en títulos de materia, 36 px en unidades; cuerpo de 18 px con línea de 1,65; ancho de lectura máximo de 68 caracteres.
-- Pesos que se cargan: IBM Plex Sans 400, 400 cursiva y 600; Instrument Serif 400; JetBrains Mono 400; Caveat 500 (solo en páginas con notas a mano). Solo el subconjunto latino.
+- Pesos que se cargan: IBM Plex Sans 400, 400 cursiva y 600; Instrument Serif 400 y 400 cursiva (la cursiva, solo en la portada, para «Vivo» en el título); JetBrains Mono 400; Caveat 500 (solo en páginas con notas a mano). Solo el subconjunto latino. Nunca negrita ni cursiva sintéticas.
 - En celular, el título de la portada es fluido de 56 a 160 px: a 96 px no cabe en una pantalla de 375 px sin desplazamiento horizontal.
 
 ### Texturas y detalles físicos
 - Grano de papel muy sutil sobre `paper` (ruido al 3–4 %).
-- Espiral o costura en el lomo de los cuadernos, dibujada en SVG o CSS.
+- Libros de tapa dura en CSS 3D: lomo sólido del color de la tapa con un brillo leve en la arista y canto de hojas crema con renglones finos (16–22 px) arriba y al costado; sombra proyectada sobre el libro siguiente.
 - Resaltador que se "pinta" detrás de una frase clave al entrar en pantalla.
 - Notas adhesivas ligeramente giradas (±2°) para avisos o tips.
 - Sello de "última revisión: [fecha]" en cada unidad.
@@ -108,7 +108,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 ## 4. Páginas
 
 ### 4.1 Portada
-- **Hero:** título "Cuaderno Vivo" enorme en serif sobre `ink`; debajo, una barra discreta de filtros (Área y Semestre) y el **estante en cascada**: los cuadernos de todas las materias en una fila diagonal escalonada, con el grosor de las hojas visible en el canto. De cada cuaderno tapado se ve una franja con su nombre corto. Al pasar el cursor, los cuadernos cercanos suben en una ola suave y se inclinan levemente; mientras dura, la ola puede pasar por delante del título. Con el foco del teclado, el cuaderno sube completo y queda al frente. Al hacer clic, vuela al centro y se pasa a la ficha. Al abrir la página, los cuadernos entran escalonados (menos de 1 s). Si no caben con una franja de al menos 56 px, la fila se desplaza en horizontal con botones de anterior y siguiente.
+- **Hero:** centrado en `100svh`: título "Cuaderno Vivo" monumental en serif sobre `ink`, centrado; lema discreto y filtros tipográficos centrados (Área y Semestre; el activo, con un subrayado fino; zonas táctiles de 44 px o más; el contador, solo para lectores de pantalla). Debajo, pegado a la base del título, el **estante en cascada**: los libros de todas las materias en una fila diagonal escalonada, girados con `rotateY` para dejar ver el lomo con su nombre corto y el grosor de las hojas en el canto. De cada libro tapado se ve una franja con su lomo y el borde de la portada. Al pasar el cursor, los cuadernos cercanos suben en una ola suave y se inclinan levemente; mientras dura, la ola puede pasar por delante del título. Con el foco del teclado, el cuaderno sube completo y queda al frente. Al hacer clic, vuela al centro y se pasa a la ficha. Al abrir la página, los cuadernos entran escalonados (menos de 1 s). Si no caben con una franja de al menos 56 px, la fila se desplaza en horizontal con botones de anterior y siguiente.
 - **Presentación:** un párrafo en primera persona (quién eres, qué es el sitio) que se revela palabra por palabra al hacer scroll.
 - **Línea del semestre:** una línea horizontal con hitos (inicio, parciales, proyectos, finales) y un marcador de "hoy" que avanza solo.
 - **Accesos:** "Últimas unidades agregadas" (3 tarjetas) y enlace a Trabajos.
@@ -152,7 +152,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 
 | Componente | Reglas |
 |---|---|
-| Cuaderno (tapa) | Proporción 3:4, color de la materia, espiral a la izquierda, etiqueta de papel con el nombre en serif, sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. En el estante, canto con el grosor de las hojas. Tamaños: estante, menú, ficha y tarjeta. |
+| Libro (tapa dura) | Proporción 2:3; portada ilustrada propia a sangre (imagen local optimizada a WebP en el build) o, si la materia aún no tiene imagen, una portada tipográfica con el color de la tapa; lomo con el nombre corto en vertical; canto de hojas en 3D; sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. Tamaños: estante, menú, ficha y tarjeta. |
 | Pestaña de unidad | Sale del borde, número en mono, se adelanta al pasar el cursor. |
 | Tarjeta | Sin bordes duros: fondo `ink-soft` o `paper` y sombra; radio 14 px. |
 | Botón principal | Fondo de la versión oscura de la tapa (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |

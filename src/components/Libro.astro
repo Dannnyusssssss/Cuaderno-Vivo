@@ -1,0 +1,258 @@
+---
+// Libro de tapa dura (DESIGN.md §5): proporción 2:3, portada ilustrada a sangre
+// (o portada tipográfica con el color de la tapa si la materia aún no tiene
+// imagen), lomo con el nombre corto y canto de hojas en 3D. Se reutiliza en el
+// estante, el menú, la ficha y las tarjetas.
+//
+// El giro lo decide quien lo usa con --libro-giro-x y --libro-giro-y (por
+// defecto, de frente: el lomo y las hojas quedan de canto y no se ven). Cada
+// libro tiene su propia perspectiva, así el 3D funciona dentro de contenedores
+// con desplazamiento.
+//
+// Sin nombre, el libro es decorativo (aria-hidden): el nombre debe estar al lado.
+import { Image } from 'astro:assets';
+import { esSlugMateria, type SlugMateria } from '../config/site.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { portadaDe } from '../lib/portadas.ts';
+
+type Tamano = 'estante' | 'menu' | 'ficha' | 'tarjeta';
+
+interface Props {
+  materia: SlugMateria;
+  nombre?: string;
+  /** Texto del lomo (el nombre corto de la materia). */
+  nombreCorto?: string;
+  tamano?: Tamano;
+}
+
+const { materia, nombre, nombreCorto, tamano = 'estante' } = Astro.props;
+
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+if (!esSlugMateria(materia)) {
+  throw new Error(`Libro: materia desconocida «${String(materia)}».`);
+}
+if (!['estante', 'menu', 'ficha', 'tarjeta'].includes(tamano)) {
+  throw new Error(`Libro: tamaño desconocido «${tamano}».`);
+}
+const decorativo = nombre === undefined || nombre.trim() === '';
+const portada = portadaDe(materia);
+
+// Anchos de la imagen por tamaño (1x y 2x del ancho mayor que alcanza).
+const ANCHOS: Record<Tamano, [number, number]> = {
+  estante: [240, 480],
+  ficha: [320, 640],
+  tarjeta: [96, 192],
+  menu: [64, 128],
+};
+const [ancho1x, ancho2x] = ANCHOS[tamano];
+---
+
+<div
+  class="libro"
+  data-materia={materia}
+  data-tapa={tapaDe(materia)}
+  data-tamano={tamano}
+  aria-hidden={decorativo ? 'true' : undefined}
+>
+  <div class="libro__cuerpo">
+    <span class="libro__cara libro__trasera" aria-hidden="true"></span>
+    <span class="libro__cara libro__hojas-lado" aria-hidden="true"></span>
+    <span class="libro__cara libro__hojas-arriba" aria-hidden="true"></span>
+    <span class="libro__cara libro__lomo" aria-hidden="true">
+      <span class="libro__lomo-texto">{nombreCorto ?? ''}</span>
+    </span>
+    <span class="libro__cara libro__portada">
+      {portada !== undefined ? (
+        <Image
+          class="libro__imagen"
+          src={portada}
+          alt={decorativo ? '' : nombre}
+          width={ancho1x}
+          widths={[ancho1x, ancho2x]}
+          sizes={`${String(ancho1x)}px`}
+          format="webp"
+          quality={78}
+          loading={tamano === 'estante' || tamano === 'ficha' ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      ) : (
+        <span class="libro__titulo">{decorativo ? '' : nombre}</span>
+      )}
+    </span>
+  </div>
+</div>
+
+<style>
+  .libro {
+    --ancho: clamp(9.5rem, 15vw, 14rem);
+    --grosor: 1.125rem;
+    --radio-libro: calc(var(--radio) / 3);
+    /* Pose por defecto: de frente. Quien lo usa cambia el giro (estante, ficha). */
+    --libro-perspectiva: 90rem;
+    --libro-giro-x: 0deg;
+    --libro-giro-y: 0deg;
+    position: relative;
+    flex: none;
+    inline-size: var(--ancho);
+    max-inline-size: 100%;
+    aspect-ratio: var(--tapa-proporcion);
+  }
+
+  .libro[data-tamano='ficha'] {
+    --ancho: calc(var(--espacio-9) * 3);
+    --grosor: 1.375rem;
+  }
+  .libro[data-tamano='tarjeta'] {
+    --ancho: var(--espacio-9);
+    --grosor: 0.5rem;
+  }
+  .libro[data-tamano='menu'] {
+    --ancho: var(--espacio-8);
+    --grosor: 0.375rem;
+  }
+
+  /* El cuerpo gira en 3D con su propia perspectiva; las caras se colocan en él. */
+  .libro__cuerpo {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: perspective(var(--libro-perspectiva)) rotateX(var(--libro-giro-x))
+      rotateY(var(--libro-giro-y));
+  }
+
+  .libro__cara {
+    position: absolute;
+    display: block;
+    backface-visibility: hidden;
+  }
+
+  /* Portada a sangre, con la bisagra de la tapa dura junto al lomo. */
+  .libro__portada {
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--radio-libro) calc(var(--radio-libro) * 1.5) calc(var(--radio-libro) * 1.5)
+      var(--radio-libro);
+    background: var(--materia);
+    box-shadow: var(--sombra-suave-ink);
+  }
+
+  .libro__portada::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-ink) 35%, transparent) 0,
+        transparent 2.5%,
+        color-mix(in srgb, var(--color-text-light) 18%, transparent) 4%,
+        transparent 6%
+      ),
+      linear-gradient(
+        125deg,
+        color-mix(in srgb, var(--color-text-light) 10%, transparent),
+        transparent 40%
+      );
+  }
+
+  .libro__portada :global(.libro__imagen) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* Portada tipográfica (sin imagen): color de la tapa y etiqueta de papel. */
+  .libro__titulo {
+    position: absolute;
+    inset-inline: 14% 10%;
+    inset-block-start: 18%;
+    padding: 0.6em 0.7em;
+    border-radius: calc(var(--radio-libro) / 2);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-display);
+    font-size: max(calc(var(--ancho) * 0.09), 0.75rem);
+    line-height: 1.1;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    box-shadow: inset 0 0 0 1px var(--color-paper-line);
+  }
+
+  .libro__titulo:empty {
+    display: none;
+  }
+
+  /* Lomo: a la izquierda, girado hacia afuera, con brillo leve en la arista. */
+  .libro__lomo {
+    inset-block: 0;
+    left: calc(var(--grosor) * -1);
+    width: var(--grosor);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: var(--radio-libro) 0 0 var(--radio-libro);
+    background: linear-gradient(
+      to right,
+      var(--materia-oscuro),
+      color-mix(in srgb, var(--materia-oscuro) 78%, var(--color-text-light)) 40%,
+      var(--materia-oscuro) 85%
+    );
+    transform-origin: right center;
+    transform: rotateY(-90deg);
+  }
+
+  .libro__lomo-texto {
+    max-block-size: 88%;
+    overflow: hidden;
+    color: var(--color-text-light);
+    font-family: var(--fuente-display);
+    font-size: max(calc(var(--grosor) * 0.66), 0.75rem);
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  /*
+   * Canto de hojas: crema con renglones finos (cada hoja es paralela a la
+   * portada). Un poco metido respecto de las tapas, como en una tapa dura.
+   */
+  .libro__hojas-lado {
+    top: 1.5%;
+    bottom: 1.5%;
+    left: calc(100% - 1px);
+    width: calc(var(--grosor) - 2px);
+    background: repeating-linear-gradient(
+      to right,
+      var(--color-paper) 0 1.5px,
+      var(--color-paper-line) 1.5px 2.5px
+    );
+    transform-origin: left center;
+    transform: rotateY(90deg);
+  }
+
+  .libro__hojas-arriba {
+    left: 1px;
+    right: 3%;
+    top: calc(var(--grosor) * -1 + 3px);
+    height: calc(var(--grosor) - 2px);
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-paper) 0 1.5px,
+      var(--color-paper-line) 1.5px 2.5px
+    );
+    transform-origin: center bottom;
+    transform: rotateX(90deg);
+  }
+
+  .libro__trasera {
+    inset: 0;
+    border-radius: inherit;
+    background: var(--materia-oscuro);
+    transform: translateZ(calc(var(--grosor) * -1)) rotateY(180deg);
+  }
+</style>
