@@ -1,9 +1,10 @@
 # Arquitectura
 
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
-MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS y fuentes, sin
-servidor ni servicios externos. Este documento describe lo que existe hoy (los cimientos); se
-amplía a medida que llegan la portada, las unidades y los simuladores.
+MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
+unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
+existe hoy (cimientos, portada, fichas de materia y navegación); se amplía a medida que llegan
+las unidades y los simuladores.
 
 ## Mapa de carpetas
 
@@ -11,11 +12,12 @@ amplía a medida que llegan la portada, las unidades y los simuladores.
 cpp/                  Ejercicios de C++: un .h, un .cpp, main.cpp, casos y meta.json por ejercicio
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon)
-scripts/              Comprobaciones que se corren con npm: C++, publicación y secretos
+scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
-  components/         Componentes base (.astro): Cuaderno, Tarjeta, Boton, Codigo, Uml…
-  config/             Configuración pública del sitio, tapas, registro de componentes MDX y contraste
+  assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
+  components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Tarjeta, Boton, Codigo, Uml…
+  config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, solo en desarrollo
@@ -23,8 +25,8 @@ src/
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio
-  styles/             Tokens de diseño, estilos base y fuentes locales
+  pages/              Rutas del sitio: portada y ficha de cada materia
+  styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
 ```
@@ -64,6 +66,30 @@ flowchart LR
   como `data-tapa` (`src/lib/tapas-materias.ts`), `src/styles/materias.css` le da su color y los
   valores viven solo en `src/styles/tokens.css`. El orden del estante y del menú se calcula
   (semestre, área y nombre corto) en `src/lib/materias.ts`.
+
+## Portada, fichas y navegación
+
+- **Libro.** `Libro.astro` dibuja la tapa dura en 3D (portada, lomo con el nombre corto, canto de
+  hojas y trasera) solo con CSS. Se usa en el estante, el menú y la ficha; quien lo usa decide el
+  giro con dos variables CSS. Si una materia no tiene portada ilustrada, muestra una tipográfica.
+- **Estante de la portada.** `Estante.astro` pinta todas las materias como enlaces a su ficha, en
+  una fila escalonada que se lee y se usa sin JavaScript. La posición de cada libro sale de
+  atributos `data-i` y `data-n` con reglas de `estante-indices.css`, una hoja generada
+  (`npm run gen:estante`), porque no hay estilos en línea.
+- **Ficha.** `src/pages/materias/[materia]/index.astro` genera una página por materia con sus datos
+  reales y el progreso de unidades (`src/lib/progreso.ts`).
+- **Navegación.** `Navegacion.astro` es la barra superior con el menú «Materias», un `popover`
+  nativo del navegador que funciona sin JavaScript. `Pie.astro` es el pie de todas las páginas.
+- **Transición entre páginas.** El libro de cada materia lleva el mismo `view-transition-name` en
+  el estante, el menú y la ficha (`transiciones.css`, hoja generada con
+  `npm run gen:transiciones` a partir de los slugs validados).
+- **Islas.** El JavaScript del navegador vive en `src/islands/` y solo mejora lo que ya funciona:
+  filtros, botones y la ola del estante; el giro del libro de la ficha; el ornamento del título;
+  las preferencias del pie. Los movimientos usan motores de resorte puros (`src/lib/resortes.ts`,
+  `src/lib/giro.ts`) que se prueban sin navegador. Las islas solo escriben números formateados por
+  ellas mismas en propiedades CSS y crean el DOM con `createElement` y `textContent`.
+- **Reducir movimiento.** Se respeta la preferencia del sistema y además hay una opción del sitio
+  (`src/islands/movimiento.ts`) que marca `<html>` y quita animaciones, transiciones y la ola.
 
 ## Flujo del build
 
@@ -113,8 +139,9 @@ integridad de lo que se publica:
 - **Un único borde de validación** (`src/lib/validation.ts`) para toda entrada externa, con listas
   blancas y topes. Está listo para los simuladores, que todavía no existen.
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy no se usa ninguna clave
-  ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)).
+  versionadas que se validan al leer. Hoy hay una sola, la preferencia «Reducir movimiento»
+  (`src/lib/preferencias.ts`; [PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que la borra
+  no se muestra si la página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
 - **CI de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias
@@ -130,9 +157,11 @@ integridad de lo que se publica:
 
 Los tests cubren los esquemas de contenido (con una unidad de ejemplo válida y otras inválidas),
 las entradas hostiles del borde de validación, el almacenamiento ante valores manipulados, los
-tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componentes, el tokenizador,
-el diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. El CI corre todo
-lo anterior en cada push y pull request.
+tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componentes, los motores de
+resorte y de giro, las hojas generadas, las reglas de seguridad de las islas, el tokenizador, el
+diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
+comprueban además la política de seguridad, la ausencia de estilos en línea, el menú y las
+preferencias ocultas sin JavaScript. El CI corre todo lo anterior en cada push y pull request.
 
 ## Cómo se extiende
 
@@ -140,12 +169,18 @@ lo anterior en cada push y pull request.
   `check:cpp` y los tests lo encuentran solos.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`
   y en `src/components/mdx.ts`. Si no está en las dos listas, el build o los tipos fallan.
-- **Una clave en el navegador:** definirla en `src/lib/storage.ts` con su versión y su validador, y
-  anotarla en el inventario de privacidad.
+- **Una clave en el navegador:** definirla con su versión y su validador (como
+  `src/lib/preferencias.ts`), leerla y escribirla solo con `src/lib/storage.ts`, y anotarla en el
+  inventario de privacidad.
+- **Una materia:** su JSON en `src/content/materias/`, su slug en `src/config/site.ts`, su portada
+  en `src/assets/portadas/` (opcional) y `npm run gen:transiciones`. Un test avisa si la hoja
+  generada queda desactualizada.
 
 ## Límites conocidos
 
-- Hoy solo hay una página mínima; la portada, las unidades y los simuladores llegan después.
+- Las unidades y los simuladores llegan después; hoy hay portada y fichas de materia.
+- La transición entre páginas depende del navegador. Donde no se soporta, o si se cancela, la
+  navegación es normal.
 - El tokenizador y el lector de `.h` cubren el C++ del curso (C++11, clases y plantillas simples).
   No pretenden analizar C++ arbitrario.
 - El alojamiento previsto (GitHub Pages) no permite cabeceras HTTP propias, así que la política de
