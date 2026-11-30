@@ -1,6 +1,10 @@
 {
   "nombre": "Estructura de Datos",
+  "nombreCorto": "Estructura de Datos",
   "estado": "abierta",
+  "semestre": 3,
+  "area": "computacion",
+  "tapa": "petroleo",
   "unidades": [
     {
       "numero": "0",

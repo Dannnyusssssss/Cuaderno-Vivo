@@ -9,6 +9,8 @@ import Resaltador from '../src/components/Resaltador.astro';
 import Sello from '../src/components/Sello.astro';
 import Tarjeta from '../src/components/Tarjeta.astro';
 import { etiquetas } from '../scripts/lib/dist.ts';
+import { SITE } from '../src/config/site.ts';
+import { tapaDe } from '../src/lib/tapas-materias.ts';
 
 let contenedor: AstroContainer;
 
@@ -96,9 +98,18 @@ describe('Cuaderno', () => {
     });
     const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
     expect(tapa?.atributos.get('data-materia')).toBe('estructura-de-datos');
+    expect(tapa?.atributos.get('data-tapa')).toBe('petroleo');
     expect(tapa?.atributos.get('data-tamano')).toBe('portada');
     expect(tapa?.atributos.has('aria-hidden')).toBe(false);
     expect(html).toContain('Estructura de Datos');
+  });
+
+  it('la tapa (y su color) sale del JSON de cada materia', async () => {
+    for (const materia of SITE.materiasVisibles) {
+      const html = await pintar(Cuaderno, { materia });
+      const [tapa] = etiquetas(html).filter((e) => e.atributos.get('class')?.includes('cuaderno'));
+      expect(tapa?.atributos.get('data-tapa'), materia).toBe(tapaDe(materia));
+    }
   });
 
   it('sin nombre es decorativo', async () => {

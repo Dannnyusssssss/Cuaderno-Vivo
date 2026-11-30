@@ -9,7 +9,8 @@
 // declara con su motivo (sinChips, sinBloqueVivo), nunca se omite en silencio.
 
 import { z } from 'astro/zod';
-import { SITE } from '../config/site.ts';
+import { SITE, esSlugMateria, type SlugArea } from '../config/site.ts';
+import { TAPAS } from '../config/tapas.ts';
 
 // Mensajes de Zod en español para lo que no tiene mensaje propio. Es una
 // configuración global del proceso (también alcanza a los mensajes internos de
@@ -45,6 +46,19 @@ function tipo(esperado: string) {
 
 const LISTA = tipo('una lista');
 const OBJETO = tipo('un objeto con sus campos');
+
+/**
+ * Mensajes para un campo que debe ser una de las opciones de una lista cerrada.
+ * `desconocido` es la frase completa («Área desconocida»), con su género.
+ */
+function opcionDe(opciones: readonly string[], desconocido: string) {
+  return {
+    error: (problema: { readonly input?: unknown }) =>
+      problema.input === undefined
+        ? 'Falta este campo (es obligatorio).'
+        : `${desconocido}: usa una de ${opciones.join(', ')}.`,
+  };
+}
 
 /**
  * Corre una comprobación entre campos en cuanto esos campos tienen la forma
@@ -191,14 +205,17 @@ const fecha = z
 
 const slugMateria = z
   .string(tipo('un texto'))
-  .refine(
-    (valor) => (SITE.materiasVisibles as readonly string[]).includes(valor),
-    `Materia desconocida: usa una de ${SITE.materiasVisibles.join(', ')}.`,
-  );
+  .refine(esSlugMateria, `Materia desconocida: usa una de ${SITE.materiasVisibles.join(', ')}.`);
 
 // ---------------------------------------------------------------------------
-// Materias (src/content/materias/<slug>.json). El color no va aquí: sale de
-// tokens.css por el slug (materias.css), que es su única fuente.
+// Materias (src/content/materias/<slug>.json). El color no va aquí: la materia
+// nombra su tapa; materias.css da a cada tapa su color, cuyos valores viven solo
+// en tokens.css.
+
+/** Semestres de la malla (1.º a 10.º). */
+export const SEMESTRE_MAXIMO = 10;
+
+const SLUGS_AREA = SITE.areas.map((a) => a.slug) as [SlugArea, ...SlugArea[]];
 
 const subtemaDelSilabo = z.strictObject(
   {
@@ -247,8 +264,18 @@ export const esquemaMateria = z
       nombre: texto(60),
       /** abierta: tiene contenido; en-preparacion: cuaderno cerrado, sin datos inventados. */
       estado: z.enum(['abierta', 'en-preparacion'], tipo('«abierta» o «en-preparacion»')),
+      /** Nombre para la franja del estante y el menú, donde el completo no cabe. */
+      nombreCorto: texto(22),
+      semestre: z
+        .int(tipo('un número entero'))
+        .min(1, `El semestre va de 1 a ${String(SEMESTRE_MAXIMO)}.`)
+        .max(SEMESTRE_MAXIMO, `El semestre va de 1 a ${String(SEMESTRE_MAXIMO)}.`),
+      area: z.enum(SLUGS_AREA, opcionDe(SLUGS_AREA, 'Área desconocida')),
+      /** Nombre de la tapa de la paleta: decide el color (materias.css y tokens.css). */
+      tapa: z.enum(TAPAS, opcionDe(TAPAS, 'Tapa desconocida')),
       // Datos de la ficha: opcionales; se muestran solo cuando hay un dato real.
-      docente: texto(80).optional(),
+      // El nombre del docente no se publica (es un dato personal de otra persona):
+      // no hay campo para él, así que un «docente» detiene el build.
       creditos: z.int(tipo('un número entero')).min(1).max(30).optional(),
       horario: texto(120).optional(),
       descripcion: texto(600).optional(),
@@ -432,7 +459,7 @@ function revisarContraSilabo(
   ctx: Contexto,
 ): void {
   // Una materia desconocida ya tiene su error en el campo: no se repite.
-  if (!(SITE.materiasVisibles as readonly string[]).includes(unidad.materia)) return;
+  if (!esSlugMateria(unidad.materia)) return;
   const materia = temarios.get(unidad.materia);
   if (materia === undefined) {
     ctx.addIssue({

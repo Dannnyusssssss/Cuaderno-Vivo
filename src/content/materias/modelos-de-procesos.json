@@ -1,5 +1,9 @@
 {
-  "nombre": "Modelos de Procesos",
+  "nombre": "Modelos de Procesos de Software",
+  "nombreCorto": "Modelos de Procesos",
   "estado": "en-preparacion",
+  "semestre": 4,
+  "area": "computacion",
+  "tapa": "verde-botella",
   "unidades": []
 }

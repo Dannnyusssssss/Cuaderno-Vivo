@@ -1,5 +1,9 @@
 {
   "nombre": "Estadística",
+  "nombreCorto": "Estadística",
   "estado": "en-preparacion",
+  "semestre": 3,
+  "area": "ciencias-exactas",
+  "tapa": "mostaza",
   "unidades": []
 }

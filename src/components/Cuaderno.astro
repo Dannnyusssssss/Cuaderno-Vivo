@@ -5,7 +5,8 @@
 //
 // Sin nombre, la tapa es decorativa (aria-hidden): el nombre debe estar al lado.
 // Las medidas internas (espiral, etiqueta) son proporciones del dibujo.
-import { SITE, type SlugMateria } from '../config/site.ts';
+import { esSlugMateria, type SlugMateria } from '../config/site.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
 
 interface Props {
   materia: SlugMateria;
@@ -17,8 +18,9 @@ const { materia, nombre, tamano = 'portada' } = Astro.props;
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos y
 // una materia desconocida dejaría la tapa sin color.
-if (!(SITE.materiasVisibles as readonly string[]).includes(materia)) {
-  throw new Error(`Cuaderno: materia desconocida «${materia}».`);
+if (!esSlugMateria(materia)) {
+  // El tipo dice que no puede pasar, pero en MDX llega cualquier texto.
+  throw new Error(`Cuaderno: materia desconocida «${String(materia)}».`);
 }
 if (!['portada', 'menu', 'ficha', 'tarjeta'].includes(tamano)) {
   throw new Error(`Cuaderno: tamaño desconocido «${tamano}».`);
@@ -29,6 +31,7 @@ const decorativo = nombre === undefined || nombre.trim() === '';
 <div
   class="cuaderno"
   data-materia={materia}
+  data-tapa={tapaDe(materia)}
   data-tamano={tamano}
   aria-hidden={decorativo ? 'true' : undefined}
 >

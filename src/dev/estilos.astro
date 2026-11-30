@@ -16,8 +16,12 @@ import tokensCss from '../styles/tokens.css?raw';
 import { PARES_CONTRASTE } from '../config/contraste.ts';
 import { contraste } from '../lib/contraste.ts';
 import { resolverFondo, resolverTexto, variablesCss } from '../lib/tokens-css.ts';
+import { getCollection } from 'astro:content';
+import { listaDeMaterias } from '../lib/materias.ts';
 
 const variables = variablesCss(tokensCss);
+// Las materias salen de sus JSON, en el orden del estante.
+const materias = listaDeMaterias(await getCollection('materias'));
 
 const paleta = [
   'ink',
@@ -32,12 +36,6 @@ const paleta = [
 ];
 const apoyo = ['success', 'error', 'success-ink', 'error-ink', 'note', 'focus-paper', 'focus-ink'];
 const codigo = ['base', 'keyword', 'type', 'string', 'number', 'preprocessor', 'comment'];
-const materias = [
-  ['Estructura de Datos', 'estructura-de-datos'],
-  ['Estadística', 'estadistica'],
-  ['Usabilidad', 'usabilidad'],
-  ['Modelos de Procesos', 'modelos-de-procesos'],
-] as const;
 const tamanos = ['portada', 'ficha', 'tarjeta', 'menu'] as const;
 const espacios = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 const ED = { materia: 'estructura-de-datos' } as const;
@@ -108,8 +106,8 @@ const filas = PARES_CONTRASTE.map((par) => {
           Sobre ink, todas las materias (la portada es la única vista con varias):
         </p>
         <div class="fila-cuadernos">
-          {materias.map(([nombre, slug]) => (
-            <Cuaderno materia={slug} nombre={nombre} tamano="tarjeta" />
+          {materias.map((materia) => (
+            <Cuaderno materia={materia.slug} nombre={materia.nombreCorto} tamano="tarjeta" />
           ))}
         </div>
       </div>

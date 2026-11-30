@@ -1,22 +1,32 @@
 /*
- * Color de cada materia según el atributo data-materia (sin estilos en línea).
+ * Color de cada tapa según el atributo data-tapa, que los componentes toman del
+ * JSON de su materia (sin estilos en línea). Una regla por tapa de
+ * src/config/tapas.ts (un test lo comprueba).
  * --materia: tapa, botón principal y texto sobre papel.
- * --materia-sobre-ink: texto y bordes sobre ink; solo existe para las materias
+ * --materia-sobre-ink: texto y bordes sobre ink; solo existe para las tapas
  * con variante aprobada en DESIGN.md (las demás no usan texto de color sobre ink).
  */
-[data-materia='estructura-de-datos'] {
+[data-tapa='petroleo'] {
   --materia: var(--materia-estructura-de-datos);
   --materia-sobre-ink: var(--materia-estructura-de-datos-sobre-ink);
 }
 
-[data-materia='estadistica'] {
+[data-tapa='mostaza'] {
   --materia: var(--materia-estadistica);
 }
 
-[data-materia='usabilidad'] {
+[data-tapa='terracota'] {
   --materia: var(--materia-usabilidad);
 }
 
-[data-materia='modelos-de-procesos'] {
+[data-tapa='verde-botella'] {
   --materia: var(--materia-modelos-de-procesos);
+}
+
+[data-tapa='ciruela'] {
+  --materia: var(--materia-5);
+}
+
+[data-tapa='pizarra'] {
+  --materia: var(--materia-6);
 }

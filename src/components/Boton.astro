@@ -6,6 +6,7 @@
 // Solo admite materias con el contraste del botón aprobado en DESIGN.md:
 // hoy, Estructura de Datos. Las demás se agregan al resolver su contraste.
 import { esEnlaceExternoSeguro, ruta as rutaInterna } from '../lib/url.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
 const MATERIAS_CON_BOTON = ['estructura-de-datos'] as const;
@@ -60,6 +61,7 @@ const materia = variante === 'portada' ? undefined : variante.materia;
 const atributos = {
   class: 'boton',
   'data-materia': materia,
+  'data-tapa': materia === undefined ? undefined : tapaDe(materia),
   'data-variante': variante === 'portada' ? 'portada' : 'materia',
   'data-forzar': forzarEstado,
 };

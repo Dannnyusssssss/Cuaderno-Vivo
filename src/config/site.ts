@@ -3,7 +3,21 @@
 
 /** Slugs de las materias que se muestran en la portada y el menú. */
 export type SlugMateria =
-  'estructura-de-datos' | 'estadistica' | 'usabilidad' | 'modelos-de-procesos';
+  | 'estructura-de-datos'
+  | 'estadistica'
+  | 'metodos-numericos'
+  | 'modelos-discretos'
+  | 'usabilidad'
+  | 'modelos-de-procesos';
+
+/** Slugs de las áreas (departamentos) que agrupan las materias. */
+export type SlugArea = 'ciencias-exactas' | 'computacion';
+
+interface Area {
+  readonly slug: SlugArea;
+  /** Nombre que se muestra en los filtros y en las fichas. */
+  readonly nombre: string;
+}
 
 interface ConfiguracionSitio {
   readonly name: string;
@@ -17,6 +31,10 @@ interface ConfiguracionSitio {
   /** Prefijo reservado para todo lo que el sitio guarda en el navegador. */
   readonly storagePrefix: 'cuaderno';
   readonly materiasVisibles: readonly SlugMateria[];
+  /** Áreas en el orden en que se agrupan las materias (estante, menú, filtros); al menos una. */
+  readonly areas: readonly [Area, ...Area[]];
+  /** Tope de materias para el que está pensado el diseño (estante, menú, índices CSS). */
+  readonly maxMaterias: number;
   // Opcionales: se muestran solo cuando el responsable aporte el dato real.
   readonly tagline?: string;
   readonly description?: string;
@@ -31,5 +49,22 @@ export const SITE: ConfiguracionSitio = {
   responsable: { nombre: 'Danny Sivinta', ciudad: 'Quito' },
   license: 'Todos los derechos reservados. Titular: Danny Sivinta.',
   storagePrefix: 'cuaderno',
-  materiasVisibles: ['estructura-de-datos', 'estadistica', 'usabilidad', 'modelos-de-procesos'],
+  materiasVisibles: [
+    'estructura-de-datos',
+    'estadistica',
+    'metodos-numericos',
+    'modelos-discretos',
+    'usabilidad',
+    'modelos-de-procesos',
+  ],
+  areas: [
+    { slug: 'ciencias-exactas', nombre: 'Ciencias Exactas' },
+    { slug: 'computacion', nombre: 'Computación' },
+  ],
+  maxMaterias: 40,
 };
+
+/** ¿Es el slug de una materia visible? Única comprobación (esquemas, componentes, listas). */
+export function esSlugMateria(valor: string): valor is SlugMateria {
+  return (SITE.materiasVisibles as readonly string[]).includes(valor);
+}

@@ -102,16 +102,110 @@ describe('materias (src/content/materias)', () => {
       if (slug === 'estructura-de-datos') continue;
       expect(materia.estado, slug).toBe('en-preparacion');
       expect(materia.unidades, slug).toEqual([]);
-      expect(Object.keys(materia).sort(), slug).toEqual(['estado', 'nombre', 'unidades']);
+      expect(Object.keys(materia).sort(), slug).toEqual([
+        'area',
+        'estado',
+        'nombre',
+        'nombreCorto',
+        'semestre',
+        'tapa',
+        'unidades',
+      ]);
     }
+  });
+
+  it('semestre, área y tapa de cada materia', () => {
+    const temarios = construirTemarios(archivos);
+    const resumen = Object.fromEntries(
+      [...temarios].map(([slug, m]) => [slug, [m.semestre, m.area, m.tapa, m.nombreCorto]]),
+    );
+    expect(resumen).toEqual({
+      'estructura-de-datos': [3, 'computacion', 'petroleo', 'Estructura de Datos'],
+      estadistica: [3, 'ciencias-exactas', 'mostaza', 'Estadística'],
+      'metodos-numericos': [3, 'ciencias-exactas', 'ciruela', 'Métodos Numéricos'],
+      'modelos-discretos': [3, 'computacion', 'pizarra', 'Modelos Discretos'],
+      usabilidad: [4, 'computacion', 'terracota', 'Usabilidad'],
+      'modelos-de-procesos': [4, 'computacion', 'verde-botella', 'Modelos de Procesos'],
+    });
   });
 
   describe('rechaza', () => {
     const base = {
       nombre: 'Materia',
+      nombreCorto: 'Materia',
       estado: 'abierta',
+      semestre: 3,
+      area: 'computacion',
+      tapa: 'petroleo',
       unidades: [{ numero: '1.1', titulo: 'Uno', subtemas: [{ numero: '1.1.1', titulo: 'A' }] }],
     };
+
+    /** La materia base sin uno de sus campos. */
+    function sinCampo(campo: string): Record<string, unknown> {
+      const copia: Record<string, unknown> = { ...base };
+      Reflect.deleteProperty(copia, campo);
+      return copia;
+    }
+
+    it('semestre fuera de rango, decimal o ausente', () => {
+      for (const semestre of [0, 11]) {
+        expect(problemas(esquemaMateria, { ...base, semestre })).toEqual([
+          { campo: 'semestre', mensaje: 'El semestre va de 1 a 10.' },
+        ]);
+      }
+      expect(problemas(esquemaMateria, { ...base, semestre: 3.5 })).toEqual([
+        { campo: 'semestre', mensaje: 'Debe ser un número entero.' },
+      ]);
+      expect(problemas(esquemaMateria, { ...base, semestre: '3' })).toEqual([
+        { campo: 'semestre', mensaje: 'Debe ser un número entero.' },
+      ]);
+      expect(problemas(esquemaMateria, sinCampo('semestre'))).toEqual([
+        { campo: 'semestre', mensaje: 'Falta este campo (es obligatorio).' },
+      ]);
+    });
+
+    it('(acepta los bordes: semestres 1 y 10, nombre corto de 22 caracteres)', () => {
+      expect(problemas(esquemaMateria, { ...base, semestre: 1 })).toEqual([]);
+      expect(problemas(esquemaMateria, { ...base, semestre: 10 })).toEqual([]);
+      expect(problemas(esquemaMateria, { ...base, nombreCorto: 'x'.repeat(22) })).toEqual([]);
+    });
+
+    it('un área o una tapa desconocidas, con las opciones válidas', () => {
+      expect(problemas(esquemaMateria, { ...base, area: 'Computación' })).toEqual([
+        {
+          campo: 'area',
+          mensaje: 'Área desconocida: usa una de ciencias-exactas, computacion.',
+        },
+      ]);
+      const [tapa] = problemas(esquemaMateria, { ...base, tapa: '#1F4E5F' });
+      expect(tapa?.campo).toBe('tapa');
+      expect(tapa?.mensaje).toMatch(/^Tapa desconocida: usa una de petroleo, mostaza, /);
+      expect(problemas(esquemaMateria, sinCampo('tapa'))).toEqual([
+        { campo: 'tapa', mensaje: 'Falta este campo (es obligatorio).' },
+      ]);
+      expect(problemas(esquemaMateria, sinCampo('area'))).toEqual([
+        { campo: 'area', mensaje: 'Falta este campo (es obligatorio).' },
+      ]);
+      expect(problemas(esquemaMateria, { ...base, area: null })).toEqual([
+        { campo: 'area', mensaje: 'Área desconocida: usa una de ciencias-exactas, computacion.' },
+      ]);
+    });
+
+    it('un nombre corto largo, vacío o con un dato pendiente', () => {
+      expect(
+        problemas(esquemaMateria, { ...base, nombreCorto: 'Modelos Discretos para IS' }),
+      ).toEqual([{ campo: 'nombreCorto', mensaje: 'Es demasiado largo (máximo 22 caracteres).' }]);
+      expect(problemas(esquemaMateria, { ...base, nombreCorto: '   ' })).toEqual([
+        { campo: 'nombreCorto', mensaje: 'No puede estar vacío.' },
+      ]);
+      expect(problemas(esquemaMateria, { ...base, nombreCorto: '[COMPLETAR]' })).toEqual([
+        {
+          campo: 'nombreCorto',
+          mensaje:
+            'Tiene un dato pendiente «[COMPLETAR]»: en un archivo público no va; si falta el dato, quita el campo.',
+        },
+      ]);
+    });
 
     it('una materia abierta sin unidades', () => {
       expect(problemas(esquemaMateria, { ...base, unidades: [] })).toContainEqual({
@@ -154,10 +248,16 @@ describe('materias (src/content/materias)', () => {
       expect(problemas(esquemaMateria, { ...base, color: '#1F4E5F' })).toHaveLength(1);
     });
 
+    it('el nombre del docente (no se publica: no hay campo para él)', () => {
+      expect(problemas(esquemaMateria, { ...base, docente: 'Nombre Apellido' })).toEqual([
+        { campo: '', mensaje: 'Campo desconocido (¿mal escrito o de más?): «docente».' },
+      ]);
+    });
+
     it('un dato pendiente [COMPLETAR], créditos fuera de rango y números mal formados', () => {
       expect(
-        problemas(esquemaMateria, { ...base, docente: '[COMPLETAR: docente]' })[0]?.campo,
-      ).toBe('docente');
+        problemas(esquemaMateria, { ...base, horario: '[COMPLETAR: horario]' })[0]?.campo,
+      ).toBe('horario');
       expect(problemas(esquemaMateria, { ...base, creditos: 0 })[0]?.campo).toBe('creditos');
       expect(problemas(esquemaMateria, { ...base, creditos: 2.5 })[0]?.campo).toBe('creditos');
       const datos = clonar(base);
@@ -172,7 +272,15 @@ describe('materias (src/content/materias)', () => {
 describe('construirTemarios', () => {
   it('usa el nombre del archivo como slug y omite los JSON inválidos', () => {
     const temarios = construirTemarios({
-      './content/materias/buena.json': { nombre: 'Buena', estado: 'en-preparacion', unidades: [] },
+      './content/materias/buena.json': {
+        nombre: 'Buena',
+        nombreCorto: 'Buena',
+        estado: 'en-preparacion',
+        semestre: 1,
+        area: 'ciencias-exactas',
+        tapa: 'mostaza',
+        unidades: [],
+      },
       'C:\\x\\mala.json': { nombre: '' },
     });
     expect([...temarios.keys()]).toEqual(['buena']);
@@ -293,7 +401,7 @@ describe('unidades', () => {
       {
         campo: 'materia',
         mensaje:
-          'Materia desconocida: usa una de estructura-de-datos, estadistica, usabilidad, modelos-de-procesos.',
+          'Materia desconocida: usa una de estructura-de-datos, estadistica, metodos-numericos, modelos-discretos, usabilidad, modelos-de-procesos.',
       },
     ]);
     expect(problemas(esquema, con({ materia: 'estadistica' }))).toEqual([

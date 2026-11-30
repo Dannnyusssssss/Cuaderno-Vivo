@@ -1,5 +1,9 @@
 {
-  "nombre": "Usabilidad",
+  "nombre": "Ingeniería de Usabilidad",
+  "nombreCorto": "Usabilidad",
   "estado": "en-preparacion",
+  "semestre": 4,
+  "area": "computacion",
+  "tapa": "terracota",
   "unidades": []
 }

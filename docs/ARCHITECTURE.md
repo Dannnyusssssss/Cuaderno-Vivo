@@ -15,7 +15,7 @@ scripts/              Comprobaciones que se corren con npm: C++, publicación y 
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
   components/         Componentes base (.astro): Cuaderno, Tarjeta, Boton, Codigo, Uml…
-  config/             Configuración pública del sitio, registro de componentes MDX y pares de contraste
+  config/             Configuración pública del sitio, tapas, registro de componentes MDX y contraste
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, solo en desarrollo
@@ -57,8 +57,13 @@ flowchart LR
 - **Componentes sin lógica de negocio.** Los `.astro` reciben datos ya validados y los pintan con
   clases CSS. No hay estilos en línea: la política de seguridad de contenido los bloquea.
 - **Configuración en un solo lugar.** `src/config/site.ts` reúne el nombre del sitio, la ruta
-  base, el responsable, la licencia y las materias visibles. Todo lo que tiene termina en el HTML
-  publicado, así que no guarda nada privado.
+  base, el responsable, la licencia, las materias visibles y las áreas que las agrupan. Todo lo
+  que tiene termina en el HTML publicado, así que no guarda nada privado.
+- **Materias.** Cada materia es un JSON en `src/content/materias/` con su semestre, su área y el
+  nombre de su tapa (`src/config/tapas.ts` lista los válidos). Los componentes emiten esa tapa
+  como `data-tapa` (`src/lib/tapas-materias.ts`), `src/styles/materias.css` le da su color y los
+  valores viven solo en `src/styles/tokens.css`. El orden del estante y del menú se calcula
+  (semestre, área y nombre corto) en `src/lib/materias.ts`.
 
 ## Flujo del build
 
