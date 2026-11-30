@@ -42,9 +42,10 @@ detectar fugas de memoria y comportamiento indefinido.
 
 ## Qué guarda
 
-El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si la activas, la
-preferencia «Reducir movimiento» (clave `cuaderno:v1:movimiento`). Se borra con el botón «Borrar
-datos guardados en este navegador» del pie de página. El detalle está en
+El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las cambias, dos
+preferencias: «Reducir movimiento» (clave `cuaderno:v1:movimiento`) y el modo de lectura de las
+unidades (clave `cuaderno:v1:modo`). Se borran con el botón «Borrar datos guardados en este
+navegador» del pie de página. El detalle está en
 [docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
 
 ## Más información

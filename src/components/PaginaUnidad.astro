@@ -1,0 +1,751 @@
+---
+// Página de una unidad (DESIGN.md §4.4, DOMAIN.md §4 y §5): diseño editorial
+// de lectura, con la columna de texto y la del margen. Pinta la anatomía en su
+// orden: encabezado (número, título, subtemas, sello y prerrequisitos), la
+// frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
+// errores típicos, el papel, lo que hay que recordar, las tarjetas y las
+// esquinas de página hacia la unidad anterior y la siguiente.
+//
+// Modos de lectura: cada sección dice en qué modos se ve (data-modos); en la
+// teoría, el modo Esencial deja solo los títulos y los bloques marcados
+// `esencial`. El modo lo pone la isla en <html> (data-modo); sin JS, Completo.
+// La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
+import Abierto from '../layouts/Abierto.astro';
+import Sello from './Sello.astro';
+import { indiceDeMateria, textoEstadoUnidad, type UnidadDelSilabo } from '../lib/indice.ts';
+import type { Unidad } from '../lib/esquemas-contenido.ts';
+import { MODOS, NOMBRE_MODO } from '../lib/modos.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { ruta } from '../lib/url.ts';
+import type { SlugMateria } from '../config/site.ts';
+
+interface Props {
+  materia: {
+    readonly slug: SlugMateria;
+    readonly nombre: string;
+    readonly unidades: readonly UnidadDelSilabo[];
+  };
+  unidad: Unidad;
+  /** Números de las unidades publicadas de la materia (para enlaces y esquinas). */
+  publicadas: readonly string[];
+}
+
+const { materia, unidad, publicadas } = Astro.props;
+if (unidad.materia !== materia.slug) {
+  throw new Error(`PaginaUnidad: la unidad ${unidad.unidad} no es de ${materia.nombre}.`);
+}
+const indice = indiceDeMateria(materia.slug, materia.unidades, publicadas);
+const posicion = indice.findIndex((u) => u.numero === unidad.unidad);
+const delSilabo = indice[posicion];
+if (delSilabo === undefined) {
+  throw new Error(`PaginaUnidad: la unidad ${unidad.unidad} no está en el sílabo.`);
+}
+// Esquinas: la unidad publicada más cercana antes y después en el sílabo.
+const anterior = indice
+  .slice(0, posicion)
+  .reverse()
+  .find((u) => u.ruta !== undefined);
+const siguiente = indice.slice(posicion + 1).find((u) => u.ruta !== undefined);
+const prerrequisitos = unidad.prerrequisitos.map((numero) => {
+  const entrada = indice.find((u) => u.numero === numero);
+  if (entrada === undefined)
+    throw new Error(`PaginaUnidad: prerrequisito «${numero}» desconocido.`);
+  return entrada;
+});
+const fecha = unidad.revisado.toISOString().slice(0, 10);
+
+const CASO: Readonly<Record<'mejor' | 'promedio' | 'peor' | 'siempre', string>> = {
+  mejor: 'Mejor caso',
+  promedio: 'Caso promedio',
+  peor: 'Peor caso',
+  siempre: 'Siempre',
+};
+const chips = (unidad.chips ?? []).map((c) => {
+  if (c.tipo === 'complejidad') return { etiqueta: CASO[c.caso], valor: c.valor };
+  if (c.tipo === 'memoria') return { etiqueta: 'Memoria extra', valor: c.valor };
+  return { etiqueta: c.valor ? 'Estable' : 'No estable', valor: undefined };
+});
+---
+
+<Abierto titulo={`${unidad.unidad} ${unidad.titulo} · ${materia.nombre}`}>
+  <article class="unidad" data-tapa={tapaDe(materia.slug)}>
+    <header class="unidad__encabezado" data-modos="completo esencial repaso">
+      <p class="unidad__materia">
+        <a href={ruta(`materias/${materia.slug}/abrir/`)}>{materia.nombre}</a>
+      </p>
+      <p class="unidad__numero" aria-hidden="true">
+        {unidad.unidad}
+      </p>
+      <h1 class="unidad__titulo">
+        <span class="visualmente-oculto">{`Unidad ${unidad.unidad}: `}</span>
+        {unidad.titulo}
+      </h1>
+      <Sello fecha={fecha} />
+      <nav
+        class="unidad__subtemas"
+        aria-label="Subtemas de la unidad"
+        data-modos="completo esencial"
+      >
+        <ol>
+          {delSilabo.subtemas.map((s) => (
+            <li>
+              <a href={`#${s.numero.replaceAll('.', '-')}`}>
+                <span class="unidad__dato">{s.numero}</span> {s.titulo}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {prerrequisitos.length > 0 && (
+        <p class="unidad__antes">
+          Conviene saber antes:{' '}
+          {prerrequisitos.map((p, i) => (
+            <>
+              {i > 0 && ', '}
+              {p.ruta !== undefined ? (
+                <a href={ruta(p.ruta)}>{`${p.numero} ${p.titulo}`}</a>
+              ) : (
+                <span>{`${p.numero} ${p.titulo} (${textoEstadoUnidad(p.estado).toLowerCase()})`}</span>
+              )}
+            </>
+          ))}
+        </p>
+      )}
+
+      <div class="modos" role="group" aria-label="Modo de lectura" data-modos-control hidden>
+        <span class="modos__etiqueta" aria-hidden="true">
+          Modo de lectura
+        </span>
+        <div class="modos__opciones">
+          {MODOS.map((m) => (
+            <button
+              class="modos__opcion"
+              type="button"
+              data-modo-opcion={m}
+              aria-pressed={m === 'completo' ? 'true' : 'false'}
+            >
+              {NOMBRE_MODO[m]}
+            </button>
+          ))}
+        </div>
+        <p class="visualmente-oculto" role="status" data-modos-estado></p>
+      </div>
+    </header>
+
+    <section
+      class="bloque frase"
+      id="la-frase"
+      aria-labelledby="la-frase-titulo"
+      data-modos="completo esencial repaso"
+    >
+      <h2 class="bloque__etiqueta" id="la-frase-titulo">
+        La frase
+      </h2>
+      <p class="frase__texto">{unidad.frase}</p>
+    </section>
+
+    <section
+      class="bloque"
+      id="la-idea"
+      aria-labelledby="la-idea-titulo"
+      data-modos="completo esencial"
+    >
+      <h2 class="bloque__titulo" id="la-idea-titulo">
+        La idea
+      </h2>
+      <ul class="lista">
+        {unidad.idea.map((linea) => (
+          <li>{linea}</li>
+        ))}
+      </ul>
+      {chips.length > 0 && (
+        <ul class="chips" aria-label="Datos clave">
+          {chips.map((c) => (
+            <li class="chip">
+              {c.etiqueta}
+              {c.valor !== undefined && (
+                <>
+                  {': '}
+                  <span class="unidad__dato">{c.valor}</span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="teoria" id="teoria" aria-label="Teoría" data-modos="completo esencial">
+      <slot />
+    </section>
+
+    <section
+      class="bloque"
+      id="trampas"
+      aria-labelledby="trampas-titulo"
+      data-modos="completo esencial"
+    >
+      <h2 class="bloque__titulo" id="trampas-titulo">
+        Errores típicos que bajan nota
+      </h2>
+      <dl class="trampas">
+        {unidad.trampas.map((t) => (
+          <div class="trampas__item">
+            <dt>{t.error}</dt>
+            <dd>{t.explicacion}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="bloque" id="papel" aria-labelledby="papel-titulo" data-modos="completo">
+      <h2 class="bloque__titulo" id="papel-titulo">
+        Cómo dibujarlo en el papel
+      </h2>
+      <ul class="lista">
+        {unidad.papel.map((consejo) => (
+          <li>{consejo}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section
+      class="bloque recordar"
+      id="recordar"
+      aria-labelledby="recordar-titulo"
+      data-modos="completo esencial repaso"
+    >
+      <h2 class="bloque__titulo" id="recordar-titulo">
+        Lo que tienes que recordar
+      </h2>
+      <ol class="lista">
+        {unidad.recordar.map((punto) => (
+          <li>{punto}</li>
+        ))}
+      </ol>
+    </section>
+
+    <section
+      class="bloque"
+      id="tarjetas"
+      aria-labelledby="tarjetas-titulo"
+      data-modos="completo repaso"
+    >
+      <h2 class="bloque__titulo" id="tarjetas-titulo">
+        Tarjetas de repaso
+      </h2>
+      <ul class="tarjetas">
+        {unidad.tarjetas.map((t) => (
+          <li>
+            <details class="tarjetas__item">
+              <summary>{t.pregunta}</summary>
+              <p>{t.respuesta}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {(anterior !== undefined || siguiente !== undefined) && (
+      <nav
+        class="esquinas"
+        aria-label="Unidad anterior y siguiente"
+        data-modos="completo esencial repaso"
+      >
+        {anterior?.ruta !== undefined && (
+          <a class="esquina esquina--anterior" href={ruta(anterior.ruta)} rel="prev">
+            <span class="esquina__direccion">Unidad anterior</span>
+            <span class="esquina__titulo">{`${anterior.numero} ${anterior.titulo}`}</span>
+          </a>
+        )}
+        {siguiente?.ruta !== undefined && (
+          <a class="esquina esquina--siguiente" href={ruta(siguiente.ruta)} rel="next">
+            <span class="esquina__direccion">Unidad siguiente</span>
+            <span class="esquina__titulo">{`${siguiente.numero} ${siguiente.titulo}`}</span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+</Abierto>
+
+<script>
+  import '../islands/modos.ts';
+</script>
+
+<style>
+  /*
+   * Columna de lectura de 68 caracteres y, en escritorio, la columna del margen
+   * a la derecha (las notas <Margen> flotan en ella).
+   */
+  .unidad {
+    --ancho-margen: 15rem;
+    box-sizing: border-box;
+    max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6) * 3);
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+    font-size: var(--texto-cuerpo);
+    line-height: 1.65;
+  }
+
+  .unidad > * {
+    max-inline-size: var(--ancho-lectura);
+  }
+
+  .unidad :global(:is(section[id], h2[id], h3[id])) {
+    scroll-margin-block-start: var(--espacio-5);
+  }
+
+  /* --- Encabezado --- */
+  .unidad__encabezado {
+    display: grid;
+    gap: var(--espacio-3);
+    justify-items: start;
+    margin-block-end: var(--espacio-7);
+  }
+
+  .unidad__encabezado > * {
+    margin: 0;
+  }
+
+  .unidad__materia {
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .unidad__materia a {
+    color: var(--color-muted-paper);
+    text-underline-offset: 0.2em;
+  }
+
+  .unidad__numero {
+    color: var(--materia-oscuro);
+    font-family: var(--fuente-display);
+    font-size: var(--texto-materia);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unidad__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .unidad__subtemas ol {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unidad__subtemas a {
+    display: inline-flex;
+    gap: var(--espacio-2);
+    align-items: baseline;
+    min-block-size: var(--zona-tactil);
+    align-content: center;
+    color: var(--materia-oscuro);
+    text-underline-offset: 0.2em;
+  }
+
+  .unidad__dato {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unidad__antes {
+    color: var(--color-muted-paper);
+  }
+
+  .unidad__antes a {
+    color: var(--materia-oscuro);
+  }
+
+  /* Selector de modo: tres botones con aria-pressed (nace oculto: sin JS, Completo). */
+  .modos {
+    display: grid;
+    gap: var(--espacio-2);
+    margin-block-start: var(--espacio-3);
+  }
+
+  .modos[hidden] {
+    display: none;
+  }
+
+  .modos__etiqueta {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .modos__opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+
+  .modos__opcion {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .modos__opcion:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .modos__opcion[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* --- Bloques --- */
+  .bloque {
+    margin-block: var(--espacio-7);
+  }
+
+  .bloque__titulo {
+    margin: 0 0 var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .bloque__etiqueta {
+    margin: 0 0 var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .frase__texto {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-size: calc(var(--texto-unidad) * 0.8);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .lista {
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .lista li + li {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin: var(--espacio-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chip {
+    padding: var(--espacio-1) var(--espacio-3);
+    border: 1px solid var(--materia-oscuro);
+    border-radius: var(--radio-total);
+    color: var(--materia-oscuro);
+    font-size: 0.9375rem;
+  }
+
+  .trampas {
+    display: grid;
+    gap: var(--espacio-4);
+    margin: 0;
+  }
+
+  .trampas dt {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .trampas dd {
+    margin: var(--espacio-1) 0 0;
+  }
+
+  .tarjetas {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tarjetas__item {
+    padding: var(--espacio-2) var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .tarjetas__item summary {
+    min-block-size: var(--zona-tactil);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .tarjetas__item p {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  /* --- Teoría: el MDX de la unidad --- */
+  .teoria {
+    margin-block: var(--espacio-7);
+  }
+
+  .teoria > :global(h2) {
+    margin: var(--espacio-7) 0 var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .teoria > :global(h3) {
+    margin: var(--espacio-6) 0 var(--espacio-3);
+    font-size: var(--texto-cuerpo);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .teoria :global(:is(p, ul, ol, table, pre, figure, .definicion, .nota)) {
+    margin-block: 0 var(--espacio-4);
+  }
+
+  .teoria :global(code) {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+  }
+
+  /* Código: fondo ink y mono (DESIGN.md §4.4). */
+  .teoria :global(pre) {
+    padding: var(--espacio-4) var(--espacio-5);
+    overflow-x: auto;
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    line-height: 1.5;
+  }
+
+  .teoria :global(pre code) {
+    font-size: 0.9375rem;
+  }
+
+  .teoria :global(table) {
+    display: block;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+
+  .teoria :global(:is(th, td)) {
+    padding: var(--espacio-2) var(--espacio-3);
+    border-block-end: 1px solid var(--color-paper-line);
+    text-align: start;
+  }
+
+  .teoria :global(a) {
+    color: var(--materia-oscuro);
+  }
+
+  /* --- Esquinas de página: anterior y siguiente --- */
+  .esquinas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+    margin-block-start: var(--espacio-8);
+  }
+
+  .esquina {
+    position: relative;
+    display: grid;
+    gap: var(--espacio-1);
+    min-inline-size: min(16rem, 100%);
+    padding: var(--espacio-4) var(--espacio-6) var(--espacio-4) var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio) 0 var(--radio) var(--radio);
+    color: var(--color-text-dark);
+    text-decoration: none;
+  }
+
+  .esquina--siguiente {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  /* El doblez: un triángulo en la esquina que crece con el cursor o el foco. */
+  .esquina::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline-end: -1px;
+    inline-size: var(--espacio-5);
+    block-size: var(--espacio-5);
+    background: linear-gradient(
+      to bottom left,
+      var(--color-paper) 50%,
+      var(--color-paper-line) 50%
+    );
+    transform-origin: top right;
+    transition: transform var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .esquina:is(:hover, :focus-visible)::before {
+    transform: scale(1.6);
+  }
+
+  .esquina__direccion {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .esquina__titulo {
+    color: var(--materia-oscuro);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .esquina:is(:hover, :focus-visible)::before {
+      transform: none;
+    }
+  }
+
+  :global(:root[data-movimiento='reducido']) .esquina:is(:hover, :focus-visible)::before {
+    transform: none;
+  }
+
+  /*
+   * --- Sin saltos al aplicar el modo guardado (CLS) ---
+   * Con JavaScript, el cuerpo de la unidad (todo menos el encabezado) espera
+   * invisible a que la isla aplique el modo y marque <html data-modo-listo>; así
+   * ocultar secciones no mueve nada que ya se viera. El selector de modo ocupa
+   * su sitio desde el principio. Si la isla no llega a correr, una animación sin
+   * duración muestra el cuerpo a los 1,5 s. Sin JavaScript no aplica: se ve todo.
+   */
+  @media (scripting: enabled) {
+    .modos[hidden] {
+      display: grid;
+      visibility: hidden;
+    }
+
+    .unidad > :not(.unidad__encabezado) {
+      visibility: hidden;
+      animation: mostrar-cuerpo 0s 1.5s forwards;
+    }
+
+    /* «Reducir movimiento» del sitio quita las animaciones: esta no es movimiento. */
+    :global(:root[data-movimiento='reducido']) .unidad > :not(.unidad__encabezado) {
+      animation: mostrar-cuerpo 0s 1.5s forwards !important;
+    }
+
+    :global(:root[data-modo-listo]) .unidad > :not(.unidad__encabezado) {
+      visibility: visible;
+      animation: none !important;
+    }
+  }
+
+  @keyframes mostrar-cuerpo {
+    to {
+      visibility: visible;
+    }
+  }
+
+  /* --- Modos de lectura (data-modo en <html>, lo pone la isla) --- */
+  :global(:root[data-modo='esencial']) .unidad [data-modos]:not([data-modos~='esencial']),
+  :global(:root[data-modo='repaso']) .unidad [data-modos]:not([data-modos~='repaso']) {
+    display: none;
+  }
+
+  /* Esencial: en la teoría quedan los títulos y los bloques marcados `esencial`. */
+  :global(:root[data-modo='esencial']) .teoria > :global(:not(h2, h3, [data-esencial])) {
+    display: none;
+  }
+
+  /* --- Escritorio: reserva la columna del margen --- */
+  @media (min-width: 64rem) {
+    .teoria {
+      padding-inline-end: calc(var(--ancho-margen) + var(--espacio-6));
+      max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6));
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .unidad {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  /*
+   * Impresión (sobre todo el Repaso rápido): sin color de fondo, sin sombras ni
+   * controles; el código en tinta sobre blanco con un filete.
+   */
+  @media print {
+    .unidad {
+      padding: 0;
+      font-size: 11pt;
+    }
+
+    .unidad > :not(.unidad__encabezado) {
+      visibility: visible;
+    }
+
+    .modos,
+    .esquinas {
+      display: none;
+    }
+
+    .teoria :global(pre) {
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      color: var(--color-text-dark);
+    }
+
+    .teoria :global(pre span) {
+      color: inherit;
+    }
+
+    .modos__opcion[aria-pressed='true'],
+    .chip {
+      background: none;
+      color: var(--color-text-dark);
+    }
+
+    .tarjetas__item::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+
+    .bloque,
+    .teoria > :global(h2) {
+      break-after: avoid;
+    }
+
+    .tarjetas__item,
+    .trampas__item {
+      break-inside: avoid;
+    }
+  }
+</style>

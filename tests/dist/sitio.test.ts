@@ -71,6 +71,7 @@ describe('dist/', () => {
   it('no incluye la página de estilos de desarrollo', () => {
     const archivos = listarArchivos(DIST);
     expect(archivos.filter((a) => a.startsWith('estilos'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('unidad-de-prueba'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -179,7 +180,8 @@ describe.each(paginas)('%s', (pagina) => {
       (m) => m[1],
     );
     // Si cambia el orden de los atributos, la búsqueda no encontraría nada: se exige alguno.
-    if (pagina === 'index.html' || pagina.startsWith('materias')) {
+    // La portada, cada ficha y cada cuaderno abierto llevan la tapa compartida.
+    if (pagina === 'index.html' || /^materias[\/][^\/]+[\/](abrir[\/])?index\.html$/.test(pagina)) {
       expect(materias.length).toBeGreaterThan(0);
     }
     expect(new Set(materias).size).toBe(materias.length);
@@ -384,4 +386,52 @@ describe('cuaderno abierto', () => {
       }
     },
   );
+});
+
+// Páginas de unidad (Hito 3 C): selector de modo nacido oculto (sin JS, Completo),
+// un id por subtema del índice y secciones marcadas con sus modos.
+describe('páginas de unidad', () => {
+  const unidades = paginas.filter((p) =>
+    /^materias[\/][^\/]+[\/](0|[1-9][0-9]?-[1-9][0-9]?)[\/]index\.html$/.test(p),
+  );
+
+  it.each(unidades)('%s: modos, anclas de subtema y secciones', (p) => {
+    const todas = etiquetas(leerTexto(DIST, p));
+    const control = todas.filter((e) => e.atributos.has('data-modos-control'));
+    expect(control).toHaveLength(1);
+    expect(control[0]?.atributos.has('hidden')).toBe(true);
+    expect(todas.filter((e) => e.atributos.has('data-modo-opcion'))).toHaveLength(3);
+
+    const ids = new Set(todas.map((e) => e.atributos.get('id')));
+    const subtemas = todas
+      .filter(
+        (e) => e.nombre === 'a' && /^#[0-9]+(-[0-9]+){1,2}$/.test(e.atributos.get('href') ?? ''),
+      )
+      .map((e) => (e.atributos.get('href') ?? '').slice(1));
+    expect(subtemas.length).toBeGreaterThan(0);
+    for (const id of subtemas) expect(ids.has(id), `falta el título del subtema #${id}`).toBe(true);
+
+    // Ids únicos: un título del MDX («## Trampas») no puede chocar con una sección fija.
+    const todosLosIds = todas.map((e) => e.atributos.get('id')).filter((id) => id !== undefined);
+    expect(new Set(todosLosIds).size, 'ids repetidos').toBe(todosLosIds.length);
+    // data-modos solo con modos de la lista.
+    for (const e of todas.filter((x) => x.atributos.has('data-modos'))) {
+      for (const modo of (e.atributos.get('data-modos') ?? '').split(' ')) {
+        expect(['completo', 'esencial', 'repaso']).toContain(modo);
+      }
+    }
+
+    for (const id of [
+      'la-frase',
+      'la-idea',
+      'teoria',
+      'trampas',
+      'papel',
+      'recordar',
+      'tarjetas',
+    ]) {
+      const seccion = todas.find((e) => e.atributos.get('id') === id);
+      expect(seccion?.atributos.get('data-modos'), id).toMatch(/\bcompleto\b/);
+    }
+  });
 });

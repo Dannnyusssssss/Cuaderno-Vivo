@@ -1,0 +1,96 @@
+---
+// Nota al margen (DESIGN.md §4.4 y §7): en escritorio va en la columna del
+// margen, siempre a la vista; en celular es una nota desplegable dentro del
+// texto. Es un <details>: sin JavaScript se abre y se cierra igual.
+import '../styles/fuente-mano.css';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+
+interface Props {
+  /** Qué dice la nota en pocas palabras (resumen del desplegable en celular). */
+  titulo: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'esencial'], 'Margen');
+const titulo = textoDeProp(Astro.props.titulo, 60, 'Margen: «titulo»');
+const esencial = marcaEsencial(Astro.props.esencial, 'Margen');
+if (!Astro.slots.has('default')) throw new Error(`Margen «${titulo}»: está vacía.`);
+---
+
+<details class="margen" data-esencial={esencial}>
+  <summary class="margen__titulo">{titulo}</summary>
+  <div class="margen__texto">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .margen {
+    margin-block: var(--espacio-4);
+    padding: var(--espacio-2) var(--espacio-4);
+    border-inline-start: 2px solid var(--color-paper-line);
+  }
+
+  .margen__titulo {
+    min-block-size: var(--zona-tactil);
+    display: flex;
+    align-items: center;
+    color: var(--color-muted-paper);
+    font-weight: var(--peso-texto-fuerte);
+    cursor: pointer;
+  }
+
+  .margen__texto {
+    font-family: var(--fuente-mano);
+    font-weight: var(--peso-mano);
+    font-size: calc(var(--texto-cuerpo) * 1.2);
+    line-height: 1.3;
+  }
+
+  .margen__texto > :global(*) {
+    margin-block: 0 var(--espacio-2);
+  }
+
+  .margen__texto :global(code) {
+    font-family: var(--fuente-codigo);
+    font-size: 0.75em;
+  }
+
+  /*
+   * Escritorio: la nota flota en la columna del margen (la reserva la página de
+   * unidad con --ancho-margen) y se ve siempre, sin desplegar.
+   */
+  @media (min-width: 64rem) {
+    .margen {
+      float: inline-end;
+      clear: inline-end;
+      box-sizing: border-box;
+      inline-size: var(--ancho-margen, 15rem);
+      margin: 0 calc(var(--ancho-margen, 15rem) * -1 - var(--espacio-6)) var(--espacio-4) 0;
+      padding-block: 0;
+    }
+
+    .margen__titulo {
+      display: none;
+    }
+
+    .margen::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+
+  /* Sin ::details-content no se puede forzar la nota abierta: el título queda visible. */
+  @supports not selector(::details-content) {
+    .margen__titulo {
+      display: flex;
+    }
+  }
+
+  @media print {
+    .margen::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>

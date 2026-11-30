@@ -3,8 +3,8 @@
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
-existe hoy (cimientos, portada, fichas de materia, cuaderno abierto y navegación); se amplía a medida que llegan
-las unidades y los simuladores.
+existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad y
+navegación); se amplía a medida que llegan las unidades y los simuladores.
 
 ## Mapa de carpetas
 
@@ -16,16 +16,16 @@ scripts/              Comprobaciones que se corren con npm (C++, publicación, s
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
-  components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, Tarjeta, Boton, Codigo…
+  components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, PaginaUnidad, bloques del MDX…
   config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
-  dev/                Página de estilos, solo en desarrollo
+  dev/                Página de estilos y unidad de prueba, solo en desarrollo
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada, ficha y cuaderno abierto de cada materia
+  pages/              Rutas del sitio: portada, ficha, cuaderno abierto y unidades de cada materia
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
@@ -97,6 +97,29 @@ flowchart LR
 - **Reducir movimiento.** Se respeta la preferencia del sistema y además hay una opción del sitio
   (`src/islands/movimiento.ts`) que marca `<html>` y quita animaciones, transiciones y la ola.
 
+## Página de unidad
+
+- **Ruta.** `src/pages/materias/[materia]/[unidad]/index.astro` genera una página por archivo de
+  la colección `unidades` (`/materias/<materia>/1-3/`). La pinta `PaginaUnidad.astro`, en el orden
+  de la anatomía de una unidad: encabezado, la frase, la idea, la teoría (el MDX), los errores
+  típicos, el papel, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
+  y la siguiente. Columna de lectura y, en escritorio, columna del margen.
+- **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva` y
+  `Resaltador`, en el registro cerrado. Validan sus props en el build; una prop desconocida
+  detiene el build.
+- **Anclas.** Un plugin del procesador (`src/integraciones/anclas-subtema.ts`) da a cada título
+  que empieza con el número de un subtema el id de ese número (`1.3.2` → `#1-3-2`).
+- **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
+  ve (`data-modos`) y, en la teoría, Esencial deja los títulos y los bloques marcados `esencial`.
+  La isla `src/islands/modos.ts` lee el modo guardado (`cuaderno:v1:modo`, `src/lib/modos.ts`),
+  lo pone en `<html>`, muestra el selector y, al cambiar de modo, deja al lector en su sección.
+  Todo el contenido está en el HTML: cambiar de modo no descarga nada. Para que aplicar el modo
+  guardado no mueva lo que ya se ve, con JavaScript el cuerpo de la unidad espera invisible a la
+  isla (con respaldo en CSS a los 1,5 s); sin JavaScript se ve todo en modo Completo.
+- **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
+- **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
+  esta misma página; no existe en el build.
+
 ## Flujo del build
 
 1. **Contenido.** Las colecciones (`materias`, `unidades`, `trabajos`) se validan con los esquemas
@@ -145,9 +168,10 @@ integridad de lo que se publica:
 - **Un único borde de validación** (`src/lib/validation.ts`) para toda entrada externa, con listas
   blancas y topes. Está listo para los simuladores, que todavía no existen.
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy hay una sola, la preferencia «Reducir movimiento»
-  (`src/lib/preferencias.ts`; [PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que la borra
-  no se muestra si la página está dentro de un marco.
+  versionadas que se validan al leer. Hoy hay dos: la preferencia «Reducir movimiento»
+  (`src/lib/preferencias.ts`) y el modo de lectura (`src/lib/modos.ts`)
+  ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
+  página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
 - **CI de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias
@@ -167,7 +191,8 @@ tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componente
 resorte y de giro, las hojas generadas, las reglas de seguridad de las islas, el tokenizador, el
 diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
 comprueban además la política de seguridad, la ausencia de estilos en línea, el menú y las
-preferencias ocultas sin JavaScript. El CI corre todo lo anterior en cada push y pull request.
+preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
+cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto. El CI corre todo lo anterior en cada push y pull request.
 
 ## Cómo se extiende
 
@@ -184,7 +209,8 @@ preferencias ocultas sin JavaScript. El CI corre todo lo anterior en cada push y
 
 ## Límites conocidos
 
-- Las unidades y los simuladores llegan después; hoy hay portada y fichas de materia.
+- Los simuladores y el contenido de las unidades llegan después; hoy hay portada, fichas,
+  cuaderno abierto y la página de unidad, todavía sin unidades publicadas.
 - La transición entre páginas depende del navegador. Donde no se soporta, o si se cancela, la
   navegación es normal.
 - El tokenizador y el lector de `.h` cubren el C++ del curso (C++11, clases y plantillas simples).

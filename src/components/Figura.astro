@@ -1,0 +1,42 @@
+---
+// Figura con pie (DESIGN.md §4.4): envuelve una imagen, una tabla o un diagrama
+// del contenido y le pone su pie. `esencial` la deja visible en el modo Esencial.
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+
+interface Props {
+  pie: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['pie', 'esencial'], 'Figura');
+const pie = textoDeProp(Astro.props.pie, 200, 'Figura: «pie»');
+const esencial = marcaEsencial(Astro.props.esencial, 'Figura');
+if (!Astro.slots.has('default')) throw new Error(`Figura «${pie}»: falta el contenido.`);
+---
+
+<figure class="figura" data-esencial={esencial}>
+  <div class="figura__contenido">
+    <slot />
+  </div>
+  <figcaption class="figura__pie">{pie}</figcaption>
+</figure>
+
+<style>
+  .figura {
+    margin-inline: 0;
+  }
+
+  .figura__contenido {
+    overflow-x: auto;
+  }
+
+  .figura__contenido > :global(*) {
+    margin-block: 0;
+  }
+
+  .figura__pie {
+    margin-block-start: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+</style>

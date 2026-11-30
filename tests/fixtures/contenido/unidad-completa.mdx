@@ -93,13 +93,34 @@ tarjetas:
 
 ## 1.3.1 Tipos de listas
 
-Una **lista enlazada** es una secuencia de nodos en la que cada uno conoce al siguiente. En la
-lista simple cada nodo tiene un enlace; en la doble, dos; en la circular, el último vuelve al
-primero.
+<Definicion termino="Lista enlazada" esencial>
+  Secuencia de nodos en la que cada uno guarda un dato y la dirección del siguiente.
+</Definicion>
 
-<NotaAdhesiva giro="derecha">El último nodo de una lista simple apunta a `NULL`.</NotaAdhesiva>
+En la lista simple cada nodo tiene un enlace; en la doble, dos; en la circular, el último vuelve
+al primero.
+
+<Margen titulo="¿Por qué en el heap?">
+  Los nodos se crean con `new` cuando hacen falta, así la lista crece sin tope fijo.
+</Margen>
+
+<NotaAdhesiva giro="derecha" esencial>
+  El último nodo de una lista simple apunta a `NULL`.
+</NotaAdhesiva>
+
+<Figura pie="Cuántos enlaces tiene cada nodo según el tipo de lista." esencial>
+
+| Tipo     | Enlaces por nodo | El último apunta a |
+| -------- | ---------------- | ------------------ |
+| Simple   | 1                | `NULL`             |
+| Doble    | 2                | `NULL`             |
+| Circular | 1                | La cabeza          |
+
+</Figura>
 
 ## 1.3.2 Operaciones básicas
+
+<Esencial>
 
 Para insertar después de un nodo, <Resaltador>primero se engancha el nuevo</Resaltador> y
 después se cambia el anterior.
@@ -109,7 +130,16 @@ nuevo->sig = anterior->sig;
 anterior->sig = nuevo;
 ```
 
+</Esencial>
+
+Si se hiciera al revés, el nodo nuevo quedaría apuntando a sí mismo y el resto de la lista se
+perdería.
+
 ## 1.3.3 Aplicaciones
 
 Un polinomio se puede guardar como una lista de términos, con un nodo por coeficiente y
 exponente.
+
+<Formula descripcion="Un polinomio de grado n tiene como mucho n + 1 términos, uno por nodo.">
+  p(x) = a₀ + a₁x + … + aₙxⁿ
+</Formula>

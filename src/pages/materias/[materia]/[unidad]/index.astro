@@ -1,0 +1,38 @@
+---
+// Página de cada unidad publicada: /materias/<materia>/<numero-con-guion>/
+// («0/», «1-1/»). Una por archivo de la colección de unidades; el contenido ya
+// pasó el esquema (anatomía completa y coherencia con el sílabo).
+import { getCollection, render } from 'astro:content';
+import PaginaUnidad from '../../../../components/PaginaUnidad.astro';
+import { componentesMdx } from '../../../../components/mdx.ts';
+import { slugUnidad } from '../../../../lib/indice.ts';
+import { listaDeMaterias } from '../../../../lib/materias.ts';
+
+export async function getStaticPaths() {
+  const materias = listaDeMaterias(await getCollection('materias'));
+  const unidades = await getCollection('unidades');
+  return unidades.map((entrada) => {
+    const materia = materias.find((m) => m.slug === entrada.data.materia);
+    if (materia === undefined) {
+      throw new Error(`Unidad ${entrada.id}: materia desconocida «${entrada.data.materia}».`);
+    }
+    const publicadas = unidades
+      .filter((u) => u.data.materia === materia.slug)
+      .map((u) => u.data.unidad);
+    return {
+      params: { materia: materia.slug, unidad: slugUnidad(entrada.data.unidad) },
+      props: { materia, entrada, publicadas },
+    };
+  });
+}
+
+type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
+type Props = Rutas[number]['props'];
+
+const { materia, entrada, publicadas } = Astro.props;
+const { Content } = await render(entrada);
+---
+
+<PaginaUnidad materia={materia} unidad={entrada.data} publicadas={publicadas}>
+  <Content components={componentesMdx} />
+</PaginaUnidad>

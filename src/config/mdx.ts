@@ -8,6 +8,14 @@
 // Para sumar un componente: añadirlo aquí y en src/components/mdx.ts; si recibe
 // props desde MDX, validarlas con lista blanca dentro del componente.
 
-export const COMPONENTES_MDX = ['NotaAdhesiva', 'Resaltador'] as const;
+export const COMPONENTES_MDX = [
+  'NotaAdhesiva',
+  'Resaltador',
+  'Esencial',
+  'Definicion',
+  'Formula',
+  'Figura',
+  'Margen',
+] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

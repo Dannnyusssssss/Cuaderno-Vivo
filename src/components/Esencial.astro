@@ -1,0 +1,21 @@
+---
+// Marca como esencial un tramo de Markdown de una unidad (párrafos, listas,
+// tablas o código): se ve también en el modo Esencial (DOMAIN.md §5). Sin
+// marca, el texto de la teoría solo se ve en el modo Completo.
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
+
+type Props = Record<string, never>;
+
+sinPropsDesconocidas(Astro.props, [], 'Esencial');
+if (!Astro.slots.has('default')) throw new Error('Esencial: está vacío.');
+---
+
+<div class="esencial" data-esencial>
+  <slot />
+</div>
+
+<style>
+  .esencial > :global(:first-child) {
+    margin-block-start: 0;
+  }
+</style>

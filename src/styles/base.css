@@ -164,3 +164,42 @@ p {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * Código tal como se escribe: sin ligaduras de la fuente mono (JetBrains Mono
+ * dibuja «->» como una flecha y «!=» como «≠», y el lector copiaría otra cosa).
+ */
+code,
+pre,
+kbd,
+samp,
+.codigo {
+  font-variant-ligatures: none;
+}
+
+/*
+ * Impresión: solo el contenido, sin barra, menú, pie ni enlace para saltar, y
+ * sin color de fondo ni grano (se imprime en tinta sobre el papel).
+ */
+@media print {
+  .saltar,
+  .barra,
+  .menu,
+  .pie {
+    display: none !important;
+  }
+
+  .ambiente-papel,
+  .ambiente-ink {
+    background: none;
+    color: var(--color-text-dark);
+  }
+
+  .ambiente-papel::before {
+    display: none;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+}

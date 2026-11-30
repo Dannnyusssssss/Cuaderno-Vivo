@@ -1,0 +1,49 @@
+---
+// Definición (DESIGN.md §4.4): el término y su significado, con un borde en el
+// color de la materia (la versión oscura de la tapa, que la página pone con
+// data-tapa). `esencial` la deja visible en el modo Esencial.
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+
+interface Props {
+  termino: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['termino', 'esencial'], 'Definicion');
+const termino = textoDeProp(Astro.props.termino, 80, 'Definicion: «termino»');
+const esencial = marcaEsencial(Astro.props.esencial, 'Definicion');
+if (!Astro.slots.has('default')) throw new Error(`Definicion «${termino}»: falta el significado.`);
+---
+
+<div class="definicion" data-esencial={esencial}>
+  <p class="definicion__termino">
+    <dfn>{termino}</dfn>
+  </p>
+  <div class="definicion__texto">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .definicion {
+    padding: var(--espacio-3) var(--espacio-5);
+    border-inline-start: 4px solid var(--materia-oscuro, var(--color-text-dark));
+  }
+
+  .definicion__termino {
+    margin: 0 0 var(--espacio-1);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .definicion__termino dfn {
+    font-style: normal;
+  }
+
+  .definicion__texto > :global(:first-child) {
+    margin-block-start: 0;
+  }
+
+  .definicion__texto > :global(:last-child) {
+    margin-block-end: 0;
+  }
+</style>

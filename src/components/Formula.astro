@@ -1,0 +1,49 @@
+---
+// Fórmula (DESIGN.md §4.4): una expresión destacada en su propia línea, en mono
+// (sin librerías de matemáticas: se escribe como texto, p. ej. «T(n) = 2T(n/2) + n»).
+// `descripcion` dice en palabras lo que significa (también para lectores de pantalla).
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+
+interface Props {
+  descripcion: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['descripcion', 'esencial'], 'Formula');
+const descripcion = textoDeProp(Astro.props.descripcion, 200, 'Formula: «descripcion»');
+const esencial = marcaEsencial(Astro.props.esencial, 'Formula');
+if (!Astro.slots.has('default')) throw new Error('Formula: falta la expresión.');
+---
+
+<figure class="formula" data-esencial={esencial}>
+  <div class="formula__expresion">
+    <slot />
+  </div>
+  <figcaption class="formula__descripcion">{descripcion}</figcaption>
+</figure>
+
+<style>
+  .formula {
+    margin-inline: 0;
+    padding: var(--espacio-4) var(--espacio-5);
+    border-block: 1px solid var(--color-paper-line);
+    text-align: center;
+  }
+
+  .formula__expresion {
+    font-family: var(--fuente-codigo);
+    font-size: var(--texto-cuerpo);
+    font-variant-numeric: tabular-nums;
+    overflow-x: auto;
+  }
+
+  .formula__expresion > :global(*) {
+    margin: 0;
+  }
+
+  .formula__descripcion {
+    margin-block-start: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+</style>

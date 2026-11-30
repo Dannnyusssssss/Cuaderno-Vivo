@@ -2,16 +2,25 @@
 // Nota adhesiva (DESIGN.md §5): amarilla pálida, fuente a mano, giro de ±2° y
 // sombra ligera. Para avisos o tips; con moderación. El giro es estático: no es
 // movimiento, así que se mantiene con «reducir movimiento».
+// `esencial` (en una unidad) la deja visible en el modo Esencial.
 import '../styles/fuente-mano.css';
+import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 
 interface Props {
   giro?: 'izquierda' | 'derecha';
+  esencial?: boolean;
 }
 
+sinPropsDesconocidas(Astro.props, ['giro', 'esencial'], 'NotaAdhesiva');
 const { giro = 'izquierda' } = Astro.props;
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+if (!['izquierda', 'derecha'].includes(giro)) {
+  throw new Error(`NotaAdhesiva: giro desconocido «${giro}» (izquierda o derecha).`);
+}
+const esencial = marcaEsencial(Astro.props.esencial, 'NotaAdhesiva');
 ---
 
-<div class="nota" role="note" data-giro={giro}>
+<div class="nota" role="note" data-giro={giro} data-esencial={esencial}>
   <slot />
 </div>
 
