@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   analizarHtml,
+  type Etiqueta,
   cargasExternasDist,
   etiquetas,
   leerTexto,
@@ -267,6 +268,50 @@ describe.each(paginas)('%s', (pagina) => {
           ).toBe(true);
         }
       }
+    }
+  });
+});
+
+// LCP móvil (Hito 3 A): la portada y cada ficha dan prioridad alta a una sola
+// imagen (el libro que suele ser el LCP), sin carga diferida.
+describe('prioridad de la imagen del LCP', () => {
+  const conLibroPrincipal = paginas.filter(
+    (p) => p === 'index.html' || /^materias[\/][^\/]+[\/]index\.html$/.test(p),
+  );
+
+  it('encuentra la portada y las fichas', () => {
+    expect(conLibroPrincipal).toContain('index.html');
+    expect(conLibroPrincipal.length).toBeGreaterThan(1);
+  });
+
+  it.each(conLibroPrincipal)('%s: una sola imagen con fetchpriority="high", y no diferida', (p) => {
+    const altas = etiquetas(leerTexto(DIST, p)).filter(
+      (e) => e.nombre === 'img' && e.atributos.get('fetchpriority') === 'high',
+    );
+    expect(altas).toHaveLength(1);
+    expect(altas[0]?.atributos.get('loading')).toBe('eager');
+  });
+
+  it('index.html: el primer libro del estante es el de prioridad alta, el segundo eager y el resto lazy', () => {
+    // Cada <li data-i> del estante va seguido de la imagen de su libro.
+    const porLibro = new Map<number, Etiqueta>();
+    let actual: number | undefined;
+    for (const e of etiquetas(leerTexto(DIST, 'index.html'))) {
+      if (e.nombre === 'li') {
+        const i = e.atributos.get('data-i');
+        actual = i === undefined ? undefined : Number(i);
+      } else if (e.nombre === 'img' && actual !== undefined) {
+        porLibro.set(actual, e);
+        actual = undefined;
+      }
+    }
+    expect(porLibro.size).toBeGreaterThan(2);
+    for (const [i, img] of porLibro) {
+      const fp = img.atributos.get('fetchpriority');
+      const loading = img.atributos.get('loading');
+      if (i === 0) expect([fp, loading]).toEqual(['high', 'eager']);
+      else if (i === 1) expect([fp, loading]).toEqual([undefined, 'eager']);
+      else expect([fp, loading]).toEqual([undefined, 'lazy']);
     }
   });
 });

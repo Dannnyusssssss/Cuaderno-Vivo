@@ -1,7 +1,13 @@
 // Textos del estante.
 
 import { describe, expect, it } from 'vitest';
-import { ordinalSemestre, textoAccesibleCuaderno, textoEstado } from '../src/lib/estante.ts';
+import {
+  LIBROS_VISIBLES_AL_CARGAR,
+  ordinalSemestre,
+  prioridadDelLibro,
+  textoAccesibleCuaderno,
+  textoEstado,
+} from '../src/lib/estante.ts';
 
 describe('ordinalSemestre', () => {
   it('devuelve los ordinales de 1 a 10', () => {
@@ -46,5 +52,23 @@ describe('textoAccesibleCuaderno', () => {
         estado: 'abierta',
       }),
     ).toBe('Estructura de Datos. Computación, 3.er semestre, disponible.');
+  });
+});
+
+describe('prioridadDelLibro', () => {
+  it('da prioridad alta solo al primer libro (el LCP en el celular)', () => {
+    expect(prioridadDelLibro(0)).toBe('alta');
+    expect(prioridadDelLibro(1)).toBe('normal');
+  });
+
+  it('difiere los libros que quedan fuera de la primera vista', () => {
+    expect(prioridadDelLibro(LIBROS_VISIBLES_AL_CARGAR)).toBe('diferida');
+    expect(prioridadDelLibro(39)).toBe('diferida');
+  });
+
+  it('rechaza posiciones inválidas', () => {
+    for (const i of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => prioridadDelLibro(i)).toThrow(/inválida/);
+    }
   });
 });

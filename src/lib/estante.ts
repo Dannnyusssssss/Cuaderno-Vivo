@@ -25,3 +25,18 @@ export function textoAccesibleCuaderno(m: {
 }): string {
   return `${m.nombre}. ${m.areaNombre}, ${ordinalSemestre(m.semestre)}, ${textoEstado(m.estado)}.`;
 }
+
+/**
+ * Libros del estante visibles al cargar en un celular de 375 px (medido en
+ * Chrome, Hito 3 A). Los demás se cargan diferidos para no competir con el LCP.
+ * Criterio solo móvil: en escritorio se ven más, pero sin limitación de red
+ * cargan al instante (medido a 1440 px). Mínimo 1: el libro 0 siempre es «alta».
+ */
+export const LIBROS_VISIBLES_AL_CARGAR = 2;
+
+/** Prioridad de carga de la portada del libro en la posición `i` del estante. */
+export function prioridadDelLibro(i: number): 'alta' | 'normal' | 'diferida' {
+  if (!Number.isInteger(i) || i < 0) throw new Error(`Posición de libro inválida: ${String(i)}.`);
+  if (i === 0) return 'alta';
+  return i < LIBROS_VISIBLES_AL_CARGAR ? 'normal' : 'diferida';
+}

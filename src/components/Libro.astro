@@ -16,6 +16,12 @@ import { tapaDe } from '../lib/tapas-materias.ts';
 import { portadaDe } from '../lib/portadas.ts';
 
 type Tamano = 'estante' | 'menu' | 'ficha' | 'tarjeta';
+/**
+ * Prioridad de carga de la portada: «alta» para el libro que suele ser el LCP
+ * (eager + fetchpriority=high), «normal» para los visibles al cargar (eager) y
+ * «diferida» para los que pueden quedar fuera de pantalla (lazy).
+ */
+type Prioridad = 'alta' | 'normal' | 'diferida';
 
 interface Props {
   materia: SlugMateria;
@@ -27,6 +33,8 @@ interface Props {
   /** Lleva el nombre de la transición compartida (estante, menú y ficha; ver transiciones.css). */
   transicion?: boolean;
   tamano?: Tamano;
+  /** Por defecto: «normal» en el estante y la ficha, «diferida» en el resto. */
+  prioridad?: Prioridad;
 }
 
 const {
@@ -36,6 +44,7 @@ const {
   tamano = 'estante',
   decorativo: decorativoPedido = false,
   transicion = false,
+  prioridad = tamano === 'estante' || tamano === 'ficha' ? 'normal' : 'diferida',
 } = Astro.props;
 
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
@@ -44,6 +53,9 @@ if (!esSlugMateria(materia)) {
 }
 if (!['estante', 'menu', 'ficha', 'tarjeta'].includes(tamano)) {
   throw new Error(`Libro: tamaño desconocido «${tamano}».`);
+}
+if (!['alta', 'normal', 'diferida'].includes(prioridad)) {
+  throw new Error(`Libro: prioridad desconocida «${prioridad}».`);
 }
 const sinNombre = nombre === undefined || nombre.trim() === '';
 const decorativo = decorativoPedido || sinNombre;
@@ -85,7 +97,8 @@ const [ancho1x, ancho2x] = ANCHOS[tamano];
           sizes={`${String(ancho1x)}px`}
           format="webp"
           quality={78}
-          loading={tamano === 'estante' || tamano === 'ficha' ? 'eager' : 'lazy'}
+          loading={prioridad === 'diferida' ? 'lazy' : 'eager'}
+          fetchpriority={prioridad === 'alta' ? 'high' : undefined}
           decoding="async"
         />
       ) : (
