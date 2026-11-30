@@ -123,7 +123,7 @@ describe('materias (src/content/materias)', () => {
       'estructura-de-datos': [3, 'computacion', 'petroleo', 'Estructura de Datos'],
       estadistica: [3, 'ciencias-exactas', 'mostaza', 'Estadística'],
       'metodos-numericos': [3, 'ciencias-exactas', 'ciruela', 'Métodos Numéricos'],
-      'modelos-discretos': [3, 'computacion', 'pizarra', 'Modelos Discretos'],
+      'modelos-discretos': [3, 'computacion', 'vino', 'Modelos Discretos'],
       usabilidad: [4, 'computacion', 'terracota', 'Usabilidad'],
       'modelos-de-procesos': [4, 'computacion', 'verde-botella', 'Modelos de Procesos'],
     });

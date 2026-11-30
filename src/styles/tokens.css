@@ -16,14 +16,47 @@
   --color-muted-paper: #716b60;
   --color-highlight: rgb(244 211 94 / 55%);
 
-  /* Color por materia (tapa, pestañas, acentos) y su variante sobre ink */
-  --materia-estructura-de-datos: #1f4e5f;
-  --materia-estructura-de-datos-sobre-ink: #378caa;
-  --materia-estadistica: #c8962e;
-  --materia-usabilidad: #b5523b;
-  --materia-modelos-de-procesos: #3e6b48;
-  --materia-5: #5b3a5e;
-  --materia-6: #4a5560;
+  /*
+   * Tapas (color de cada materia). Tres valores por tapa: fondo de la tapa;
+   * -oscuro, texto sobre paper y fondo del botón con text-light; -sobre-ink,
+   * texto y bordes sobre ink e ink-soft. La materia nombra su tapa en su JSON.
+   */
+  --tapa-petroleo: #1f4e5f;
+  --tapa-petroleo-oscuro: #1f4e5f;
+  --tapa-petroleo-sobre-ink: #378caa;
+  --tapa-mostaza: #c8962e;
+  --tapa-mostaza-oscuro: #866002;
+  --tapa-mostaza-sobre-ink: #c8962e;
+  --tapa-terracota: #b5523b;
+  --tapa-terracota-oscuro: #aa4832;
+  --tapa-terracota-sobre-ink: #cb654e;
+  --tapa-verde-botella: #3e6b48;
+  --tapa-verde-botella-oscuro: #3e6b48;
+  --tapa-verde-botella-sobre-ink: #5f8d68;
+  --tapa-ciruela: #5b3a5e;
+  --tapa-ciruela-oscuro: #5b3a5e;
+  --tapa-ciruela-sobre-ink: #9b779e;
+  --tapa-pizarra: #4a5560;
+  --tapa-pizarra-oscuro: #4a5560;
+  --tapa-pizarra-sobre-ink: #78848f;
+  --tapa-vino: #732d39;
+  --tapa-vino-oscuro: #732d39;
+  --tapa-vino-sobre-ink: #ba6d76;
+  --tapa-cobre: #804d21;
+  --tapa-cobre-oscuro: #804d21;
+  --tapa-cobre-sobre-ink: #ad774c;
+  --tapa-oliva: #737734;
+  --tapa-oliva-oscuro: #666a26;
+  --tapa-oliva-sobre-ink: #828744;
+  --tapa-jade: #489992;
+  --tapa-jade-oscuro: #1a726c;
+  --tapa-jade-sobre-ink: #489992;
+  --tapa-anil: #39417d;
+  --tapa-anil-oscuro: #39417d;
+  --tapa-anil-sobre-ink: #737fc1;
+  --tapa-malva: #816fa3;
+  --tapa-malva-oscuro: #705e91;
+  --tapa-malva-sobre-ink: #8c7aae;
 
   /* Colores de apoyo (acierto y error siempre con icono y texto) */
   --color-success: #2f6b3a;

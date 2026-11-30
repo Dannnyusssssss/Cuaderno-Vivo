@@ -38,7 +38,7 @@ export interface CajaDiagrama {
   readonly y: number;
   readonly ancho: number;
   readonly alto: number;
-  /** Alto del encabezado (nombre), relleno con el color de la materia. */
+  /** Alto del encabezado (nombre), relleno con la versión oscura de la tapa de la materia. */
   readonly altoEncabezado: number;
   /** Coordenadas y de las líneas que separan los compartimentos. */
   readonly separadores: readonly number[];

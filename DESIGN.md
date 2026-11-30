@@ -26,19 +26,27 @@ Tres ideas guían todo:
 | `muted-paper` | `#716B60` | Texto secundario sobre `paper` |
 | `highlight` | `#F4D35E` al 55 % | Efecto resaltador |
 
-### Color por materia (tapa del cuaderno, pestañas, acentos de su sección)
-| Materia | Color | Texto y bordes sobre `ink` |
-|---|---|---|
-| Estructura de Datos | `#1F4E5F` azul petróleo | `#378CAA` |
-| Estadística | `#C8962E` mostaza | Pendiente |
-| Usabilidad | `#B5523B` terracota | Pendiente |
-| Modelos de Procesos | `#3E6B48` verde botella | Pendiente |
-| Materia 5 | `#5B3A5E` ciruela | Pendiente |
-| Materia 6 | `#4A5560` pizarra | Pendiente |
+### Tapas (color de cada materia: tapa del cuaderno, pestañas, acentos de su sección)
+Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el fondo de la tapa, su versión oscura (texto sobre `paper` y fondo del botón principal con `text-light`) y su versión sobre `ink` (texto y bordes sobre `ink` e `ink-soft`).
 
-- Dentro de una materia, su color es el único acento. No se mezclan colores de materias en la misma vista, salvo en la portada.
-- El color de la tapa sirve como fondo (tapa, botón principal) y como texto sobre `paper`. Sobre `ink` o `ink-soft`, el texto y los bordes usan la columna «sobre `ink`», que cumple contraste AA en los dos fondos.
-- **Contraste pendiente** (se resuelve antes de dar contenido a cada materia): sobre `ink`, Usabilidad, Modelos de Procesos, Materia 5 y Materia 6 no llegan a 4,5:1 y necesitan su variante; en el botón principal, `text-light` sobre mostaza (Estadística) no llega a 4,5:1 y conviene `text-dark`, y sobre terracota (Usabilidad) queda justo por debajo.
+| Tapa | Fondo | Oscuro | Sobre `ink` |
+|---|---|---|---|
+| petróleo | `#1F4E5F` | `#1F4E5F` | `#378CAA` |
+| mostaza | `#C8962E` | `#866002` | `#C8962E` |
+| terracota | `#B5523B` | `#AA4832` | `#CB654E` |
+| verde botella | `#3E6B48` | `#3E6B48` | `#5F8D68` |
+| ciruela | `#5B3A5E` | `#5B3A5E` | `#9B779E` |
+| pizarra | `#4A5560` | `#4A5560` | `#78848F` |
+| vino | `#732D39` | `#732D39` | `#BA6D76` |
+| cobre | `#804D21` | `#804D21` | `#AD774C` |
+| oliva | `#737734` | `#666A26` | `#828744` |
+| jade | `#489992` | `#1A726C` | `#489992` |
+| añil | `#39417D` | `#39417D` | `#737FC1` |
+| malva | `#816FA3` | `#705E91` | `#8C7AAE` |
+
+- Todas las tapas cumplen AA (4,5:1) en sus usos, se usen o no. Los datos de la materia nombran su tapa; los valores viven aquí.
+- Dos materias del mismo semestre no comparten tapa, y dos vecinas en el estante tampoco; con muchas materias, los colores se repiten entre semestres y el nombre del cuaderno es siempre la señal principal.
+- Dentro de una materia, su color es el único acento. No se mezclan colores de materias en la misma vista, salvo en la portada y en el menú «Materias».
 
 ### Colores de apoyo
 | Token | Valor | Uso |
@@ -100,14 +108,14 @@ Tres ideas guían todo:
 ## 4. Páginas
 
 ### 4.1 Portada
-- **Hero:** título "Cuaderno Vivo" enorme en serif sobre `ink`. Debajo, los cuadernos de todas las materias en abanico con perspectiva 3D. Al pasar el cursor, el cuaderno se adelanta y se inclina hacia el usuario; al hacer clic, vuela al centro y se pasa a la ficha.
+- **Hero:** título "Cuaderno Vivo" enorme en serif sobre `ink`; debajo, una barra discreta de filtros (Área y Semestre) y el **estante en cascada**: los cuadernos de todas las materias en una fila diagonal escalonada, con el grosor de las hojas visible en el canto. De cada cuaderno tapado se ve una franja con su nombre corto. Al pasar el cursor, los cuadernos cercanos suben en una ola suave y se inclinan levemente; mientras dura, la ola puede pasar por delante del título. Con el foco del teclado, el cuaderno sube completo y queda al frente. Al hacer clic, vuela al centro y se pasa a la ficha. Al abrir la página, los cuadernos entran escalonados (menos de 1 s). Si no caben con una franja de al menos 56 px, la fila se desplaza en horizontal con botones de anterior y siguiente.
 - **Presentación:** un párrafo en primera persona (quién eres, qué es el sitio) que se revela palabra por palabra al hacer scroll.
 - **Línea del semestre:** una línea horizontal con hitos (inicio, parciales, proyectos, finales) y un marcador de "hoy" que avanza solo.
 - **Accesos:** "Últimas unidades agregadas" (3 tarjetas) y enlace a Trabajos.
 
 ### 4.2 Ficha de la materia
 - A la izquierda, el cuaderno cerrado de la materia, girando lento en 3D (se puede arrastrar para rotarlo).
-- A la derecha, en columna: nombre, docente, créditos, horario y una descripción breve del sílabo.
+- A la derecha, en columna: nombre, créditos, horario y una descripción breve del sílabo.
 - Un anillo de progreso con el porcentaje de unidades documentadas.
 - Botón principal "Abrir cuaderno". Al pulsarlo, la tapa se abre, el fondo pasa de `ink` a `paper` y aparece el índice.
 
@@ -136,7 +144,7 @@ Tres ideas guían todo:
 - Cada trabajo abre una ficha con descripción, qué aprendiste y enlaces.
 
 ### 4.7 Navegación y pie
-- **Barra superior** mínima y transparente sobre la portada. "Materias" despliega tarjetas con la tapa de cada cuaderno y su progreso.
+- **Barra superior** mínima y transparente sobre la portada. "Materias" despliega un panel con las materias agrupadas por semestre; cada una es una fila compacta con su mini tapa, nombre, área y estado. El panel tiene alto máximo y desplazamiento propio.
 - **Pie de página:** un cajón de escritorio que se abre al llegar al final y muestra enlaces, contacto y el archivo de semestres anteriores.
 - **Carga entre vistas:** una espiral de cuaderno que se dibuja trazo a trazo (máx. 1 s; si carga antes, no se muestra).
 
@@ -144,10 +152,10 @@ Tres ideas guían todo:
 
 | Componente | Reglas |
 |---|---|
-| Cuaderno (tapa) | Proporción 3:4, color de la materia, espiral a la izquierda, etiqueta de papel con el nombre en serif, sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. |
+| Cuaderno (tapa) | Proporción 3:4, color de la materia, espiral a la izquierda, etiqueta de papel con el nombre en serif, sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. En el estante, canto con el grosor de las hojas. Tamaños: estante, menú, ficha y tarjeta. |
 | Pestaña de unidad | Sale del borde, número en mono, se adelanta al pasar el cursor. |
 | Tarjeta | Sin bordes duros: fondo `ink-soft` o `paper` y sombra; radio 14 px. |
-| Botón principal | Fondo del color de la materia (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |
+| Botón principal | Fondo de la versión oscura de la tapa (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |
 | Nota adhesiva | Amarilla pálida, fuente a mano, giro de ±2°, sombra ligera. |
 | Resaltador | Se pinta de izquierda a derecha en 600 ms al entrar en pantalla, una sola vez. |
 | Estados del botón | Cursor encima: el fondo se mezcla al 85 % con `ink`, sube 1 px y toma la sombra suave. Pulsado: baja 1 px, sin sombra. Deshabilitado: fondo `paper-line` y texto `muted-paper` (sobre `ink`: `ink-soft` y `muted`), cursor de prohibido. Con reducir movimiento, sin desplazamiento. Zona táctil mínima de 44 px. |
@@ -160,12 +168,13 @@ Tres ideas guían todo:
 
 - Transiciones de página que conservan el objeto: el cuaderno que se toca en la portada es el mismo que aparece en la ficha (transición compartida).
 - Curvas suaves y con peso (ease-out de 400–700 ms); nada de rebotes exagerados.
+- El estante usa resortes amortiguados en vez de curvas fijas, sin rebote visible (sobrepaso ≤ 3 %); se detiene en reposo y nunca se mueve solo.
 - Las animaciones de scroll se reproducen una sola vez y nunca bloquean la lectura.
-- Con `prefers-reduced-motion`: sin 3D ni parallax; cambios con fundido simple.
+- Con `prefers-reduced-motion`: sin 3D, parallax ni ola; cambios con fundido simple.
 
 ## 7. Adaptación
 
-- **Celular:** el abanico de la portada pasa a un carrusel horizontal deslizable; la ficha apila el cuaderno arriba y los datos abajo; las notas al margen se vuelven notas desplegables dentro del texto; las pestañas pasan a un selector fijo abajo.
+- **Celular:** el estante pasa a un carrusel horizontal deslizable, sin avance automático; el cuaderno centrado queda alzado; la ficha apila el cuaderno arriba y los datos abajo; las notas al margen se vuelven notas desplegables dentro del texto; las pestañas pasan a un selector fijo abajo.
 - Zonas táctiles de al menos 44 px. Todo navegable con teclado y con foco visible.
 - Contraste AA mínimo en todo el texto. Única excepción: el texto de un control deshabilitado (`muted-paper` sobre `paper-line`, 3,5:1), que WCAG 2.1 exime por estar inactivo; sigue siendo legible y no es la única señal del estado.
 
@@ -180,4 +189,4 @@ Tres ideas guían todo:
 - Íconos genéricos de librería usados como decoración, emojis en títulos.
 - Frases de marketing ("Desbloquea tu potencial", "El futuro del aprendizaje").
 - Copiar diseños ajenos completos o su texto de ejemplo.
-- Animaciones que no aportan nada o que tapan el contenido.
+- Animaciones que no aportan nada o que tapan el contenido (excepción: la ola del estante puede pasar por delante del título mientras el usuario mueve el cursor; en reposo nada lo tapa).

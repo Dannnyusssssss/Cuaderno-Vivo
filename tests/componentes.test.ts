@@ -34,6 +34,15 @@ describe('Boton', () => {
     expect(html).toContain('Abrir cuaderno');
   });
 
+  // El color que pinta esa tapa (su versión oscura) lo prueban estilos-componentes y contraste.
+  it('acepta cualquier materia visible y emite su tapa', async () => {
+    for (const materia of SITE.materiasVisibles) {
+      const html = await pintar(Boton, { variante: { materia } });
+      const [boton] = etiquetas(html).filter((e) => e.nombre === 'button');
+      expect(boton?.atributos.get('data-tapa'), materia).toBe(tapaDe(materia));
+    }
+  });
+
   it('con ruta es un enlace interno que pasa por url.ts', async () => {
     const html = await pintar(Boton, { variante: 'portada', ruta: 'materias/' });
     const [enlace] = etiquetas(html).filter((e) => e.nombre === 'a');
@@ -65,12 +74,8 @@ describe('Boton', () => {
     ],
     ['enlace deshabilitado', { variante: ED, ruta: 'a/', deshabilitado: true }, /deshabilitar/],
     ['ruta que sale del sitio', { variante: ED, ruta: '//x.com/' }, /Ruta interna inválida/],
-    [
-      'materia sin contraste aprobado',
-      { variante: { materia: 'estadistica' } },
-      /variante no permitida/,
-    ],
     ['materia inexistente', { variante: { materia: 'no-existe' } }, /variante no permitida/],
+    ['materia que no es texto', { variante: { materia: 3 } }, /variante no permitida/],
     ['variante vacía', {}, /variante no permitida/],
     ['tipo en un enlace', { variante: ED, ruta: 'a/', tipo: 'submit' }, /tipo/],
   ])('rechaza %s (detiene el build)', async (_caso, props, mensaje) => {

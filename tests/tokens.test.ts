@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { variablesCss } from '../src/lib/tokens-css.ts';
+import { NOMBRE_TAPA, TAPAS, type Tapa } from '../src/config/tapas.ts';
 
 const design = readFileSync('DESIGN.md', 'utf8');
 const tokens = variablesCss(readFileSync('src/styles/tokens.css', 'utf8'));
@@ -75,23 +76,18 @@ describe('tokens.css refleja DESIGN.md', () => {
     }
   });
 
-  it('color por materia y su variante sobre ink', () => {
-    const filas = filasDeTabla('### Color por materia');
-    expect(filas).toHaveLength(6);
-    for (const [materia = '', color = '', sobreInk = ''] of filas) {
-      // «Materia 5» → --materia-5 (sin repetir «materia»).
-      const base = `--materia-${slug(materia).replace(/^materia-/, '')}`;
-      expect(tokens.get(base)?.toLowerCase(), materia).toBe(hexDe(color));
-      const variante = hexDe(sobreInk);
-      if (variante === undefined) {
-        expect(tokens.has(`${base}-sobre-ink`), `${materia} no tiene variante aprobada`).toBe(
-          false,
-        );
-      } else {
-        expect(tokens.get(`${base}-sobre-ink`)?.toLowerCase(), `${materia} sobre ink`).toBe(
-          variante,
-        );
-      }
+  it('tapas: fondo, oscuro y sobre ink, las mismas y en el mismo orden que TAPAS', () => {
+    const filas = filasDeTabla('### Tapas');
+    // «petróleo» → petroleo, «verde botella» → verde-botella, «añil» → anil.
+    expect(filas.map(([nombre = '']) => slug(nombre))).toEqual([...TAPAS]);
+    for (const [nombre = '', fondo = '', oscuro = '', sobreInk = ''] of filas) {
+      const base = `--tapa-${slug(nombre)}`;
+      expect(tokens.get(base)?.toLowerCase(), `${nombre}: fondo`).toBe(hexDe(fondo));
+      expect(tokens.get(`${base}-oscuro`)?.toLowerCase(), `${nombre}: oscuro`).toBe(hexDe(oscuro));
+      expect(tokens.get(`${base}-sobre-ink`)?.toLowerCase(), `${nombre}: sobre ink`).toBe(
+        hexDe(sobreInk),
+      );
+      expect(NOMBRE_TAPA[slug(nombre) as Tapa], `nombre de ${nombre}`).toBe(nombre);
     }
   });
 
@@ -280,12 +276,9 @@ describe('tokens.css refleja DESIGN.md', () => {
         esperados.add(`--color-${celdaToken.replace(/`/g, '')}`);
       }
     }
-    for (const [materia = '', , sobreInk = ''] of filasDeTabla('### Color por materia')) {
-      const base = `--materia-${slug(materia).replace(/^materia-/, '')}`;
-      esperados.add(base);
-      if (hexDe(sobreInk) !== undefined) {
-        esperados.add(`${base}-sobre-ink`);
-      }
+    for (const [nombre = ''] of filasDeTabla('### Tapas')) {
+      const base = `--tapa-${slug(nombre)}`;
+      esperados.add(base).add(`${base}-oscuro`).add(`${base}-sobre-ink`);
     }
     expect([...tokens.keys()].sort()).toEqual([...esperados].sort());
   });

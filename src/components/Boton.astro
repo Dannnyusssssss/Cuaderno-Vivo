@@ -1,20 +1,15 @@
 ---
-// Botón principal (DESIGN.md §5): fondo del color de la materia o text-light en
-// la portada, mayúsculas, radio total, zona táctil de 44 px. Un solo botón
-// principal por vista, con un texto que dice la acción y su objeto.
-//
-// Solo admite materias con el contraste del botón aprobado en DESIGN.md:
-// hoy, Estructura de Datos. Las demás se agregan al resolver su contraste.
+// Botón principal (DESIGN.md §5): fondo de la versión oscura de la tapa de la
+// materia o text-light en la portada, mayúsculas, radio total, zona táctil de
+// 44 px. Un solo botón principal por vista, con un texto que dice la acción y su
+// objeto. Toda tapa cumple AA con text-light sobre su versión oscura (test).
 import { esEnlaceExternoSeguro, ruta as rutaInterna } from '../lib/url.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
-
-// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
-const MATERIAS_CON_BOTON = ['estructura-de-datos'] as const;
-type MateriaConBoton = (typeof MATERIAS_CON_BOTON)[number];
+import { SITE, esSlugMateria, type SlugMateria } from '../config/site.ts';
 
 interface Props {
   /** Color del botón: el de una materia o el de la portada (text-light sobre ink). */
-  variante: { materia: MateriaConBoton } | 'portada';
+  variante: { materia: SlugMateria } | 'portada';
   /** Ruta interna relativa a la base del sitio: convierte el botón en enlace. */
   ruta?: string;
   /** Enlace externo (solo https): se abre en la misma pestaña, con rel seguro. */
@@ -27,15 +22,14 @@ interface Props {
 
 const { variante, ruta, enlaceExterno, tipo, deshabilitado = false, forzarEstado } = Astro.props;
 
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+const materiaPedida: unknown =
+  typeof variante === 'object' ? (variante as { materia?: unknown }).materia : undefined;
 const varianteValida =
-  variante === 'portada' ||
-  (typeof variante === 'object' &&
-    (MATERIAS_CON_BOTON as readonly string[]).includes(
-      (variante as { materia?: unknown }).materia as string,
-    ));
+  variante === 'portada' || (typeof materiaPedida === 'string' && esSlugMateria(materiaPedida));
 if (!varianteValida) {
   throw new Error(
-    `Boton: variante no permitida (${JSON.stringify(variante)}); solo «portada» o una materia con contraste aprobado: ${MATERIAS_CON_BOTON.join(', ')}.`,
+    `Boton: variante no permitida (${JSON.stringify(variante)}); solo «portada» o una materia visible: ${SITE.materiasVisibles.join(', ')}.`,
   );
 }
 if (!Astro.slots.has('default')) {
@@ -84,7 +78,7 @@ const href = ruta !== undefined ? rutaInterna(ruta) : enlaceExterno;
 
 <style>
   .boton {
-    --fondo-boton: var(--materia);
+    --fondo-boton: var(--materia-oscuro);
     --texto-boton: var(--color-text-light);
     display: inline-flex;
     align-items: center;

@@ -2,9 +2,45 @@
 // salen de tokens.css (DESIGN.md); un test los mide y la página de estilos los muestra.
 
 import type { ParContraste } from '../lib/tokens-css.ts';
+import { NOMBRE_TAPA, TAPAS, type Tapa } from './tapas.ts';
 
-const ED = '--materia-estructura-de-datos';
-const ED_INK = '--materia-estructura-de-datos-sobre-ink';
+/**
+ * Los usos de cada tapa de la paleta (se usen o no): su versión oscura como texto
+ * sobre papel y como fondo del botón (en reposo y con el cursor encima) con
+ * text-light, y su versión sobre ink como texto sobre ink e ink-soft.
+ */
+function paresDeTapa(tapa: Tapa): ParContraste[] {
+  const nombre = NOMBRE_TAPA[tapa];
+  const oscuro = `--tapa-${tapa}-oscuro`;
+  const sobreInk = `--tapa-${tapa}-sobre-ink`;
+  return [
+    {
+      uso: `Tapa ${nombre}: texto sobre papel`,
+      texto: oscuro,
+      fondo: '--color-paper',
+      minimo: 4.5,
+    },
+    { uso: `Tapa ${nombre}: sobre ink`, texto: sobreInk, fondo: '--color-ink', minimo: 4.5 },
+    {
+      uso: `Tapa ${nombre}: sobre ink-soft`,
+      texto: sobreInk,
+      fondo: '--color-ink-soft',
+      minimo: 4.5,
+    },
+    {
+      uso: `Tapa ${nombre}: botón principal`,
+      texto: '--color-text-light',
+      fondo: oscuro,
+      minimo: 4.5,
+    },
+    {
+      uso: `Tapa ${nombre}: botón al pasar el cursor`,
+      texto: '--color-text-light',
+      fondo: { mezcla: [oscuro, '--boton-hover-mezcla', '--color-ink'] },
+      minimo: 4.5,
+    },
+  ];
+}
 
 export const PARES_CONTRASTE: readonly ParContraste[] = [
   // DESIGN.md
@@ -44,30 +80,7 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
     fondo: '--color-paper',
     minimo: 4.5,
   },
-  {
-    uso: 'Estructura de Datos sobre papel',
-    texto: ED,
-    fondo: '--color-paper',
-    minimo: 4.5,
-  },
-  {
-    uso: 'Estructura de Datos sobre ink',
-    texto: ED_INK,
-    fondo: '--color-ink',
-    minimo: 4.5,
-  },
-  {
-    uso: 'Estructura de Datos sobre ink-soft',
-    texto: ED_INK,
-    fondo: '--color-ink-soft',
-    minimo: 4.5,
-  },
-  {
-    uso: 'Botón principal de Estructura de Datos',
-    texto: '--color-text-light',
-    fondo: ED,
-    minimo: 4.5,
-  },
+  ...TAPAS.flatMap(paresDeTapa),
   {
     uso: 'Botón principal de la portada',
     texto: '--color-ink',
@@ -82,12 +95,6 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
   },
 
   // Colores de apoyo, foco y estados del botón
-  {
-    uso: 'Botón de Estructura de Datos al pasar el cursor',
-    texto: '--color-text-light',
-    fondo: { mezcla: [ED, '--boton-hover-mezcla', '--color-ink'] },
-    minimo: 4.5,
-  },
   {
     uso: 'Botón de la portada al pasar el cursor',
     texto: '--color-ink',

@@ -1,32 +1,80 @@
 /*
  * Color de cada tapa según el atributo data-tapa, que los componentes toman del
  * JSON de su materia (sin estilos en línea). Una regla por tapa de
- * src/config/tapas.ts (un test lo comprueba).
- * --materia: tapa, botón principal y texto sobre papel.
- * --materia-sobre-ink: texto y bordes sobre ink; solo existe para las tapas
- * con variante aprobada en DESIGN.md (las demás no usan texto de color sobre ink).
+ * src/config/tapas.ts (un test lo comprueba); los valores viven en tokens.css.
+ * --materia: fondo de la tapa del cuaderno.
+ * --materia-oscuro: texto sobre papel y fondo del botón o del encabezado con text-light.
+ * --materia-sobre-ink: texto y bordes sobre ink e ink-soft.
  */
+
 [data-tapa='petroleo'] {
-  --materia: var(--materia-estructura-de-datos);
-  --materia-sobre-ink: var(--materia-estructura-de-datos-sobre-ink);
+  --materia: var(--tapa-petroleo);
+  --materia-oscuro: var(--tapa-petroleo-oscuro);
+  --materia-sobre-ink: var(--tapa-petroleo-sobre-ink);
 }
 
 [data-tapa='mostaza'] {
-  --materia: var(--materia-estadistica);
+  --materia: var(--tapa-mostaza);
+  --materia-oscuro: var(--tapa-mostaza-oscuro);
+  --materia-sobre-ink: var(--tapa-mostaza-sobre-ink);
 }
 
 [data-tapa='terracota'] {
-  --materia: var(--materia-usabilidad);
+  --materia: var(--tapa-terracota);
+  --materia-oscuro: var(--tapa-terracota-oscuro);
+  --materia-sobre-ink: var(--tapa-terracota-sobre-ink);
 }
 
 [data-tapa='verde-botella'] {
-  --materia: var(--materia-modelos-de-procesos);
+  --materia: var(--tapa-verde-botella);
+  --materia-oscuro: var(--tapa-verde-botella-oscuro);
+  --materia-sobre-ink: var(--tapa-verde-botella-sobre-ink);
 }
 
 [data-tapa='ciruela'] {
-  --materia: var(--materia-5);
+  --materia: var(--tapa-ciruela);
+  --materia-oscuro: var(--tapa-ciruela-oscuro);
+  --materia-sobre-ink: var(--tapa-ciruela-sobre-ink);
 }
 
 [data-tapa='pizarra'] {
-  --materia: var(--materia-6);
+  --materia: var(--tapa-pizarra);
+  --materia-oscuro: var(--tapa-pizarra-oscuro);
+  --materia-sobre-ink: var(--tapa-pizarra-sobre-ink);
+}
+
+[data-tapa='vino'] {
+  --materia: var(--tapa-vino);
+  --materia-oscuro: var(--tapa-vino-oscuro);
+  --materia-sobre-ink: var(--tapa-vino-sobre-ink);
+}
+
+[data-tapa='cobre'] {
+  --materia: var(--tapa-cobre);
+  --materia-oscuro: var(--tapa-cobre-oscuro);
+  --materia-sobre-ink: var(--tapa-cobre-sobre-ink);
+}
+
+[data-tapa='oliva'] {
+  --materia: var(--tapa-oliva);
+  --materia-oscuro: var(--tapa-oliva-oscuro);
+  --materia-sobre-ink: var(--tapa-oliva-sobre-ink);
+}
+
+[data-tapa='jade'] {
+  --materia: var(--tapa-jade);
+  --materia-oscuro: var(--tapa-jade-oscuro);
+  --materia-sobre-ink: var(--tapa-jade-sobre-ink);
+}
+
+[data-tapa='anil'] {
+  --materia: var(--tapa-anil);
+  --materia-oscuro: var(--tapa-anil-oscuro);
+  --materia-sobre-ink: var(--tapa-anil-sobre-ink);
+}
+
+[data-tapa='malva'] {
+  --materia: var(--tapa-malva);
+  --materia-oscuro: var(--tapa-malva-oscuro);
+  --materia-sobre-ink: var(--tapa-malva-sobre-ink);
 }

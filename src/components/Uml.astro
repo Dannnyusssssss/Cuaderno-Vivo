@@ -4,24 +4,22 @@
 // textual para lectores de pantalla. Un test comprueba que el diagrama coincide
 // con las declaraciones del .h.
 //
-// Solo Estructura de Datos por ahora: el contraste del texto sobre el color de
-// las demás materias está pendiente en DESIGN.md (como en Boton).
+// El encabezado de cada clase usa la versión oscura de la tapa de la materia,
+// con text-light encima (toda tapa cumple AA en ese par: test de contraste).
 import { leerMeta } from '../lib/ejercicios-cpp.ts';
 import { disenarDiagrama } from '../lib/diagrama-clases.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
-import { esSlugMateria, type SlugMateria } from '../config/site.ts';
+import { esSlugMateria } from '../config/site.ts';
 
 interface Props {
   /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
   ejercicio: string;
 }
 
-const MATERIAS_CON_CONTRASTE: readonly SlugMateria[] = ['estructura-de-datos'];
-
 const { ejercicio } = Astro.props;
 const materia = ejercicio.split('/')[0] ?? '';
-if (!esSlugMateria(materia) || !MATERIAS_CON_CONTRASTE.includes(materia)) {
-  throw new Error(`Uml: la materia «${materia}» aún no tiene el contraste resuelto en DESIGN.md.`);
+if (!esSlugMateria(materia)) {
+  throw new Error(`Uml: materia desconocida «${materia}» en el ejercicio «${ejercicio}».`);
 }
 const meta = leerMeta(ejercicio);
 const diagrama = disenarDiagrama(meta.uml);
@@ -173,7 +171,7 @@ const marca = (nombre: string | undefined) =>
   }
 
   .uml__encabezado {
-    fill: var(--materia);
+    fill: var(--materia-oscuro);
     stroke: var(--color-text-dark);
     stroke-width: 1.5;
   }

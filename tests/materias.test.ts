@@ -78,14 +78,46 @@ describe('tapas y su color', () => {
     expect(materiasCss).not.toMatch(/\[data-materia=/);
   });
 
-  it('cada regla da a --materia un token que existe en tokens.css', () => {
+  it('cada regla da a la tapa sus tres valores, con los tokens de esa tapa', () => {
+    const roles = [
+      ['--materia', ''],
+      ['--materia-oscuro', '-oscuro'],
+      ['--materia-sobre-ink', '-sobre-ink'],
+    ] as const;
     for (const tapa of TAPAS) {
       const bloque = new RegExp(`\\[data-tapa='${tapa}'\\]\\s*\\{([^}]*)\\}`).exec(
         materiasCss,
       )?.[1];
-      const token = /--materia:\s*var\((--[a-z0-9-]+)\)/.exec(bloque ?? '')?.[1];
-      expect(token, tapa).toBeDefined();
-      expect(tokens.has(token ?? ''), `${tapa} → ${String(token)}`).toBe(true);
+      for (const [propiedad, sufijo] of roles) {
+        const esperado = `--tapa-${tapa}${sufijo}`;
+        expect(bloque, `${tapa} ${propiedad}`).toContain(`${propiedad}: var(${esperado});`);
+        expect(tokens.has(esperado), esperado).toBe(true);
+      }
+    }
+  });
+
+  it('dos materias del mismo semestre no comparten tapa, ni dos vecinas del estante', () => {
+    const lista = listaDeMaterias(entradasReales());
+    const porSemestre = new Map<number, string[]>();
+    for (const materia of lista) {
+      porSemestre.set(materia.semestre, [
+        ...(porSemestre.get(materia.semestre) ?? []),
+        materia.tapa,
+      ]);
+    }
+    for (const [semestre, tapas] of porSemestre) {
+      expect(new Set(tapas).size, `semestre ${String(semestre)}: ${tapas.join(', ')}`).toBe(
+        tapas.length,
+      );
+    }
+    // Vecinas en el estante completo y en el filtrado por área, que junta materias
+    // de semestres distintos (el filtro por semestre deja vecinas que ya lo eran).
+    const estantes = [lista, ...SITE.areas.map((a) => filtrarMaterias(lista, { area: a.slug }))];
+    for (const estante of estantes) {
+      estante.slice(1).forEach((materia, i) => {
+        const anterior = estante[i];
+        expect(materia.tapa, `${anterior?.slug ?? ''} / ${materia.slug}`).not.toBe(anterior?.tapa);
+      });
     }
   });
 

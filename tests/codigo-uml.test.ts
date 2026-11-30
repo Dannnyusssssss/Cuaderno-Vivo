@@ -93,10 +93,12 @@ describe('Uml', () => {
     }
   });
 
-  it('el encabezado usa el color de la materia por data-materia', async () => {
+  it('la figura lleva su materia y su tapa, y es una región enfocable con nombre', async () => {
     const html = await pintar(Uml, { ejercicio: RUTA });
     const [figura] = etiquetas(html).filter((e) => e.nombre === 'figure');
     expect(figura?.atributos.get('data-materia')).toBe('estructura-de-datos');
+    // La tapa da el color del encabezado (materias.css).
+    expect(figura?.atributos.get('data-tapa')).toBe('petroleo');
     // Región enfocable con nombre: si no cabe, se desplaza con el teclado.
     expect(figura?.atributos.get('tabindex')).toBe('0');
     expect(figura?.atributos.get('aria-label')).toBe(
@@ -104,9 +106,9 @@ describe('Uml', () => {
     );
   });
 
-  it('una materia sin contraste resuelto o una ruta inválida detienen el build', async () => {
-    await expect(pintar(Uml, { ejercicio: 'estadistica/00-bases/nodo-cadena' })).rejects.toThrow(
-      /contraste resuelto/,
+  it('una materia desconocida o una ruta inválida detienen el build', async () => {
+    await expect(pintar(Uml, { ejercicio: 'quimica/00-bases/nodo-cadena' })).rejects.toThrow(
+      /materia desconocida «quimica»/,
     );
     await expect(pintar(Uml, { ejercicio: 'estructura-de-datos/x' })).rejects.toThrow(
       /Ruta de ejercicio inválida/,
