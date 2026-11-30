@@ -7,6 +7,7 @@ import Boton from '../components/Boton.astro';
 import Codigo from '../components/Codigo.astro';
 import Libro from '../components/Libro.astro';
 import NotaAdhesiva from '../components/NotaAdhesiva.astro';
+import Pestana from '../components/Pestana.astro';
 import Resaltador from '../components/Resaltador.astro';
 import Sello from '../components/Sello.astro';
 import Tarjeta from '../components/Tarjeta.astro';
@@ -160,6 +161,56 @@ const filas = PARES_CONTRASTE.map((par) => {
       </div>
     </section>
 
+    <section aria-labelledby="t-pestanas">
+      <h2 id="t-pestanas">Pestaña de unidad (propuesta, Hito 3)</h2>
+      <p class="etiqueta">
+        Salen del borde derecho de la hoja. Los enlaces de muestra no llevan a ninguna unidad.
+      </p>
+      <div class="pestanas-muestra">
+        <div class="pestanas-muestra__fila">
+          <Pestana
+            materia="estructura-de-datos"
+            numero="1.1"
+            titulo="Tipos de datos abstractos"
+            estado="publicada"
+            ruta="estilos"
+          />
+          <span class="etiqueta">Publicada, en reposo</span>
+        </div>
+        <div class="pestanas-muestra__fila">
+          <Pestana
+            materia="estructura-de-datos"
+            numero="1.2"
+            titulo="Recursividad"
+            estado="publicada"
+            ruta="estilos"
+            forzarEstado="hover"
+          />
+          <span class="etiqueta">Publicada, cursor encima (se adelanta)</span>
+        </div>
+        <div class="pestanas-muestra__fila">
+          <Pestana
+            materia="estructura-de-datos"
+            numero="1.3"
+            titulo="Listas"
+            estado="publicada"
+            ruta="estilos"
+            forzarEstado="foco"
+          />
+          <span class="etiqueta">Publicada, con foco del teclado</span>
+        </div>
+        <div class="pestanas-muestra__fila">
+          <Pestana
+            materia="estructura-de-datos"
+            numero="2.5"
+            titulo="Grafos"
+            estado="en-preparacion"
+          />
+          <span class="etiqueta">En preparación (sin enlace, no se adelanta)</span>
+        </div>
+      </div>
+    </section>
+
     <section aria-labelledby="t-tarjetas">
       <h2 id="t-tarjetas">Tarjeta, nota adhesiva y sello</h2>
       <div class="fila fila--arriba">
@@ -299,6 +350,18 @@ const filas = PARES_CONTRASTE.map((par) => {
 <style>
   .cabecera {
     padding: var(--espacio-6) var(--espacio-5);
+  }
+  /* Borde de hoja de muestra: las pestañas salen de él. */
+  .pestanas-muestra {
+    display: grid;
+    gap: var(--espacio-2);
+    padding-block: var(--espacio-4);
+    border-inline-start: 1px solid var(--color-paper-line);
+  }
+  .pestanas-muestra__fila {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-5);
   }
   .titulo {
     margin: 0;

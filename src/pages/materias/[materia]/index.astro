@@ -3,8 +3,7 @@
 // girar (arrastrando o con botones), y sus datos reales: nombre, área,
 // semestre, estado, descripción si la hay y el anillo de unidades documentadas.
 // Créditos y horario solo aparecen cuando el JSON los tenga. El botón «Abrir
-// cuaderno» queda deshabilitado, con su explicación, hasta que exista la página
-// del cuaderno abierto.
+// cuaderno» (solo en las materias abiertas) lleva al índice del cuaderno abierto.
 import { getCollection } from 'astro:content';
 import AnilloProgreso from '../../../components/AnilloProgreso.astro';
 import Boton from '../../../components/Boton.astro';
@@ -94,16 +93,9 @@ const abierta = materia.estado === 'abierta';
 
       {abierta && (
         <div class="ficha__accion">
-          <Boton
-            variante={{ materia: materia.slug }}
-            deshabilitado
-            describidoPor="ficha-nota-abrir"
-          >
+          <Boton variante={{ materia: materia.slug }} ruta={`materias/${materia.slug}/abrir/`}>
             Abrir cuaderno de {materia.nombre}
           </Boton>
-          <p class="ficha__nota" id="ficha-nota-abrir">
-            El cuaderno abierto, con el índice de unidades, llega con la primera unidad publicada.
-          </p>
         </div>
       )}
 
@@ -236,13 +228,6 @@ const abierta = materia.estado === 'abierta';
     display: grid;
     gap: var(--espacio-2);
     justify-items: start;
-  }
-
-  .ficha__nota {
-    max-inline-size: 42ch;
-    margin: 0;
-    color: var(--color-muted);
-    font-size: 0.9375rem;
   }
 
   .ficha__volver a {

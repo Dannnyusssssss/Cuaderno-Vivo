@@ -1,0 +1,137 @@
+---
+// Pestaña de unidad (DESIGN.md §5): sale del borde derecho de la hoja, con el
+// número de la unidad en mono, y se adelanta al pasar el cursor o con el foco.
+// Dos estados de contenido: «publicada» (enlace a la unidad, fondo de la versión
+// oscura de la tapa con text-light) y «en preparación» (sin enlace, papel con
+// borde discontinuo y el estado en el nombre accesible). El estado nunca se
+// distingue solo por el color: cambian el relleno, el borde y el texto.
+import { esSlugMateria, type SlugMateria } from '../config/site.ts';
+import { textoEstadoUnidad, type EstadoUnidad } from '../lib/indice.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { ruta as rutaInterna } from '../lib/url.ts';
+
+interface Props {
+  materia: SlugMateria;
+  numero: string;
+  titulo: string;
+  estado: EstadoUnidad;
+  /** Ruta interna de la unidad: obligatoria si está publicada, prohibida si no. */
+  ruta?: string | undefined;
+  /** Solo para la página de estilos: muestra un estado sin interactuar. */
+  forzarEstado?: 'hover' | 'foco';
+}
+
+const { materia, numero, titulo, estado, ruta, forzarEstado } = Astro.props;
+
+// Lista blanca también en tiempo de build.
+if (!esSlugMateria(materia)) {
+  throw new Error(`Pestana: materia desconocida «${String(materia)}».`);
+}
+if (!['publicada', 'en-preparacion'].includes(estado)) {
+  throw new Error(`Pestana: estado desconocido «${estado}».`);
+}
+if (estado === 'publicada' && ruta === undefined) {
+  throw new Error(`Pestana: la unidad ${numero} está publicada y no tiene ruta.`);
+}
+if (estado === 'en-preparacion' && ruta !== undefined) {
+  throw new Error(`Pestana: la unidad ${numero} está en preparación y no lleva enlace.`);
+}
+if (forzarEstado !== undefined && !import.meta.env.DEV) {
+  throw new Error('Pestana: forzarEstado es solo para la página de estilos de desarrollo.');
+}
+
+const atributos = {
+  class: 'pestana',
+  'data-estado': estado,
+  'data-tapa': tapaDe(materia),
+  'data-forzar': forzarEstado,
+};
+---
+
+{ruta !== undefined ? (
+  <a {...atributos} href={rutaInterna(ruta)}>
+    <span class="pestana__numero" aria-hidden="true">
+      {numero}
+    </span>
+    <span class="visualmente-oculto">{`Unidad ${numero}: ${titulo}`}</span>
+  </a>
+) : (
+  <span {...atributos}>
+    <span class="pestana__numero" aria-hidden="true">
+      {numero}
+    </span>
+    <span class="visualmente-oculto">
+      {`Unidad ${numero}: ${titulo} (${textoEstadoUnidad(estado).toLowerCase()})`}
+    </span>
+  </span>
+)}
+
+<style>
+  /*
+   * La pestaña asoma del borde de la hoja: el lado pegado a la hoja es recto y
+   * el de afuera, redondeado. Zona táctil de 44 px de alto.
+   */
+  .pestana {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    inline-size: calc(var(--zona-tactil) + var(--espacio-3));
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-2) var(--espacio-3);
+    border: 2px solid transparent;
+    border-inline-start: 0;
+    border-radius: 0 var(--radio) var(--radio) 0;
+    font-family: var(--fuente-codigo);
+    font-size: var(--boton-texto);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      transform var(--duracion-feedback) var(--curva-salida),
+      box-shadow var(--duracion-feedback) var(--curva-salida),
+      background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .pestana[data-estado='publicada'] {
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    box-shadow: var(--sombra-ligera);
+  }
+
+  /* Se adelanta (sale un poco más de la hoja) con el cursor o el foco. */
+  .pestana[data-estado='publicada']:is(:hover, :focus-visible, [data-forzar]) {
+    background: color-mix(
+      in srgb,
+      var(--materia-oscuro) var(--boton-hover-mezcla),
+      var(--color-ink)
+    );
+    box-shadow: var(--sombra-suave);
+    transform: translateX(var(--espacio-2));
+  }
+
+  .pestana:is(:focus-visible, [data-forzar='foco']) {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+
+  /* En preparación: papel, borde discontinuo y número atenuado; no se adelanta. */
+  .pestana[data-estado='en-preparacion'] {
+    border-color: var(--color-muted-paper);
+    border-style: dashed;
+    border-inline-start: 0;
+    background: var(--color-paper);
+    color: var(--color-muted-paper);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pestana[data-estado='publicada']:is(:hover, :focus-visible, [data-forzar]) {
+      transform: none;
+    }
+  }
+
+  :global(:root[data-movimiento='reducido'])
+    .pestana[data-estado='publicada']:is(:hover, :focus-visible, [data-forzar]) {
+    transform: none;
+  }
+</style>

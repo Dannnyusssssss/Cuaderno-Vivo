@@ -37,9 +37,9 @@ describe('isla de la ficha', () => {
 });
 
 describe('página de la ficha', () => {
-  it('el botón «Abrir cuaderno» va deshabilitado y con su explicación', () => {
-    expect(PAGINA).toMatch(/<Boton[^>]*deshabilitado[^>]*describidoPor="ficha-nota-abrir"[^>]*>/);
-    expect(PAGINA).toContain('<p class="ficha__nota" id="ficha-nota-abrir">');
+  it('el botón «Abrir cuaderno» es un enlace al cuaderno abierto de la materia', () => {
+    expect(PAGINA).toMatch(/<Boton[^>]*ruta=\{`materias\/\$\{materia\.slug\}\/abrir\/`\}[^>]*>/);
+    expect(PAGINA).not.toMatch(/<Boton[^>]*deshabilitado/);
   });
 
   it('el libro es decorativo (el nombre está en el h1)', () => {

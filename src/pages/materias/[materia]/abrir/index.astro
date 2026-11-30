@@ -1,0 +1,690 @@
+---
+// Cuaderno abierto (DESIGN.md §4.3): doble página sobre papel. A la izquierda,
+// la tapa de la materia (la misma de la ficha, con su transición compartida),
+// su resumen y sus objetivos si el JSON los tiene; a la derecha, el índice de
+// unidades en renglones, con una pestaña por unidad en el borde. Debajo, el
+// «Mapa del sílabo»: las unidades como paradas de un camino; cada parada abre
+// un panel con su resumen (popover nativo, sin JS). En celular, las pestañas
+// pasan a un selector fijo abajo (<details> con enlaces).
+//
+// Estado de cada unidad: solo «publicada» o «en preparación». Solo existe para
+// las materias abiertas. Todo se lee sin JS.
+import { getCollection } from 'astro:content';
+import Libro from '../../../../components/Libro.astro';
+import Pestana from '../../../../components/Pestana.astro';
+import Abierto from '../../../../layouts/Abierto.astro';
+import { SITE } from '../../../../config/site.ts';
+import { ordinalSemestre } from '../../../../lib/estante.ts';
+import { indiceDeMateria, textoEstadoUnidad } from '../../../../lib/indice.ts';
+import { listaDeMaterias, type MateriaConSlug } from '../../../../lib/materias.ts';
+import { progresoMateria } from '../../../../lib/progreso.ts';
+import { tapaDe } from '../../../../lib/tapas-materias.ts';
+import { ruta } from '../../../../lib/url.ts';
+
+export async function getStaticPaths() {
+  const materias = listaDeMaterias(await getCollection('materias'));
+  return materias
+    .filter((materia) => materia.estado === 'abierta')
+    .map((materia) => ({ params: { materia: materia.slug }, props: { materia } }));
+}
+
+interface Props {
+  materia: MateriaConSlug;
+}
+
+const { materia } = Astro.props;
+const area = SITE.areas.find((a) => a.slug === materia.area);
+if (area === undefined) throw new Error(`Cuaderno abierto: área desconocida «${materia.area}».`);
+
+const publicadas = (await getCollection('unidades'))
+  .filter((entrada) => entrada.data.materia === materia.slug)
+  .map((entrada) => entrada.data.unidad);
+const indice = indiceDeMateria(materia.slug, materia.unidades, publicadas);
+const progreso = progresoMateria(
+  materia,
+  publicadas.map((unidad) => ({ unidad })),
+);
+const tapa = tapaDe(materia.slug);
+---
+
+<Abierto
+  titulo={`Índice de ${materia.nombre}`}
+  {...(materia.descripcion !== undefined ? { descripcion: materia.descripcion } : {})}
+>
+  <div class="abierto" data-tapa={tapa}>
+    <div class="doble">
+      <section class="hoja hoja--izquierda" aria-labelledby="abierto-titulo">
+        <div class="hoja__tapa">
+          <Libro
+            materia={materia.slug}
+            nombre={materia.nombre}
+            nombreCorto={materia.nombreCorto}
+            tamano="tarjeta"
+            prioridad="normal"
+            transicion
+            decorativo
+          />
+        </div>
+        <p class="hoja__contexto">
+          {area.nombre} · {ordinalSemestre(materia.semestre)}
+        </p>
+        <h1 class="hoja__titulo" id="abierto-titulo">
+          {materia.nombre}
+        </h1>
+        {materia.descripcion !== undefined && <p class="hoja__texto">{materia.descripcion}</p>}
+        {materia.objetivos !== undefined && (
+          <>
+            <h2 class="hoja__subtitulo">Objetivos del sílabo</h2>
+            <ul class="hoja__objetivos">
+              {materia.objetivos.map((objetivo) => (
+                <li>{objetivo}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {progreso !== null && (
+          <p class="hoja__progreso">
+            {`${String(progreso.publicadas)} de ${String(progreso.total)} unidades del sílabo publicadas.`}
+          </p>
+        )}
+        <ul class="hoja__enlaces">
+          <li>
+            <a href="#mapa">Ver el mapa del sílabo</a>
+          </li>
+          <li>
+            <a href={ruta(`materias/${materia.slug}/`)}>Volver a la ficha</a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="hoja hoja--derecha" aria-labelledby="abierto-indice">
+        <h2 class="hoja__subtitulo" id="abierto-indice">
+          Unidades
+        </h2>
+        <ol class="indice">
+          {indice.map((u) => (
+            <li class="indice__renglon" data-estado={u.estado}>
+              {u.ruta !== undefined ? (
+                <a class="indice__enlace" href={ruta(u.ruta)}>
+                  <span class="indice__numero">{u.numero}</span>
+                  <span class="indice__titulo">{u.titulo}</span>
+                </a>
+              ) : (
+                <span class="indice__enlace">
+                  <span class="indice__numero">{u.numero}</span>
+                  <span class="indice__titulo">{u.titulo}</span>
+                  <span class="indice__estado">{textoEstadoUnidad(u.estado)}</span>
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <nav class="pestanas" aria-label="Pestañas de las unidades">
+        <ul class="pestanas__lista">
+          {indice.map((u) => (
+            <li>
+              <Pestana
+                materia={materia.slug}
+                numero={u.numero}
+                titulo={u.titulo}
+                estado={u.estado}
+                ruta={u.ruta}
+              />
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+
+    <section class="mapa" id="mapa" aria-labelledby="mapa-titulo">
+      <h2 class="mapa__titulo" id="mapa-titulo">
+        Mapa del sílabo
+      </h2>
+      <p class="mapa__ayuda">Cada parada es una unidad; tócala para ver sus subtemas.</p>
+      <ol class="mapa__camino">
+        {indice.map((u) => (
+          <li class="parada" data-estado={u.estado}>
+            <button class="parada__boton" type="button" popovertarget={`parada-${u.slug}`}>
+              <span class="parada__marca" aria-hidden="true">
+                {u.numero}
+              </span>
+              <span class="parada__texto">
+                <span class="parada__titulo">
+                  <span class="visualmente-oculto">{`Unidad ${u.numero}: `}</span>
+                  {u.titulo}
+                </span>
+                <span class="parada__estado">{textoEstadoUnidad(u.estado)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {indice.map((u) => (
+        <div
+          class="panel"
+          id={`parada-${u.slug}`}
+          popover
+          role="dialog"
+          aria-labelledby={`parada-${u.slug}-titulo`}
+        >
+          <div class="panel__cabecera">
+            <h3 class="panel__titulo" id={`parada-${u.slug}-titulo`}>
+              <span class="panel__numero">{u.numero}</span>
+              {u.titulo}
+            </h3>
+            <button
+              class="panel__cerrar"
+              type="button"
+              popovertarget={`parada-${u.slug}`}
+              popovertargetaction="hide"
+              autofocus
+            >
+              Cerrar
+            </button>
+          </div>
+          <p class="panel__estado" data-estado={u.estado}>
+            {textoEstadoUnidad(u.estado)}
+            {u.fueraDelSilabo && ' · antes del sílabo'}
+          </p>
+          <h4 class="panel__subtitulo">Subtemas</h4>
+          <ul class="panel__subtemas">
+            {u.subtemas.map((s) => (
+              <li>
+                <span class="panel__numero">{s.numero}</span> {s.titulo}
+              </li>
+            ))}
+          </ul>
+          {u.ruta !== undefined ? (
+            <p>
+              <a class="panel__leer" href={ruta(u.ruta)}>
+                {`Leer la unidad ${u.numero}`}
+              </a>
+            </p>
+          ) : (
+            <p class="panel__nota">Esta unidad todavía se está escribiendo.</p>
+          )}
+        </div>
+      ))}
+    </section>
+
+    <details class="selector">
+      <summary class="selector__resumen">Ir a una unidad</summary>
+      <ul class="selector__lista">
+        {indice.map((u) => (
+          <li data-estado={u.estado}>
+            {u.ruta !== undefined ? (
+              <a class="selector__opcion" href={ruta(u.ruta)}>
+                <span class="indice__numero">{u.numero}</span>
+                {u.titulo}
+              </a>
+            ) : (
+              <span class="selector__opcion">
+                <span class="indice__numero">{u.numero}</span>
+                {u.titulo}
+                <span class="indice__estado">{textoEstadoUnidad(u.estado)}</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  </div>
+</Abierto>
+
+<style>
+  /*
+   * Escritorio: una doble página (dos hojas unidas por el lomo) con las
+   * pestañas saliendo del borde derecho. Celular: las hojas apiladas, sin
+   * pestañas, y el selector fijo abajo (DESIGN.md §7).
+   */
+  .abierto {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+  }
+
+  .doble {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    /* Las pestañas asoman por la derecha: se les deja su sitio. */
+    margin-inline-end: calc(var(--zona-tactil) + var(--espacio-3));
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    box-shadow: var(--sombra-suave);
+  }
+
+  .hoja {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-4);
+    padding: var(--espacio-7) var(--espacio-6);
+  }
+
+  .hoja > * {
+    margin-block: 0;
+  }
+
+  /* El lomo: un filete entre las dos hojas. */
+  .hoja--derecha {
+    border-inline-start: 1px solid var(--color-paper-line);
+  }
+
+  .hoja__tapa :global(.libro) {
+    --libro-giro-y: 0deg;
+  }
+
+  .hoja__contexto {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hoja__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-materia);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .hoja__subtitulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .hoja__texto,
+  .hoja__objetivos {
+    max-inline-size: 46ch;
+    font-size: var(--texto-cuerpo);
+    line-height: 1.65;
+  }
+
+  .hoja__objetivos {
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .hoja__progreso {
+    color: var(--color-muted-paper);
+  }
+
+  .hoja__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .hoja__enlaces a,
+  .indice__enlace:is(a),
+  .panel__leer {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-oscuro);
+    text-underline-offset: 0.2em;
+  }
+
+  /* Índice en renglones: cada unidad sobre su línea de papel. */
+  .indice {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .indice__renglon {
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  /* Renglón: número | título | estado. En celular, el estado baja bajo el título. */
+  .indice__enlace {
+    display: grid;
+    grid-template-columns: var(--espacio-7) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--espacio-1) var(--espacio-3);
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-3);
+    box-sizing: border-box;
+  }
+
+  .indice__enlace:is(a) {
+    text-decoration: none;
+  }
+
+  .indice__enlace:is(a) .indice__titulo {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .indice__numero {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .indice__estado {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .indice__renglon[data-estado='en-preparacion'] .indice__numero {
+    color: var(--color-muted-paper);
+  }
+
+  /* Pestañas: una columna pegada al borde derecho de la hoja. */
+  .pestanas {
+    position: absolute;
+    inset-block-start: var(--espacio-7);
+    inset-inline-start: 100%;
+  }
+
+  .pestanas__lista {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Mapa del sílabo: un camino vertical con una parada por unidad. */
+  .mapa {
+    display: grid;
+    gap: var(--espacio-4);
+    margin-block-start: var(--espacio-8);
+    /* El salto a #mapa no deja el título bajo la barra superior. */
+    scroll-margin-block-start: var(--espacio-9);
+  }
+
+  .mapa > * {
+    margin-block: 0;
+  }
+
+  .mapa__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .mapa__ayuda {
+    color: var(--color-muted-paper);
+  }
+
+  .mapa__camino {
+    --marca: var(--zona-tactil);
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .parada {
+    position: relative;
+  }
+
+  /* El tramo de camino que une esta parada con la siguiente. */
+  .parada:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block: calc(var(--marca) / 2) calc(var(--espacio-3) * -1 - var(--marca) / 2);
+    inset-inline-start: calc(var(--marca) / 2 - 1px);
+    border-inline-start: 2px solid var(--color-paper-line);
+  }
+
+  .parada__boton {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-4);
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .parada__marca {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--marca);
+    block-size: var(--marca);
+    border: 2px solid var(--materia-oscuro);
+    border-radius: var(--radio-total);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    transition:
+      transform var(--duracion-feedback) var(--curva-salida),
+      box-shadow var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .parada[data-estado='en-preparacion'] .parada__marca {
+    border-color: var(--color-muted-paper);
+    border-style: dashed;
+    background: var(--color-paper);
+    color: var(--color-muted-paper);
+  }
+
+  .parada__texto {
+    display: grid;
+  }
+
+  .parada__boton:hover .parada__titulo {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .parada__boton:hover .parada__marca {
+    box-shadow: var(--sombra-ligera);
+    transform: translateY(calc(var(--boton-desplazamiento) * -1));
+  }
+
+  .parada__estado {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  /* Panel de una parada: lateral a la derecha, con desplazamiento propio. */
+  .panel {
+    box-sizing: border-box;
+    inline-size: min(26rem, 100vw);
+    max-block-size: 100svh;
+    block-size: 100svh;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: var(--espacio-6) var(--espacio-5);
+    overflow-y: auto;
+    border: 0;
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    box-shadow: var(--sombra-suave);
+  }
+
+  .panel::backdrop {
+    background: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  }
+
+  .panel > * {
+    margin-block: 0 var(--espacio-4);
+  }
+
+  .panel__cabecera {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+  }
+
+  .panel__titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .panel__titulo .panel__numero {
+    display: block;
+    color: var(--materia-oscuro);
+  }
+
+  .panel__numero {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel__cerrar {
+    flex: none;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .panel__estado,
+  .panel__nota {
+    color: var(--color-muted-paper);
+  }
+
+  .panel__subtitulo {
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .panel__subtemas {
+    display: grid;
+    gap: var(--espacio-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Selector de celular: oculto en escritorio. */
+  .selector {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .parada__boton:hover .parada__marca {
+      transform: none;
+    }
+  }
+
+  :global(:root[data-movimiento='reducido']) .parada__boton:hover .parada__marca {
+    transform: none;
+  }
+
+  @media (max-width: 48rem) {
+    .abierto {
+      padding-inline: var(--espacio-4);
+    }
+
+    .doble {
+      grid-template-columns: minmax(0, 1fr);
+      margin-inline-end: 0;
+    }
+
+    .hoja {
+      padding: var(--espacio-6) var(--espacio-5);
+    }
+
+    .hoja--derecha {
+      border-block-start: 1px solid var(--color-paper-line);
+      border-inline-start: 0;
+    }
+
+    .hoja__titulo {
+      font-size: var(--texto-unidad);
+    }
+
+    .pestanas {
+      display: none;
+    }
+
+    /* Selector fijo abajo: el resumen es la barra; la lista se abre hacia arriba. */
+    .selector {
+      display: block;
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: 10;
+      border-block-start: 1px solid var(--color-paper-line);
+      background: var(--color-paper);
+      box-shadow: var(--sombra-suave);
+    }
+
+    .selector__resumen {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--zona-tactil);
+      padding-inline: var(--espacio-4);
+      font-weight: var(--peso-texto-fuerte);
+      cursor: pointer;
+    }
+
+    .selector__lista {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 100%;
+      max-block-size: 60svh;
+      margin: 0;
+      padding: var(--espacio-2) 0;
+      overflow-y: auto;
+      border-block-start: 1px solid var(--color-paper-line);
+      background: var(--color-paper);
+      box-shadow: var(--sombra-suave);
+      list-style: none;
+    }
+
+    .indice__estado {
+      grid-column: 2 / -1;
+    }
+
+    .selector__opcion {
+      display: grid;
+      grid-template-columns: var(--espacio-7) minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--espacio-1) var(--espacio-3);
+      min-block-size: var(--zona-tactil);
+      padding: var(--espacio-3) var(--espacio-4);
+      box-sizing: border-box;
+    }
+
+    a.selector__opcion {
+      color: var(--materia-oscuro);
+    }
+
+    /* El selector fijo no tapa el final de la página ni el pie. */
+    :global(body:has(.selector)) {
+      padding-block-end: var(--zona-tactil);
+    }
+
+    /* Ni el foco del teclado ni un salto de ancla quedan bajo el selector. */
+    :global(html:has(.selector)) {
+      scroll-padding-block-end: calc(var(--zona-tactil) + var(--espacio-4));
+    }
+  }
+</style>

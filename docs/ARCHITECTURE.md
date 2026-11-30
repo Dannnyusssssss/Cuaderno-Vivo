@@ -3,7 +3,7 @@
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
-existe hoy (cimientos, portada, fichas de materia y navegación); se amplía a medida que llegan
+existe hoy (cimientos, portada, fichas de materia, cuaderno abierto y navegación); se amplía a medida que llegan
 las unidades y los simuladores.
 
 ## Mapa de carpetas
@@ -16,7 +16,7 @@ scripts/              Comprobaciones que se corren con npm (C++, publicación, s
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
-  components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Tarjeta, Boton, Codigo, Uml…
+  components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, Tarjeta, Boton, Codigo…
   config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
@@ -25,7 +25,7 @@ src/
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada y ficha de cada materia
+  pages/              Rutas del sitio: portada, ficha y cuaderno abierto de cada materia
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
@@ -77,11 +77,17 @@ flowchart LR
   atributos `data-i` y `data-n` con reglas de `estante-indices.css`, una hoja generada
   (`npm run gen:estante`), porque no hay estilos en línea.
 - **Ficha.** `src/pages/materias/[materia]/index.astro` genera una página por materia con sus datos
-  reales y el progreso de unidades (`src/lib/progreso.ts`).
+  reales y el progreso de unidades (`src/lib/progreso.ts`). En las materias abiertas, su botón
+  principal lleva al cuaderno abierto.
+- **Cuaderno abierto.** `src/pages/materias/[materia]/abrir/index.astro` es el índice de una materia
+  abierta: una doble página con el índice de unidades en renglones, una pestaña por unidad
+  (`Pestana.astro`) y el «Mapa del sílabo», cuyas paradas abren un panel `popover` nativo. En
+  celular, las pestañas pasan a un selector fijo abajo (`<details>`). Todo se lee sin JavaScript.
+  El estado de cada unidad (publicada o en preparación) y su ruta salen de `src/lib/indice.ts`.
 - **Navegación.** `Navegacion.astro` es la barra superior con el menú «Materias», un `popover`
   nativo del navegador que funciona sin JavaScript. `Pie.astro` es el pie de todas las páginas.
 - **Transición entre páginas.** El libro de cada materia lleva el mismo `view-transition-name` en
-  el estante, el menú y la ficha (`transiciones.css`, hoja generada con
+  el estante, el menú, la ficha y el cuaderno abierto (`transiciones.css`, hoja generada con
   `npm run gen:transiciones` a partir de los slugs validados).
 - **Islas.** El JavaScript del navegador vive en `src/islands/` y solo mejora lo que ya funciona:
   filtros, botones y la ola del estante; el giro del libro de la ficha; el ornamento del título;

@@ -225,6 +225,32 @@ describe.each(paginas)('%s', (pagina) => {
     }
   });
 
+  it('los enlaces internos llevan a un archivo de dist/ y las anclas, a un id de la página', () => {
+    const ids = new Set(todas.map((e) => e.atributos.get('id')).filter((id) => id !== undefined));
+    for (const e of todas.filter((x) => x.nombre === 'a')) {
+      const href = e.atributos.get('href') ?? '';
+      if (href.startsWith('#')) {
+        expect(ids.has(href.slice(1)), `ancla ${href}`).toBe(true);
+      } else if (href.startsWith('/Cuaderno-Vivo/')) {
+        const [camino = ''] = href.slice('/Cuaderno-Vivo/'.length).split('#');
+        const archivo = camino === '' || camino.endsWith('/') ? `${camino}index.html` : camino;
+        expect(existsSync(join(DIST, archivo)), `enlace ${href}`).toBe(true);
+      }
+    }
+  });
+
+  it('cada botón de popover abre un elemento popover de la misma página', () => {
+    const popovers = todas.filter((e) => e.atributos.has('popover'));
+    const ids = new Set(popovers.map((e) => e.atributos.get('id') ?? ''));
+    for (const p of popovers) expect(p.atributos.get('id') ?? '', 'popover sin id').not.toBe('');
+    for (const e of todas.filter((x) => x.atributos.has('popovertarget'))) {
+      const destino = e.atributos.get('popovertarget') ?? '';
+      expect(e.nombre).toBe('button');
+      expect(destino, 'popovertarget vacío').not.toBe('');
+      expect(ids.has(destino), destino).toBe(true);
+    }
+  });
+
   it('no tiene manejadores de eventos ni estilos en atributos', () => {
     for (const e of todas) {
       for (const nombre of e.atributos.keys()) {
@@ -314,4 +340,48 @@ describe('prioridad de la imagen del LCP', () => {
       else expect([fp, loading]).toEqual([undefined, 'lazy']);
     }
   });
+});
+
+// Cuaderno abierto (Hito 3 B): existe para cada materia abierta, la ficha lleva a
+// él y se lee sin JS (índice, pestañas, mapa con un panel por parada y selector).
+describe('cuaderno abierto', () => {
+  const abiertos = paginas.filter((p) => /^materias[\/][^\/]+[\/]abrir[\/]index\.html$/.test(p));
+
+  it('existe al menos uno, y la ficha de su materia lleva a él con el botón principal', () => {
+    expect(abiertos.length).toBeGreaterThan(0);
+    for (const p of abiertos) {
+      const slug = p.split(/[\\/]/)[1] ?? '';
+      const boton = etiquetas(leerTexto(DIST, `materias/${slug}/index.html`)).find(
+        (e) => e.nombre === 'a' && e.atributos.get('class')?.split(' ').includes('boton') === true,
+      );
+      expect(boton?.atributos.get('href')).toBe(`/Cuaderno-Vivo/materias/${slug}/abrir/`);
+    }
+  });
+
+  it.each(abiertos)(
+    '%s: índice, pestañas, paradas, paneles y selector con las mismas unidades',
+    (p) => {
+      const todas = etiquetas(leerTexto(DIST, p));
+      const contar = (clase: string) =>
+        todas.filter((e) => e.atributos.get('class')?.split(' ').includes(clase) === true).length;
+      const unidades = contar('indice__renglon');
+      expect(unidades).toBeGreaterThan(0);
+      expect(contar('pestana')).toBe(unidades);
+      expect(contar('parada')).toBe(unidades);
+      expect(contar('panel')).toBe(unidades);
+      expect(todas.filter((e) => e.nombre === 'details')).toHaveLength(1);
+      // Cada panel: su botón de abrir, su «Cerrar» y su título, todos con su propio id.
+      const ids = new Set(todas.map((e) => e.atributos.get('id')));
+      for (const panel of todas.filter((e) => e.atributos.get('class') === 'panel')) {
+        const id = panel.atributos.get('id') ?? '';
+        expect(id).toMatch(/^parada-[0-9]+(-[0-9]+)?$/);
+        const apuntan = todas.filter((e) => e.atributos.get('popovertarget') === id);
+        expect(
+          apuntan.map((e) => e.atributos.get('popovertargetaction') ?? 'abrir').sort(),
+        ).toEqual(['abrir', 'hide']);
+        expect(panel.atributos.get('aria-labelledby')).toBe(`${id}-titulo`);
+        expect(ids.has(`${id}-titulo`)).toBe(true);
+      }
+    },
+  );
 });

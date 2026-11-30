@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import Boton from '../src/components/Boton.astro';
 import Libro from '../src/components/Libro.astro';
 import NotaAdhesiva from '../src/components/NotaAdhesiva.astro';
+import Pestana from '../src/components/Pestana.astro';
 import Resaltador from '../src/components/Resaltador.astro';
 import Sello from '../src/components/Sello.astro';
 import Tarjeta from '../src/components/Tarjeta.astro';
@@ -222,6 +223,56 @@ describe('NotaAdhesiva, Tarjeta y Resaltador', () => {
   });
 });
 
+const PESTANA = {
+  materia: 'estructura-de-datos',
+  numero: '1.3',
+  titulo: 'Listas',
+} as const;
+
+describe('Pestana', () => {
+  it('publicada: enlace a la unidad, con número visible y nombre accesible completo', async () => {
+    const html = await pintar(Pestana, {
+      ...PESTANA,
+      estado: 'publicada',
+      ruta: 'materias/estructura-de-datos/1-3/',
+    });
+    const [enlace] = etiquetas(html).filter((e) => e.nombre === 'a');
+    expect(enlace?.atributos.get('href')).toMatch(/\/materias\/estructura-de-datos\/1-3\/$/);
+    expect(enlace?.atributos.get('data-estado')).toBe('publicada');
+    expect(enlace?.atributos.get('data-tapa')).toBe(tapaDe('estructura-de-datos'));
+    expect(html).toContain('Unidad 1.3: Listas');
+  });
+
+  it('en preparación: sin enlace ni foco, y el estado en el nombre accesible', async () => {
+    const html = await pintar(Pestana, { ...PESTANA, estado: 'en-preparacion' });
+    const todas = etiquetas(html);
+    expect(todas.some((e) => e.nombre === 'a')).toBe(false);
+    expect(todas.some((e) => e.atributos.has('tabindex'))).toBe(false);
+    expect(
+      todas.find((e) => e.atributos.get('class') === 'pestana')?.atributos.get('data-estado'),
+    ).toBe('en-preparacion');
+    expect(html).toContain('Unidad 1.3: Listas (en preparación)');
+  });
+
+  it.each([
+    [
+      'materia desconocida',
+      { ...PESTANA, materia: 'otra', estado: 'en-preparacion' },
+      /materia desconocida/,
+    ],
+    ['estado desconocido', { ...PESTANA, estado: 'leida' }, /estado desconocido/],
+    ['publicada sin ruta', { ...PESTANA, estado: 'publicada' }, /no tiene ruta/],
+    [
+      'en preparación con ruta',
+      { ...PESTANA, estado: 'en-preparacion', ruta: 'materias/estructura-de-datos/1-3/' },
+      /no lleva enlace/,
+    ],
+    ['ruta mal formada', { ...PESTANA, estado: 'publicada', ruta: '//otro.sitio/' }, /inválida/],
+  ])('rechaza %s', async (_caso, props, error) => {
+    await expect(pintar(Pestana, props)).rejects.toThrow(error);
+  });
+});
+
 describe('ningún componente emite estilos en línea ni manejadores en atributos', () => {
   const casos: [string, Componente, Record<string, unknown>][] = [
     ['Boton', Boton, { variante: ED }],
@@ -231,6 +282,8 @@ describe('ningún componente emite estilos en línea ni manejadores en atributos
     ['NotaAdhesiva', NotaAdhesiva, {}],
     ['Resaltador', Resaltador, {}],
     ['Sello', Sello, { fecha: '2026-11-29' }],
+    ['Pestana', Pestana, { ...PESTANA, estado: 'publicada', ruta: 'a/' }],
+    ['Pestana en preparación', Pestana, { ...PESTANA, estado: 'en-preparacion' }],
   ];
 
   it.each(casos)('%s', async (_nombre, componente, props) => {

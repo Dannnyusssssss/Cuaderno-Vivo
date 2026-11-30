@@ -120,9 +120,9 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 - Botón principal "Abrir cuaderno". Al pulsarlo, la tapa se abre, el fondo pasa de `ink` a `paper` y aparece el índice.
 
 ### 4.3 Cuaderno abierto (índice)
-- Una doble página: a la izquierda, el resumen de la materia y los objetivos del sílabo; a la derecha, el índice de unidades en renglones.
-- **Pestañas de colores** salen del borde derecho, una por unidad, para saltar directo.
-- Vista alternativa **"Mapa del sílabo"**: las unidades como paradas conectadas por un camino; al tocar una parada se abre un panel lateral con su resumen.
+- Una doble página: a la izquierda, la tapa de la materia (la misma de la ficha), su resumen y los objetivos del sílabo cuando existan; a la derecha, el índice de unidades en renglones. Cada unidad está «publicada» (enlace) o «en preparación» (sin enlace y con la etiqueta escrita).
+- **Pestañas** en el color de la materia salen del borde derecho, una por unidad, para saltar directo a una unidad publicada.
+- **«Mapa del sílabo»**, debajo de la doble página: las unidades como paradas unidas por un camino; al tocar una parada se abre un panel lateral con sus subtemas y, si está publicada, el enlace para leerla. Funciona sin JavaScript.
 
 ### 4.4 Página de unidad
 - Diseño editorial de lectura: columna central de texto y columna de margen a la derecha para notas a mano, definiciones y referencias.
@@ -153,7 +153,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | Componente | Reglas |
 |---|---|
 | Libro (tapa dura) | Proporción 2:3; portada ilustrada propia a sangre (imagen local optimizada a WebP en el build) o, si la materia aún no tiene imagen, una portada tipográfica con el color de la tapa; lomo con el nombre corto en vertical; canto de hojas en 3D; sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. Tamaños: estante, menú, ficha y tarjeta. |
-| Pestaña de unidad | Sale del borde, número en mono, se adelanta al pasar el cursor. |
+| Pestaña de unidad | Sale del borde derecho de la hoja: lado pegado recto y lado exterior con radio de 14 px; número en mono a 14 px; 44 px de alto. **Publicada:** fondo de la versión oscura de la tapa con `text-light` y sombra ligera; con el cursor o el foco se adelanta 8 px, el fondo se mezcla al 85 % con `ink` y toma la sombra suave (con reducir movimiento, sin desplazamiento). **En preparación:** fondo `paper`, borde discontinuo de 2 px en `muted-paper` y número en `muted-paper`; no es enlace y no se adelanta. El estado nunca depende solo del color. |
 | Tarjeta | Sin bordes duros: fondo `ink-soft` o `paper` y sombra; radio 14 px. |
 | Botón principal | Fondo de la versión oscura de la tapa (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |
 | Nota adhesiva | Amarilla pálida, fuente a mano, giro de ±2°, sombra ligera. |
