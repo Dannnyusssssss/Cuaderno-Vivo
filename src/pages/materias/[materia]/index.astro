@@ -38,6 +38,7 @@ const abierta = materia.estado === 'abierta';
 
 <Cerrado
   titulo={materia.nombre}
+  materiaActual={materia.slug}
   {...(materia.descripcion !== undefined ? { descripcion: materia.descripcion } : {})}
 >
   <div class="ficha">
@@ -48,6 +49,7 @@ const abierta = materia.estado === 'abierta';
           nombre={materia.nombre}
           nombreCorto={materia.nombreCorto}
           tamano="ficha"
+          transicion
           decorativo
         />
       </div>
@@ -128,7 +130,8 @@ const abierta = materia.estado === 'abierta';
     max-inline-size: 68rem;
     min-block-size: 100svh;
     margin-inline: auto;
-    padding: var(--espacio-8) var(--espacio-5);
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
   }
 
   .ficha__libro {
@@ -250,7 +253,7 @@ const abierta = materia.estado === 'abierta';
     .ficha {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--espacio-6);
-      padding-block: var(--espacio-6) var(--espacio-8);
+      padding-block: var(--espacio-9) var(--espacio-8);
     }
 
     /* Con el tamaño en el selector, para ganar a la regla de tamaño del libro. */

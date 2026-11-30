@@ -1,0 +1,172 @@
+---
+// Pie de página como cajón de escritorio (DESIGN.md §4.7): al llegar al final se
+// abre con una animación ligada al scroll (solo donde hay soporte y sin
+// «reducir movimiento»; si no, es un pie normal). Lleva los enlaces, el
+// contacto si existe y las preferencias guardadas en el navegador. El archivo
+// de semestres anteriores aparecerá cuando los haya.
+//
+// Las preferencias necesitan JS y almacenamiento: quedan ocultas hasta que la
+// isla comprueba que se pueden usar.
+import { SITE } from '../config/site.ts';
+import { ruta } from '../lib/url.ts';
+
+// El contacto termina en el HTML publicado: solo https.
+let contacto: { href: string; texto: string } | undefined;
+if (SITE.contacto !== undefined) {
+  const url = new URL(SITE.contacto);
+  if (url.protocol !== 'https:') {
+    throw new Error(`Pie: el contacto debe ser https («${SITE.contacto}»).`);
+  }
+  contacto = {
+    href: url.href,
+    texto: url.hostname === 'github.com' ? 'Contacto en GitHub' : 'Contacto',
+  };
+}
+---
+
+<footer class="pie">
+  <div class="pie__cajon">
+    <nav class="pie__enlaces" aria-label="Pie de página">
+      <ul>
+        <li>
+          <a href={ruta('')}>Estante de materias</a>
+        </li>
+        {contacto !== undefined && (
+          <li>
+            <a href={contacto.href} rel="noopener noreferrer">
+              {contacto.texto}
+            </a>
+          </li>
+        )}
+      </ul>
+    </nav>
+
+    <div class="pie__preferencias" data-preferencias hidden>
+      <button class="pie__opcion" type="button" aria-pressed="false" data-movimiento-boton>
+        Reducir movimiento
+      </button>
+      <button class="pie__opcion" type="button" data-borrar-datos hidden>
+        Borrar datos guardados en este navegador
+      </button>
+      <p class="pie__estado" role="status" data-preferencias-estado></p>
+    </div>
+
+    <p class="pie__legal">{SITE.license}</p>
+  </div>
+</footer>
+
+<script>
+  import '../islands/preferencias.ts';
+</script>
+
+<style>
+  .pie {
+    padding: var(--espacio-8) var(--espacio-5) var(--espacio-6);
+  }
+
+  .pie__cajon {
+    display: grid;
+    gap: var(--espacio-5);
+    max-inline-size: 68rem;
+    margin-inline: auto;
+    padding: var(--espacio-6) var(--espacio-5);
+    border-block-start: 1px solid var(--color-muted);
+    border-radius: 0 0 var(--radio) var(--radio);
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    box-shadow: var(--sombra-suave-ink);
+  }
+
+  .pie__enlaces ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pie__enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .pie__preferencias:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-4);
+  }
+
+  .pie__opcion {
+    min-block-size: 2.75rem;
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .pie__opcion:hover {
+    border-color: currentcolor;
+  }
+
+  .pie__opcion[aria-pressed='true'] {
+    border-color: currentcolor;
+    background: var(--color-ink);
+  }
+
+  /* Marca visual del estado; el lector de pantalla ya anuncia aria-pressed. */
+  .pie__opcion[aria-pressed='true']::before {
+    content: '✓ ' / '';
+  }
+
+  .pie__estado {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .pie__estado:empty {
+    display: none;
+  }
+
+  .pie__legal {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  /*
+   * El cajón se abre al llegar al final: sale desde debajo del borde de la
+   * página. Propiedades sueltas a propósito: el minificador fusiona un atajo
+   * `animation` con `animation-timeline`, y Chrome descarta ese atajo.
+   */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .pie__cajon {
+        transform-origin: center top;
+        animation-name: pie-cajon;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+    }
+  }
+
+  @keyframes pie-cajon {
+    from {
+      opacity: 0.5;
+      transform: perspective(60rem) rotateX(-12deg) translateY(calc(var(--espacio-6) * -1));
+    }
+  }
+</style>

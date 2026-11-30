@@ -62,6 +62,7 @@ const nombreArea = (slug: string): string => {
               nombre={m.nombre}
               nombreCorto={m.nombreCorto}
               tamano="estante"
+              transicion
             />
           </span>
         </a>
@@ -342,21 +343,24 @@ const nombreArea = (slug: string): string => {
      * Plus del destacado: 10 px sobre la ola y un giro leve hacia el frente (de
      * 42° a 30°): se distingue sin salir de la reserva ni romper la cascada.
      */
-    .estante__item:is(:active, :has(.estante__enlace:focus-visible)) {
+    :global(:root:not([data-movimiento='reducido']))
+      .estante__item:is(:active, :has(.estante__enlace:focus-visible)) {
       --alza-destacado: 10;
     }
 
-    .estante__item:is(:active, :has(.estante__enlace:focus-visible)) :global(.libro) {
+    :global(:root:not([data-movimiento='reducido']))
+      .estante__item:is(:active, :has(.estante__enlace:focus-visible))
+      :global(.libro) {
       --libro-giro-y: 30deg;
       --libro-giro-x: -8deg;
     }
 
     @media (hover: hover) {
-      .estante__item:hover {
+      :global(:root:not([data-movimiento='reducido'])) .estante__item:hover {
         --alza-destacado: 10;
       }
 
-      .estante__item:hover :global(.libro) {
+      :global(:root:not([data-movimiento='reducido'])) .estante__item:hover :global(.libro) {
         --libro-giro-y: 30deg;
         --libro-giro-x: -8deg;
       }

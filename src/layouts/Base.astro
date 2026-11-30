@@ -1,12 +1,16 @@
 ---
 // Estructura común de todas las páginas: cabecera HTML, estilos base, fuentes,
-// enlace para saltar al contenido y el <main>. La usan Cerrado y Abierto.
+// enlace para saltar al contenido, la barra con el menú «Materias», el <main> y
+// el pie. La usan Cerrado y Abierto.
 import '../styles/tokens.css';
 import '../styles/fuentes.css';
 import '../styles/materias.css';
 import '../styles/base.css';
+import '../styles/transiciones.css';
 import tokensCss from '../styles/tokens.css?raw';
-import { SITE } from '../config/site.ts';
+import Navegacion from '../components/Navegacion.astro';
+import Pie from '../components/Pie.astro';
+import { SITE, type SlugMateria } from '../config/site.ts';
 import { variablesCss } from '../lib/tokens-css.ts';
 import { ruta } from '../lib/url.ts';
 
@@ -15,9 +19,11 @@ interface Props {
   /** Título de la página; si es el nombre del sitio, no se repite. */
   titulo: string;
   descripcion?: string;
+  /** Materia de la página (la marca el menú «Materias»). */
+  materiaActual?: SlugMateria | undefined;
 }
 
-const { ambiente, titulo, descripcion = SITE.description } = Astro.props;
+const { ambiente, titulo, descripcion = SITE.description, materiaActual } = Astro.props;
 const tituloCompleto = titulo === SITE.name ? SITE.name : `${titulo} · ${SITE.name}`;
 const colorTema = variablesCss(tokensCss).get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
 ---
@@ -38,13 +44,19 @@ const colorTema = variablesCss(tokensCss).get(ambiente === 'ink' ? '--color-ink'
     <a class="saltar" href="#contenido">
       Saltar al contenido
     </a>
+    <Navegacion actual={materiaActual} />
     <slot name="cabecera" />
     <main id="contenido" tabindex="-1">
       <slot />
     </main>
     <slot name="pie" />
+    <Pie />
   </body>
 </html>
+
+<script>
+  import '../islands/movimiento.ts';
+</script>
 
 <style>
   main:focus {

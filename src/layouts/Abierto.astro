@@ -1,10 +1,12 @@
 ---
 // Vista «abierta» (DESIGN.md §1): papel cálido con grano.
 import Base from './Base.astro';
+import type { SlugMateria } from '../config/site.ts';
 
 interface Props {
   titulo: string;
   descripcion?: string;
+  materiaActual?: SlugMateria | undefined;
 }
 ---
 

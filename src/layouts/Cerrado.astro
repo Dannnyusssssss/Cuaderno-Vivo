@@ -1,10 +1,12 @@
 ---
 // Vista «cerrada» (DESIGN.md §1): fondo ink, oscura y editorial.
 import Base from './Base.astro';
+import type { SlugMateria } from '../config/site.ts';
 
 interface Props {
   titulo: string;
   descripcion?: string;
+  materiaActual?: SlugMateria | undefined;
 }
 ---
 

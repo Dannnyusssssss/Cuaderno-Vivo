@@ -42,8 +42,9 @@ detectar fugas de memoria y comportamiento indefinido.
 
 ## Qué guarda
 
-**Nada, por ahora.** El sitio no usa cookies, no recolecta datos y no guarda nada en el navegador.
-Si en el futuro guarda preferencias o progreso de estudio en el dispositivo, quedará anotado en
+El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si la activas, la
+preferencia «Reducir movimiento» (clave `cuaderno:v1:movimiento`). Se borra con el botón «Borrar
+datos guardados en este navegador» del pie de página. El detalle está en
 [docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
 
 ## Más información

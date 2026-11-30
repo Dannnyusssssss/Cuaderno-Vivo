@@ -158,4 +158,9 @@ const href = ruta !== undefined ? rutaInterna(ruta) : enlaceExterno;
       transform: none;
     }
   }
+
+  :global(:root[data-movimiento='reducido'])
+    .boton:not(:disabled):is(:hover, :active, [data-forzar]) {
+    transform: none;
+  }
 </style>

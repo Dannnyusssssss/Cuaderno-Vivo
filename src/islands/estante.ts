@@ -11,6 +11,7 @@
 // áreas y los semestres salen de los data-* del build y se validan.
 import { RESORTES_ESTANTE } from '../config/movimiento.ts';
 import { ordinalSemestre } from '../lib/estante.ts';
+import { alCambiarMovimiento, movimientoReducido, reducidoPorSitio } from './movimiento.ts';
 import {
   alzaVisible,
   avanzar,
@@ -23,7 +24,6 @@ import {
 
 const CONSULTA_OLA =
   '(hover: hover) and (pointer: fine) and (min-width: 40.0625rem) and (prefers-reduced-motion: no-preference)';
-const CONSULTA_REDUCIDO = '(prefers-reduced-motion: reduce)';
 const SLUG = /^[a-z0-9-]+$/;
 
 interface Cuaderno {
@@ -125,7 +125,6 @@ function iniciar(raiz: HTMLElement, prefijo: string): void {
 
   // --- Ola ----------------------------------------------------------------
   const consultaOla = window.matchMedia(CONSULTA_OLA);
-  const reducido = window.matchMedia(CONSULTA_REDUCIDO);
   let resortes: Resortes | null = null;
   let cuadroPedido = 0;
   let instanteAnterior: number | null = null;
@@ -194,7 +193,7 @@ function iniciar(raiz: HTMLElement, prefijo: string): void {
     detener();
     limpiarPropiedades();
     resortes =
-      consultaOla.matches && visibles.length > 0
+      consultaOla.matches && !reducidoPorSitio() && visibles.length > 0
         ? crearResortes(visibles.length, RESORTES_ESTANTE)
         : null;
     punteroX = null;
@@ -233,6 +232,7 @@ function iniciar(raiz: HTMLElement, prefijo: string): void {
     }
   });
   consultaOla.addEventListener('change', prepararOla);
+  alCambiarMovimiento(prepararOla);
 
   // --- Anterior / Siguiente ----------------------------------------------
   const desplazamiento = document.createElement('div');
@@ -261,7 +261,7 @@ function iniciar(raiz: HTMLElement, prefijo: string): void {
     if (boton.getAttribute('aria-disabled') === 'true') return;
     fila.scrollBy({
       left: sentido * fila.clientWidth * 0.8,
-      behavior: reducido.matches ? 'auto' : 'smooth',
+      behavior: movimientoReducido() ? 'auto' : 'smooth',
     });
   };
   anterior.addEventListener('click', () => {

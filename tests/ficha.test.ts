@@ -31,7 +31,8 @@ describe('isla de la ficha', () => {
   });
 
   it('respeta «reducir movimiento»', () => {
-    expect(ISLA).toContain('prefers-reduced-motion: reduce');
+    expect(ISLA).toContain('movimientoReducido()');
+    expect(ISLA).toContain('alCambiarMovimiento(');
   });
 });
 

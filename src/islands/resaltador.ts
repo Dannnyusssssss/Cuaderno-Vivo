@@ -3,6 +3,7 @@
 // IntersectionObserver o con «reducir movimiento» no hace nada: el CSS los deja
 // pintados.
 import { estaALaVista } from '../lib/a-la-vista.ts';
+import { alCambiarMovimiento, movimientoReducido } from './movimiento.ts';
 
 const PENDIENTE = 'resaltador--pendiente';
 const PINTANDO = 'resaltador--pintando';
@@ -11,7 +12,7 @@ function iniciar(): void {
   if (!('IntersectionObserver' in window)) {
     return;
   }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (movimientoReducido()) {
     return;
   }
 
@@ -44,6 +45,15 @@ function iniciar(): void {
   for (const elemento of document.querySelectorAll('[data-resaltador]')) {
     observador.observe(elemento);
   }
+
+  // Si se activa «reducir movimiento» a mitad de página, todo queda pintado ya.
+  alCambiarMovimiento(() => {
+    if (!movimientoReducido()) return;
+    observador.disconnect();
+    for (const elemento of document.querySelectorAll(`.${PENDIENTE}`)) {
+      elemento.classList.remove(PENDIENTE);
+    }
+  });
 }
 
 iniciar();

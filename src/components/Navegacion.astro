@@ -1,0 +1,285 @@
+---
+// Barra superior y menú «Materias» (DESIGN.md §4.7). La barra es transparente:
+// nombre del sitio y el botón que abre el menú. El menú es un panel popover del
+// navegador: funciona sin JS, se cierra con Esc o al tocar fuera y el navegador
+// gestiona el foco. Agrupa las materias por semestre; cada una es una fila
+// compacta con su mini tapa, nombre, área y estado o progreso.
+import { getCollection } from 'astro:content';
+import Libro from './Libro.astro';
+import { SITE, type SlugMateria } from '../config/site.ts';
+import { ordinalSemestre, textoEstado } from '../lib/estante.ts';
+import { listaDeMaterias, type MateriaConSlug } from '../lib/materias.ts';
+import { progresoMateria } from '../lib/progreso.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  /** Materia de la página actual (marca su fila con aria-current). */
+  actual?: SlugMateria | undefined;
+}
+
+const { actual } = Astro.props;
+const materias = listaDeMaterias(await getCollection('materias'));
+const unidades = await getCollection('unidades');
+
+// Las materias ya vienen ordenadas por semestre: se agrupan las consecutivas.
+const grupos: { semestre: number; materias: MateriaConSlug[] }[] = [];
+for (const materia of materias) {
+  const ultimo = grupos.at(-1);
+  if (ultimo?.semestre === materia.semestre) ultimo.materias.push(materia);
+  else grupos.push({ semestre: materia.semestre, materias: [materia] });
+}
+
+const nombreArea = (slug: string): string => {
+  const area = SITE.areas.find((a) => a.slug === slug);
+  if (area === undefined) throw new Error(`Navegación: área desconocida «${slug}».`);
+  return area.nombre;
+};
+
+const detalle = (materia: MateriaConSlug): string => {
+  const progreso = progresoMateria(
+    materia,
+    unidades
+      .filter((entrada) => entrada.data.materia === materia.slug)
+      .map((entrada) => ({ unidad: entrada.data.unidad })),
+  );
+  return progreso === null
+    ? textoEstado(materia.estado)
+    : `${String(progreso.publicadas)} de ${String(progreso.total)} unidades`;
+};
+---
+
+<header class="barra">
+  <a class="barra__marca" href={ruta('')}>
+    {SITE.name}
+  </a>
+  <button class="barra__materias" type="button" popovertarget="menu-materias">
+    Materias
+  </button>
+</header>
+
+<nav class="menu" id="menu-materias" popover aria-labelledby="menu-materias-titulo">
+  <div class="menu__cabecera">
+    <h2 class="menu__titulo" id="menu-materias-titulo">
+      Materias
+    </h2>
+    <button
+      class="menu__cerrar"
+      type="button"
+      popovertarget="menu-materias"
+      popovertargetaction="hide"
+      autofocus
+    >
+      Cerrar
+    </button>
+  </div>
+  <div class="menu__grupos">
+    {grupos.map((grupo) => (
+      <section class="menu__grupo" aria-labelledby={`menu-semestre-${String(grupo.semestre)}`}>
+        <h3 class="menu__semestre" id={`menu-semestre-${String(grupo.semestre)}`}>
+          {ordinalSemestre(grupo.semestre)}
+        </h3>
+        <ul class="menu__lista">
+          {grupo.materias.map((materia) => (
+            <li>
+              <a
+                class="menu__fila"
+                href={ruta(`materias/${materia.slug}/`)}
+                data-tapa={tapaDe(materia.slug)}
+                aria-current={materia.slug === actual ? 'page' : undefined}
+              >
+                {/* Sin nombre: a este tamaño la portada tipográfica no se leería. */}
+                <Libro
+                  materia={materia.slug}
+                  nombreCorto={materia.nombreCorto}
+                  tamano="menu"
+                  decorativo
+                  transicion
+                />
+                <span class="menu__texto">
+                  <span class="menu__nombre">{materia.nombre}</span>
+                  <span class="menu__detalle">
+                    {`${nombreArea(materia.area)} · ${detalle(materia)}`}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</nav>
+
+<style>
+  /* Barra transparente, encima de la página (no ocupa sitio en el flujo). */
+  .barra {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+    padding: var(--espacio-4) var(--espacio-5);
+  }
+
+  .barra__marca {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    font-family: var(--fuente-display);
+    font-size: 1.375rem;
+    text-decoration: none;
+  }
+
+  .barra__materias,
+  .menu__cerrar {
+    min-block-size: 2.75rem;
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--duracion-feedback) var(--curva-salida),
+      background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .barra__materias:hover,
+  .menu__cerrar:hover {
+    border-color: currentcolor;
+  }
+
+  /* Panel: siempre sobre ink (cerrado), con alto máximo y desplazamiento propio. */
+  .menu {
+    inline-size: min(64rem, 100% - var(--espacio-5) * 2);
+    max-block-size: min(80dvh, 46rem);
+    margin: var(--espacio-4) auto auto;
+    padding: 0 var(--espacio-5) var(--espacio-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-ink-soft);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-text-light);
+    box-shadow: var(--sombra-suave-ink);
+  }
+
+  .menu::backdrop {
+    background: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  }
+
+  .menu__cabecera {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+    padding-block: var(--espacio-4);
+    background: var(--color-ink);
+  }
+
+  .menu__titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: 1.75rem;
+  }
+
+  .menu__grupos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--espacio-5) var(--espacio-6);
+  }
+
+  .menu__semestre {
+    margin: 0 0 var(--espacio-2);
+    color: var(--color-muted);
+    font-family: var(--fuente-texto);
+    font-weight: var(--peso-texto);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu__lista {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu__fila {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--espacio-3);
+    min-block-size: 2.75rem;
+    padding: var(--espacio-2);
+    border-radius: calc(var(--radio) / 2);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .menu__fila:hover {
+    background: var(--color-ink-soft);
+  }
+
+  /* La materia actual: fondo suave y un filete con el color de su tapa. */
+  .menu__fila[aria-current='page'] {
+    background: var(--color-ink-soft);
+    box-shadow: inset 2px 0 0 var(--materia-sobre-ink);
+  }
+
+  /* Mini tapa: más pequeña que el tamaño «menú» para que la fila sea compacta. */
+  .menu__fila :global(.libro[data-tamano='menu']) {
+    --ancho: var(--espacio-6);
+  }
+
+  .menu__texto {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .menu__nombre {
+    line-height: 1.25;
+  }
+
+  .menu__detalle {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  /* Celular: casi a pantalla completa, una columna y semestres fijos al desplazar. */
+  @media (max-width: 40rem) {
+    .barra {
+      padding-inline: var(--espacio-4);
+    }
+
+    .menu {
+      inline-size: calc(100% - var(--espacio-2) * 2);
+      max-block-size: calc(100dvh - var(--espacio-2) * 2);
+      margin-block-start: var(--espacio-2);
+      padding-inline: var(--espacio-4);
+    }
+
+    .menu__semestre {
+      position: sticky;
+      inset-block-start: calc(2.75rem + var(--espacio-4) * 2);
+      z-index: 1;
+      margin: 0;
+      padding-block: var(--espacio-2);
+      background: var(--color-ink);
+    }
+  }
+</style>

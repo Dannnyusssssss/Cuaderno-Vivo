@@ -4,6 +4,7 @@
 // portada, vuelven a reposo.
 //
 // Seguridad: solo style.setProperty con números formateados aquí.
+import { alCambiarMovimiento, reducidoPorSitio } from './movimiento.ts';
 
 const CONSULTA = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 
@@ -27,7 +28,7 @@ function iniciar(raiz: SVGSVGElement): void {
   };
 
   zona.addEventListener('pointermove', (evento) => {
-    if (!consulta.matches || evento.pointerType !== 'mouse') return;
+    if (!consulta.matches || reducidoPorSitio() || evento.pointerType !== 'mouse') return;
     const caja = raiz.getBoundingClientRect();
     if (caja.width === 0 || caja.height === 0) return;
     x = acotar((evento.clientX - (caja.left + caja.width / 2)) / (caja.width / 2));
@@ -39,11 +40,13 @@ function iniciar(raiz: SVGSVGElement): void {
     y = 0;
     pedir();
   });
-  consulta.addEventListener('change', () => {
+  const reposo = (): void => {
     x = 0;
     y = 0;
     pedir();
-  });
+  };
+  consulta.addEventListener('change', reposo);
+  alCambiarMovimiento(reposo);
 }
 
 for (const raiz of document.querySelectorAll<SVGSVGElement>('svg[data-ornamento]')) {

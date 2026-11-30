@@ -206,6 +206,24 @@ export function escribir<T>(
   }
 }
 
+/** Cuántas claves del sitio hay guardadas; null si no se puede saber. */
+export function contarPropias(almacen: Almacen | null = obtenerAlmacen()): number | null {
+  if (almacen === null) {
+    return null;
+  }
+  try {
+    let cuenta = 0;
+    for (let i = 0; i < almacen.length; i++) {
+      if (almacen.key(i)?.startsWith(PREFIJO) === true) {
+        cuenta++;
+      }
+    }
+    return cuenta;
+  } catch {
+    return null;
+  }
+}
+
 /** Borra solo las claves del sitio (prefijo `cuaderno:`); nunca las de otros sitios. */
 export function borrarTodo(almacen: Almacen | null = obtenerAlmacen()): number {
   if (almacen === null) {

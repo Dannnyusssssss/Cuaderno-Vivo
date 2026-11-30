@@ -65,6 +65,7 @@ export const SITE: ConfiguracionSitio = {
   tagline: 'Apuntes, código compilado y diagramas de Ingeniería de Software.',
   description:
     'Cuaderno Vivo reúne apuntes verificados, ejercicios en C++ y diagramas de la carrera de Ingeniería de Software.',
+  contacto: 'https://github.com/Dannnyusssssss',
 };
 
 /** ¿Es el slug de una materia visible? Única comprobación (esquemas, componentes, listas). */

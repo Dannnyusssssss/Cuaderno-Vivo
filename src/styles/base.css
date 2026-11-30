@@ -117,6 +117,44 @@ p {
   }
 }
 
+/*
+ * Opción «Reducir movimiento» del sitio (data-movimiento en <html>, la pone
+ * src/islands/movimiento.ts): sin animaciones, ni las ligadas al scroll, ni
+ * transiciones; los cambios de estado quedan al instante.
+ */
+:root[data-movimiento='reducido'] *,
+:root[data-movimiento='reducido'] *::before,
+:root[data-movimiento='reducido'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/*
+ * Transición compartida entre páginas (DESIGN.md §6): el libro tocado en el
+ * estante o en el menú es el mismo que aparece en la ficha (nombres en
+ * transiciones.css). Solo sin «reducir movimiento» del sistema; con la opción
+ * del sitio, la isla de movimiento la salta. Sin soporte, navegación normal.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: var(--duracion-min);
+    animation-timing-function: var(--curva-salida);
+  }
+}
+
+/*
+ * Un nombre de transición no puede repetirse en la página: con el menú abierto
+ * lo lleva su mini tapa, y el libro del estante o de la ficha lo suelta.
+ */
+:root:has(#menu-materias:popover-open) .libro[data-transicion]:not(#menu-materias .libro) {
+  view-transition-name: none;
+}
+
 /* Texto solo para lectores de pantalla (nombre accesible de enlaces visuales). */
 .visualmente-oculto {
   position: absolute;

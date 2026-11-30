@@ -159,6 +159,56 @@ describe.each(paginas)('%s', (pagina) => {
     expect(todas.filter((e) => e.nombre === 'h1')).toHaveLength(1);
   });
 
+  it('tiene un solo menú «Materias» (popover) y su botón', () => {
+    const menus = todas.filter((e) => e.atributos.get('id') === 'menu-materias');
+    expect(menus).toHaveLength(1);
+    expect(menus[0]?.atributos.has('popover')).toBe(true);
+    expect(
+      todas.some(
+        (e) => e.nombre === 'button' && e.atributos.get('popovertarget') === 'menu-materias',
+      ),
+    ).toBe(true);
+  });
+
+  it('cada libro con transición aparece una sola vez fuera del menú', () => {
+    const inicioMenu = html.indexOf('id="menu-materias"');
+    const finMenu = html.indexOf('</nav>', inicioMenu);
+    const fuera = html.slice(0, inicioMenu) + html.slice(finMenu);
+    const materias = [...fuera.matchAll(/data-materia="([a-z0-9-]+)"[^>]*data-transicion/g)].map(
+      (m) => m[1],
+    );
+    expect(new Set(materias).size).toBe(materias.length);
+  });
+
+  it('las preferencias del pie nacen ocultas (sin JS no se ven)', () => {
+    const preferencias = todas.filter((e) => e.atributos.has('data-preferencias'));
+    expect(preferencias).toHaveLength(1);
+    expect(preferencias[0]?.atributos.has('hidden')).toBe(true);
+    const borrar = todas.find((e) => e.atributos.has('data-borrar-datos'));
+    expect(borrar?.atributos.has('hidden')).toBe(true);
+  });
+
+  it('los enlaces externos son https y llevan noopener noreferrer', () => {
+    for (const e of todas.filter((x) => x.nombre === 'a')) {
+      const href = e.atributos.get('href') ?? '';
+      if (/^[a-z]+:/i.test(href)) {
+        expect(href, 'enlace externo').toMatch(/^https:\/\//);
+        expect(e.atributos.get('rel')).toBe('noopener noreferrer');
+      }
+    }
+  });
+
+  it('marca como actual, como mucho, una materia del menú (la de su ficha)', () => {
+    const actuales = todas.filter((e) => e.atributos.get('aria-current') === 'page');
+    const ficha = /^materias\/([a-z0-9-]+)\/index\.html$/.exec(pagina.replaceAll('\\', '/'));
+    if (ficha === null) {
+      expect(actuales).toHaveLength(0);
+    } else {
+      expect(actuales).toHaveLength(1);
+      expect(actuales[0]?.atributos.get('href')).toBe(`/Cuaderno-Vivo/materias/${ficha[1] ?? ''}/`);
+    }
+  });
+
   it('las rutas internas absolutas llevan la base del sitio', () => {
     for (const e of todas) {
       for (const atributo of ['href', 'src']) {

@@ -8,6 +8,7 @@
 // Seguridad: solo style.setProperty con un número formateado aquí; DOM con
 // createElement y textContent.
 import { GIRO_FICHA } from '../config/movimiento.ts';
+import { alCambiarMovimiento, movimientoReducido } from './movimiento.ts';
 import {
   anguloVisible,
   arrastrar,
@@ -40,8 +41,8 @@ function iniciar(raiz: HTMLElement): void {
     return;
   }
 
-  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const giro = crearGiro(reducido.matches ? REPOSO : ENTRADA, GIRO_FICHA);
+  // Empieza en reposo, que es también la pose del CSS.
+  const giro = crearGiro(REPOSO, GIRO_FICHA);
   let cuadro = 0;
   let anterior: number | null = null;
 
@@ -72,7 +73,7 @@ function iniciar(raiz: HTMLElement): void {
   const derecha = crearBoton('Girar a la derecha');
   const girar = (delta: number): void => {
     const destino = giro.objetivo + delta;
-    if (reducido.matches) {
+    if (movimientoReducido()) {
       detener();
       arrastrar(giro, destino);
       pintar();
@@ -137,7 +138,7 @@ function iniciar(raiz: HTMLElement): void {
     // Si el puntero estuvo quieto antes de soltar, no hay inercia (la velocidad
     // guardada sería de antes de la pausa).
     const quieto = evento.timeStamp - arrastre.ultimoT > PAUSA_SIN_INERCIA_MS;
-    const velocidad = reducido.matches || quieto ? 0 : arrastre.velocidad;
+    const velocidad = movimientoReducido() || quieto ? 0 : arrastre.velocidad;
     arrastre = null;
     if (velocidad !== 0) {
       soltar(giro, velocidad);
@@ -149,8 +150,8 @@ function iniciar(raiz: HTMLElement): void {
   escena.addEventListener('lostpointercapture', terminar);
 
   // Si se activa «reducir movimiento» en pleno giro, se queda en su destino.
-  reducido.addEventListener('change', () => {
-    if (!reducido.matches) return;
+  alCambiarMovimiento(() => {
+    if (!movimientoReducido()) return;
     detener();
     arrastrar(giro, giro.objetivo);
     pintar();
@@ -161,11 +162,20 @@ function iniciar(raiz: HTMLElement): void {
     else if (!giro.enReposo) animar();
   });
 
-  pintar();
-  if (!reducido.matches) {
+  // Giro de entrada. Se decide en el primer cuadro, cuando la página ya se
+  // reveló: si se llegó con la transición compartida, el libro ya viene
+  // animado desde el estante o el menú y se queda en reposo (animarlo mientras
+  // dura la transición, además, la cancela).
+  requestAnimationFrame(() => {
+    const conTransicion =
+      (document as Document & { readonly activeViewTransition?: ViewTransition | null })
+        .activeViewTransition != null;
+    if (movimientoReducido() || conTransicion || arrastre !== null) return;
+    arrastrar(giro, ENTRADA);
+    pintar();
     fijarObjetivo(giro, REPOSO);
     animar();
-  }
+  });
 }
 
 for (const raiz of document.querySelectorAll<HTMLElement>('[data-ficha-libro]')) {
