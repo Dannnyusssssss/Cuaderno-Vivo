@@ -390,10 +390,51 @@ describe('cuaderno abierto', () => {
 
 // Páginas de unidad (Hito 3 C): selector de modo nacido oculto (sin JS, Completo),
 // un id por subtema del índice y secciones marcadas con sus modos.
+// Páginas de unidad del build: materias/<materia>/<0 | 1-1…>/index.html.
+const PAGINA_UNIDAD = /^materias\/([a-z0-9-]+)\/(0|[1-9][0-9]?-[1-9][0-9]?)\/index\.html$/;
+const normalizarRuta = (p: string): string => p.split(/[\\/]/).join('/');
+const paginasDeUnidad = paginas.map(normalizarRuta).filter((p) => PAGINA_UNIDAD.test(p));
+
 describe('páginas de unidad', () => {
-  const unidades = paginas.filter((p) =>
-    /^materias[\/][^\/]+[\/](0|[1-9][0-9]?-[1-9][0-9]?)[\/]index\.html$/.test(p),
-  );
+  const unidades = paginasDeUnidad;
+
+  // Corre siempre, también con 0 unidades publicadas (la suite nunca queda vacía).
+  it('ni rotas ni huérfanas: el índice de cada materia y las páginas de unidad coinciden', () => {
+    const abiertos = paginas
+      .map(normalizarRuta)
+      .filter((p) => /^materias\/[a-z0-9-]+\/abrir\/index\.html$/.test(p));
+    expect(abiertos.length).toBeGreaterThan(0);
+    const enlazadas = new Set<string>();
+    for (const abierto of abiertos) {
+      const slug = abierto.split('/')[1] ?? '';
+      const todas = etiquetas(leerTexto(DIST, abierto));
+      const enlaces = todas
+        .filter(
+          (e) =>
+            e.nombre === 'a' &&
+            e.atributos.get('class')?.split(' ').includes('indice__enlace') === true,
+        )
+        .map((e) => e.atributos.get('href') ?? '');
+      // Cada unidad publicada del índice es un enlace, y cada enlace lleva a su página (sin rotas).
+      const publicadas = todas.filter(
+        (e) =>
+          e.atributos.get('class')?.split(' ').includes('indice__renglon') === true &&
+          e.atributos.get('data-estado') === 'publicada',
+      );
+      expect(enlaces, `${slug}: enlaces y renglones publicados`).toHaveLength(publicadas.length);
+      for (const href of enlaces) {
+        const archivo = `${href.replace(/^\/Cuaderno-Vivo\//, '')}index.html`;
+        expect(PAGINA_UNIDAD.exec(archivo)?.[1], `${href}: ruta de unidad de ${slug}`).toBe(slug);
+        expect(existsSync(join(DIST, archivo)), `${href}: página rota`).toBe(true);
+        enlazadas.add(archivo);
+      }
+    }
+    // Cada página de unidad está enlazada desde el índice de su materia (sin huérfanas).
+    for (const p of paginasDeUnidad) {
+      expect(enlazadas.has(p), `${p}: página de unidad huérfana`).toBe(true);
+    }
+    expect(enlazadas.size).toBe(paginasDeUnidad.length);
+  });
 
   it.each(unidades)('%s: modos, anclas de subtema y secciones', (p) => {
     const todas = etiquetas(leerTexto(DIST, p));
@@ -433,5 +474,32 @@ describe('páginas de unidad', () => {
       const seccion = todas.find((e) => e.atributos.get('id') === id);
       expect(seccion?.atributos.get('data-modos'), id).toMatch(/\bcompleto\b/);
     }
+  });
+});
+
+// Simuladores (Hito 3 D): versión estática visible sin JS y parte viva nacida oculta.
+describe('simuladores de memoria', () => {
+  const conSimulador = paginas.filter((p) => leerTexto(DIST, p).includes('data-simulador='));
+
+  // Corre siempre (la suite nunca queda vacía): un simulador solo vive en una página de unidad.
+  it('solo hay simuladores en páginas de unidad', () => {
+    for (const p of conSimulador) {
+      expect(paginasDeUnidad, `${p}: simulador fuera de una unidad`).toContain(normalizarRuta(p));
+    }
+  });
+
+  it.each(conSimulador)('%s: estática a la vista, controles ocultos, sin arranque', (p) => {
+    const todas = etiquetas(leerTexto(DIST, p));
+    const con = (atributo: string) => todas.filter((e) => e.atributos.has(atributo));
+    expect(con('data-sim-estatico').length).toBeGreaterThan(0);
+    expect(con('data-sim-estatico').every((e) => !e.atributos.has('hidden'))).toBe(true);
+    for (const oculto of ['data-sim-vivo', 'data-sim-controles', 'data-sim-variantes']) {
+      expect(
+        con(oculto).every((e) => e.atributos.has('hidden')),
+        oculto,
+      ).toBe(true);
+    }
+    // Nace con la etiqueta «Reproducir»: nunca arranca solo.
+    expect(leerTexto(DIST, p)).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
   });
 });
