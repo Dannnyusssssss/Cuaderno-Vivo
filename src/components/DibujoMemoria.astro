@@ -1,0 +1,98 @@
+---
+// Dibujo de la memoria en un paso (DOMAIN.md §6): la pila (marcos con sus
+// variables) y el heap (bloques con dirección, tipo y campos). Lo usa la
+// versión estática del simulador (sin JS: estado inicial y final). La isla
+// (src/islands/dibujo-memoria.ts) pinta el mismo marcado, con las mismas clases.
+//
+// Estados sin depender del color (UI.md §7): cada uno lleva además texto, borde
+// o patrón: «liberado», «fuga», «colgante», «NULL», y lo que cambió en el paso.
+import { hex, textoDeValor, type Paso } from '../engines/memoria.ts';
+import { errorDeBloque, estadoBloque, estadoValor, textoAviso } from '../lib/dibujo-memoria.ts';
+
+interface Props {
+  paso: Paso;
+}
+
+const { paso } = Astro.props;
+const cambios = new Set(paso.cambios);
+---
+
+<div class="memoria">
+  <section class="memoria__zona memoria__pila" aria-label="Pila">
+    <h4 class="memoria__titulo">Pila</h4>
+    {paso.pila.map((marco) => (
+      <div class="marco">
+        <p class="marco__funcion">{marco.funcion}</p>
+        {marco.variables.length === 0 ? (
+          <p class="memoria__vacio">Sin variables.</p>
+        ) : (
+          <ul class="marco__variables">
+            {marco.variables.map((v) => (
+              <li
+                class="var"
+                data-id={v.id}
+                data-cambio={cambios.has(v.id) ? '' : undefined}
+                data-estado={estadoValor(paso, v.id, v.valor)}
+              >
+                <span class="var__nombre">{v.nombre}</span>
+                <span class="var__tipo">{v.tipo}</span>
+                <span class="var__valor">{textoDeValor(v.valor)}</span>
+                <span class="var__dir">{`en ${hex(v.dir)}`}</span>
+                {textoAviso(paso, v.id) !== undefined && (
+                  <span class="etiqueta etiqueta--error">{textoAviso(paso, v.id)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ))}
+  </section>
+
+  <section class="memoria__zona memoria__heap" aria-label="Heap">
+    <h4 class="memoria__titulo">Heap</h4>
+    {paso.heap.length === 0 ? (
+      <p class="memoria__vacio">Vacío: todavía no se usó new.</p>
+    ) : (
+      <ul class="memoria__bloques">
+        {paso.heap.map((b) => (
+          <li
+            class="bloque"
+            data-id={b.id}
+            data-estado={estadoBloque(paso, b)}
+            data-cambio={cambios.has(b.id) ? '' : undefined}
+            data-error={errorDeBloque(paso, b.id) !== undefined ? '' : undefined}
+          >
+            <p class="bloque__cabecera">
+              <span class="bloque__dir">{hex(b.dir)}</span>
+              <span class="bloque__tipo">{b.tipo}</span>
+            </p>
+            <dl class="bloque__campos">
+              {b.campos.map((c) => (
+                <div
+                  class="campo"
+                  data-id={c.id}
+                  data-cambio={cambios.has(c.id) ? '' : undefined}
+                  data-estado={estadoValor(paso, c.id, c.valor)}
+                >
+                  <dt>{c.nombre}</dt>
+                  <dd>{textoDeValor(c.valor)}</dd>
+                </div>
+              ))}
+            </dl>
+            {errorDeBloque(paso, b.id) !== undefined && (
+              <p class="etiqueta etiqueta--error">{errorDeBloque(paso, b.id)}</p>
+            )}
+            {estadoBloque(paso, b) !== 'vivo' && (
+              <p
+                class={`etiqueta ${estadoBloque(paso, b) === 'liberado' ? '' : 'etiqueta--error'}`}
+              >
+                {estadoBloque(paso, b) === 'liberado' ? 'liberado' : '✗ fuga'}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</div>

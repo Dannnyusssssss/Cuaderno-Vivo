@@ -16,6 +16,7 @@ export const COMPONENTES_MDX = [
   'Formula',
   'Figura',
   'Margen',
+  'SimuladorMemoria',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

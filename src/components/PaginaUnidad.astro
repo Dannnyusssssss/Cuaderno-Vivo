@@ -684,8 +684,18 @@ const chips = (unidad.chips ?? []).map((c) => {
     display: none;
   }
 
+  /* Un bloque vivo necesita ancho: no comparte fila con las notas al margen. */
+  .teoria > :global(.sim) {
+    clear: both;
+  }
+
   /* --- Escritorio: reserva la columna del margen --- */
   @media (min-width: 64rem) {
+    /* El bloque vivo usa también la columna del margen. */
+    .teoria > :global(.sim) {
+      margin-inline-end: calc((var(--ancho-margen) + var(--espacio-6)) * -1);
+    }
+
     .teoria {
       padding-inline-end: calc(var(--ancho-margen) + var(--espacio-6));
       max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6));

@@ -161,6 +161,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | Estados del botón | Cursor encima: el fondo se mezcla al 85 % con `ink`, sube 1 px y toma la sombra suave. Pulsado: baja 1 px, sin sombra. Deshabilitado: fondo `paper-line` y texto `muted-paper` (sobre `ink`: `ink-soft` y `muted`), cursor de prohibido. Con reducir movimiento, sin desplazamiento. Zona táctil mínima de 44 px. |
 | Foco | Contorno de 3 px separado 3 px: `focus-paper` sobre papel y `focus-ink` sobre `ink`. Solo al usar el teclado (`:focus-visible`). Nunca se quita sin reemplazo. |
 | Acierto y error | Color de apoyo más un icono (✓ o ✗) y un texto que dice qué pasó; nunca solo color. |
+| Estados del simulador de memoria | **Línea activa:** banda `ink-soft` y filete amarillo `focus-ink` (el resaltador sobre `ink`). **Cambió en este paso:** borde en la versión oscura de la tapa y texto en negrita (el único acento). **`NULL`:** texto en `muted-paper`, sin flecha. **Liberado:** borde discontinuo en `muted-paper`, rayado de papel y la etiqueta «liberado» escrita. **Fuga y colgante:** color de error, borde de 3 px, ✗ y texto; el puntero colgante, además, con flecha discontinua. Ningún estado depende solo del color. |
 
 - «Mayúsculas pequeñas» del botón principal: mayúsculas a 14 px, espaciado de 0,06 em y peso 600 (IBM Plex Sans no trae versalitas reales).
 

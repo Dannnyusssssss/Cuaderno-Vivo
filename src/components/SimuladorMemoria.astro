@@ -1,0 +1,697 @@
+---
+// Simulador de memoria (bloque vivo, DOMAIN.md §6). El build genera todo lo que
+// se ve sin JS: para cada variante (el programa y sus trampas), el código y el
+// dibujo del estado inicial y del final con su explicación. La parte viva
+// (controles, «tus datos», paso a paso) nace oculta y la monta una isla que se
+// descarga solo cuando el simulador entra en pantalla. Nunca arranca solo.
+import DibujoMemoria from './DibujoMemoria.astro';
+import { ESCENARIOS_MEMORIA, esIdEscenarioMemoria } from '../engines/escenarios/index.ts';
+import { generarPasos } from '../engines/memoria.ts';
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
+
+interface Props {
+  escenario: string;
+}
+
+sinPropsDesconocidas(Astro.props, ['escenario'], 'SimuladorMemoria');
+const { escenario } = Astro.props;
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+if (!esIdEscenarioMemoria(escenario)) {
+  throw new Error(`SimuladorMemoria: escenario desconocido «${escenario}».`);
+}
+const definicion = ESCENARIOS_MEMORIA[escenario];
+const VELOCIDADES = ['Muy lenta', 'Lenta', 'Normal', 'Rápida', 'Muy rápida'] as const;
+
+const variantes = definicion.variantes.map((v) => {
+  const texto =
+    v.codigo.tipo === 'archivo'
+      ? leerArchivo(v.codigo.ejercicio, v.codigo.archivo).replace(/\n$/, '')
+      : v.codigo.lineas.join('\n');
+  const todas = lineasResaltadas(texto);
+  const desde = v.codigo.tipo === 'archivo' ? v.codigo.desde : 1;
+  const hasta = v.codigo.tipo === 'archivo' ? v.codigo.hasta : todas.length;
+  if (desde < 1 || hasta > todas.length || desde > hasta) {
+    throw new Error(`SimuladorMemoria «${escenario}»: tramo de código fuera del archivo.`);
+  }
+  const datos = 'datos' in v ? v.datos : undefined;
+  const pasos = generarPasos(v.construir(datos?.porDefecto ?? []));
+  const inicial = pasos[0];
+  const final = pasos.at(-1);
+  const error = pasos.findLast((p) =>
+    p.avisos.some((a) => a.tipo === 'doble-liberacion' || a.tipo === 'liberacion-incorrecta'),
+  );
+  if (inicial === undefined || final === undefined) {
+    throw new Error(`SimuladorMemoria «${escenario}»: la variante ${v.id} no tiene pasos.`);
+  }
+  return {
+    id: v.id,
+    titulo: v.titulo,
+    trampa: v.codigo.tipo === 'trampa',
+    archivo: v.codigo.tipo === 'archivo' ? v.codigo.archivo : undefined,
+    datos,
+    lineas: todas
+      .slice(desde - 1, hasta)
+      .map((fragmentos, i) => ({ numero: desde + i, fragmentos })),
+    // Sin JS: el estado inicial, el momento del error (si lo hay y no es el
+    // último paso) y el final.
+    momentos: [
+      { titulo: 'Al empezar', paso: inicial },
+      ...(error !== undefined && error !== final
+        ? [
+            {
+              titulo: `El momento del error (paso ${String(pasos.indexOf(error) + 1)})`,
+              paso: error,
+            },
+          ]
+        : []),
+      { titulo: `Al terminar (${String(pasos.length)} pasos)`, paso: final },
+    ],
+    total: pasos.length,
+  };
+});
+const id = `sim-${escenario}`;
+---
+
+<section class="sim" data-simulador={escenario} aria-labelledby={`${id}-titulo`}>
+  <h3 class="sim__titulo" id={`${id}-titulo`}>
+    {definicion.titulo}
+  </h3>
+  <p class="sim__nota-direcciones">Direcciones de ejemplo: las reales cambian en cada ejecución.</p>
+
+  <div class="sim__variantes" role="group" aria-label="Qué programa ver" data-sim-variantes hidden>
+    {variantes.map((v, i) => (
+      <button
+        class="sim__variante"
+        type="button"
+        data-sim-variante={v.id}
+        aria-pressed={i === 0 ? 'true' : 'false'}
+      >
+        {v.titulo}
+      </button>
+    ))}
+  </div>
+
+  {variantes.map((v) => (
+    <div class="sim__variante-panel" data-sim-panel={v.id}>
+      <div class="sim__escena">
+        <div class="sim__dibujo">
+          <div class="sim__estatico" data-sim-estatico>
+            <h4 class="sim__variante-titulo">{v.titulo}</h4>
+            {v.momentos.map((m) => (
+              <>
+                <p class="sim__estado-titulo">{m.titulo}</p>
+                <DibujoMemoria paso={m.paso} />
+                <p class="sim__explicacion">{m.paso.mensaje}</p>
+                {textosDeAvisos(m.paso).length > 0 && (
+                  <ul class="sim__avisos">
+                    {textosDeAvisos(m.paso).map((t) => (
+                      <li class="etiqueta etiqueta--error">{`✗ ${t}`}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ))}
+          </div>
+          <div class="sim__vivo" data-sim-vivo hidden></div>
+        </div>
+
+        <figure class="sim__codigo">
+          <figcaption class="sim__archivo">
+            {v.trampa ? 'Código con el error (no es parte del ejercicio)' : v.archivo}
+          </figcaption>
+          <ol class="sim__lineas" tabindex="0" aria-label={`Código: ${v.titulo}`}>
+            {v.lineas.map((l) => (
+              <li class="sim__linea" data-linea={l.numero} value={l.numero}>
+                <code>
+                  {l.fragmentos.length === 0
+                    ? ' '
+                    : l.fragmentos.map((f) =>
+                        f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>,
+                      )}
+                </code>
+              </li>
+            ))}
+          </ol>
+        </figure>
+      </div>
+
+      {v.datos !== undefined && (
+        <form class="sim__datos" data-sim-datos hidden novalidate>
+          <label class="sim__datos-etiqueta" for={`${id}-${v.id}-datos`}>
+            {`Tus datos: ${String(v.datos.cantidad)} enteros de ${String(v.datos.min)} a ${String(v.datos.max)}`}
+          </label>
+          <div class="sim__datos-fila">
+            <input
+              class="sim__entrada"
+              id={`${id}-${v.id}-datos`}
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="200"
+              value={v.datos.porDefecto.join(', ')}
+            />
+            <button class="sim__boton" type="submit">
+              Usar mis datos
+            </button>
+          </div>
+          <p class="sim__error" role="alert" data-sim-error></p>
+        </form>
+      )}
+    </div>
+  ))}
+
+  <div class="sim__controles" data-sim-controles hidden>
+    <div class="sim__anuncio" aria-live="polite" data-sim-anuncio>
+      <p class="sim__mensaje" data-sim-mensaje></p>
+      <ul class="sim__avisos" data-sim-avisos></ul>
+    </div>
+    <div class="sim__botones" role="group" aria-label="Controles del paso a paso">
+      <button class="sim__boton" type="button" data-sim-accion="inicio">
+        Inicio
+      </button>
+      <button class="sim__boton" type="button" data-sim-accion="anterior">
+        Anterior
+      </button>
+      <button class="sim__boton sim__boton--principal" type="button" data-sim-accion="reproducir">
+        Reproducir
+      </button>
+      <button class="sim__boton" type="button" data-sim-accion="siguiente">
+        Siguiente
+      </button>
+    </div>
+    <div class="sim__barra">
+      <label class="sim__contador" for={`${id}-paso`} data-sim-contador>
+        Paso 1
+      </label>
+      <input
+        class="sim__rango"
+        id={`${id}-paso`}
+        type="range"
+        min="0"
+        max="0"
+        step="1"
+        value="0"
+        data-sim-rango
+      />
+      <label class="sim__velocidad">
+        Velocidad
+        <select data-sim-velocidad>
+          {VELOCIDADES.map((nombre, i) => (
+            <option value={i} selected={i === 2 ? true : undefined}>
+              {nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+    <p class="sim__atajos">
+      Con el foco en el simulador: ← y → cambian de paso; espacio reproduce o pausa.
+    </p>
+  </div>
+</section>
+
+<script>
+  // Carga perezosa: el código del simulador se descarga cuando entra en pantalla.
+  const simuladores = document.querySelectorAll<HTMLElement>('[data-simulador]');
+  const montar = (el: HTMLElement): void => {
+    void import('../islands/simulador-memoria.ts').then((m) => {
+      m.montarSimulador(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    simuladores.forEach((s) => {
+      observador.observe(s);
+    });
+  } else {
+    simuladores.forEach(montar);
+  }
+</script>
+
+<style>
+  .sim {
+    display: grid;
+    gap: var(--espacio-4);
+    margin-block: var(--espacio-6);
+    padding: var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .sim > * {
+    margin: 0;
+  }
+
+  .sim [hidden] {
+    display: none !important;
+  }
+
+  .sim__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: calc(var(--texto-unidad) * 0.75);
+    line-height: 1.15;
+  }
+
+  .sim__nota-direcciones,
+  .sim__atajos,
+  .sim__archivo {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .sim__variantes,
+  .sim__botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+
+  .sim__variante,
+  .sim__boton {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .sim__variante:hover,
+  .sim__boton:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .sim__variante[aria-pressed='true'],
+  .sim__boton--principal {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__boton:is(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-paper-line);
+    background: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    cursor: not-allowed;
+  }
+
+  /* Dibujo y código lado a lado; en celular, el código debajo del dibujo. */
+  .sim__escena {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--espacio-5);
+    align-items: start;
+  }
+
+  .sim__dibujo,
+  .sim__vivo {
+    position: relative;
+  }
+
+  .sim__variante-titulo {
+    margin: 0 0 var(--espacio-3);
+    font-size: var(--texto-cuerpo);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__estado-titulo {
+    margin: 0 0 var(--espacio-2);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .sim__explicacion {
+    margin: var(--espacio-2) 0 var(--espacio-5);
+  }
+
+  /* --- Código con la línea activa --- */
+  .sim__codigo {
+    margin: 0;
+  }
+
+  .sim__lineas {
+    --color-foco: var(--color-focus-ink);
+    margin: var(--espacio-2) 0 0;
+    padding: var(--espacio-3) 0;
+    overflow-x: auto;
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    list-style-position: inside;
+  }
+
+  .sim__linea {
+    padding-inline: var(--espacio-3);
+    border-inline-start: 3px solid transparent;
+    white-space: pre;
+  }
+
+  .sim__linea::marker {
+    color: var(--color-code-comment);
+  }
+
+  /* Línea activa: banda más clara y filete amarillo (el resaltador sobre ink). */
+  .sim__linea[data-activa] {
+    border-inline-start-color: var(--color-focus-ink);
+    background: var(--color-ink-soft);
+  }
+
+  /* --- «Tus datos» --- */
+  .sim__datos {
+    display: grid;
+    gap: var(--espacio-2);
+  }
+
+  .sim__datos-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+
+  .sim__entrada {
+    min-block-size: var(--zona-tactil);
+    min-inline-size: 12rem;
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-muted-paper);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 0.9375rem;
+  }
+
+  .sim__error {
+    color: var(--color-error);
+    font-size: 0.9375rem;
+  }
+
+  .sim__error:empty {
+    display: none;
+  }
+
+  /* --- Controles --- */
+  .sim__controles {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .sim__mensaje {
+    min-block-size: 3.3em;
+    margin: 0;
+    font-size: var(--texto-cuerpo);
+  }
+
+  .sim__barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-3);
+  }
+
+  .sim__contador {
+    min-inline-size: 8em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim__rango {
+    flex: 1 1 10rem;
+    min-block-size: var(--zona-tactil);
+    accent-color: var(--materia-oscuro);
+  }
+
+  .sim__velocidad {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+  }
+
+  .sim__velocidad select {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-2);
+    border: 1px solid var(--color-muted-paper);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font: inherit;
+  }
+
+  .sim__avisos {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sim__avisos:empty {
+    display: none;
+  }
+
+  @media (max-width: 48rem) {
+    .sim {
+      padding: var(--espacio-4);
+    }
+
+    .sim__escena {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* --- Dibujo de la memoria (lo pinta el build y la isla) --- */
+  .sim :global(.memoria) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--espacio-4);
+  }
+
+  .sim :global(.memoria__zona) {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-2);
+    min-inline-size: 0;
+  }
+
+  .sim :global(.memoria__titulo) {
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sim :global(.memoria__vacio) {
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .sim :global(.marco) {
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .sim :global(.marco__funcion) {
+    margin: 0 0 var(--espacio-1);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim :global(:is(.marco__variables, .memoria__bloques)) {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sim :global(.var) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0 var(--espacio-2);
+    padding: var(--espacio-1) var(--espacio-2);
+    border: 2px solid transparent;
+    border-radius: calc(var(--radio) / 2);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim :global(.var__nombre) {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim :global(:is(.var__tipo, .var__dir)) {
+    color: var(--color-muted-paper);
+  }
+
+  .sim :global(.var__dir) {
+    grid-column: 1 / -1;
+  }
+
+  .sim :global(.bloque) {
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 2px solid var(--color-text-dark);
+    border-radius: calc(var(--radio) / 2);
+    background: var(--color-paper);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim :global(.bloque__cabecera) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espacio-2);
+    margin: 0 0 var(--espacio-1);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim :global(.bloque__campos) {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+  }
+
+  .sim :global(.campo) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espacio-3);
+    padding: 0 var(--espacio-1);
+    border: 2px solid transparent;
+    border-radius: calc(var(--radio) / 3);
+  }
+
+  .sim :global(.campo dd) {
+    margin: 0;
+  }
+
+  /* Lo que cambió en este paso: el acento de la materia (borde y texto en negrita). */
+  .sim :global(:is(.var, .campo, .bloque)[data-cambio]) {
+    border-color: var(--materia-oscuro);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* NULL: texto atenuado, sin flecha. */
+  .sim :global([data-estado='nulo'] :is(.var__valor, dd)) {
+    color: var(--color-muted-paper);
+  }
+
+  /* Liberado: borde discontinuo, rayado de papel y la etiqueta escrita. */
+  .sim :global(.bloque[data-estado='liberado']) {
+    border-style: dashed;
+    border-color: var(--color-muted-paper);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-paper) 0 6px,
+      var(--color-paper-line) 6px 8px
+    );
+    color: var(--color-muted-paper);
+  }
+
+  /* Fuga y colgante: color de error, con ✗ y texto (nunca solo color). */
+  .sim :global(.bloque[data-error]) {
+    border-color: var(--color-error);
+    border-width: 3px;
+  }
+
+  .sim :global(.bloque[data-estado='fuga']) {
+    border-color: var(--color-error);
+    border-width: 3px;
+  }
+
+  .sim :global([data-estado='colgante'] :is(.var__valor, dd)) {
+    color: var(--color-error);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim :global(.etiqueta) {
+    display: inline-block;
+    margin: var(--espacio-1) 0 0;
+    font-family: var(--fuente-texto);
+    font-size: 0.8125rem;
+    font-weight: var(--peso-texto-fuerte);
+    color: var(--color-muted-paper);
+  }
+
+  .sim :global(.etiqueta--error) {
+    color: var(--color-error);
+  }
+
+  .sim :global(.var .etiqueta) {
+    grid-column: 1 / -1;
+  }
+
+  /* Flechas de los punteros (las pinta la isla en un SVG encima del dibujo). */
+  .sim :global(.memoria__flechas) {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .sim :global(.flecha) {
+    fill: none;
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
+  }
+
+  .sim :global(.flecha--colgante) {
+    stroke: var(--color-error);
+    stroke-dasharray: 4 3;
+  }
+
+  .sim :global(.flecha__punta) {
+    fill: var(--color-text-dark);
+  }
+
+  .sim :global(.flecha__punta--colgante) {
+    fill: var(--color-error);
+  }
+
+  @media (max-width: 30rem) {
+    .sim :global(.memoria) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media print {
+    .sim__vivo,
+    .sim__controles,
+    .sim__variantes,
+    .sim__datos {
+      display: none !important;
+    }
+
+    .sim__estatico {
+      display: block !important;
+    }
+  }
+</style>

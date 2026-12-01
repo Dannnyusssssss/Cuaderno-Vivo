@@ -9,6 +9,7 @@ import Formula from './Formula.astro';
 import Margen from './Margen.astro';
 import NotaAdhesiva from './NotaAdhesiva.astro';
 import Resaltador from './Resaltador.astro';
+import SimuladorMemoria from './SimuladorMemoria.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -18,4 +19,5 @@ export const componentesMdx = {
   Formula,
   Figura,
   Margen,
+  SimuladorMemoria,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

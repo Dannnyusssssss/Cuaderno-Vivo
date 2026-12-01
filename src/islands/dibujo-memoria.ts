@@ -1,0 +1,190 @@
+// Dibujo de la memoria en el navegador: el mismo marcado y las mismas clases que
+// src/components/DibujoMemoria.astro, creado con createElement y textContent
+// (nunca HTML en texto), más las flechas de los punteros en un SVG encima.
+
+import { hex, textoDeValor, type Paso, type Valor } from '../engines/memoria.ts';
+import { errorDeBloque, estadoBloque, estadoValor, textoAviso } from '../lib/dibujo-memoria.ts';
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  etiqueta: K,
+  clase?: string,
+  texto?: string,
+): HTMLElementTagNameMap[K] {
+  const nodo = document.createElement(etiqueta);
+  if (clase !== undefined) nodo.className = clase;
+  if (texto !== undefined) nodo.textContent = texto;
+  return nodo;
+}
+
+function marcar(nodo: HTMLElement, id: string, cambios: ReadonlySet<string>): void {
+  nodo.dataset['id'] = id;
+  if (cambios.has(id)) nodo.dataset['cambio'] = '';
+}
+
+/** Pinta el paso dentro de `contenedor` (reemplaza lo anterior). */
+export function dibujarPaso(contenedor: HTMLElement, paso: Paso): void {
+  const cambios = new Set(paso.cambios);
+  const memoria = el('div', 'memoria');
+
+  const pila = el('section', 'memoria__zona memoria__pila');
+  pila.setAttribute('aria-label', 'Pila');
+  pila.append(el('h4', 'memoria__titulo', 'Pila'));
+  for (const marco of paso.pila) {
+    const caja = el('div', 'marco');
+    caja.append(el('p', 'marco__funcion', marco.funcion));
+    if (marco.variables.length === 0) {
+      caja.append(el('p', 'memoria__vacio', 'Sin variables.'));
+    } else {
+      const lista = el('ul', 'marco__variables');
+      for (const v of marco.variables) {
+        const fila = el('li', 'var');
+        marcar(fila, v.id, cambios);
+        fila.dataset['estado'] = estadoValor(paso, v.id, v.valor);
+        const valor = el('span', 'var__valor', textoDeValor(v.valor));
+        apuntaA(valor, v.valor);
+        fila.append(
+          el('span', 'var__nombre', v.nombre),
+          el('span', 'var__tipo', v.tipo),
+          valor,
+          el('span', 'var__dir', `en ${hex(v.dir)}`),
+        );
+        fila.dataset['dir'] = String(v.dir);
+        const aviso = textoAviso(paso, v.id);
+        if (aviso !== undefined) fila.append(el('span', 'etiqueta etiqueta--error', aviso));
+        lista.append(fila);
+      }
+      caja.append(lista);
+    }
+    pila.append(caja);
+  }
+
+  const heap = el('section', 'memoria__zona memoria__heap');
+  heap.setAttribute('aria-label', 'Heap');
+  heap.append(el('h4', 'memoria__titulo', 'Heap'));
+  if (paso.heap.length === 0) {
+    heap.append(el('p', 'memoria__vacio', 'Vacío: todavía no se usó new.'));
+  } else {
+    const lista = el('ul', 'memoria__bloques');
+    for (const b of paso.heap) {
+      const caja = el('li', 'bloque');
+      marcar(caja, b.id, cambios);
+      const estado = estadoBloque(paso, b);
+      caja.dataset['estado'] = estado;
+      caja.dataset['dir'] = String(b.dir);
+      const cabecera = el('p', 'bloque__cabecera');
+      cabecera.append(el('span', 'bloque__dir', hex(b.dir)), el('span', 'bloque__tipo', b.tipo));
+      const campos = el('dl', 'bloque__campos');
+      for (const c of b.campos) {
+        const fila = el('div', 'campo');
+        marcar(fila, c.id, cambios);
+        fila.dataset['estado'] = estadoValor(paso, c.id, c.valor);
+        const valor = el('dd', undefined, textoDeValor(c.valor));
+        // Los punteros de un bloque liberado ya no cuentan: sin flecha.
+        if (!b.liberado) apuntaA(valor, c.valor);
+        fila.append(el('dt', undefined, c.nombre), valor);
+        campos.append(fila);
+      }
+      caja.append(cabecera, campos);
+      const errorBloque = errorDeBloque(paso, b.id);
+      if (errorBloque !== undefined) {
+        caja.dataset['error'] = '';
+        caja.append(el('p', 'etiqueta etiqueta--error', errorBloque));
+      }
+      if (estado !== 'vivo') {
+        caja.append(
+          el(
+            'p',
+            estado === 'liberado' ? 'etiqueta' : 'etiqueta etiqueta--error',
+            estado === 'liberado' ? 'liberado' : '✗ fuga',
+          ),
+        );
+      }
+      lista.append(caja);
+    }
+    heap.append(lista);
+  }
+
+  memoria.append(pila, heap);
+  contenedor.replaceChildren(memoria, crearSvg());
+}
+
+/** Marca un valor que es una dirección (para dibujarle la flecha). */
+function apuntaA(nodo: HTMLElement, valor: Valor): void {
+  if (valor.tipo === 'puntero' && valor.dir !== null) nodo.dataset['apunta'] = String(valor.dir);
+}
+
+function crearSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'memoria__flechas');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const defs = document.createElementNS(SVG, 'defs');
+  for (const [id, clase] of [
+    ['punta', 'flecha__punta'],
+    ['punta-colgante', 'flecha__punta flecha__punta--colgante'],
+  ] as const) {
+    const marcador = document.createElementNS(SVG, 'marker');
+    marcador.setAttribute('id', `${id}-${String(contadorSvg)}`);
+    marcador.setAttribute('viewBox', '0 0 8 8');
+    marcador.setAttribute('refX', '7');
+    marcador.setAttribute('refY', '4');
+    marcador.setAttribute('markerWidth', '7');
+    marcador.setAttribute('markerHeight', '7');
+    marcador.setAttribute('orient', 'auto');
+    const punta = document.createElementNS(SVG, 'path');
+    punta.setAttribute('d', 'M0,0 L8,4 L0,8 z');
+    punta.setAttribute('class', clase);
+    marcador.append(punta);
+    defs.append(marcador);
+  }
+  svg.dataset['n'] = String(contadorSvg);
+  contadorSvg += 1;
+  svg.append(defs);
+  return svg;
+}
+let contadorSvg = 0;
+
+/**
+ * Dibuja una flecha desde cada valor que guarda una dirección hasta su destino
+ * (un bloque del heap o una variable de la pila). Se llama tras pintar y al
+ * cambiar el tamaño. Un puntero colgante lleva la flecha discontinua.
+ */
+export function dibujarFlechas(contenedor: HTMLElement): void {
+  const svg = contenedor.querySelector<SVGSVGElement>('.memoria__flechas');
+  if (svg === null) return;
+  const n = svg.dataset['n'] ?? '0';
+  for (const vieja of svg.querySelectorAll('path.flecha')) vieja.remove();
+  const base = contenedor.getBoundingClientRect();
+  for (const origen of contenedor.querySelectorAll<HTMLElement>('[data-apunta]')) {
+    const dir = origen.dataset['apunta'];
+    // Primero se valida el dato; el destino se busca comparando, sin armar selectores con él.
+    if (dir === undefined || !/^[0-9]+$/.test(dir)) continue;
+    const destino =
+      [...contenedor.querySelectorAll<HTMLElement>('.bloque')].find(
+        (b) => b.dataset['dir'] === dir,
+      ) ??
+      [...contenedor.querySelectorAll<HTMLElement>('.var')].find((v) => v.dataset['dir'] === dir);
+    if (destino === undefined) continue;
+    const a = origen.getBoundingClientRect();
+    const b = destino.getBoundingClientRect();
+    const x1 = a.right - base.left + 4;
+    const y1 = a.top + a.height / 2 - base.top;
+    const haciaLaDerecha = b.left >= a.right;
+    const x2 = (haciaLaDerecha ? b.left : b.right) - base.left;
+    const y2 = b.top + Math.min(b.height / 2, 14) - base.top;
+    const curva = Math.max(24, Math.abs(x2 - x1) / 2);
+    const c1 = x1 + curva;
+    const c2 = haciaLaDerecha ? x2 - curva : x2 + curva;
+    const colgante = origen.closest('[data-estado="colgante"]') !== null;
+    const linea = document.createElementNS(SVG, 'path');
+    linea.setAttribute(
+      'd',
+      `M${x1.toFixed(1)},${y1.toFixed(1)} C${c1.toFixed(1)},${y1.toFixed(1)} ${c2.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+    );
+    linea.setAttribute('class', colgante ? 'flecha flecha--colgante' : 'flecha');
+    linea.setAttribute('marker-end', `url(#${colgante ? 'punta-colgante' : 'punta'}-${n})`);
+    svg.append(linea);
+  }
+}
