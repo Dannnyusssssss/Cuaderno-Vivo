@@ -1,7 +1,9 @@
 // Isla del simulador de memoria. Se descarga cuando el simulador entra en
 // pantalla (ver SimuladorMemoria.astro) y monta la parte viva sobre el HTML del
 // build: variantes, «tus datos», paso a paso con controles y atajos, mensaje en
-// aria-live, línea activa del código y dibujo con flechas.
+// aria-live, línea activa del código y dibujo con flechas. Modo «Lápiz / Sin
+// pista»: tapa el mensaje de cada paso hasta «Ver pista» y lo vuelve a tapar al
+// avanzar (no se guarda).
 //
 // Nunca arranca solo. Con «reducir movimiento» el cambio de paso es instantáneo
 // (no hay animación). Lo escrito en «tus datos» se valida con
@@ -20,6 +22,9 @@ import { dibujarFlechas, dibujarPaso } from './dibujo-memoria.ts';
 
 /** Milisegundos por paso de cada velocidad (de muy lenta a muy rápida). */
 const ESPERAS = [2400, 1600, 1100, 700, 400] as const;
+/** Lo que dice el mensaje con el modo «Lápiz / Sin pista» hasta pulsar «Ver pista». */
+const TEXTO_TAPADO =
+  'Pista tapada: anota en tu papel qué cambia en este paso y pulsa «Ver pista» para comprobarlo.';
 
 export function montarSimulador(raiz: HTMLElement): void {
   if (raiz.dataset['montado'] !== undefined) return;
@@ -36,6 +41,8 @@ export function montarSimulador(raiz: HTMLElement): void {
   const velocidad = raiz.querySelector<HTMLSelectElement>('[data-sim-velocidad]');
   const botonReproducir = raiz.querySelector<HTMLButtonElement>('[data-sim-accion="reproducir"]');
   const selectorVariantes = raiz.querySelector<HTMLElement>('[data-sim-variantes]');
+  const botonLapiz = raiz.querySelector<HTMLButtonElement>('[data-sim-lapiz]');
+  const botonVerPista = raiz.querySelector<HTMLButtonElement>('[data-sim-ver-pista]');
   if (
     controles === null ||
     mensaje === null ||
@@ -57,6 +64,8 @@ export function montarSimulador(raiz: HTMLElement): void {
   let pasos: Paso[] = [];
   let actual = 0;
   let temporizador: number | undefined;
+  /** Modo «Lápiz / Sin pista»: el mensaje de cada paso se tapa hasta «Ver pista». No se guarda. */
+  let lapiz = false;
   /** Últimos datos válidos de cada variante (si el texto nuevo no sirve, se conservan). */
   const datosValidos = new Map<string, readonly number[]>();
 
@@ -109,7 +118,13 @@ export function montarSimulador(raiz: HTMLElement): void {
         linea.removeAttribute('aria-current');
       }
     }
-    if (mensaje !== null) mensaje.textContent = paso.mensaje;
+    if (mensaje !== null) {
+      // Con «Lápiz», cada paso nuevo llega tapado (también al avanzar).
+      mensaje.textContent = lapiz ? TEXTO_TAPADO : paso.mensaje;
+      if (lapiz) mensaje.dataset['tapado'] = '';
+      else delete mensaje.dataset['tapado'];
+    }
+    if (botonVerPista !== null) botonVerPista.hidden = !lapiz;
     if (listaAvisos !== null) {
       listaAvisos.replaceChildren(
         ...textosDeAvisos(paso).map((t) => {
@@ -242,6 +257,19 @@ export function montarSimulador(raiz: HTMLElement): void {
   controles.hidden = false;
 
   // --- Controles ---
+  botonLapiz?.addEventListener('click', () => {
+    lapiz = !lapiz;
+    botonLapiz.setAttribute('aria-pressed', String(lapiz));
+    ir(actual);
+  });
+
+  botonVerPista?.addEventListener('click', () => {
+    const paso = pasos[actual];
+    if (!lapiz || paso === undefined) return;
+    mensaje.textContent = paso.mensaje;
+    delete mensaje.dataset['tapado'];
+  });
+
   accion('inicio')?.addEventListener('click', () => {
     pausar();
     ir(0);

@@ -169,6 +169,14 @@ const id = `sim-${escenario}`;
       <p class="sim__mensaje" data-sim-mensaje></p>
       <ul class="sim__avisos" data-sim-avisos></ul>
     </div>
+    <div class="sim__lapiz">
+      <button class="sim__boton" type="button" data-sim-lapiz aria-pressed="false">
+        Lápiz / Sin pista
+      </button>
+      <button class="sim__boton" type="button" data-sim-ver-pista hidden>
+        Ver pista
+      </button>
+    </div>
     <div class="sim__botones" role="group" aria-label="Controles del paso a paso">
       <button class="sim__boton" type="button" data-sim-accion="inicio">
         Inicio
@@ -199,7 +207,7 @@ const id = `sim-${escenario}`;
       />
       <label class="sim__velocidad">
         Velocidad
-        <select data-sim-velocidad>
+        <select id={`${id}-velocidad`} name="velocidad" data-sim-velocidad>
           {VELOCIDADES.map((nombre, i) => (
             <option value={i} selected={i === 2 ? true : undefined}>
               {nombre}
@@ -275,10 +283,26 @@ const id = `sim-${escenario}`;
   }
 
   .sim__variantes,
-  .sim__botones {
+  .sim__botones,
+  .sim__lapiz {
     display: flex;
     flex-wrap: wrap;
     gap: var(--espacio-2);
+  }
+
+  .sim__lapiz {
+    margin-block-end: var(--espacio-3);
+  }
+
+  .sim__lapiz [hidden] {
+    display: none;
+  }
+
+  .sim__boton[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
   }
 
   .sim__variante,
@@ -423,6 +447,11 @@ const id = `sim-${escenario}`;
     min-block-size: 3.3em;
     margin: 0;
     font-size: var(--texto-cuerpo);
+  }
+
+  /* Modo «Lápiz / Sin pista»: el texto de la pista tapada va atenuado. */
+  .sim__mensaje[data-tapado] {
+    color: var(--color-muted-paper);
   }
 
   .sim__barra {

@@ -3,7 +3,8 @@
 // de lectura, con la columna de texto y la del margen. Pinta la anatomía en su
 // orden: encabezado (número, título, subtemas, sello y prerrequisitos), la
 // frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
-// errores típicos, el papel, lo que hay que recordar, las tarjetas y las
+// errores típicos, el papel, la práctica (huecos, quiz y trazas; solo en
+// Completo), lo que hay que recordar, las tarjetas y las
 // esquinas de página hacia la unidad anterior y la siguiente.
 //
 // Modos de lectura: cada sección dice en qué modos se ve (data-modos); en la
@@ -11,7 +12,10 @@
 // `esencial`. El modo lo pone la isla en <html> (data-modo); sin JS, Completo.
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
 import Abierto from '../layouts/Abierto.astro';
+import Huecos from './Huecos.astro';
+import Quiz from './Quiz.astro';
 import Sello from './Sello.astro';
+import Traza from './Traza.astro';
 import { indiceDeMateria, textoEstadoUnidad, type UnidadDelSilabo } from '../lib/indice.ts';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
 import { MODOS, NOMBRE_MODO } from '../lib/modos.ts';
@@ -207,6 +211,19 @@ const chips = (unidad.chips ?? []).map((c) => {
           <li>{consejo}</li>
         ))}
       </ul>
+    </section>
+
+    <section class="bloque" id="practica" aria-labelledby="practica-titulo" data-modos="completo">
+      <h2 class="bloque__titulo" id="practica-titulo">
+        Práctica
+      </h2>
+      {unidad.practica.huecos.map((h) => (
+        <Huecos ejercicio={h.ejercicio} archivo={h.archivo} />
+      ))}
+      <Quiz id="quiz-unidad" preguntas={unidad.quiz} />
+      {unidad.practica.trazas.map((t) => (
+        <Traza traza={t} />
+      ))}
     </section>
 
     <section

@@ -324,6 +324,39 @@ describe('unidades', () => {
     expect(problemas(esquema, valida)).toEqual([]);
   });
 
+  it('practica: obligatoria, con huecos (ruta y archivo válidos) y trazas del registro', () => {
+    const huecos = [{ ejercicio: 'estructura-de-datos/00-bases/nodo-cadena', archivo: 'Nodo.cpp' }];
+    const conPractica = (practica: unknown) => problemas(esquema, con({ practica }));
+    expect(problemas(esquema, sin('practica'))).toEqual([
+      { campo: 'practica', mensaje: 'Falta este campo (es obligatorio).' },
+    ]);
+    expect(conPractica({ huecos: [], trazas: ['nodo-cadena'] })[0]?.mensaje).toBe(
+      'Hace falta al menos un código con huecos.',
+    );
+    expect(conPractica({ huecos, trazas: [] })[0]?.mensaje).toBe(
+      'Hace falta al menos una traza a mano.',
+    );
+    expect(conPractica({ huecos, trazas: ['no-existe'] })).toEqual([
+      { campo: 'practica.trazas.0', mensaje: 'Esa traza no está en el registro de trazas.' },
+    ]);
+    expect(conPractica({ huecos, trazas: ['nodo-cadena', 'nodo-cadena'] })[0]?.campo).toBe(
+      'practica.trazas.1',
+    );
+    expect(
+      conPractica({
+        huecos: [{ ejercicio: '../../src', archivo: 'Nodo.cpp' }],
+        trazas: ['nodo-cadena'],
+      })[0]?.campo,
+    ).toBe('practica.huecos.0.ejercicio');
+    expect(
+      conPractica({
+        huecos: [{ ...huecos[0], archivo: 'Nodo.cpp.huecos' }],
+        trazas: ['nodo-cadena'],
+      })[0]?.campo,
+    ).toBe('practica.huecos.0.archivo');
+    expect(conPractica({ huecos, trazas: ['nodo-cadena'], extra: 1 })[0]?.campo).toBe('practica');
+  });
+
   it('falta la frase → campo «frase»', () => {
     const lista = problemas(esquema, sin('frase'));
     expect(lista).toHaveLength(1);

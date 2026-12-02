@@ -1,0 +1,341 @@
+---
+// Traza a mano (DOMAIN.md §9) desde el registro cerrado src/engines/trazas/: la
+// guía para trazar en papel, el código con números de línea y preguntas del tipo
+// «después de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de
+// memoria en el build.
+//
+// Sin JavaScript: las preguntas y, en cada una, «Ver la respuesta» con la pista.
+// La isla de práctica (src/islands/practica.ts) agrega un campo por pregunta,
+// «Comprobar» (✓ o ✗ con texto, y qué significa un error típico, en el mismo anuncio) y el modo
+// «Lápiz / Sin pista»: con él, la pista queda tapada hasta comprobar. Nada se guarda.
+import { esIdTraza, prepararTraza } from '../engines/trazas/index.ts';
+import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import { TOPES_PRACTICA } from '../lib/validation.ts';
+
+interface Props {
+  /** Id del registro de trazas: «nodo-cadena». */
+  traza: string;
+}
+
+const { traza } = Astro.props;
+if (!esIdTraza(traza)) {
+  throw new Error(`Traza: «${traza}» no está en el registro de trazas.`);
+}
+const t = prepararTraza(traza);
+const id = `traza-${traza}`;
+
+// El código del escenario (el tramo del archivo real), con sus números de línea.
+const codigo = t.codigo;
+const desde = codigo.tipo === 'archivo' ? codigo.desde : 1;
+const texto =
+  codigo.tipo === 'archivo'
+    ? leerArchivo(codigo.ejercicio, codigo.archivo).replace(/\n$/, '')
+    : codigo.lineas.join('\n');
+const todas = lineasResaltadas(texto);
+const hasta = codigo.tipo === 'archivo' ? codigo.hasta : todas.length;
+const lineas = todas
+  .slice(desde - 1, hasta)
+  .map((fragmentos, i) => ({ numero: desde + i, fragmentos }));
+const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
+---
+
+<section class="traza" data-traza aria-labelledby={`${id}-titulo`}>
+  <h3 class="traza__titulo" id={`${id}-titulo`}>
+    {t.titulo}
+  </h3>
+
+  <div class="traza__guia">
+    <p class="traza__guia-titulo">Antes de empezar, en tu hoja:</p>
+    <ul class="traza__guia-lista">
+      {t.guia.anotar.map((g) => (
+        <li>
+          <strong>Anota:</strong> {g}
+        </li>
+      ))}
+      {t.guia.marcar.map((g) => (
+        <li>
+          <strong>Marca:</strong> {g}
+        </li>
+      ))}
+    </ul>
+    <p class="traza__guia-titulo">Al terminar, comprueba:</p>
+    <ul class="traza__guia-lista">
+      {t.guia.comprobaciones.map((g) => (
+        <li>{g}</li>
+      ))}
+    </ul>
+  </div>
+
+  <details class="traza__codigo">
+    <summary>
+      Ver {archivo} con números de línea ({desde}–{hasta})
+    </summary>
+    <pre
+      class="traza__pre"
+      tabindex="0"
+      aria-label={`${archivo}, líneas ${String(desde)} a ${String(hasta)}`}
+    ><code>{lineas.map((l) => <span class="traza__linea"><span class="traza__numero" aria-hidden="true">{l.numero}</span>{l.fragmentos.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>))}</span>)}</code></pre>
+  </details>
+
+  <div class="traza__lapiz" data-traza-vivo hidden>
+    <button class="traza__accion" type="button" data-lapiz aria-pressed="true">
+      Lápiz / Sin pista
+    </button>
+    <span class="traza__nota">Con el modo activo, la pista se destapa al comprobar.</span>
+  </div>
+
+  <ol class="traza__preguntas">
+    {t.preguntas.map((p, k) => {
+      const base = `${id}-p${String(k + 1)}`;
+      return (
+        <li
+          class="traza__pregunta"
+          data-pregunta
+          data-esperada={p.esperada}
+          data-cadena={p.cadena ? 'si' : 'no'}
+        >
+          <p class="traza__enunciado" id={`${base}-texto`}>
+            {p.texto}
+          </p>
+          <div class="traza__vivo" data-traza-vivo hidden>
+            <input
+              class="traza__campo"
+              id={`${base}-respuesta`}
+              type="text"
+              maxlength={TOPES_PRACTICA.hueco.caracteres}
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-labelledby={`${base}-texto`}
+            />
+            <button class="traza__accion" type="button" data-accion="comprobar">
+              Comprobar
+            </button>
+            <button class="traza__accion" type="button" data-accion="pista" hidden>
+              Ver pista
+            </button>
+          </div>
+          <p class="traza__resultado" role="status" data-resultado />
+          <p class="traza__pista" aria-live="polite" data-pista data-texto={p.pista} />
+          <ul data-errores hidden>
+            {Object.entries(p.errores).map(([fichas, significa]) => (
+              <li data-fichas={fichas}>{significa}</li>
+            ))}
+          </ul>
+          <details class="traza__respuesta" data-traza-respuesta>
+            <summary>Ver la respuesta</summary>
+            <p>
+              <strong>Respuesta: {p.respuesta}.</strong> {p.pista}
+            </p>
+          </details>
+        </li>
+      );
+    })}
+  </ol>
+</section>
+
+<style>
+  .traza {
+    margin-block: var(--espacio-6);
+  }
+
+  .traza__titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .traza__guia {
+    margin-block: var(--espacio-3);
+    padding: var(--espacio-4);
+    border: 1px dashed var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .traza__guia-titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .traza__guia-lista {
+    margin-block: var(--espacio-2) var(--espacio-3);
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .traza__guia-lista:last-child {
+    margin-block-end: 0;
+  }
+
+  .traza__codigo summary,
+  .traza__respuesta summary {
+    min-block-size: var(--zona-tactil);
+    cursor: pointer;
+  }
+
+  .traza__pre {
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: var(--espacio-2) 0 0;
+    padding: var(--espacio-4);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  .traza__linea {
+    display: block;
+    white-space: pre;
+  }
+
+  .traza__numero {
+    display: inline-block;
+    min-inline-size: 3ch;
+    margin-inline-end: var(--espacio-3);
+    color: var(--color-code-comment);
+    text-align: end;
+    user-select: none;
+  }
+
+  .traza__lapiz,
+  .traza__vivo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-3);
+    align-items: center;
+    margin-block: var(--espacio-3);
+  }
+
+  .traza__lapiz[hidden],
+  .traza__vivo[hidden],
+  .traza__accion[hidden],
+  .traza__respuesta[hidden],
+  [data-errores][hidden] {
+    display: none;
+  }
+
+  .traza__nota {
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .traza__preguntas {
+    display: grid;
+    gap: var(--espacio-5);
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .traza__enunciado {
+    margin: 0;
+  }
+
+  .traza__campo {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .traza__campo[aria-invalid='false'] {
+    border-color: var(--color-success);
+  }
+
+  .traza__campo[aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  /* Mismo aspecto que las demás acciones (un solo acento). */
+  .traza__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .traza__accion:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .traza__accion[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .traza__resultado {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .traza__resultado[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .traza__resultado[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  /* Vacías (sin display: none) para que sigan siendo regiones vivas. */
+  .traza__pista:not(:empty) {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .traza__respuesta {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .traza__respuesta p {
+    margin-block: var(--espacio-2) 0;
+  }
+
+  @media print {
+    .traza__lapiz,
+    .traza__vivo {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Carga perezosa: la isla de práctica se descarga cuando la traza entra en pantalla.
+  const trazas = document.querySelectorAll<HTMLElement>('[data-traza]');
+  const montar = (el: HTMLElement): void => {
+    void import('../islands/practica.ts').then((m) => {
+      m.montarTraza(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    trazas.forEach((t) => {
+      observador.observe(t);
+    });
+  } else {
+    trazas.forEach(montar);
+  }
+</script>

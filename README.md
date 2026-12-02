@@ -9,8 +9,9 @@ propios.
 
 > **Estado:** en construcción. Hoy están la portada, las fichas de materia, el cuaderno abierto,
 > la página de unidad con sus modos de lectura, el simulador de memoria, el bloque de código
-> completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar) y el diagrama
-> de clases, además de la tubería que compila y prueba el C++. Todavía no hay unidades publicadas
+> completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar), el diagrama
+> de clases y la práctica (huecos en tres niveles, quiz y trazas a mano corregidas al instante),
+> además de la tubería que compila y prueba el C++. Todavía no hay unidades publicadas
 > y el sitio no está en línea.
 
 ## Requisitos

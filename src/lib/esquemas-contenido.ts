@@ -11,6 +11,8 @@
 import { z } from 'astro/zod';
 import { SITE, esSlugMateria, type SlugArea } from '../config/site.ts';
 import { TAPAS } from '../config/tapas.ts';
+import { esIdTraza } from '../engines/trazas/index.ts';
+import { NOMBRE_ARCHIVO_CPP, RUTA_EJERCICIO } from './nombres-cpp.ts';
 
 // Mensajes de Zod en español para lo que no tiene mensaje propio. Es una
 // configuración global del proceso (también alcanza a los mensajes internos de
@@ -423,6 +425,52 @@ const camposUnidad = z.strictObject(
       .array(preguntaQuiz, LISTA)
       .min(MINIMOS_UNIDAD.quiz, 'El quiz necesita al menos 5 preguntas.')
       .max(20),
+    /**
+     * Practica (paso 7, solo en Completo): huecos sobre archivos reales de cpp/
+     * (cada uno con su `<archivo>.huecos`) y trazas del registro cerrado. El quiz
+     * va en `quiz`. Que los archivos existan lo comprueba el build.
+     */
+    practica: z.strictObject(
+      {
+        huecos: z
+          .array(
+            z.strictObject(
+              {
+                ejercicio: z
+                  .string(tipo('un texto'))
+                  .regex(
+                    RUTA_EJERCICIO,
+                    'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+                  ),
+                archivo: z
+                  .string(tipo('un texto'))
+                  .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
+              },
+              OBJETO,
+            ),
+            LISTA,
+          )
+          .min(1, 'Hace falta al menos un código con huecos.')
+          .max(3)
+          .superRefine(
+            sinRepetidos(
+              (h: { ejercicio: string; archivo: string }) => `${h.ejercicio}/${h.archivo}`,
+              'Huecos repetidos.',
+            ),
+          ),
+        trazas: z
+          .array(
+            z
+              .string(tipo('un texto'))
+              .refine(esIdTraza, 'Esa traza no está en el registro de trazas.'),
+            LISTA,
+          )
+          .min(1, 'Hace falta al menos una traza a mano.')
+          .max(4)
+          .superRefine(sinRepetidos((t: string) => t, 'Traza repetida.')),
+      },
+      OBJETO,
+    ),
     /** Lo que tienes que recordar. */
     recordar: z
       .array(texto(240), LISTA)

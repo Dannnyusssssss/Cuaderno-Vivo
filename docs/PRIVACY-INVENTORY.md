@@ -17,7 +17,9 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   bloque de código. Se validan al leerlas: un valor extraño se descarta y se usa el valor por
   defecto («auto», «completo» o «punteros»). El botón «Copiar» de los bloques de código solo
   escribe en el portapapeles; nunca lo lee. El botón
-  de borrado elimina únicamente las claves que empiezan por `cuaderno:`. Nunca se guardan datos
+  de borrado elimina únicamente las claves que empiezan por `cuaderno:`. Lo que se escribe en la
+  práctica (huecos, código de memoria, trazas, quiz) se corrige en el propio navegador y no se
+  guarda ni se envía. Nunca se guardan datos
   personales ni lo que se escriba en los simuladores. Toda clave nueva se anotará en esta tabla
   antes de publicarse.
 - **Recursos de terceros:** ninguno. Fuentes, estilos e imágenes se sirven desde el propio sitio. El

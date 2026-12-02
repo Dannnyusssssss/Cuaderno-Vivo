@@ -114,6 +114,43 @@ export function validarListaEnteros(
 }
 
 // ---------------------------------------------------------------------------
+// Texto de la práctica (huecos, código de memoria, trazas). No se interpreta:
+// solo se compara (src/lib/practica.ts), se muestra con textContent y no se
+// guarda. Aquí solo se ponen topes, sin regex.
+
+export const TOPES_PRACTICA = {
+  /** Un hueco de los niveles 1 y 2 o una respuesta de traza. */
+  hueco: { caracteres: 120, lineas: 1 },
+  /** El código escrito de memoria (nivel 3). */
+  memoria: { caracteres: 8000, lineas: 300 },
+} as const;
+
+export interface TopesTexto {
+  readonly caracteres: number;
+  readonly lineas: number;
+}
+
+/** Acepta un texto dentro de sus topes de caracteres y de líneas. */
+export function validarTextoPractica(entrada: unknown, topes: TopesTexto): Resultado<string> {
+  if (typeof entrada !== 'string') return error('Escribe tu respuesta.');
+  if (entrada.length > topes.caracteres) {
+    return error(`Es demasiado largo: como máximo ${String(topes.caracteres)} caracteres.`);
+  }
+  let lineas = 1;
+  for (let i = 0; i < entrada.length; i += 1) {
+    if (entrada.charCodeAt(i) === 10) lineas += 1;
+  }
+  if (lineas > topes.lineas) {
+    return error(
+      topes.lineas === 1
+        ? 'Escribe la respuesta en una sola línea.'
+        : `Son demasiadas líneas: como máximo ${String(topes.lineas)}.`,
+    );
+  }
+  return ok(entrada);
+}
+
+// ---------------------------------------------------------------------------
 // Validadores pequeños y combinables (datos guardados en el navegador)
 
 /** Acepta solo uno de los valores de la lista (comparación estricta). */

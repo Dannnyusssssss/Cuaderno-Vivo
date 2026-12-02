@@ -4,12 +4,13 @@ Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), Type
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
 existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad,
-navegación, simulador de memoria y bloque de código); se amplía a medida que llegan las unidades.
+navegación, simulador de memoria, bloque de código y práctica); se amplía a medida que llegan las unidades.
 
 ## Mapa de carpetas
 
 ```text
-cpp/                  Ejercicios de C++: un .h, un .cpp, main.cpp, casos y meta.json por ejercicio
+cpp/                  Ejercicios de C++: un .h, un .cpp, main.cpp, casos y meta.json por ejercicio (y, si se
+                      practica con huecos, <archivo>.huecos, que no se compila ni se publica)
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon)
 scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
@@ -21,7 +22,7 @@ src/
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos y unidad de prueba, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria) y su registro cerrado de escenarios
+  engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
@@ -103,7 +104,7 @@ flowchart LR
 - **Ruta.** `src/pages/materias/[materia]/[unidad]/index.astro` genera una página por archivo de
   la colección `unidades` (`/materias/<materia>/1-3/`). La pinta `PaginaUnidad.astro`, en el orden
   de la anatomía de una unidad: encabezado, la frase, la idea, la teoría (el MDX), los errores
-  típicos, el papel, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
+  típicos, el papel, la práctica, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
   y la siguiente. Columna de lectura y, en escritorio, columna del margen.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria` y `BloqueCodigo`, en el registro cerrado. Validan sus props en
@@ -123,7 +124,25 @@ flowchart LR
   el navegador permite escribir en el portapapeles) y el interruptor de notación `*(a + i)` /
   `a[i]`, que vale para todo el sitio (`cuaderno:v1:notacion`, `src/lib/notacion.ts`). Las dos
   vistas están en el HTML y tienen las mismas líneas: cambiar no descarga nada ni mueve la
-  página.
+  página. El simulador tiene además el modo «Lápiz / Sin pista», que tapa la explicación de cada
+  paso hasta pulsar «Ver pista».
+- **Práctica** (solo en el modo Completo). El campo `practica` de la unidad nombra los códigos con
+  huecos y las trazas; el quiz sale del campo `quiz`. Cada parte se lee sin JavaScript y la isla
+  `src/islands/practica.ts`, que se descarga al entrar en pantalla, agrega la corrección:
+  - **Huecos** (`Huecos.astro`): se marcan con `⟦…⟧` (nivel 1) y `⟪…⟫` (nivel 2) en
+    `<archivo>.huecos`, junto al archivo real de `cpp/`; sin las marcas debe ser idéntico al real
+    (lo exigen el build y `check:cpp`), así que se practica lo que se compila. Nivel 3: el archivo
+    de memoria, revisado línea por línea sin importar el orden.
+  - **Quiz** (`Quiz.astro`): cuatro opciones por pregunta; «Comprobar» marca y abre la explicación.
+  - **Trazas a mano** (`Traza.astro`, registro `src/engines/trazas/`): preguntas del tipo «después
+    de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Cada
+    traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
+    pista» hasta comprobar) y la explicación de los errores típicos.
+
+  La corrección (`src/lib/practica.ts`) recorre lo que escribe el lector carácter por carácter, sin
+  expresiones regulares y con topes, y lo compara con respuestas que el build ya dejó normalizadas
+  en las dos notaciones (`src/lib/practica-build.ts`). Nada de lo escrito se guarda.
+
 - **Anclas.** Un plugin del procesador (`src/integraciones/anclas-subtema.ts`) da a cada título
   que empieza con el número de un subtema el id de ese número (`1.3.2` → `#1-3-2`).
 - **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
@@ -204,7 +223,8 @@ integridad de lo que se publica:
   como HTML o como código. El HTML con datos se genera en el build, con escapado
   (`src/lib/escape.ts`).
 - **Un único borde de validación** (`src/lib/validation.ts`) para toda entrada externa, con listas
-  blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria.
+  blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria y en
+  la práctica (topes de caracteres y líneas).
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
   versionadas que se validan al leer. Hoy hay tres: la preferencia «Reducir movimiento»
   (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`) y la notación del código
@@ -226,18 +246,23 @@ integridad de lo que se publica:
 Los tests cubren los esquemas de contenido (con una unidad de ejemplo válida y otras inválidas),
 las entradas hostiles del borde de validación, el almacenamiento ante valores manipulados, los
 tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componentes, los motores de
-resorte y de giro, el motor de memoria, el conversor de notación, las hojas generadas, las reglas de seguridad de las islas, el tokenizador, el
-diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
+resorte y de giro, el motor de memoria, el conversor de notación, la corrección de la práctica (con entradas
+hostiles), las trazas, las hojas generadas, las reglas de seguridad de las islas, el tokenizador,
+el diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
 comprueban además la política de seguridad, la ausencia de estilos en línea, el menú y las
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
 cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que
-cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes. El CI corre todo lo
+cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
+se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende
 
 - **Un ejercicio de C++:** crear su carpeta en `cpp/` con los archivos, los casos y el `meta.json`.
-  `check:cpp` y los tests lo encuentran solos.
+  `check:cpp` y los tests lo encuentran solos. Para practicarlo con huecos, agregar
+  `<archivo>.huecos` y nombrarlo en el campo `practica` de la unidad.
+- **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente, con su guía
+  de papel y sus pistas; las respuestas las calcula el motor.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`
   y en `src/components/mdx.ts`. Si no está en las dos listas, el build o los tipos fallan.
 - **Una clave en el navegador:** definirla con su versión y su validador (como
@@ -250,8 +275,10 @@ anterior en cada push y pull request.
 ## Límites conocidos
 
 - El contenido de las unidades llega después; hoy hay portada, fichas, cuaderno abierto, la
-  página de unidad, el simulador de memoria y el bloque de código, todavía sin unidades
-  publicadas.
+  página de unidad, el simulador de memoria, el bloque de código y la práctica, todavía sin
+  unidades publicadas.
+- Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
+  trazas preguntan por enteros, punteros a nodos y cadenas de nodos.
 - El diagrama de clases pone las cajas en una sola fila; con muchas clases se desplaza en
   horizontal. El test de relaciones solo ve los `.h`: un uso que solo aparece dentro de un
   `.cpp` (una variable local) no cuenta como dependencia. Con muchas relaciones entre las mismas

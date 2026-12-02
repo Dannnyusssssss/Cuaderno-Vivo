@@ -207,6 +207,22 @@ describe.runIf(compilador !== undefined)(
       expect(errores).toEqual(['ningún .cpp incluye «Suelto.h»: se mostraría sin compilarse.']);
     });
 
+    it('un .huecos que no coincide con el real, o de un archivo no listado, lo hace fallar', () => {
+      const huecos = join(carpeta, 'Nodo.cpp.huecos');
+      const textoHuecos = readFileSync(huecos, 'utf8');
+      writeFileSync(huecos, textoHuecos.replace('⟦NULL⟧', '⟦nullptr⟧'));
+      const distinto = verificar().errores;
+      writeFileSync(huecos, textoHuecos);
+      expect(distinto).toHaveLength(1);
+      expect(distinto[0]).toMatch(
+        /^Nodo\.cpp\.huecos: línea 6: sin las marcas no coincide con el archivo real/,
+      );
+      writeFileSync(join(carpeta, 'Otro.cpp.huecos'), 'x ⟦y⟧\n');
+      const suelto = verificar().errores;
+      rmSync(join(carpeta, 'Otro.cpp.huecos'));
+      expect(suelto).toEqual(['«Otro.cpp.huecos» no está en la lista de archivos de meta.json.']);
+    });
+
     it('un warning lo hace fallar (sin mostrar rutas personales)', () => {
       writeFileSync(
         join(carpeta, 'main.cpp'),

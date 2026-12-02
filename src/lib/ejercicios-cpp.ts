@@ -7,10 +7,9 @@
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { ErrorHuecos, huecosDe, type ArchivoHuecos } from './huecos.ts';
 import { esquemaMetaEjercicio, type MetaEjercicio } from './meta-ejercicio.ts';
-
-/** «estructura-de-datos/00-bases/nodo-cadena». */
-const RUTA_EJERCICIO = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*){2}$/;
+import { RUTA_EJERCICIO } from './nombres-cpp.ts';
 
 /** Carpeta cpp/ del proyecto (el build y los tests corren desde la raíz). */
 export function carpetaCpp(raiz: string = process.cwd()): string {
@@ -74,6 +73,38 @@ export function leerArchivo(ruta: string, archivo: string, raiz?: string): strin
     );
   }
   return readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
+}
+
+/** Nombre del archivo de huecos de un archivo del ejercicio. */
+export const archivoHuecos = (archivo: string): string => `${archivo}.huecos`;
+
+/** ¿El ejercicio tiene archivo de huecos para ese archivo (listado en meta.json)? */
+export function tieneHuecos(ruta: string, archivo: string, raiz?: string): boolean {
+  if (!leerMeta(ruta, raiz).archivos.includes(archivo)) return false;
+  return existsSync(join(carpetaEjercicio(ruta, raiz), archivoHuecos(archivo)));
+}
+
+/**
+ * Huecos de un archivo del ejercicio (`<archivo>.huecos`), comprobados contra el
+ * archivo real. Lanza si el archivo no está en meta.json, si falta el de huecos o
+ * si no coincide (detiene el build con la línea).
+ */
+export function leerHuecosDe(ruta: string, archivo: string, raiz?: string): ArchivoHuecos {
+  const real = leerArchivo(ruta, archivo, raiz);
+  const ubicacion = join(carpetaEjercicio(ruta, raiz), archivoHuecos(archivo));
+  if (!existsSync(ubicacion)) {
+    throw new Error(`cpp/${ruta}: falta «${archivoHuecos(archivo)}».`);
+  }
+  if (lstatSync(ubicacion).isSymbolicLink()) {
+    throw new Error(`cpp/${ruta}/${archivoHuecos(archivo)} es un enlace simbólico.`);
+  }
+  const texto = readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
+  try {
+    return huecosDe(texto, real);
+  } catch (e) {
+    const motivo = e instanceof ErrorHuecos ? e.message : String(e);
+    throw new Error(`cpp/${ruta}/${archivoHuecos(archivo)}: ${motivo}`);
+  }
 }
 
 /** Rutas de todos los ejercicios (las carpetas con meta.json), ordenadas. */

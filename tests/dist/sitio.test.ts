@@ -265,6 +265,14 @@ describe.each(paginas)('%s', (pagina) => {
     }
   });
 
+  it('cada control de formulario tiene id o name', () => {
+    const controles = todas.filter((e) => ['input', 'select', 'textarea'].includes(e.nombre));
+    for (const c of controles) {
+      const tiene = c.atributos.has('id') || c.atributos.has('name');
+      expect(tiene, `<${c.nombre} class="${c.atributos.get('class') ?? ''}">`).toBe(true);
+    }
+  });
+
   it('no tiene URL javascript: ni data: (salvo imágenes data: en <img src>)', () => {
     const atributosUrl = [
       'href',
@@ -504,6 +512,30 @@ describe('simuladores de memoria', () => {
     }
     // Nace con la etiqueta «Reproducir»: nunca arranca solo.
     expect(leerTexto(DIST, p)).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+  });
+});
+
+describe('práctica', () => {
+  // Corre siempre (la suite nunca queda vacía): los archivos de huecos no se publican.
+  it('ningún archivo .huecos llega a dist/', () => {
+    expect(listarArchivos(DIST).filter((a) => a.endsWith('.huecos'))).toEqual([]);
+  });
+
+  it.each(paginasDeUnidad)('%s: práctica solo en Completo, con su parte viva oculta', (p) => {
+    const todas = etiquetas(leerTexto(DIST, p));
+    const seccion = todas.find((e) => e.atributos.get('id') === 'practica');
+    expect(seccion?.atributos.get('data-modos')).toBe('completo');
+    for (const vivo of ['data-huecos-vivo', 'data-quiz-vivo', 'data-traza-vivo']) {
+      const partes = todas.filter((e) => e.atributos.has(vivo));
+      expect(partes.length, vivo).toBeGreaterThan(0);
+      expect(
+        partes.every((e) => e.atributos.has('hidden')),
+        vivo,
+      ).toBe(true);
+    }
+    // Sin JS, cada parte se lee: los huecos del nivel 1, las respuestas y las preguntas.
+    expect(todas.some((e) => e.atributos.has('data-huecos-estatico'))).toBe(true);
+    expect(todas.filter((e) => e.atributos.has('data-quiz-respuesta')).length).toBeGreaterThan(4);
   });
 });
 

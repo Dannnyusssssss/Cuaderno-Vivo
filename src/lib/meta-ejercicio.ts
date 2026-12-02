@@ -5,9 +5,9 @@
 
 import { z } from 'astro/zod';
 import { texto } from './esquemas-contenido.ts';
+import { NOMBRE_ARCHIVO_CPP } from './nombres-cpp.ts';
 
-/** Nombre de archivo de un ejercicio: «Nodo.h», «ListaSimple.cpp», «main.cpp». */
-export const NOMBRE_ARCHIVO_CPP = /^[A-Za-z][A-Za-z0-9_]{0,40}\.(h|cpp)$/;
+export { NOMBRE_ARCHIVO_CPP };
 
 const IDENTIFICADOR = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
 /** Nombre de operación: identificador, destructor («~Nodo») u operador («operator+»). */

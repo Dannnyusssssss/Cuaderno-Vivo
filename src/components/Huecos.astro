@@ -1,0 +1,391 @@
+---
+// Huecos en 3 niveles (DOMAIN.md §9) sobre un archivo real de un ejercicio. Los
+// huecos salen de `<archivo>.huecos` (src/lib/huecos.ts), que sin marcas es el
+// archivo real: lo que se practica es lo que se compila.
+//
+// Sin JavaScript: el código con los huecos del nivel 1 en blanco y las respuestas
+// (el archivo real) en un <details>. La parte viva nace oculta y la monta la isla
+// de práctica (src/islands/practica.ts): selector de nivel; niveles 1 y 2 con un
+// campo por hueco; nivel 3, el archivo de memoria en un área de texto. Las
+// respuestas aceptadas ya van normalizadas en las dos notaciones (el build);
+// el navegador solo normaliza lo que escribe el lector y compara. Nada se guarda.
+import Codigo from './Codigo.astro';
+import { leerArchivo, leerHuecosDe } from '../lib/ejercicios-cpp.ts';
+import { formasAceptadas, lineasEsperadas } from '../lib/practica-build.ts';
+import { TOPES_PRACTICA } from '../lib/validation.ts';
+
+interface Props {
+  /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
+  ejercicio: string;
+  /** Archivo listado en su meta.json que tiene `<archivo>.huecos`: «Nodo.cpp». */
+  archivo: string;
+}
+
+const { ejercicio, archivo } = Astro.props;
+const huecos = leerHuecosDe(ejercicio, archivo);
+const esperadas = lineasEsperadas(leerArchivo(ejercicio, archivo));
+const id = `huecos-${ejercicio.replaceAll('/', '-')}-${archivo.replace('.', '-').toLowerCase()}`;
+const NIVELES = [1, 2] as const;
+
+/** Huecos de un nivel (los de su nivel y los anteriores), numerados en orden. */
+function lineasDeNivel(nivel: 1 | 2) {
+  let n = 0;
+  const total = huecos.cantidad[1] + (nivel === 2 ? huecos.cantidad[2] : 0);
+  return huecos.lineas.map((segmentos, linea) =>
+    segmentos.map((s) => {
+      if (s.tipo === 'texto' || s.nivel > nivel) {
+        return { tipo: 'texto' as const, texto: s.tipo === 'texto' ? s.texto : s.respuesta };
+      }
+      n += 1;
+      return {
+        tipo: 'hueco' as const,
+        id: `${id}-n${String(nivel)}-h${String(n)}`,
+        etiqueta: `Hueco ${String(n)} de ${String(total)}, línea ${String(linea + 1)}`,
+        // Las formas normalizadas no llevan espacios: se separan con uno.
+        aceptadas: formasAceptadas(s.respuesta).join(' '),
+        respuesta: s.respuesta,
+        tamano: Math.min(40, Math.max(3, s.respuesta.length + 1)),
+      };
+    }),
+  );
+}
+const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }));
+---
+
+<section class="huecos" data-huecos aria-labelledby={`${id}-titulo`}>
+  <h3 class="huecos__titulo" id={`${id}-titulo`}>
+    Completa {archivo}
+  </h3>
+  <p class="huecos__ayuda">
+    Rellena los huecos con lo que va ahí. Da igual si escribes <code>*(a + i)</code>
+    {' o '}
+    <code>a[i]</code>, y los espacios no importan.
+  </p>
+
+  <div class="huecos__estatico" data-huecos-estatico>
+    <pre class="huecos__codigo" tabindex="0" aria-label={`${archivo} con huecos`}>{
+      huecos.lineas.map((segmentos) => (
+        <span class="huecos__linea">{segmentos.map((s) =>
+          s.tipo === 'texto' ? s.texto : s.nivel === 1 ? (
+            <span class="huecos__blanco"><span aria-hidden="true">{'_'.repeat(Math.max(3, s.respuesta.length))}</span><span class="visualmente-oculto">(hueco)</span></span>
+          ) : s.respuesta,
+        )}</span>
+      ))
+    }</pre>
+    <details class="huecos__respuestas">
+      <summary>Ver las respuestas</summary>
+      <Codigo ejercicio={ejercicio} archivo={archivo} />
+    </details>
+  </div>
+
+  <div class="huecos__vivo" data-huecos-vivo hidden>
+    <div class="huecos__niveles" role="group" aria-label="Nivel de práctica">
+      <button class="huecos__nivel" type="button" data-nivel="1" aria-pressed="true">
+        Nivel 1 · pocos huecos
+      </button>
+      <button class="huecos__nivel" type="button" data-nivel="2" aria-pressed="false">
+        Nivel 2 · también los cuerpos
+      </button>
+      <button class="huecos__nivel" type="button" data-nivel="3" aria-pressed="false">
+        Nivel 3 · de memoria
+      </button>
+    </div>
+
+    {porNivel.map(({ nivel, lineas }) => (
+      <div class="huecos__panel" data-huecos-panel={nivel} hidden={nivel !== 1}>
+        <div class="huecos__codigo" role="group" aria-label={`${archivo}, nivel ${String(nivel)}`}>
+          {lineas.map((segmentos) => (
+            <div class="huecos__linea">
+              {segmentos.map((s) =>
+                s.tipo === 'texto' ? (
+                  s.texto
+                ) : (
+                  <>
+                    <label class="visualmente-oculto" for={s.id}>
+                      {s.etiqueta}
+                    </label>
+                    <input
+                      class="huecos__campo"
+                      id={s.id}
+                      type="text"
+                      size={s.tamano}
+                      maxlength={TOPES_PRACTICA.hueco.caracteres}
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      data-aceptadas={s.aceptadas}
+                      data-respuesta={s.respuesta}
+                    />
+                    <span class="huecos__marca" aria-hidden="true" data-marca />
+                  </>
+                ),
+              )}
+            </div>
+          ))}
+        </div>
+        <div class="huecos__acciones">
+          <button class="huecos__accion" type="button" data-accion="revisar">
+            Revisar
+          </button>
+          <button class="huecos__accion" type="button" data-accion="mostrar">
+            Mostrar respuestas
+          </button>
+          <button class="huecos__accion" type="button" data-accion="borrar">
+            Borrar
+          </button>
+        </div>
+        <p class="huecos__resultado" role="status" data-resultado />
+      </div>
+    ))}
+
+    <div class="huecos__panel" data-huecos-panel="3" hidden>
+      <label class="huecos__etiqueta" for={`${id}-memoria`}>
+        Tapa el código, escríbelo en papel y, si quieres, también aquí: {archivo}
+      </label>
+      <textarea
+        class="huecos__memoria"
+        id={`${id}-memoria`}
+        rows="12"
+        maxlength={TOPES_PRACTICA.memoria.caracteres}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-memoria
+      ></textarea>
+      <div class="huecos__acciones">
+        <button class="huecos__accion" type="button" data-accion="revisar-memoria">
+          Revisar
+        </button>
+        <button class="huecos__accion" type="button" data-accion="solucion">
+          Ver la solución
+        </button>
+      </div>
+      <p class="huecos__resultado" role="status" data-resultado />
+      <ol class="huecos__esperadas" data-esperadas hidden>
+        {esperadas.map((l) => (
+          <li data-aceptadas={l.aceptadas.join(' ')}>{l.texto}</li>
+        ))}
+      </ol>
+      <ul class="huecos__lineas" data-lineas aria-label="Líneas revisadas"></ul>
+      <div data-solucion hidden>
+        <Codigo ejercicio={ejercicio} archivo={archivo} />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .huecos {
+    margin-block: var(--espacio-6);
+  }
+
+  .huecos__titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .huecos__ayuda {
+    margin-block: var(--espacio-2) var(--espacio-4);
+    color: var(--color-muted-paper);
+  }
+
+  .huecos__vivo[hidden],
+  .huecos__estatico[hidden],
+  .huecos__panel[hidden],
+  [data-solucion][hidden] {
+    display: none;
+  }
+
+  /* El código con huecos: mismo bloque oscuro que el código completo. */
+  .huecos__codigo {
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 2;
+    tab-size: 4;
+  }
+
+  .huecos__linea {
+    display: block;
+    min-block-size: 1lh;
+    white-space: pre;
+  }
+
+  .huecos__blanco {
+    color: var(--color-focus-ink);
+  }
+
+  .huecos__campo {
+    padding: 0 var(--espacio-1);
+    border: 0;
+    border-block-end: 2px solid var(--color-focus-ink);
+    border-radius: 0;
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    font: inherit;
+  }
+
+  .huecos__campo[aria-invalid='false'] {
+    border-block-end-color: var(--color-success-ink);
+  }
+
+  .huecos__campo[aria-invalid='true'] {
+    border-block-end-color: var(--color-error-ink);
+  }
+
+  .huecos__marca {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .huecos__marca[data-estado='bien'] {
+    color: var(--color-success-ink);
+  }
+
+  .huecos__marca[data-estado='mal'] {
+    color: var(--color-error-ink);
+  }
+
+  .huecos__niveles,
+  .huecos__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin-block: var(--espacio-3);
+  }
+
+  /* Mismo aspecto que el selector de notación y de modo (un solo acento). */
+  .huecos__nivel,
+  .huecos__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .huecos__nivel:hover,
+  .huecos__accion:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .huecos__nivel[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .huecos__resultado {
+    min-block-size: 1lh;
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .huecos__resultado[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .huecos__resultado[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  .huecos__etiqueta {
+    display: block;
+    margin-block-end: var(--espacio-2);
+  }
+
+  .huecos__memoria {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  .huecos__lineas {
+    margin: var(--espacio-3) 0 0;
+    padding: 0;
+    font-family: var(--fuente-codigo);
+    font-size: 0.9375rem;
+    list-style: none;
+  }
+
+  .huecos__lineas li[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .huecos__lineas li[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  .huecos__lineas li[data-estado='neutra'] {
+    color: var(--color-muted-paper);
+  }
+
+  .huecos__respuestas {
+    margin-block-start: var(--espacio-3);
+  }
+
+  .huecos__respuestas summary {
+    min-block-size: var(--zona-tactil);
+    cursor: pointer;
+  }
+
+  /* Al imprimir, el código con huecos y sus respuestas aunque la isla lo haya ocultado. */
+  @media print {
+    .huecos__vivo {
+      display: none;
+    }
+
+    .huecos__estatico[hidden] {
+      display: block;
+    }
+  }
+</style>
+
+<script>
+  // Carga perezosa: la isla de práctica se descarga cuando los huecos entran en pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-huecos]');
+  const montar = (el: HTMLElement): void => {
+    void import('../islands/practica.ts').then((m) => {
+      m.montarHuecos(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

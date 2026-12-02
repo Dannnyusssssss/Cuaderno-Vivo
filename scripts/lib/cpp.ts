@@ -25,7 +25,13 @@ import {
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { carpetaEjercicio, leerMeta } from '../../src/lib/ejercicios-cpp.ts';
+import {
+  archivoHuecos,
+  carpetaEjercicio,
+  leerHuecosDe,
+  leerMeta,
+  tieneHuecos,
+} from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes, ErrorNotacion } from '../../src/lib/notacion-cpp.ts';
 
 export const COMPILADORES = ['g++', 'clang++', 'cl'] as const;
@@ -310,7 +316,8 @@ function revisarArchivos(
   casos: readonly string[],
 ): string[] {
   const errores: string[] = [];
-  const esperados = new Set([...archivos, 'meta.json', 'casos']);
+  // Cada archivo puede tener su archivo de huecos (<archivo>.huecos), que no se compila.
+  const esperados = new Set([...archivos, ...archivos.map(archivoHuecos), 'meta.json', 'casos']);
   const presentes = readdirSync(carpeta);
   for (const nombre of presentes) {
     if (!esperados.has(nombre)) {
@@ -408,6 +415,14 @@ export function verificarEjercicio(
       const leer = (archivo: string) => readFileSync(join(carpeta, archivo), 'utf8');
       for (const h of cabecerasSinIncluir(meta.archivos, leer)) {
         errores.push(`ningún .cpp incluye «${h}»: se mostraría sin compilarse.`);
+      }
+      // Los huecos deben ser el archivo real con marcas (lo que se practica es lo que se compila).
+      for (const archivo of meta.archivos.filter((a) => tieneHuecos(ruta, a, raiz))) {
+        try {
+          leerHuecosDe(ruta, archivo, raiz);
+        } catch (error) {
+          errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
+        }
       }
     }
   } catch (error) {

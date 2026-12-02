@@ -1,0 +1,222 @@
+---
+// Quiz de la unidad (DOMAIN.md §9), desde el campo `quiz` del frontmatter: cada
+// pregunta es un grupo de 4 opciones con una sola correcta y su explicación.
+//
+// Sin JavaScript: se eligen opciones y cada pregunta tiene «Ver la respuesta»
+// (<details>) con la correcta y el porqué. La isla de práctica
+// (src/islands/practica.ts) agrega «Comprobar»: marca ✓ o ✗ con texto y abre la
+// explicación. Nada se guarda (el progreso llega en el Hito 8).
+import type { Unidad } from '../lib/esquemas-contenido.ts';
+
+interface Props {
+  /** Prefijo de ids único en la página. */
+  id: string;
+  preguntas: Unidad['quiz'];
+}
+
+const { id, preguntas } = Astro.props;
+const LETRAS = ['a', 'b', 'c', 'd'] as const;
+---
+
+<section class="quiz" data-quiz aria-labelledby={`${id}-titulo`}>
+  <h3 class="quiz__titulo" id={`${id}-titulo`}>
+    Quiz
+  </h3>
+  <p class="quiz__ayuda">Una sola opción correcta por pregunta.</p>
+  <ol class="quiz__lista">
+    {preguntas.map((p, k) => {
+      const nombre = `${id}-p${String(k + 1)}`;
+      return (
+        <li class="quiz__pregunta" data-pregunta data-correcta={p.correcta}>
+          <fieldset class="quiz__grupo">
+            <legend class="quiz__enunciado">{`${String(k + 1)}. ${p.pregunta}`}</legend>
+            {p.opciones.map((opcion, j) => (
+              <label class="quiz__opcion" data-opcion={j}>
+                <input
+                  class="quiz__radio"
+                  type="radio"
+                  id={`${nombre}-${LETRAS[j] ?? String(j)}`}
+                  name={nombre}
+                  value={j}
+                />
+                <span>{opcion}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div class="quiz__vivo" data-quiz-vivo hidden>
+            <button class="quiz__accion" type="button" data-accion="comprobar">
+              Comprobar
+            </button>
+            <p class="quiz__resultado" role="status" data-resultado />
+          </div>
+          <details class="quiz__respuesta" data-quiz-respuesta>
+            <summary>Ver la respuesta</summary>
+            <p>
+              <strong>Correcta: {p.opciones[p.correcta]}.</strong> {p.explicacion}
+            </p>
+          </details>
+        </li>
+      );
+    })}
+  </ol>
+</section>
+
+<style>
+  .quiz {
+    margin-block: var(--espacio-6);
+  }
+
+  .quiz__titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .quiz__ayuda {
+    margin-block: var(--espacio-2) var(--espacio-4);
+    color: var(--color-muted-paper);
+  }
+
+  /* El número va en la leyenda (el marcador de la lista caería junto a la
+     primera opción, porque la leyenda queda fuera de la primera línea). */
+  .quiz__lista {
+    display: grid;
+    gap: var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quiz__grupo {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .quiz__enunciado {
+    margin-block-end: var(--espacio-2);
+    padding: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .quiz__opcion {
+    display: flex;
+    gap: var(--espacio-3);
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-2);
+    border: 1px solid transparent;
+    border-radius: var(--radio);
+    cursor: pointer;
+  }
+
+  .quiz__opcion:hover {
+    border-color: var(--color-paper-line);
+  }
+
+  .quiz__opcion[data-estado='bien'] {
+    border-color: var(--color-success);
+  }
+
+  .quiz__opcion[data-estado='mal'] {
+    border-color: var(--color-error);
+  }
+
+  .quiz__radio {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    accent-color: var(--materia-oscuro);
+  }
+
+  .quiz__vivo[hidden] {
+    display: none;
+  }
+
+  .quiz__vivo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+    align-items: center;
+    margin-block-start: var(--espacio-2);
+  }
+
+  /* Mismo aspecto que las acciones de los huecos y del bloque de código. */
+  .quiz__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .quiz__accion:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .quiz__resultado {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .quiz__resultado[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .quiz__resultado[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  .quiz__respuesta {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .quiz__respuesta summary {
+    min-block-size: var(--zona-tactil);
+    cursor: pointer;
+  }
+
+  .quiz__respuesta p {
+    margin-block: var(--espacio-2) 0;
+  }
+
+  @media print {
+    .quiz__vivo {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Carga perezosa: la isla de práctica se descarga cuando el quiz entra en pantalla.
+  const quizzes = document.querySelectorAll<HTMLElement>('[data-quiz]');
+  const montar = (el: HTMLElement): void => {
+    void import('../islands/practica.ts').then((m) => {
+      m.montarQuiz(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    quizzes.forEach((q) => {
+      observador.observe(q);
+    });
+  } else {
+    quizzes.forEach(montar);
+  }
+</script>

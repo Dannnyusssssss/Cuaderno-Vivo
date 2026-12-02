@@ -21,6 +21,37 @@ beforeAll(async () => {
 });
 
 describe('SimuladorMemoria (build)', () => {
+  it('modo «Lápiz / Sin pista»: apagado al empezar y «Ver pista» oculto', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'nodo-cadena' },
+    });
+    const todas = etiquetas(html);
+    const lapiz = todas.find((e) => e.atributos.has('data-sim-lapiz'));
+    const verPista = todas.find((e) => e.atributos.has('data-sim-ver-pista'));
+    expect(lapiz?.atributos.get('aria-pressed')).toBe('false');
+    expect(verPista?.atributos.has('hidden')).toBe(true);
+    const isla = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+    // Cada paso nuevo llega tapado mientras el modo está activo; nada se guarda.
+    expect(isla).toContain('mensaje.textContent = lapiz ? TEXTO_TAPADO : paso.mensaje;');
+    expect(isla).not.toMatch(/localStorage|storage.ts/);
+  });
+
+  it('cada control tiene id (único) y el selector de velocidad, además, name', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'nodo-cadena' },
+    });
+    const controles = etiquetas(html).filter((e) =>
+      ['input', 'select', 'textarea'].includes(e.nombre),
+    );
+    expect(controles.length).toBeGreaterThan(0);
+    const ids = controles.map((c) => c.atributos.get('id'));
+    expect(ids.every((id) => id !== undefined && id !== '')).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    const [velocidad] = controles.filter((c) => c.atributos.has('data-sim-velocidad'));
+    expect(velocidad?.atributos.get('id')).toBe('sim-nodo-cadena-velocidad');
+    expect(velocidad?.atributos.get('name')).toBe('velocidad');
+  });
+
   it('pinta la versión estática de cada variante y la parte viva oculta', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'nodo-cadena' },
