@@ -184,13 +184,17 @@ export const esquemaMetaEjercicio = z
       .array(z.string().regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.h»).'))
       .min(2)
       .max(16),
-    /** Lo que suelen pedir escribir en el examen: «Nodo» o «Nodo::getDato». */
+    /**
+     * Lo que suelen pedir escribir en el examen: una clase («Nodo»), un método
+     * («Nodo::getDato») o una función libre declarada en un .h («intercambiar»).
+     */
     nucleo: z
       .array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)?$/))
       .min(1)
       .max(20),
     casos: z.array(caso).min(2, 'Hacen falta al menos 2 casos.').max(20),
-    uml: esquemaUml,
+    /** Diagrama de clases; falta solo si ningún .h declara una clase (ejercicios-cpp.ts). */
+    uml: esquemaUml.optional(),
   })
   .superRefine((meta, ctx) => {
     if (!meta.archivos.includes('main.cpp')) {
@@ -209,13 +213,14 @@ export const esquemaMetaEjercicio = z
         message: 'Al menos un caso debe ser de borde («borde»: true).',
       });
     }
-    const clases = new Map(meta.uml.clases.map((c) => [c.nombre, c]));
+    // «Clase::miembro» se comprueba aquí contra el diagrama; un nombre solo puede
+    // ser también una función libre, y eso se comprueba con los .h (uml.ts).
+    const clases = new Map((meta.uml?.clases ?? []).map((c) => [c.nombre, c]));
     meta.nucleo.forEach((simbolo, i) => {
       const [nombreClase = '', miembro] = simbolo.split('::');
+      if (miembro === undefined) return;
       const deClase = clases.get(nombreClase);
-      const existe =
-        deClase !== undefined &&
-        (miembro === undefined || deClase.operaciones.some((o) => o.nombre === miembro));
+      const existe = deClase?.operaciones.some((o) => o.nombre === miembro) === true;
       if (!existe) {
         ctx.addIssue({
           code: 'custom',

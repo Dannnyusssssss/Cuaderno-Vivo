@@ -1,0 +1,7 @@
+Valor de x: Entrada invalida: escribe un numero entero.
+Valor de x: Valor de y: 
+Al inicio: x = -4, y = -4
+Cada funcion empieza con los valores leidos.
+Despues de intercambiarValor: x = -4, y = -4
+Despues de intercambiarReferencia: x = -4, y = -4
+Despues de intercambiarPuntero: x = -4, y = -4

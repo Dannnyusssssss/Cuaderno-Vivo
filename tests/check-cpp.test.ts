@@ -207,6 +207,24 @@ describe.runIf(compilador !== undefined)(
       expect(errores).toEqual(['ningún .cpp incluye «Suelto.h»: se mostraría sin compilarse.']);
     });
 
+    it('sin diagrama teniendo una clase, o con un núcleo que no existe, falla sin compilar', () => {
+      const metaRuta = join(carpeta, 'meta.json');
+      const metaOriginal = readFileSync(metaRuta, 'utf8');
+      const datos = JSON.parse(metaOriginal) as Record<string, unknown>;
+      writeFileSync(metaRuta, JSON.stringify({ ...datos, uml: undefined }));
+      const sinDiagrama = verificar();
+      writeFileSync(metaRuta, JSON.stringify({ ...datos, nucleo: ['crearCadena'] }));
+      const nucleo = verificar();
+      writeFileSync(metaRuta, metaOriginal);
+      expect(sinDiagrama.casos).toBe(0);
+      expect(sinDiagrama.errores).toEqual([
+        'el diagrama o el núcleo de examen no coinciden con los .h:\n  El .h declara la clase «Nodo», pero meta.json no tiene diagrama («uml»): solo un ejercicio sin clases puede ir sin él.',
+      ]);
+      expect(nucleo.errores).toEqual([
+        'el diagrama o el núcleo de examen no coinciden con los .h:\n  El núcleo de examen nombra «crearCadena», que no es una clase del diagrama ni una función declarada en un .h.',
+      ]);
+    });
+
     it('un .huecos que no coincide con el real, o de un archivo no listado, lo hace fallar', () => {
       const huecos = join(carpeta, 'Nodo.cpp.huecos');
       const textoHuecos = readFileSync(huecos, 'utf8');

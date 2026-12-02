@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { leerArchivo, leerMeta, listarEjercicios } from '../src/lib/ejercicios-cpp.ts';
+import { tokenizar } from '../src/lib/tokenizador-cpp.ts';
 import {
   aCorchetes,
   aPunteros,
@@ -176,7 +177,12 @@ describe('aCorchetes (archivo entero)', () => {
         const codigo = leerArchivo(ruta, archivo);
         const corchetes = aCorchetes(codigo);
         expect(corchetes.split('\n'), `${ruta}/${archivo}`).toHaveLength(codigo.split('\n').length);
-        expect(corchetes.includes('*('), `${ruta}/${archivo}`).toBe(false);
+        // En el código no queda ningún *(…); la forma con punteros pasa al comentario.
+        const sinComentarios = tokenizar(corchetes)
+          .filter((t) => t.tipo !== 'comentario')
+          .map((t) => t.texto)
+          .join('');
+        expect(sinComentarios.includes('*('), `${ruta}/${archivo}`).toBe(false);
       }
     }
   });

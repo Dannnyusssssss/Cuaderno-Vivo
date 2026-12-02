@@ -12,7 +12,12 @@
 // Prop desde MDX: `ejercicio`, validada con lista blanca por ejercicios-cpp.ts.
 import Codigo from './Codigo.astro';
 import { sinPropsDesconocidas } from '../lib/bloques.ts';
-import { leerArchivo, leerMeta } from '../lib/ejercicios-cpp.ts';
+import {
+  archivosNucleo,
+  comprobarDeclaraciones,
+  leerArchivo,
+  leerMeta,
+} from '../lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../lib/notacion-cpp.ts';
 import { NOMBRE_NOTACION, NOTACIONES, rutaDescarga } from '../lib/notacion.ts';
 import { ruta } from '../lib/url.ts';
@@ -29,11 +34,13 @@ if (typeof ejercicio !== 'string') {
   throw new Error('BloqueCodigo: falta la prop «ejercicio» (texto).');
 }
 const meta = leerMeta(ejercicio);
+comprobarDeclaraciones(ejercicio);
 const base = `codigo-${ejercicio.replaceAll('/', '-')}`;
 
-// Núcleo de examen: «Nodo» o «Nodo::getDato» marcan Nodo.h y Nodo.cpp.
-const clasesNucleo = new Set(meta.nucleo.map((n) => n.split('::')[0] ?? n));
-const esNucleo = (archivo: string) => clasesNucleo.has(archivo.replace(/\.(h|cpp)$/, ''));
+// Núcleo de examen: el .h que declara la clase o la función («Nodo»,
+// «Nodo::getDato», «intercambiarValor») y el .cpp de su mismo nombre.
+const nucleo = archivosNucleo(ejercicio);
+const esNucleo = (archivo: string) => nucleo.has(archivo);
 
 const archivos = meta.archivos.map((archivo, i) => {
   const texto = leerArchivo(ejercicio, archivo);

@@ -118,6 +118,15 @@ describe('BloqueCodigo', () => {
     expect(html.match(/\(núcleo de examen\)/g)).toHaveLength(2);
   });
 
+  it('con funciones libres en el núcleo, marca el .h que las declara y su .cpp', async () => {
+    const intercambio = 'estructura-de-datos/00-bases/intercambio';
+    const html = await pintar({ ejercicio: intercambio });
+    const paneles = html.split('data-panel').slice(1);
+    expect(paneles.map((p) => p.includes('lo que te piden escribir'))).toEqual([true, true, false]);
+    // El orden de las pestañas es el de meta.json: main.cpp, al final, no lleva la marca.
+    expect(paneles[2]).toContain('main.cpp');
+  });
+
   it('cada archivo se descarga del build con su nombre (sin blob:)', async () => {
     const html = await pintar({ ejercicio: RUTA });
     expect(html).not.toContain('blob:');

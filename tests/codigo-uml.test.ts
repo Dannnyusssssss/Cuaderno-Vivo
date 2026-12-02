@@ -106,6 +106,15 @@ describe('Uml', () => {
     );
   });
 
+  it('un ejercicio sin clases dice que no tiene diagrama (sin SVG ni región vacía)', async () => {
+    const html = await pintar(Uml, { ejercicio: 'estructura-de-datos/00-bases/intercambio' });
+    expect(html).toContain(
+      'Este ejercicio no tiene clases (solo funciones), así que no tiene diagrama de clases.',
+    );
+    expect(html).not.toContain('<svg');
+    expect(html).not.toContain('<figure');
+  });
+
   it('una materia desconocida o una ruta inválida detienen el build', async () => {
     await expect(pintar(Uml, { ejercicio: 'quimica/00-bases/nodo-cadena' })).rejects.toThrow(
       /materia desconocida «quimica»/,

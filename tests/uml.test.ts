@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { leerArchivo, leerMeta, listarEjercicios } from '../src/lib/ejercicios-cpp.ts';
 import type { Uml } from '../src/lib/meta-ejercicio.ts';
-import { compararUml, leerClases, normalizarTipo } from '../src/lib/uml.ts';
+import { compararEjercicio, compararUml, leerClases, normalizarTipo } from '../src/lib/uml.ts';
+
+/** Diagrama de un ejercicio que lo tiene (lanza si no: el test está mal escrito). */
+function umlDe(ruta: string, raiz?: string): Uml {
+  const { uml } = leerMeta(ruta, raiz);
+  if (uml === undefined) throw new Error(`${ruta} no tiene diagrama.`);
+  return uml;
+}
 
 function clasesDe(ruta: string) {
   const meta = leerMeta(ruta);
@@ -19,9 +26,11 @@ describe('ejercicios reales', () => {
     expect(listarEjercicios()).toContain('estructura-de-datos/00-bases/nodo-cadena');
   });
 
-  it('el diagrama de cada ejercicio coincide con sus .h', () => {
+  it('el diagrama (o su ausencia) y el núcleo de cada ejercicio coinciden con sus .h', () => {
     for (const ruta of listarEjercicios()) {
-      expect(compararUml(leerMeta(ruta).uml, clasesDe(ruta)), ruta).toEqual([]);
+      const meta = leerMeta(ruta);
+      const hs = meta.archivos.filter((a) => a.endsWith('.h')).map((a) => leerArchivo(ruta, a));
+      expect(compararEjercicio(meta, hs), ruta).toEqual([]);
     }
   });
 
@@ -43,7 +52,7 @@ describe('ejercicios reales', () => {
 
 describe('detecta diferencias', () => {
   const ruta = 'estructura-de-datos/00-bases/nodo-cadena';
-  const base = () => structuredClone(leerMeta(ruta).uml);
+  const base = () => structuredClone(umlDe(ruta));
   const conH = (uml: Uml, h: string) => compararUml(uml, leerClases(h));
   const nodoH = () => leerArchivo(ruta, 'Nodo.h');
 
@@ -130,7 +139,7 @@ describe('detecta diferencias', () => {
 describe('composición, asociación reflexiva y dependencia', () => {
   const RAIZ = join('tests', 'fixtures', 'cpp');
   const ruta = 'estructura-de-datos/00-bases/lista-reporte';
-  const base = () => structuredClone(leerMeta(ruta, RAIZ).uml);
+  const base = () => structuredClone(umlDe(ruta, RAIZ));
   const clases = () =>
     leerMeta(ruta, RAIZ)
       .archivos.filter((a) => a.endsWith('.h'))

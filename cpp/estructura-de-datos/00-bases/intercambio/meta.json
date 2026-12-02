@@ -1,0 +1,20 @@
+{
+  "titulo": "Intercambio por valor, por referencia y por puntero",
+  "nivel": "basico",
+  "enunciado": "Escribe tres funciones que intercambian dos enteros, declaradas en Intercambio.h e implementadas en Intercambio.cpp: una recibe los valores (por valor), otra por referencia y otra sus direcciones (por puntero). En main.cpp, lee x e y, llama a cada una y muestra los dos valores después de cada llamada (cada una empieza con los valores leídos) para ver cuál cambia las variables originales.",
+  "archivos": ["Intercambio.h", "Intercambio.cpp", "main.cpp"],
+  "nucleo": ["intercambiarValor", "intercambiarReferencia", "intercambiarPuntero"],
+  "casos": [
+    { "id": "1", "descripcion": "Dos valores distintos: 3 y 8." },
+    {
+      "id": "2",
+      "descripcion": "Entrada inválida (texto) que se vuelve a pedir, y dos valores iguales y negativos.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "La entrada se acaba antes de leer y: termina sin intercambiar nada.",
+      "borde": true
+    }
+  ]
+}

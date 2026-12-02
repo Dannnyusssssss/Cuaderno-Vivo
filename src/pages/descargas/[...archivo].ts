@@ -6,10 +6,16 @@
 //
 // Se publican los de todos los ejercicios de cpp/ (su código ya es público en el
 // repositorio). Un test de dist/ comprueba que cada archivo es idéntico byte a
-// byte al de cpp/ o a la salida del conversor.
+// byte al de cpp/ o a la salida del conversor. Si el diagrama o el núcleo de un
+// ejercicio no coinciden con sus .h, el build se detiene aquí.
 
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { leerArchivo, leerMeta, listarEjercicios } from '../../lib/ejercicios-cpp.ts';
+import {
+  comprobarDeclaraciones,
+  leerArchivo,
+  leerMeta,
+  listarEjercicios,
+} from '../../lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../../lib/notacion-cpp.ts';
 import { rutaDescarga, type Notacion } from '../../lib/notacion.ts';
 
@@ -22,6 +28,8 @@ interface Props {
 export const getStaticPaths = (() => {
   const rutas: { params: { archivo: string }; props: Props }[] = [];
   for (const ejercicio of listarEjercicios()) {
+    // Todo ejercicio publicado tiene diagrama y núcleo coherentes con sus .h.
+    comprobarDeclaraciones(ejercicio);
     for (const archivo of leerMeta(ejercicio).archivos) {
       const punteros = leerArchivo(ejercicio, archivo);
       const corchetes = aCorchetes(punteros);

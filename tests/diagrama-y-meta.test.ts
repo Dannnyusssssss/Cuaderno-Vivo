@@ -21,6 +21,13 @@ import {
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
 
+/** Diagrama de un ejercicio que lo tiene (lanza si no: el test está mal escrito). */
+function umlDe(ruta: string, raiz?: string): Uml {
+  const { uml } = leerMeta(ruta, raiz);
+  if (uml === undefined) throw new Error(`${ruta} no tiene diagrama.`);
+  return uml;
+}
+
 /** Tres cajas en fila: Reporte y Nodo no son vecinas (sus relaciones van por carriles). */
 const TRES_CLASES: Uml = {
   clases: [
@@ -54,7 +61,7 @@ const TRES_CLASES: Uml = {
 const partes = (d: string) => d.split(' ').map((p) => (/^[A-Z]$/.test(p) ? p : Number(p)));
 
 describe('disenarDiagrama', () => {
-  const diagrama = disenarDiagrama(leerMeta(RUTA).uml);
+  const diagrama = disenarDiagrama(umlDe(RUTA));
   const [caja] = diagrama.cajas;
 
   it('una caja de tres compartimentos con el texto de UML', () => {
@@ -305,7 +312,8 @@ describe('disenarDiagrama', () => {
 
 describe('meta.json', () => {
   const valido = () =>
-    structuredClone(leerMeta(RUTA)) as Record<string, unknown> & ReturnType<typeof leerMeta>;
+    structuredClone({ ...leerMeta(RUTA), uml: umlDe(RUTA) }) as Record<string, unknown> &
+      ReturnType<typeof leerMeta> & { uml: Uml };
   const campos = (datos: unknown) => {
     const r = esquemaMetaEjercicio.safeParse(datos);
     return r.success ? [] : r.error.issues.map((i) => i.path.map(String).join('.'));

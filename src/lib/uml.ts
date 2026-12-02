@@ -47,9 +47,15 @@ const MODIFICADORES = new Set(['virtual', 'static', 'inline', 'explicit']);
 
 /** Piezas del código sin comentarios, espacios ni líneas del preprocesador. */
 export function lexemas(fuente: string): string[] {
+  // Una directiva sigue en la línea de abajo si termina en «\» (macros largas).
+  let continua = false;
   const sinPreprocesador = fuente
     .split('\n')
-    .map((linea) => (linea.trimStart().startsWith('#') ? '' : linea))
+    .map((linea) => {
+      const directiva = continua || linea.trimStart().startsWith('#');
+      continua = directiva && linea.trimEnd().endsWith('\\');
+      return directiva ? '' : linea;
+    })
     .join('\n');
   const piezas: string[] = [];
   for (const token of tokenizar(sinPreprocesador)) {
@@ -85,7 +91,10 @@ export function normalizarTipo(tipo: string): string {
   return unir(lexemas(tipo));
 }
 
-/** Índice del cierre que corresponde a la apertura en `inicio`. */
+/**
+ * Índice del cierre que corresponde a la apertura en `inicio`. Lanza si no
+ * cierra: leer a medias dejaría declaraciones sin comprobar sin que nadie avise.
+ */
 function cierre(piezas: readonly string[], inicio: number, abre: string, cierra: string): number {
   let profundidad = 0;
   for (let i = inicio; i < piezas.length; i += 1) {
@@ -95,7 +104,36 @@ function cierre(piezas: readonly string[], inicio: number, abre: string, cierra:
       if (profundidad === 0) return i;
     }
   }
-  return piezas.length - 1;
+  throw new Error(`El .h tiene un «${abre}» sin su «${cierra}».`);
+}
+
+type UsoDeClase =
+  /** Definición con cuerpo: `apertura` es su «{». */
+  | { readonly tipo: 'definicion'; readonly nombre: string; readonly apertura: number }
+  /** «class Nodo;»: termina en `fin`. */
+  | { readonly tipo: 'adelantada'; readonly fin: number }
+  /** «struct Punto crear();» o «class Nodo* p;»: es parte de un tipo. */
+  | { readonly tipo: 'tipo' };
+
+/** Qué es un «class» o «struct» en la posición `i`. */
+function usoDeClase(piezas: readonly string[], i: number): UsoDeClase {
+  if (piezas[i - 1] === 'enum') return { tipo: 'tipo' }; // enum class
+  const siguiente = piezas[i + 1];
+  if (siguiente === '{') {
+    // «typedef struct { … } Punto;»: el nombre va después del cuerpo.
+    const fin = cierre(piezas, i + 1, '{', '}');
+    const despues = piezas[fin + 1] ?? '';
+    const nombre = /^[A-Za-z_]/.test(despues) ? despues : '(anónima)';
+    return { tipo: 'definicion', nombre, apertura: i + 1 };
+  }
+  let j = i + 2;
+  if (piezas[j] === 'final') j += 1;
+  if (piezas[j] === ';') return { tipo: 'adelantada', fin: j };
+  if (piezas[j] === ':') {
+    while (j < piezas.length && piezas[j] !== '{' && piezas[j] !== ';') j += 1;
+  }
+  if (piezas[j] === '{') return { tipo: 'definicion', nombre: siguiente ?? '', apertura: j };
+  return { tipo: 'tipo' };
 }
 
 /** Divide por comas que no estén dentro de <…> ni (…). */
@@ -241,15 +279,13 @@ export function leerClases(fuente: string): ClaseDeclarada[] {
       continue;
     }
     if ((pieza === 'class' || pieza === 'struct') && piezas[i + 1] !== undefined) {
-      const nombre = piezas[i + 1] ?? '';
-      let apertura = i + 2;
-      while (apertura < piezas.length && piezas[apertura] !== '{' && piezas[apertura] !== ';') {
-        apertura += 1;
-      }
-      if (piezas[apertura] !== '{') {
+      const uso = usoDeClase(piezas, i);
+      if (uso.tipo !== 'definicion') {
+        if (uso.tipo === 'adelantada') i = uso.fin;
         plantilla = undefined;
         continue;
       }
+      const { nombre, apertura } = uso;
       // «: public Base, private Otra»: el último nombre de cada parte.
       const dosPuntos = piezas.indexOf(':', i + 2);
       const bases =
@@ -268,6 +304,106 @@ export function leerClases(fuente: string): ClaseDeclarada[] {
     }
   }
   return clases;
+}
+
+/** Función libre declarada (o definida en línea) fuera de toda clase. */
+export interface FuncionDeclarada {
+  readonly nombre: string;
+  readonly parametros: readonly { readonly nombre: string; readonly tipo: string }[];
+  readonly retorno: string | undefined;
+}
+
+const NO_SON_FUNCIONES = new Set(['typedef', 'using', 'enum', 'friend', 'union']);
+/** Un argumento así indica una variable con valor inicial, no una función. */
+const ES_VALOR = /^([0-9'"]|true$|false$|NULL$|nullptr$)/;
+
+/**
+ * ¿La declaración (sin modificadores) es una función? Descarta variables con
+ * paréntesis: «int x = f(3);», «Punto origen(0, 0);» y punteros a función
+ * («int (*cmp)(int, int);»).
+ */
+function esFuncion(declaracion: readonly string[]): boolean {
+  const parentesis = declaracion.indexOf('(');
+  if (parentesis <= 0) return false;
+  if (declaracion.slice(0, parentesis).includes('=')) return false;
+  if (declaracion[parentesis + 1] === '*' || declaracion[parentesis + 1] === '&') return false;
+  const fin = cierre(declaracion, parentesis, '(', ')');
+  return !declaracion.slice(parentesis + 1, fin).some((p) => ES_VALOR.test(p));
+}
+
+/**
+ * Funciones libres de un .h: las declaraciones con paréntesis que quedan fuera
+ * de las clases (se saltan los cuerpos de clases, enumeraciones y funciones en
+ * línea). Un `namespace` (también `inline namespace`) y un bloque `extern "C"`
+ * se recorren como si su contenido estuviera afuera.
+ */
+export function leerFunciones(fuente: string): FuncionDeclarada[] {
+  const piezas = lexemas(fuente);
+  const funciones: FuncionDeclarada[] = [];
+  let actual: string[] = [];
+
+  const cerrarDeclaracion = () => {
+    const declaracion = actual.filter((p) => !MODIFICADORES.has(p) && p !== 'extern');
+    actual = [];
+    const primera = declaracion[0];
+    if (primera === undefined || NO_SON_FUNCIONES.has(primera)) return;
+    if (!esFuncion(declaracion)) return;
+    const operacion = leerOperacion(declaracion, '+', false);
+    if (operacion !== undefined) {
+      const { nombre, parametros, retorno } = operacion;
+      funciones.push({ nombre, parametros, retorno });
+    }
+  };
+
+  for (let i = 0; i < piezas.length; i += 1) {
+    const pieza = piezas[i] ?? '';
+    if (pieza === 'template' && piezas[i + 1] === '<' && actual.length === 0) {
+      // La cabecera de la plantilla no es parte de la firma.
+      i = cierre(piezas, i + 1, '<', '>');
+      continue;
+    }
+    if ((pieza === 'class' || pieza === 'struct') && actual.length === 0) {
+      // Una clase (o su declaración adelantada) no tiene funciones libres; un
+      // «struct Punto» que es parte de un tipo de retorno sigue como siempre.
+      const uso = usoDeClase(piezas, i);
+      if (uso.tipo === 'adelantada') {
+        i = uso.fin;
+        continue;
+      }
+      if (uso.tipo === 'definicion') {
+        i = cierre(piezas, uso.apertura, '{', '}');
+        if (piezas[i + 1] === ';') i += 1;
+        continue;
+      }
+    }
+    if (pieza === 'extern' && (piezas[i + 1] ?? '').startsWith('"')) {
+      // extern "C" { … } se recorre por dentro; extern "C" void f(); es una función.
+      if (piezas[i + 2] === '{' && actual.length === 0) i += 2;
+      else i += 1;
+      continue;
+    }
+    if (pieza === 'namespace' && actual.every((p) => p === 'inline')) {
+      actual = [];
+      let j = i + 1;
+      while (j < piezas.length && piezas[j] !== '{' && piezas[j] !== ';') j += 1;
+      i = j;
+      continue;
+    }
+    if (pieza === ';') {
+      cerrarDeclaracion();
+      continue;
+    }
+    if (pieza === '{') {
+      // Cuerpo de una función en línea, de una enumeración o un inicializador.
+      i = cierre(piezas, i, '{', '}');
+      if (piezas[i + 1] === ';') i += 1;
+      cerrarDeclaracion();
+      continue;
+    }
+    if (pieza === '}' && actual.length === 0) continue; // fin de un namespace
+    actual.push(pieza);
+  }
+  return funciones;
 }
 
 /** Firma de una operación; incluye const porque puede haber dos versiones. */
@@ -527,5 +663,41 @@ export function compararUml(uml: Uml, declaradas: readonly ClaseDeclarada[]): st
     diferencias.push(`El diagrama no muestra la clase «${nombre}» de los .h.`);
   }
   diferencias.push(...compararRelaciones(uml, todas));
+  return diferencias;
+}
+
+/**
+ * Diagrama y núcleo de examen de un ejercicio contra sus .h (texto de cada uno).
+ * Sin diagrama solo si ningún .h declara una clase; cada símbolo del núcleo sin
+ * «::» es una clase del diagrama o una función libre declarada en un .h (los de
+ * «Clase::miembro» ya los comprueba el esquema contra el diagrama).
+ */
+export function compararEjercicio(
+  meta: { readonly uml?: Uml | undefined; readonly nucleo: readonly string[] },
+  fuentesH: readonly string[],
+): string[] {
+  const clases = fuentesH.flatMap(leerClases);
+  const diferencias: string[] = [];
+  if (meta.uml === undefined) {
+    for (const clase of clases) {
+      diferencias.push(
+        `El .h declara la clase «${clase.nombre}», pero meta.json no tiene diagrama («uml»): solo un ejercicio sin clases puede ir sin él.`,
+      );
+    }
+  } else {
+    diferencias.push(...compararUml(meta.uml, clases));
+  }
+  // Una clase de un .h que falta en el diagrama ya se informó arriba: no se repite.
+  const conocidos = new Set([
+    ...(meta.uml?.clases.map((c) => c.nombre) ?? []),
+    ...clases.map((c) => c.nombre),
+    ...fuentesH.flatMap(leerFunciones).map((f) => f.nombre),
+  ]);
+  for (const simbolo of meta.nucleo) {
+    if (simbolo.includes('::') || conocidos.has(simbolo)) continue;
+    diferencias.push(
+      `El núcleo de examen nombra «${simbolo}», que no es una clase del diagrama ni una función declarada en un .h.`,
+    );
+  }
   return diferencias;
 }

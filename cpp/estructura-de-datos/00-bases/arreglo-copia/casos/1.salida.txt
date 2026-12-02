@@ -1,0 +1,9 @@
+Tamano del arreglo (1 a 10): Valor: Valor: Valor: Valor: 
+Original: 5 8 3 1
+Posicion a cambiar en la copia: Valor actual en la copia: 3
+Nuevo valor: 
+Copia cambiada: 5 8 9 1
+Original igual: 5 8 3 1
+Original con el primero y el ultimo intercambiados: 1 8 3 5
+Otro despues de otro = copia: 5 8 9 1
+Otro despues de asignarse a si mismo: 5 8 9 1

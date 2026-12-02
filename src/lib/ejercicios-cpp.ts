@@ -10,6 +10,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { ErrorHuecos, huecosDe, type ArchivoHuecos } from './huecos.ts';
 import { esquemaMetaEjercicio, type MetaEjercicio } from './meta-ejercicio.ts';
 import { RUTA_EJERCICIO } from './nombres-cpp.ts';
+import { compararEjercicio, leerClases, leerFunciones } from './uml.ts';
 
 /** Carpeta cpp/ del proyecto (el build y los tests corren desde la raíz). */
 export function carpetaCpp(raiz: string = process.cwd()): string {
@@ -73,6 +74,58 @@ export function leerArchivo(ruta: string, archivo: string, raiz?: string): strin
     );
   }
   return readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
+}
+
+/** Texto de cada .h del ejercicio, en el orden de meta.json. */
+function cabeceras(
+  ruta: string,
+  meta: MetaEjercicio,
+  raiz?: string,
+): { archivo: string; texto: string }[] {
+  return meta.archivos
+    .filter((a) => a.endsWith('.h'))
+    .map((archivo) => ({ archivo, texto: leerArchivo(ruta, archivo, raiz) }));
+}
+
+/**
+ * Comprueba el diagrama y el núcleo de examen contra los .h (uml.ts): sin
+ * diagrama solo si no hay clases; cada clase de un .h, en el diagrama; cada
+ * símbolo del núcleo, declarado. Lanza con la lista de diferencias (detiene el
+ * build y check-cpp).
+ */
+export function comprobarDeclaraciones(ruta: string, raiz?: string): void {
+  const meta = leerMeta(ruta, raiz);
+  const diferencias = compararEjercicio(
+    meta,
+    cabeceras(ruta, meta, raiz).map((c) => c.texto),
+  );
+  if (diferencias.length > 0) {
+    const lista = diferencias.map((d) => `  ${d}`).join('\n');
+    throw new Error(
+      `cpp/${ruta}: el diagrama o el núcleo de examen no coinciden con los .h:\n${lista}`,
+    );
+  }
+}
+
+/**
+ * Archivos que llevan la marca del núcleo de examen: cada .h que declara una
+ * clase o una función del núcleo, y el .cpp con su mismo nombre.
+ */
+export function archivosNucleo(ruta: string, raiz?: string): Set<string> {
+  const meta = leerMeta(ruta, raiz);
+  const simbolos = new Set(meta.nucleo.map((n) => n.split('::')[0] ?? n));
+  const marcados = new Set<string>();
+  for (const { archivo, texto } of cabeceras(ruta, meta, raiz)) {
+    const declarados = [
+      ...leerClases(texto).map((c) => c.nombre),
+      ...leerFunciones(texto).map((f) => f.nombre),
+    ];
+    if (!declarados.some((d) => simbolos.has(d))) continue;
+    marcados.add(archivo);
+    const implementacion = archivo.replace(/\.h$/, '.cpp');
+    if (meta.archivos.includes(implementacion)) marcados.add(implementacion);
+  }
+  return marcados;
 }
 
 /** Nombre del archivo de huecos de un archivo del ejercicio. */

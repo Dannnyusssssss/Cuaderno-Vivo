@@ -9,7 +9,7 @@ navegación, simulador de memoria, bloque de código y práctica); se amplía a 
 ## Mapa de carpetas
 
 ```text
-cpp/                  Ejercicios de C++: un .h, un .cpp, main.cpp, casos y meta.json por ejercicio (y, si se
+cpp/                  Ejercicios de C++: un .h y un .cpp por clase (o por grupo de funciones), main.cpp, casos y meta.json por ejercicio (y, si se
                       practica con huecos, <archivo>.huecos, que no se compila ni se publica)
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon)
@@ -171,7 +171,8 @@ flowchart LR
    como archivo estático.
 3. **Diagramas de clases.** `Uml` genera un SVG desde la parte `uml` del `meta.json` de cada
    ejercicio (`src/lib/diagrama-clases.ts`), con título y descripción para lectores de pantalla.
-   Las cajas van en fila; las relaciones entre cajas vecinas son rectas (paralelas si hay más de
+   Un ejercicio sin clases (solo funciones) no tiene parte `uml`, y en su lugar se muestra una
+   línea que lo dice. Las cajas van en fila; las relaciones entre cajas vecinas son rectas (paralelas si hay más de
    una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación
    reflexiva es un lazo a la derecha.
 4. **Estilos.** `src/styles/tokens.css` traduce `DESIGN.md` a variables CSS. Las fuentes son
@@ -182,7 +183,8 @@ flowchart LR
 ## Ejercicios de C++
 
 Cada ejercicio vive en `cpp/<materia>/<unidad>/<ejercicio>/`. Su `meta.json` lista los archivos,
-los casos de prueba y el diagrama de clases. `npm run check:cpp` (`scripts/check-cpp.ts`):
+los casos de prueba, el núcleo de examen (una clase, un método `Clase::metodo` o una función
+libre) y el diagrama de clases, que falta solo si ningún `.h` declara una clase. `npm run check:cpp` (`scripts/check-cpp.ts`):
 
 - compila solo los archivos que declara el `meta.json`, con todas las advertencias activadas y
   tratadas como errores (g++ o MSVC);
@@ -195,8 +197,14 @@ los casos de prueba y el diagrama de clases. `npm run check:cpp` (`scripts/check
 - en el CI agrega los sanitizers de g++ (direcciones y comportamiento indefinido), que detectan
   fugas de memoria y accesos inválidos.
 
-Un test lee las declaraciones de los `.h` y las compara con el diagrama de clases en los dos
-sentidos, así el diagrama no puede quedar desactualizado:
+Las declaraciones de los `.h` se comparan con el diagrama de clases en los dos sentidos, así el
+diagrama no puede quedar desactualizado. Lo hace `comprobarDeclaraciones`
+(`src/lib/ejercicios-cpp.ts`), que llaman `check:cpp`, los componentes del bloque de código y del
+diagrama, y la ruta de descargas, que publica todos los ejercicios: una diferencia detiene el
+build. Se comprueba:
+
+- sin diagrama, que ningún `.h` declare una clase;
+- que cada símbolo del núcleo de examen sea una clase o una función declarada en un `.h`;
 
 - clases, atributos y operaciones, con visibilidad, tipos, `const`, `static` y virtual pura;
 - herencia: la del diagrama existe en el `.h` y al revés;

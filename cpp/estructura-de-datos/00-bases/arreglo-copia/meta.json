@@ -1,0 +1,100 @@
+{
+  "titulo": "Clase Arreglo dinámica con copia profunda",
+  "nivel": "basico",
+  "enunciado": "Escribe la clase Arreglo (un puntero a enteros en el heap y su tamaño) separada en Arreglo.h y Arreglo.cpp, con la regla de tres: destructor que libera con delete[], constructor de copia y operador de asignación con copia profunda; y con getTam, indiceValido, asignar, obtener, intercambiar y mostrar. En main.cpp, lee el tamaño (1 a 10) y los valores, haz una copia, cambia una posición de la copia y muestra que el original no cambia; intercambia el primero y el último del original; después asigna la copia a otro arreglo y asígnalo a sí mismo.",
+  "archivos": ["Arreglo.h", "Arreglo.cpp", "main.cpp"],
+  "nucleo": ["Arreglo"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Cuatro valores (5, 8, 3 y 1); en la copia, la posición 2 pasa a 9."
+    },
+    {
+      "id": "2",
+      "descripcion": "Tamaños fuera de rango y texto que se vuelven a pedir; un solo elemento y posiciones fuera de rango (5 y -1).",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "La entrada se acaba a mitad de los valores: los destructores liberan lo creado.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Arreglo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "datos", "tipo": "int*" },
+          { "visibilidad": "-", "nombre": "tam", "tipo": "int" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Arreglo",
+            "parametros": [{ "nombre": "n", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "Arreglo",
+            "parametros": [{ "nombre": "otro", "tipo": "const Arreglo&" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator=",
+            "parametros": [{ "nombre": "otro", "tipo": "const Arreglo&" }],
+            "retorno": "Arreglo&"
+          },
+          { "visibilidad": "+", "nombre": "~Arreglo", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "getTam",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "indiceValido",
+            "parametros": [{ "nombre": "indice", "tipo": "int" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "asignar",
+            "parametros": [
+              { "nombre": "indice", "tipo": "int" },
+              { "nombre": "valor", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "obtener",
+            "parametros": [{ "nombre": "indice", "tipo": "int" }],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "intercambiar",
+            "parametros": [
+              { "nombre": "i", "tipo": "int" },
+              { "nombre": "j", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

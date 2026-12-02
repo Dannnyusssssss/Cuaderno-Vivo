@@ -1,0 +1,6 @@
+Valor de x: Valor de y: 
+Al inicio: x = 3, y = 8
+Cada funcion empieza con los valores leidos.
+Despues de intercambiarValor: x = 3, y = 8
+Despues de intercambiarReferencia: x = 8, y = 3
+Despues de intercambiarPuntero: x = 8, y = 3

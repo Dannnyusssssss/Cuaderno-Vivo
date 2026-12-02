@@ -28,6 +28,7 @@ import { join } from 'node:path';
 import {
   archivoHuecos,
   carpetaEjercicio,
+  comprobarDeclaraciones,
   leerHuecosDe,
   leerMeta,
   tieneHuecos,
@@ -415,6 +416,12 @@ export function verificarEjercicio(
       const leer = (archivo: string) => readFileSync(join(carpeta, archivo), 'utf8');
       for (const h of cabecerasSinIncluir(meta.archivos, leer)) {
         errores.push(`ningún .cpp incluye «${h}»: se mostraría sin compilarse.`);
+      }
+      // El diagrama (o su ausencia, sin clases) y el núcleo de examen, contra los .h.
+      try {
+        comprobarDeclaraciones(ruta, raiz);
+      } catch (error) {
+        errores.push(textoDeError(error).replace(`cpp/${ruta}: `, ''));
       }
       // Los huecos deben ser el archivo real con marcas (lo que se practica es lo que se compila).
       for (const archivo of meta.archivos.filter((a) => tieneHuecos(ruta, a, raiz))) {

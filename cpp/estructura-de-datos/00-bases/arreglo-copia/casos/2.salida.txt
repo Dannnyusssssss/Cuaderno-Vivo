@@ -1,0 +1,14 @@
+Tamano del arreglo (1 a 10): Fuera de rango: el tamano va de 1 a 10.
+Tamano del arreglo (1 a 10): Fuera de rango: el tamano va de 1 a 10.
+Tamano del arreglo (1 a 10): Entrada invalida: escribe un numero entero.
+Tamano del arreglo (1 a 10): Valor: 
+Original: 42
+Posicion a cambiar en la copia: Fuera de rango: la posicion va de 0 a 0.
+Posicion a cambiar en la copia: Fuera de rango: la posicion va de 0 a 0.
+Posicion a cambiar en la copia: Valor actual en la copia: 42
+Nuevo valor: 
+Copia cambiada: 7
+Original igual: 42
+Original con el primero y el ultimo intercambiados: 42
+Otro despues de otro = copia: 7
+Otro despues de asignarse a si mismo: 7

@@ -1,0 +1,2 @@
+Tamano del arreglo (1 a 10): Valor: Valor: Valor: 
+No hay mas datos.
