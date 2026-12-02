@@ -1,35 +1,58 @@
 ---
-// Bloque de código de un ejercicio (DESIGN.md §4.4: fondo ink, tipografía mono).
-// Lee el archivo real de cpp/ en el build: lo que se muestra es lo mismo que
-// compila y prueba check-cpp. Resaltado con el tokenizador propio y clases (la
-// CSP bloquea los estilos en línea).
+// Código de un archivo de un ejercicio (DESIGN.md §4.4: fondo ink, tipografía
+// mono). Lee el archivo real de cpp/ en el build: lo que se muestra es lo mismo
+// que compila y prueba check-cpp. Resaltado con el tokenizador propio y clases
+// (la CSP bloquea los estilos en línea).
 //
-// Versión mínima del Hito 1. Las pestañas .h/.cpp/main.cpp, copiar, descargar,
-// la notación a[i] y la marca del núcleo de examen llegan en el Hito 3.
+// Si el archivo usa `*(a + i)`, trae también su vista con corchetes (generada
+// por src/lib/notacion-cpp.ts): las dos van en el HTML y el CSS del bloque de
+// código muestra la de la notación elegida (sin JavaScript, la de punteros). Si
+// no cambia, una sola vista («unica»).
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { aCorchetes } from '../lib/notacion-cpp.ts';
 import { CLASE_TOKEN, tokenizar } from '../lib/tokenizador-cpp.ts';
+import '../styles/fuente-mano.css';
 
 interface Props {
   /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
   ejercicio: string;
   /** Archivo listado en su meta.json: «Nodo.h». */
   archivo: string;
+  /** Es parte del núcleo de examen (lo que suelen pedir escribir). */
+  nucleo?: boolean;
 }
 
-const { ejercicio, archivo } = Astro.props;
+const { ejercicio, archivo, nucleo = false } = Astro.props;
 // Valida la ruta y el archivo (lista blanca); un error detiene el build.
-const codigo = leerArchivo(ejercicio, archivo).replace(/\n$/, '');
-const tokens = tokenizar(codigo).map((t) => ({ texto: t.texto, clase: CLASE_TOKEN[t.tipo] }));
+const punteros = leerArchivo(ejercicio, archivo);
+const corchetes = aCorchetes(punteros);
+const resaltar = (texto: string) =>
+  tokenizar(texto.replace(/\n$/, '')).map((t) => ({ texto: t.texto, clase: CLASE_TOKEN[t.tipo] }));
+const vistas =
+  corchetes === punteros
+    ? [{ vista: 'unica', etiqueta: `Código de ${archivo}`, tokens: resaltar(punteros) }]
+    : [
+        { vista: 'punteros', etiqueta: `Código de ${archivo}`, tokens: resaltar(punteros) },
+        {
+          vista: 'corchetes',
+          etiqueta: `Código de ${archivo} con corchetes`,
+          tokens: resaltar(corchetes),
+        },
+      ];
 ---
 
 <figure class="codigo">
-  <figcaption class="codigo__archivo">{archivo}</figcaption>
-  <pre
+  <figcaption class="codigo__archivo">
+    {archivo}
+    {nucleo && <span class="codigo__nucleo">lo que te piden escribir</span>}
+  </figcaption>
+  {vistas.map((v) => <pre
     class="codigo__bloque"
+    data-vista={v.vista}
     tabindex="0"
     role="region"
-    aria-label={`Código de ${archivo}`}
-  ><code>{tokens.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
+    aria-label={v.etiqueta}
+  ><code>{v.tokens.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>)}
 </figure>
 
 <style>
@@ -43,6 +66,29 @@ const tokens = tokenizar(codigo).map((t) => ({ texto: t.texto, clase: CLASE_TOKE
     font-family: var(--fuente-codigo);
     /* Medida fina de componente: el mismo cuerpo que el código. */
     font-size: 0.95rem;
+  }
+
+  /* Marca al margen del núcleo de examen: escrita a mano, en el color de la materia. */
+  .codigo__nucleo {
+    display: inline-block;
+    margin-inline-start: var(--espacio-3);
+    color: var(--materia-oscuro);
+    font-family: var(--fuente-mano);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  /* Notación: sin JavaScript (o con «punteros») se ve *(a + i). */
+  .codigo__bloque[data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .codigo__bloque[data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .codigo__bloque[data-vista='corchetes'] {
+    display: block;
   }
 
   :global(.ambiente-ink) .codigo__archivo {

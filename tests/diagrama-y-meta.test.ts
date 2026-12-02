@@ -13,9 +13,45 @@ import {
   leerMeta,
   listarEjercicios,
 } from '../src/lib/ejercicios-cpp.ts';
-import { esquemaMetaEjercicio, type Uml } from '../src/lib/meta-ejercicio.ts';
+import {
+  esquemaMetaEjercicio,
+  multiplicidadOrdenada,
+  type Uml,
+} from '../src/lib/meta-ejercicio.ts';
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
+
+/** Tres cajas en fila: Reporte y Nodo no son vecinas (sus relaciones van por carriles). */
+const TRES_CLASES: Uml = {
+  clases: [
+    { nombre: 'Reporte', atributos: [], operaciones: [] },
+    { nombre: 'Lista', atributos: [], operaciones: [] },
+    { nombre: 'Nodo', atributos: [], operaciones: [] },
+  ],
+  relaciones: [
+    {
+      tipo: 'composicion',
+      desde: 'Lista',
+      hasta: 'Nodo',
+      rol: 'cab',
+      multiplicidadDesde: '1',
+      multiplicidadHasta: '0..*',
+    },
+    { tipo: 'dependencia', desde: 'Reporte', hasta: 'Nodo' },
+    {
+      tipo: 'asociacion',
+      desde: 'Reporte',
+      hasta: 'Nodo',
+      rol: 'ultimo',
+      multiplicidadDesde: '0..*',
+      multiplicidadHasta: '0..1',
+    },
+    { tipo: 'asociacion', desde: 'Nodo', hasta: 'Nodo', rol: 'sig', multiplicidadHasta: '0..1' },
+  ],
+};
+
+/** Órdenes y números del atributo d: «M 1 2 V 3» → ['M', 1, 2, 'V', 3]. */
+const partes = (d: string) => d.split(' ').map((p) => (/^[A-Z]$/.test(p) ? p : Number(p)));
 
 describe('disenarDiagrama', () => {
   const diagrama = disenarDiagrama(leerMeta(RUTA).uml);
@@ -101,6 +137,82 @@ describe('disenarDiagrama', () => {
     expect(d.cajas[1]?.alto).toBeGreaterThan(d.cajas[1]?.altoEncabezado ?? 0);
   });
 
+  it('entre cajas no vecinas, cada relación sube a su carril sin cruzar la caja del medio', () => {
+    const d = disenarDiagrama(TRES_CLASES);
+    const [reporte, lista, nodo] = d.cajas;
+    if (!reporte || !lista || !nodo) throw new Error('faltan cajas');
+    // Dos carriles encima de las cajas.
+    expect(reporte.y).toBe(MEDIDAS.margen + 2 * MEDIDAS.carril);
+    const [, dependencia, asociacion] = d.trazos;
+    const yCarril = (n: number) => reporte.y - (n + 1) * MEDIDAS.carril;
+    const pd = partes(dependencia?.d ?? '');
+    const pa = partes(asociacion?.d ?? '');
+    expect([pd[0], pd[2], pd[3], pd[4], pd[5], pd[7], pd[8]]).toEqual([
+      'M',
+      reporte.y,
+      'V',
+      yCarril(0),
+      'H',
+      'V',
+      nodo.y,
+    ]);
+    expect(pa[4]).toBe(yCarril(1));
+    // Sale y llega por el borde superior, en puntos distintos de cada caja.
+    for (const p of [pd, pa]) {
+      expect(p[1]).toBeGreaterThan(reporte.x);
+      expect(p[1]).toBeLessThan(reporte.x + reporte.ancho);
+      expect(p[6]).toBeGreaterThan(nodo.x);
+      expect(p[6]).toBeLessThan(nodo.x + nodo.ancho);
+    }
+    expect(pd[1]).not.toBe(pa[1]);
+    expect(pd[6]).not.toBe(pa[6]);
+    // Las vecinas siguen en recta; el lazo, a la derecha de Nodo.
+    expect(d.trazos[0]?.d).toMatch(/^M [\d.]+ [\d.]+ H [\d.]+$/);
+    expect(d.trazos[3]?.d.startsWith(`M ${String(nodo.x + nodo.ancho)} `)).toBe(true);
+    // Nada queda fuera del dibujo.
+    expect(yCarril(1)).toBeGreaterThan(0);
+  });
+
+  it('dos relaciones entre las mismas cajas vecinas van paralelas', () => {
+    const uml: Uml = {
+      clases: [
+        {
+          nombre: 'A',
+          atributos: [{ visibilidad: '-', nombre: 'b', tipo: 'B*' }],
+          operaciones: [],
+        },
+        {
+          nombre: 'B',
+          atributos: [{ visibilidad: '-', nombre: 'a', tipo: 'A*' }],
+          operaciones: [],
+        },
+      ],
+      relaciones: [
+        { tipo: 'asociacion', desde: 'A', hasta: 'B', rol: 'b', multiplicidadHasta: '0..1' },
+        { tipo: 'asociacion', desde: 'B', hasta: 'A', rol: 'a', multiplicidadHasta: '0..1' },
+      ],
+    };
+    const [primera, segunda] = disenarDiagrama(uml).trazos.map((t) => partes(t.d));
+    expect(Number(segunda?.[2]) - Number(primera?.[2])).toBe(MEDIDAS.paralela);
+  });
+
+  it('si no caben a la distancia normal, las paralelas se reparten sin repetir altura', () => {
+    const vacia = (nombre: string) => ({ nombre, atributos: [], operaciones: [] });
+    const uml: Uml = {
+      clases: [vacia('A'), vacia('B')],
+      relaciones: [
+        { tipo: 'dependencia', desde: 'A', hasta: 'B' },
+        { tipo: 'dependencia', desde: 'B', hasta: 'A' },
+        { tipo: 'generalizacion', desde: 'A', hasta: 'B' },
+      ],
+    };
+    const d = disenarDiagrama(uml);
+    const ys = d.trazos.map((t) => Number(partes(t.d)[2]));
+    expect(new Set(ys).size).toBe(3);
+    const [caja] = d.cajas;
+    for (const y of ys) expect(y).toBeLessThan((caja?.y ?? 0) + (caja?.alto ?? 0));
+  });
+
   it('ninguna etiqueta de relación queda dentro de una caja (las cajas las taparían)', () => {
     const uml: Uml = {
       clases: [
@@ -117,7 +229,7 @@ describe('disenarDiagrama', () => {
           multiplicidadHasta: '0..*',
         },
         {
-          tipo: 'dependencia',
+          tipo: 'asociacion',
           desde: 'Nodo',
           hasta: 'ListaSimple',
           rol: 'lista',
@@ -126,7 +238,11 @@ describe('disenarDiagrama', () => {
         },
       ],
     };
-    const d = disenarDiagrama(uml);
+    sinEtiquetasTapadas(disenarDiagrama(uml));
+    sinEtiquetasTapadas(disenarDiagrama(TRES_CLASES));
+  });
+
+  function sinEtiquetasTapadas(d: ReturnType<typeof disenarDiagrama>) {
     for (const trazo of d.trazos) {
       for (const e of trazo.etiquetas) {
         const ancho = e.texto.length * MEDIDAS.caracter;
@@ -141,7 +257,7 @@ describe('disenarDiagrama', () => {
         }
       }
     }
-  });
+  }
 
   it('los miembros static van marcados (subrayado) y las operaciones abstractas con {abstracta}', () => {
     const d = disenarDiagrama({
@@ -216,8 +332,62 @@ describe('meta.json', () => {
   it('rechaza un núcleo o una relación que no están en el diagrama', () => {
     expect(campos({ ...valido(), nucleo: ['Nodo::borrar'] })).toEqual(['nucleo.0']);
     const m = valido();
-    m.uml.relaciones = [{ tipo: 'asociacion', desde: 'Nodo', hasta: 'Lista' }];
+    m.uml.relaciones = [
+      { tipo: 'asociacion', desde: 'Nodo', hasta: 'Lista', rol: 'x', multiplicidadHasta: '1' },
+    ];
     expect(campos(m)).toEqual(['uml.relaciones.0.hasta']);
+  });
+
+  it('reglas de las relaciones: rol, multiplicidad, composición y reflexiva', () => {
+    const conRelacion = (relacion: Record<string, unknown>) => {
+      const m = valido() as unknown as { uml: { relaciones: unknown[] } };
+      m.uml.relaciones = [relacion];
+      return campos(m);
+    };
+    const asociacion = { tipo: 'asociacion', desde: 'Nodo', hasta: 'Nodo' };
+    expect(conRelacion({ ...asociacion, rol: 'sig', multiplicidadHasta: '0..1' })).toEqual([]);
+    // Estructural sin rol ni multiplicidad de destino.
+    expect(conRelacion(asociacion)).toEqual([
+      'uml.relaciones.0.rol',
+      'uml.relaciones.0.multiplicidadHasta',
+    ]);
+    // El mínimo no pasa del máximo; formato válido.
+    expect(conRelacion({ ...asociacion, rol: 'sig', multiplicidadHasta: '5..2' })).toEqual([
+      'uml.relaciones.0.multiplicidadHasta',
+    ]);
+    expect(conRelacion({ ...asociacion, rol: 'sig', multiplicidadHasta: '1..' })).toEqual([
+      'uml.relaciones.0.multiplicidadHasta',
+    ]);
+    // Dependencia y herencia sin rol ni multiplicidad; solo la asociación es reflexiva.
+    expect(conRelacion({ tipo: 'dependencia', desde: 'Nodo', hasta: 'Nodo', rol: 'sig' })).toEqual([
+      'uml.relaciones.0.rol',
+      'uml.relaciones.0.hasta',
+    ]);
+    expect(
+      conRelacion({
+        tipo: 'generalizacion',
+        desde: 'Nodo',
+        hasta: 'Nodo',
+        multiplicidadDesde: '1',
+      }),
+    ).toEqual(['uml.relaciones.0.multiplicidadDesde', 'uml.relaciones.0.hasta']);
+    // En una composición, el todo es 1 o 0..1.
+    const composicion = {
+      tipo: 'composicion',
+      desde: 'Nodo',
+      hasta: 'Nodo',
+      rol: 'sig',
+      multiplicidadHasta: '0..*',
+    };
+    expect(conRelacion({ ...composicion, multiplicidadDesde: '1..*' })).toEqual([
+      'uml.relaciones.0.multiplicidadDesde',
+      'uml.relaciones.0.hasta',
+    ]);
+  });
+
+  it('multiplicidadOrdenada', () => {
+    expect(['1', '*', '0..1', '0..*', '2..2', '0..10'].every(multiplicidadOrdenada)).toBe(true);
+    expect(['5..2', '10..9'].some(multiplicidadOrdenada)).toBe(false);
   });
 
   it('rechaza campos desconocidos y tipos de C++ con caracteres raros', () => {

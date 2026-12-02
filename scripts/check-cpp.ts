@@ -1,4 +1,5 @@
-// Compila cada ejercicio de cpp/ sin warnings y corre sus casos.
+// Compila cada ejercicio de cpp/ sin warnings y corre sus casos, también en
+// la vista con corchetes (misma salida exigida).
 // Uso: node scripts/check-cpp.ts
 //   CXX=g++|clang++|cl      elige el compilador (lista blanca); si falta, g++ o cl.
 //   CHECK_CPP_SANITIZERS=1  agrega -fsanitize=address,undefined (CI, Linux).
@@ -31,7 +32,9 @@ for (const ruta of ejercicios) {
   const resultado = verificarEjercicio(ruta, { compilador, sanitizers, raiz });
   for (const aviso of resultado.avisos) console.warn(`  ! ${ruta}: ${aviso}`);
   if (resultado.errores.length === 0) {
-    console.log(`  ✓ ${ruta} (${String(resultado.casos)} casos)`);
+    const corchetes =
+      resultado.corchetes === 'misma-salida' ? 'corchetes: misma salida' : 'corchetes: sin cambios';
+    console.log(`  ✓ ${ruta} (${String(resultado.casos)} casos; ${corchetes})`);
   } else {
     fallidos += 1;
     console.error(`  ✗ ${ruta}`);

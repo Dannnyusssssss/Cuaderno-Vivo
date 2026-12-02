@@ -19,6 +19,12 @@ export const MEDIDAS = {
   separacion: 140,
   /** Cuánto sale hacia la derecha el lazo de una asociación reflexiva. */
   lazo: 64,
+  /** Distancia entre dos relaciones paralelas entre las mismas cajas. */
+  paralela: 40,
+  /** Alto de cada carril por encima de las cajas (relaciones entre cajas no vecinas). */
+  carril: 40,
+  /** Distancia entre dos trazos que llegan al borde superior de la misma caja. */
+  puerto: 24,
 } as const;
 
 export interface TextoDiagrama {
@@ -189,14 +195,134 @@ function etiquetasDe(
   return etiquetas;
 }
 
+/** Dónde va cada relación entre dos cajas distintas (lo calcula `planificar`). */
+type Ruta =
+  | {
+      readonly forma: 'recta';
+      /** Lugar de esta relación entre las que unen las mismas dos cajas, y cuántas son. */
+      readonly paralela: number;
+      readonly de: number;
+    }
+  | {
+      readonly forma: 'carril';
+      readonly carril: number;
+      readonly xInicio: number;
+      readonly xFin: number;
+    };
+
+/**
+ * Las cajas vecinas se unen con una recta (la segunda relación entre las
+ * mismas cajas va paralela, más abajo). Las no vecinas suben a un carril propio
+ * por encima de todas las cajas, porque una recta cruzaría las del medio; cada
+ * trazo que toca el borde superior de una caja usa su propio punto de ese borde.
+ */
+function planificar(
+  relaciones: readonly RelacionUml[],
+  orden: ReadonlyMap<string, number>,
+  cajas: ReadonlyMap<string, CajaDiagrama>,
+): (Ruta | undefined)[] {
+  const paralelas = new Map<string, number>();
+  const puertos = new Map<string, number[]>();
+  let carriles = 0;
+  const provisional = relaciones.map((r, i) => {
+    const a = orden.get(r.desde);
+    const b = orden.get(r.hasta);
+    if (a === undefined || b === undefined || a === b) return undefined;
+    if (Math.abs(a - b) === 1) {
+      const par = [r.desde, r.hasta].sort().join('|');
+      const n = paralelas.get(par) ?? 0;
+      paralelas.set(par, n + 1);
+      return { forma: 'recta' as const, paralela: n, par };
+    }
+    for (const nombre of [r.desde, r.hasta])
+      puertos.set(nombre, [...(puertos.get(nombre) ?? []), i]);
+    carriles += 1;
+    return { forma: 'carril' as const, carril: carriles - 1, i };
+  });
+  const xPuerto = (nombre: string, i: number) => {
+    const caja = cajas.get(nombre);
+    const lista = puertos.get(nombre) ?? [];
+    if (caja === undefined) return 0;
+    const k = lista.indexOf(i);
+    return redondear(caja.x + caja.ancho / 2 + (k - (lista.length - 1) / 2) * MEDIDAS.puerto);
+  };
+  return provisional.map((p, i) => {
+    if (p === undefined) return undefined;
+    if (p.forma === 'recta') {
+      return { forma: 'recta', paralela: p.paralela, de: paralelas.get(p.par) ?? 1 };
+    }
+    const r = relaciones[i];
+    if (r === undefined) return undefined;
+    return {
+      forma: 'carril',
+      carril: p.carril,
+      xInicio: xPuerto(r.desde, i),
+      xFin: xPuerto(r.hasta, i),
+    };
+  });
+}
+
+/** Cuántos carriles hacen falta por encima de las cajas. */
+function contarCarriles(relaciones: readonly RelacionUml[], orden: ReadonlyMap<string, number>) {
+  return relaciones.filter((r) => {
+    const a = orden.get(r.desde);
+    const b = orden.get(r.hasta);
+    return a !== undefined && b !== undefined && Math.abs(a - b) > 1;
+  }).length;
+}
+
+/** Etiquetas de un trazo que baja al borde superior de las cajas. */
+function etiquetasDeCarril(relacion: RelacionUml, xInicio: number, xFin: number, yCajas: number) {
+  const separacion = 6;
+  const etiquetas: TextoDiagrama[] = [];
+  if (relacion.rol !== undefined) {
+    etiquetas.push({
+      texto: relacion.rol,
+      x: xFin + separacion,
+      y: yCajas - 24,
+      papel: 'etiqueta',
+    });
+  }
+  if (relacion.multiplicidadHasta !== undefined) {
+    etiquetas.push({
+      texto: relacion.multiplicidadHasta,
+      x: xFin + separacion,
+      y: yCajas - separacion,
+      papel: 'etiqueta',
+    });
+  }
+  if (relacion.multiplicidadDesde !== undefined) {
+    etiquetas.push({
+      texto: relacion.multiplicidadDesde,
+      x: xInicio + separacion,
+      y: yCajas - separacion,
+      papel: 'etiqueta',
+    });
+  }
+  return etiquetas;
+}
+
 function disenarTrazo(
   relacion: RelacionUml,
   cajas: ReadonlyMap<string, CajaDiagrama>,
+  plan: Ruta | undefined,
 ): TrazoDiagrama | undefined {
   const desde = cajas.get(relacion.desde);
   const hasta = cajas.get(relacion.hasta);
   if (desde === undefined || hasta === undefined) return undefined;
   const estilo = marcadores(relacion.tipo);
+
+  if (plan?.forma === 'carril') {
+    // Sube desde el borde superior de «desde», cruza por su carril y baja a «hasta».
+    const yCajas = Math.min(desde.y, hasta.y);
+    const yCarril = yCajas - (plan.carril + 1) * MEDIDAS.carril;
+    return {
+      tipo: relacion.tipo,
+      d: ruta(['M', plan.xInicio, desde.y, 'V', yCarril, 'H', plan.xFin, 'V', hasta.y]),
+      ...estilo,
+      etiquetas: etiquetasDeCarril(relacion, plan.xInicio, plan.xFin, yCajas),
+    };
+  }
 
   if (desde === hasta) {
     // Lazo por la derecha: sale al 30 % del alto y vuelve al 60 %. Las etiquetas
@@ -235,7 +361,14 @@ function disenarTrazo(
   }
 
   const haciaLaDerecha = desde.x < hasta.x;
-  const y = redondear(Math.min(desde.y, hasta.y) + desde.altoEncabezado / 2);
+  // La primera, a media altura del encabezado; las paralelas, más abajo (sin salir de la caja más baja).
+  // Si no caben a la distancia normal, se reparten en el alto de la caja más baja.
+  const paralela = plan?.forma === 'recta' ? plan.paralela : 0;
+  const de = plan?.forma === 'recta' ? plan.de : 1;
+  const y0 = Math.min(desde.y, hasta.y) + desde.altoEncabezado / 2;
+  const fondo = Math.min(desde.y + desde.alto, hasta.y + hasta.alto) - MEDIDAS.relleno;
+  const paso = de > 1 ? Math.min(MEDIDAS.paralela, (fondo - y0) / (de - 1)) : 0;
+  const y = redondear(y0 + paralela * paso);
   const xInicio = haciaLaDerecha ? desde.x + desde.ancho : desde.x;
   const xFin = haciaLaDerecha ? hasta.x : hasta.x + hasta.ancho;
   return {
@@ -323,9 +456,11 @@ function describir(uml: Uml): string {
 
 /** Calcula el diagrama completo de la parte `uml` de un meta.json. */
 export function disenarDiagrama(uml: Uml): Diagrama {
-  const { margen, separacion, lazo, relleno } = MEDIDAS;
+  const { margen, separacion, lazo, relleno, carril } = MEDIDAS;
   const hayPlantilla = uml.clases.some((c) => c.plantilla !== undefined);
-  const y = margen + (hayPlantilla ? relleno : 0);
+  const orden = new Map(uml.clases.map((c, i) => [c.nombre, i]));
+  // Los carriles van encima de las cajas; la plantilla, en la esquina superior.
+  const y = margen + contarCarriles(uml.relaciones, orden) * carril + (hayPlantilla ? relleno : 0);
 
   const cajas: CajaDiagrama[] = [];
   let x = margen;
@@ -335,8 +470,9 @@ export function disenarDiagrama(uml: Uml): Diagrama {
     x += caja.ancho + separacion;
   }
   const porNombre = new Map(cajas.map((c) => [c.nombre, c]));
+  const plan = planificar(uml.relaciones, orden, porNombre);
   const trazos = uml.relaciones
-    .map((r) => disenarTrazo(r, porNombre))
+    .map((r, i) => disenarTrazo(r, porNombre, plan[i]))
     .filter((t): t is TrazoDiagrama => t !== undefined);
 
   const hayLazo = uml.relaciones.some((r) => r.desde === r.hasta);

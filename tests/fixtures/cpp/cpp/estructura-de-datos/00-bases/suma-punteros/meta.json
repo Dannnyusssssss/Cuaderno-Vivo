@@ -1,0 +1,33 @@
+{
+  "titulo": "Suma con notacion de punteros (solo para tests)",
+  "nivel": "basico",
+  "enunciado": "Ejercicio de prueba de check-cpp: usa *(a + i) para que se compile y compare tambien la version con corchetes. No se publica.",
+  "archivos": ["Suma.h", "Suma.cpp", "main.cpp"],
+  "nucleo": ["Suma"],
+  "casos": [
+    { "id": "1", "descripcion": "Tres datos." },
+    { "id": "2", "descripcion": "Cantidad fuera de rango.", "borde": true },
+    { "id": "3", "descripcion": "Un solo dato negativo.", "borde": true }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Suma",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "total",
+            "parametros": [
+              { "nombre": "a", "tipo": "const int*" },
+              { "nombre": "n", "tipo": "int" }
+            ],
+            "retorno": "int",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

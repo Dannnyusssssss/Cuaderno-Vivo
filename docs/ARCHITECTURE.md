@@ -3,8 +3,8 @@
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
-existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad y
-navegación); se amplía a medida que llegan las unidades y los simuladores.
+existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad,
+navegación, simulador de memoria y bloque de código); se amplía a medida que llegan las unidades.
 
 ## Mapa de carpetas
 
@@ -21,11 +21,12 @@ src/
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos y unidad de prueba, solo en desarrollo
+  engines/            Motores puros de los simuladores (memoria) y su registro cerrado de escenarios
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada, ficha, cuaderno abierto y unidades de cada materia
+  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades y descargas de los ejercicios
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
@@ -104,9 +105,25 @@ flowchart LR
   de la anatomía de una unidad: encabezado, la frase, la idea, la teoría (el MDX), los errores
   típicos, el papel, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
   y la siguiente. Columna de lectura y, en escritorio, columna del margen.
-- **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva` y
-  `Resaltador`, en el registro cerrado. Validan sus props en el build; una prop desconocida
-  detiene el build.
+- **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
+  `Resaltador`, `SimuladorMemoria` y `BloqueCodigo`, en el registro cerrado. Validan sus props en
+  el build; una prop desconocida detiene el build.
+- **Simulador de memoria.** `src/engines/memoria.ts` convierte un escenario (operaciones ligadas a
+  líneas de código) en la lista completa de pasos, cada uno con la pila, el heap, la línea activa,
+  la explicación y los avisos (liberado, colgante, fuga, doble liberación). Es lógica pura y
+  determinista, con topes: un escenario inválido se rechaza antes de generar nada. Los escenarios
+  salen de un registro cerrado (`src/engines/escenarios/`). `SimuladorMemoria.astro` genera en el
+  build la versión que se lee sin JavaScript (estado inicial y final de cada variante, con
+  `DibujoMemoria.astro`); la isla `src/islands/simulador-memoria.ts` se descarga cuando el
+  simulador entra en pantalla, agrega los controles paso a paso y nunca arranca sola.
+- **Bloque de código.** `BloqueCodigo.astro` muestra todos los archivos de un ejercicio (`.h`,
+  `.cpp`, `main.cpp`, en el orden de su `meta.json`), marca los que suelen pedirse en el examen
+  y enlaza cada archivo para descargarlo. Sin JavaScript se ven uno debajo de otro; la isla
+  `src/islands/bloque-codigo.ts` los convierte en pestañas con teclado, agrega «Copiar» (solo si
+  el navegador permite escribir en el portapapeles) y el interruptor de notación `*(a + i)` /
+  `a[i]`, que vale para todo el sitio (`cuaderno:v1:notacion`, `src/lib/notacion.ts`). Las dos
+  vistas están en el HTML y tienen las mismas líneas: cambiar no descarga nada ni mueve la
+  página.
 - **Anclas.** Un plugin del procesador (`src/integraciones/anclas-subtema.ts`) da a cada título
   que empieza con el número de un subtema el id de ese número (`1.3.2` → `#1-3-2`).
 - **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
@@ -129,9 +146,15 @@ flowchart LR
    rechaza imports, exports, expresiones, HTML crudo y componentes sin registrar.
 2. **Código C++.** El componente `Codigo` lee el archivo real de `cpp/` en el build y lo resalta
    con un tokenizador propio (`src/lib/tokenizador-cpp.ts`), que asigna clases en vez de estilos.
-   Lo que se muestra es exactamente lo que se compila y se prueba.
+   Lo que se muestra es exactamente lo que se compila y se prueba. La vista con corchetes la
+   genera `src/lib/notacion-cpp.ts` desde los tokens (`*(a + i)` → `a[i]`, sin tocar cadenas ni
+   comentarios); `src/pages/descargas/` publica cada archivo, y su vista con corchetes si cambia,
+   como archivo estático.
 3. **Diagramas de clases.** `Uml` genera un SVG desde la parte `uml` del `meta.json` de cada
    ejercicio (`src/lib/diagrama-clases.ts`), con título y descripción para lectores de pantalla.
+   Las cajas van en fila; las relaciones entre cajas vecinas son rectas (paralelas si hay más de
+   una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación
+   reflexiva es un lazo a la derecha.
 4. **Estilos.** `src/styles/tokens.css` traduce `DESIGN.md` a variables CSS. Las fuentes son
    paquetes locales, en subconjunto latino y solo con los pesos que se usan.
 5. **Salida.** Astro genera páginas HTML con la política de seguridad de contenido en un `<meta>`,
@@ -148,11 +171,26 @@ los casos de prueba y el diagrama de clases. `npm run check:cpp` (`scripts/check
   máximo por ejecución;
 - usa una carpeta temporal fuera del repositorio y llama al compilador sin shell, con argumentos
   fijos y desde una lista cerrada de compiladores;
+- compila también la vista con corchetes, con las mismas banderas, y exige la misma salida en
+  cada caso;
 - en el CI agrega los sanitizers de g++ (direcciones y comportamiento indefinido), que detectan
   fugas de memoria y accesos inválidos.
 
-Un test lee las declaraciones del `.h` y las compara con el diagrama de clases, así el diagrama
-no puede quedar desactualizado.
+Un test lee las declaraciones de los `.h` y las compara con el diagrama de clases en los dos
+sentidos, así el diagrama no puede quedar desactualizado:
+
+- clases, atributos y operaciones, con visibilidad, tipos, `const`, `static` y virtual pura;
+- herencia: la del diagrama existe en el `.h` y al revés;
+- composición, agregación y asociación: cada atributo cuyo tipo nombra otra clase del diagrama
+  (o la propia, como `sig` en un nodo) tiene su relación con ese rol, y un atributo guardado por
+  valor tiene multiplicidad `1`;
+- dependencia: es un uso en una firma (parámetro o retorno), nunca un atributo, y todo uso de otra
+  clase en una firma tiene alguna relación dibujada.
+
+El esquema de `meta.json` exige además rol y multiplicidad en las relaciones estructurales, que el
+todo de una composición sea `1` o `0..1` y que la dependencia y la herencia no lleven rol ni
+multiplicidad. Los ejercicios de prueba de `tests/fixtures/cpp/` (no se publican) cubren la
+vista con corchetes y un diagrama con composición, lazo y dependencia.
 
 ## Seguridad
 
@@ -166,11 +204,11 @@ integridad de lo que se publica:
   como HTML o como código. El HTML con datos se genera en el build, con escapado
   (`src/lib/escape.ts`).
 - **Un único borde de validación** (`src/lib/validation.ts`) para toda entrada externa, con listas
-  blancas y topes. Está listo para los simuladores, que todavía no existen.
+  blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria.
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy hay dos: la preferencia «Reducir movimiento»
-  (`src/lib/preferencias.ts`) y el modo de lectura (`src/lib/modos.ts`)
-  ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
+  versionadas que se validan al leer. Hoy hay tres: la preferencia «Reducir movimiento»
+  (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`) y la notación del código
+  (`src/lib/notacion.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
   página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
@@ -188,11 +226,13 @@ integridad de lo que se publica:
 Los tests cubren los esquemas de contenido (con una unidad de ejemplo válida y otras inválidas),
 las entradas hostiles del borde de validación, el almacenamiento ante valores manipulados, los
 tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componentes, los motores de
-resorte y de giro, las hojas generadas, las reglas de seguridad de las islas, el tokenizador, el
+resorte y de giro, el motor de memoria, el conversor de notación, las hojas generadas, las reglas de seguridad de las islas, el tokenizador, el
 diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
 comprueban además la política de seguridad, la ausencia de estilos en línea, el menú y las
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
-cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto. El CI corre todo lo anterior en cada push y pull request.
+cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que
+cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes. El CI corre todo lo
+anterior en cada push y pull request.
 
 ## Cómo se extiende
 
@@ -209,8 +249,16 @@ cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo n
 
 ## Límites conocidos
 
-- Los simuladores y el contenido de las unidades llegan después; hoy hay portada, fichas,
-  cuaderno abierto y la página de unidad, todavía sin unidades publicadas.
+- El contenido de las unidades llega después; hoy hay portada, fichas, cuaderno abierto, la
+  página de unidad, el simulador de memoria y el bloque de código, todavía sin unidades
+  publicadas.
+- El diagrama de clases pone las cajas en una sola fila; con muchas clases se desplaza en
+  horizontal. El test de relaciones solo ve los `.h`: un uso que solo aparece dentro de un
+  `.cpp` (una variable local) no cuenta como dependencia. Con muchas relaciones entre las mismas
+  dos cajas, o muchos carriles sobre una caja angosta, las etiquetas pueden quedar muy juntas.
+- La notación guardada la aplica la isla del bloque de código, así que al cargar puede verse un
+  instante la notación de punteros; las dos vistas tienen las mismas líneas y la página no se
+  mueve.
 - La transición entre páginas depende del navegador. Donde no se soporta, o si se cancela, la
   navegación es normal.
 - El tokenizador y el lector de `.h` cubren el C++ del curso (C++11, clases y plantillas simples).

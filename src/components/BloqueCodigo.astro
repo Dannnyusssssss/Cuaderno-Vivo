@@ -1,0 +1,267 @@
+---
+// Código completo de un ejercicio (DOMAIN.md §4, paso 5): un archivo por
+// pestaña (.h, .cpp, main.cpp, en el orden de meta.json), interruptor de
+// notación *(a + i) / a[i], copiar, descargar y la marca del núcleo de examen.
+//
+// Sin JavaScript: los archivos uno debajo de otro, con su nombre, en notación de
+// punteros, y los enlaces de descarga (archivos estáticos del build, sin blob:).
+// La isla (src/islands/bloque-codigo.ts) convierte la lista en pestañas, muestra
+// el interruptor (si algún archivo cambia con corchetes) y el botón de copiar
+// (si el navegador permite escribir en el portapapeles).
+//
+// Prop desde MDX: `ejercicio`, validada con lista blanca por ejercicios-cpp.ts.
+import Codigo from './Codigo.astro';
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import { leerArchivo, leerMeta } from '../lib/ejercicios-cpp.ts';
+import { aCorchetes } from '../lib/notacion-cpp.ts';
+import { NOMBRE_NOTACION, NOTACIONES, rutaDescarga } from '../lib/notacion.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
+  ejercicio: string;
+}
+
+sinPropsDesconocidas(Astro.props, ['ejercicio'], 'BloqueCodigo');
+// Desde MDX puede llegar cualquier cosa: se comprueba el tipo aunque Props diga texto.
+const ejercicio: unknown = Astro.props.ejercicio;
+if (typeof ejercicio !== 'string') {
+  throw new Error('BloqueCodigo: falta la prop «ejercicio» (texto).');
+}
+const meta = leerMeta(ejercicio);
+const base = `codigo-${ejercicio.replaceAll('/', '-')}`;
+
+// Núcleo de examen: «Nodo» o «Nodo::getDato» marcan Nodo.h y Nodo.cpp.
+const clasesNucleo = new Set(meta.nucleo.map((n) => n.split('::')[0] ?? n));
+const esNucleo = (archivo: string) => clasesNucleo.has(archivo.replace(/\.(h|cpp)$/, ''));
+
+const archivos = meta.archivos.map((archivo, i) => {
+  const texto = leerArchivo(ejercicio, archivo);
+  return {
+    archivo,
+    nucleo: esNucleo(archivo),
+    cambia: aCorchetes(texto) !== texto,
+    pestana: `${base}-pestana-${String(i)}`,
+    panel: `${base}-panel-${String(i)}`,
+  };
+});
+const hayNotacion = archivos.some((a) => a.cambia);
+const titulo = `${base}-titulo`;
+---
+
+<section class="bloque-codigo" data-bloque-codigo aria-labelledby={titulo}>
+  <div class="bloque-codigo__cabecera">
+    <p class="bloque-codigo__titulo" id={titulo}>
+      Código completo: {meta.titulo}
+    </p>
+    {hayNotacion && (
+      <div
+        class="bloque-codigo__notacion"
+        role="group"
+        aria-label="Notación de punteros"
+        data-notacion-control
+        hidden
+      >
+        {NOTACIONES.map((n) => (
+          <button
+            type="button"
+            class="bloque-codigo__opcion"
+            data-notacion-opcion={n}
+            aria-pressed={n === 'punteros' ? 'true' : 'false'}
+          >
+            {NOMBRE_NOTACION[n]}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div
+    class="bloque-codigo__pestanas"
+    role="tablist"
+    aria-label="Archivos del ejercicio"
+    data-pestanas
+    hidden
+  >
+    {archivos.map((a, i) => (
+      <button
+        type="button"
+        role="tab"
+        class="bloque-codigo__pestana"
+        id={a.pestana}
+        aria-controls={a.panel}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        tabindex={i === 0 ? '0' : '-1'}
+        data-pestana
+      >
+        {a.archivo}
+        {a.nucleo && <span class="visualmente-oculto"> (núcleo de examen)</span>}
+      </button>
+    ))}
+  </div>
+
+  {archivos.map((a) => (
+    <div class="bloque-codigo__panel" id={a.panel} data-panel data-archivo={a.archivo}>
+      <Codigo ejercicio={ejercicio} archivo={a.archivo} nucleo={a.nucleo} />
+      <div class="bloque-codigo__acciones">
+        <button type="button" class="bloque-codigo__accion" data-copiar hidden>
+          Copiar {a.archivo}
+        </button>
+        <a
+          class="bloque-codigo__accion"
+          href={ruta(rutaDescarga(ejercicio, 'punteros', a.archivo))}
+          download={a.archivo}
+          data-vista={a.cambia ? 'punteros' : 'unica'}
+        >
+          Descargar {a.archivo}
+        </a>
+        {a.cambia && (
+          <a
+            class="bloque-codigo__accion"
+            href={ruta(rutaDescarga(ejercicio, 'corchetes', a.archivo))}
+            download={a.archivo}
+            data-vista="corchetes"
+          >
+            Descargar {a.archivo} con corchetes
+          </a>
+        )}
+      </div>
+    </div>
+  ))}
+  <p class="visualmente-oculto" aria-live="polite" data-bloque-estado></p>
+</section>
+
+<script>
+  import '../islands/bloque-codigo.ts';
+</script>
+
+<style>
+  .bloque-codigo {
+    margin-block: var(--espacio-6);
+  }
+
+  .bloque-codigo__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bloque-codigo__titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .bloque-codigo__notacion {
+    display: flex;
+    gap: var(--espacio-2);
+  }
+
+  .bloque-codigo__notacion[hidden],
+  .bloque-codigo__pestanas[hidden],
+  .bloque-codigo__accion[hidden] {
+    display: none;
+  }
+
+  /* Mismo aspecto que el selector de modo de lectura (un solo acento). */
+  .bloque-codigo__opcion,
+  .bloque-codigo__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .bloque-codigo__opcion {
+    font-family: var(--fuente-codigo);
+  }
+
+  .bloque-codigo__opcion:hover,
+  .bloque-codigo__accion:hover {
+    border-color: var(--materia-oscuro);
+  }
+
+  .bloque-codigo__opcion[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* Pestañas de archivo: subrayado en el color de la materia en la elegida. */
+  .bloque-codigo__pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1);
+    margin-block-start: var(--espacio-4);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  .bloque-codigo__pestana {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 0;
+    border-block-end: 3px solid transparent;
+    background: transparent;
+    color: var(--color-muted-paper);
+    font-family: var(--fuente-codigo);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .bloque-codigo__pestana:hover {
+    color: var(--color-text-dark);
+  }
+
+  .bloque-codigo__pestana[aria-selected='true'] {
+    border-block-end-color: var(--materia-oscuro);
+    color: var(--color-text-dark);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .bloque-codigo__panel[hidden] {
+    display: none;
+  }
+
+  .bloque-codigo__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin-block-start: var(--espacio-3);
+  }
+
+  /* Descargas: la de la notación elegida (sin JavaScript, la de punteros). */
+  .bloque-codigo__accion[data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .bloque-codigo__accion[data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .bloque-codigo__accion[data-vista='corchetes'] {
+    display: inline-flex;
+  }
+
+  @media print {
+    .bloque-codigo__notacion,
+    .bloque-codigo__pestanas,
+    .bloque-codigo__acciones {
+      display: none !important;
+    }
+
+    .bloque-codigo__panel[hidden] {
+      display: block;
+    }
+  }
+</style>

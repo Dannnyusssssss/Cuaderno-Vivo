@@ -1,0 +1,133 @@
+{
+  "titulo": "Lista con reporte (solo para tests)",
+  "nivel": "basico",
+  "enunciado": "Ejercicio de prueba del diagrama de clases: composicion (Lista crea y destruye sus nodos), asociacion reflexiva (Nodo por sig) y dependencia (Reporte recibe una Lista). No se publica.",
+  "archivos": [
+    "Nodo.h",
+    "Nodo.cpp",
+    "Lista.h",
+    "Lista.cpp",
+    "Reporte.h",
+    "Reporte.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["Lista", "Lista::insertarAlFrente"],
+  "casos": [
+    { "id": "1", "descripcion": "Tres datos: se muestran al reves y se suman." },
+    { "id": "2", "descripcion": "Lista vacia.", "borde": true },
+    { "id": "3", "descripcion": "Cantidad fuera de rango.", "borde": true }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Reporte",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [{ "nombre": "lista", "tipo": "const Lista&" }],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "suma",
+            "parametros": [{ "nombre": "lista", "tipo": "const Lista&" }],
+            "retorno": "int",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Lista",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "cab", "tipo": "Nodo*" },
+          { "visibilidad": "-", "nombre": "cantidad", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "Lista", "parametros": [] },
+          { "visibilidad": "+", "nombre": "~Lista", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarAlFrente",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCab",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "dato", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "sig", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [{ "nombre": "siguiente", "tipo": "Nodo*" }],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      { "tipo": "dependencia", "desde": "Reporte", "hasta": "Lista" },
+      {
+        "tipo": "composicion",
+        "desde": "Lista",
+        "hasta": "Nodo",
+        "rol": "cab",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

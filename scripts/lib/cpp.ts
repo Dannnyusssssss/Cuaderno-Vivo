@@ -6,6 +6,8 @@
 //     lista blanca, nunca de un texto libre;
 //   - carpeta temporal fuera del repo que se borra al terminar;
 //   - tiempo máximo por compilación y por caso;
+//   - compila también la vista con corchetes (src/lib/notacion-cpp.ts) y
+//     exige la misma salida en cada caso;
 //   - falla ante cualquier warning (se compilan como errores), error,
 //     diferencia en la salida o, con sanitizers, fuga o acceso inválido;
 //   - los mensajes no muestran rutas personales ni variables de entorno.
@@ -19,10 +21,12 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { carpetaEjercicio, leerMeta } from '../../src/lib/ejercicios-cpp.ts';
+import { aCorchetes, ErrorNotacion } from '../../src/lib/notacion-cpp.ts';
 
 export const COMPILADORES = ['g++', 'clang++', 'cl'] as const;
 export type Compilador = (typeof COMPILADORES)[number];
@@ -182,6 +186,8 @@ export interface OpcionesVerificacion {
   /** Raíz del proyecto (la que contiene cpp/). */
   readonly raiz: string;
   readonly tiempoCasoMs?: number;
+  /** Conversor a corchetes; solo los tests lo cambian (para forzar fallos). */
+  readonly convertir?: (texto: string) => string;
 }
 
 export interface ResultadoEjercicio {
@@ -190,6 +196,96 @@ export interface ResultadoEjercicio {
   readonly errores: readonly string[];
   /** Problemas que no invalidan el ejercicio (p. ej. no se pudo borrar el temporal). */
   readonly avisos: readonly string[];
+  /**
+   * Vista con corchetes: «sin-cambios» si el código no usa `*(a + i)`;
+   * «misma-salida» si compiló y dio la misma salida en todos los casos; null si
+   * no se llegó a probar o falló (el motivo está en `errores`).
+   */
+  readonly corchetes: 'sin-cambios' | 'misma-salida' | null;
+}
+
+interface CasoCargado {
+  readonly id: string;
+  readonly entrada: string;
+  readonly esperada: string;
+}
+
+interface ContextoPrueba {
+  readonly compilador: Compilador;
+  readonly sanitizers: boolean;
+  readonly tiempoCaso: number;
+  readonly rutasPrivadas: readonly [string, string][];
+  readonly casos: readonly CasoCargado[];
+}
+
+const nombreEjecutable = (compilador: Compilador) =>
+  compilador === 'cl' ? 'programa.exe' : 'programa';
+
+/** Compila las fuentes en `carpeta` (temporal propia). Devuelve el error o undefined. */
+function compilar(
+  contexto: ContextoPrueba,
+  fuentes: readonly string[],
+  carpeta: string,
+): string | undefined {
+  const { compilador, sanitizers, rutasPrivadas } = contexto;
+  const ejecutable = join(carpeta, nombreEjecutable(compilador));
+  try {
+    execFileSync(
+      compilador,
+      argumentosCompilacion(compilador, fuentes, ejecutable, carpeta, sanitizers),
+      {
+        cwd: carpeta,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        timeout: TIEMPO_COMPILACION_MS,
+        maxBuffer: SALIDA_MAXIMA,
+        windowsHide: true,
+      },
+    );
+    return undefined;
+  } catch (error) {
+    const e = error as ErrorDeProceso;
+    const detalle = sanear(`${comoTexto(e.stdout)}${comoTexto(e.stderr)}`.trim(), rutasPrivadas);
+    return `no compila sin warnings (${compilador}):\n${recortar(detalle, 4000)}`;
+  }
+}
+
+/** Corre cada caso con el ejecutable de `carpeta`. Devuelve los errores. */
+function correrCasos(contexto: ContextoPrueba, carpeta: string): string[] {
+  const { compilador, sanitizers, tiempoCaso, rutasPrivadas } = contexto;
+  const ejecutable = join(carpeta, nombreEjecutable(compilador));
+  // Los ejercicios con archivos (2.2) escriben solo en su carpeta de trabajo.
+  const trabajo = join(carpeta, 'trabajo');
+  mkdirSync(trabajo);
+  const entorno = sanitizers
+    ? {
+        ...process.env,
+        ASAN_OPTIONS: 'detect_leaks=1',
+        UBSAN_OPTIONS: 'print_stacktrace=1:halt_on_error=1',
+      }
+    : process.env;
+  const errores: string[] = [];
+  for (const caso of contexto.casos) {
+    let obtenida: string;
+    try {
+      obtenida = execFileSync(ejecutable, [], {
+        cwd: trabajo,
+        input: caso.entrada,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        timeout: tiempoCaso,
+        maxBuffer: SALIDA_MAXIMA,
+        windowsHide: true,
+        env: entorno,
+      });
+    } catch (error) {
+      errores.push(describirFallo(error as ErrorDeProceso, caso.id, tiempoCaso, rutasPrivadas));
+      continue;
+    }
+    const diferencia = primeraDiferencia(caso.esperada, normalizarSalida(obtenida));
+    if (diferencia !== undefined) errores.push(`caso ${caso.id}: ${diferencia}.`);
+  }
+  return errores;
 }
 
 /** Los .h que lista meta.json y ningún .cpp incluye: se mostrarían sin compilarse. */
@@ -298,7 +394,7 @@ export function verificarEjercicio(
     carpeta = carpetaEjercicio(ruta, raiz);
     meta = leerMeta(ruta, raiz);
   } catch (error) {
-    return { ruta, casos: 0, errores: [textoDeError(error)], avisos };
+    return { ruta, casos: 0, errores: [textoDeError(error)], avisos, corchetes: null };
   }
 
   let errores: string[];
@@ -322,8 +418,17 @@ export function verificarEjercicio(
     ];
     errores = [`no se pudo revisar la carpeta: ${sanear(textoDeError(error), privadas)}`];
   }
-  if (errores.length > 0) return { ruta, casos: 0, errores, avisos };
+  if (errores.length > 0) return { ruta, casos: 0, errores, avisos, corchetes: null };
 
+  // Los casos se leen antes de crear la carpeta temporal (revisarArchivos ya
+  // comprobó que existen), así un error de lectura no la deja sin borrar.
+  const casos = meta.casos.map((caso) => ({
+    id: caso.id,
+    entrada: readFileSync(join(carpeta, 'casos', `${caso.id}.entrada.txt`), 'utf8'),
+    esperada: normalizarSalida(
+      readFileSync(join(carpeta, 'casos', `${caso.id}.salida.txt`), 'utf8'),
+    ),
+  }));
   const temporal = mkdtempSync(join(tmpdir(), 'cuaderno-cpp-'));
   const rutasPrivadas: [string, string][] = [
     [temporal, '<tmp>'],
@@ -331,69 +436,62 @@ export function verificarEjercicio(
     [raiz, '.'],
     [homedir(), '~'],
   ];
+  const contexto: ContextoPrueba = { compilador, sanitizers, tiempoCaso, rutasPrivadas, casos };
   try {
-    const ejecutable = join(temporal, compilador === 'cl' ? 'programa.exe' : 'programa');
+    // 1) El código tal cual, con la notación *(a + i).
+    const punteros = join(temporal, 'punteros');
+    mkdirSync(punteros);
     const fuentes = meta.archivos.filter((a) => a.endsWith('.cpp')).map((a) => join(carpeta, a));
+    const fallo = compilar(contexto, fuentes, punteros);
+    if (fallo !== undefined) return { ruta, casos: 0, errores: [fallo], avisos, corchetes: null };
+    errores.push(...correrCasos(contexto, punteros));
+    if (errores.length > 0) {
+      return { ruta, casos: meta.casos.length, errores, avisos, corchetes: null };
+    }
+
+    // 2) La vista con corchetes que muestra el sitio: misma compilación, misma salida.
+    const convertir = opciones.convertir ?? aCorchetes;
+    const convertidos = new Map<string, string>();
+    let cambia = false;
     try {
-      execFileSync(
-        compilador,
-        argumentosCompilacion(compilador, fuentes, ejecutable, temporal, sanitizers),
-        {
-          cwd: temporal,
-          encoding: 'utf8',
-          stdio: 'pipe',
-          timeout: TIEMPO_COMPILACION_MS,
-          maxBuffer: SALIDA_MAXIMA,
-          windowsHide: true,
-        },
-      );
+      for (const archivo of meta.archivos) {
+        const texto = readFileSync(join(carpeta, archivo), 'utf8');
+        const convertido = convertir(texto);
+        cambia ||= convertido !== texto;
+        convertidos.set(archivo, convertido);
+      }
     } catch (error) {
-      const e = error as ErrorDeProceso;
-      const detalle = sanear(`${comoTexto(e.stdout)}${comoTexto(e.stderr)}`.trim(), rutasPrivadas);
+      const motivo = error instanceof ErrorNotacion ? error.message : textoDeError(error);
       return {
         ruta,
-        casos: 0,
-        errores: [`no compila sin warnings (${compilador}):\n${recortar(detalle, 4000)}`],
+        casos: meta.casos.length,
+        errores: [`vista con corchetes: ${sanear(motivo, rutasPrivadas)}`],
         avisos,
+        corchetes: null,
       };
     }
+    if (!cambia)
+      return { ruta, casos: meta.casos.length, errores, avisos, corchetes: 'sin-cambios' };
 
-    // Los ejercicios con archivos (2.2) escriben solo en su carpeta de trabajo.
-    const trabajo = join(temporal, 'trabajo');
-    mkdirSync(trabajo);
-    const entorno = sanitizers
-      ? {
-          ...process.env,
-          ASAN_OPTIONS: 'detect_leaks=1',
-          UBSAN_OPTIONS: 'print_stacktrace=1:halt_on_error=1',
-        }
-      : process.env;
-
-    for (const caso of meta.casos) {
-      const entrada = readFileSync(join(carpeta, 'casos', `${caso.id}.entrada.txt`), 'utf8');
-      const esperada = normalizarSalida(
-        readFileSync(join(carpeta, 'casos', `${caso.id}.salida.txt`), 'utf8'),
-      );
-      let obtenida: string;
-      try {
-        obtenida = execFileSync(ejecutable, [], {
-          cwd: trabajo,
-          input: entrada,
-          encoding: 'utf8',
-          stdio: 'pipe',
-          timeout: tiempoCaso,
-          maxBuffer: SALIDA_MAXIMA,
-          windowsHide: true,
-          env: entorno,
-        });
-      } catch (error) {
-        errores.push(describirFallo(error as ErrorDeProceso, caso.id, tiempoCaso, rutasPrivadas));
-        continue;
-      }
-      const diferencia = primeraDiferencia(esperada, normalizarSalida(obtenida));
-      if (diferencia !== undefined) errores.push(`caso ${caso.id}: ${diferencia}.`);
+    const corchetes = join(temporal, 'corchetes');
+    mkdirSync(corchetes);
+    for (const [archivo, texto] of convertidos) writeFileSync(join(corchetes, archivo), texto);
+    const fuentesCorchetes = meta.archivos
+      .filter((a) => a.endsWith('.cpp'))
+      .map((a) => join(corchetes, a));
+    const falloCorchetes = compilar(contexto, fuentesCorchetes, corchetes);
+    if (falloCorchetes !== undefined) {
+      errores.push(`con corchetes: ${falloCorchetes}`);
+    } else {
+      errores.push(...correrCasos(contexto, corchetes).map((e) => `con corchetes: ${e}`));
     }
-    return { ruta, casos: meta.casos.length, errores, avisos };
+    return {
+      ruta,
+      casos: meta.casos.length,
+      errores,
+      avisos,
+      corchetes: errores.length === 0 ? 'misma-salida' : null,
+    };
   } finally {
     avisos.push(...borrarTemporal(temporal));
   }

@@ -2,7 +2,7 @@
 // `npm run build:publish`, después de `astro build`.
 
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -14,6 +14,9 @@ import {
   listarArchivos,
   urlsDeSrcset,
 } from '../../scripts/lib/dist.ts';
+import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicios-cpp.ts';
+import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
+import { rutaDescarga } from '../../src/lib/notacion.ts';
 
 const DIST = join(process.cwd(), 'dist');
 
@@ -501,5 +504,42 @@ describe('simuladores de memoria', () => {
     }
     // Nace con la etiqueta «Reproducir»: nunca arranca solo.
     expect(leerTexto(DIST, p)).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+  });
+});
+
+describe('archivos de descarga del código', () => {
+  const descargas = listarArchivos(DIST).filter((a) => a.startsWith('descargas/'));
+
+  // Corre siempre: los ejercicios de cpp/ existen desde el Hito 1.
+  it('cada archivo de cada ejercicio está, idéntico al de cpp/ (y su vista con corchetes si cambia)', () => {
+    const esperados = new Map<string, string>();
+    for (const ejercicio of listarEjercicios()) {
+      for (const archivo of leerMeta(ejercicio).archivos) {
+        const texto = leerArchivo(ejercicio, archivo);
+        esperados.set(rutaDescarga(ejercicio, 'punteros', archivo), texto);
+        const corchetes = aCorchetes(texto);
+        if (corchetes !== texto) {
+          esperados.set(rutaDescarga(ejercicio, 'corchetes', archivo), corchetes);
+        }
+      }
+    }
+    expect(esperados.size).toBeGreaterThan(0);
+    expect([...descargas].sort()).toEqual([...esperados.keys()].sort());
+    for (const [ruta, texto] of esperados) {
+      expect(readFileSync(join(DIST, ruta)), ruta).toEqual(Buffer.from(texto, 'utf8'));
+    }
+  });
+
+  it('cada enlace de descarga de las páginas lleva a uno de esos archivos, con su nombre', () => {
+    for (const p of paginas) {
+      for (const enlace of etiquetas(leerTexto(DIST, p)).filter((e) =>
+        e.atributos.has('download'),
+      )) {
+        const href = enlace.atributos.get('href') ?? '';
+        const relativa = href.replace(/^\/Cuaderno-Vivo\//, '');
+        expect(descargas, `${p}: ${href}`).toContain(relativa);
+        expect(relativa.endsWith(`/${enlace.atributos.get('download') ?? '?'}`), href).toBe(true);
+      }
+    }
   });
 });

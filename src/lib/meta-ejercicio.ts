@@ -51,22 +51,89 @@ const clase = z.strictObject({
   operaciones: z.array(operacion).max(40),
 });
 
-const relacion = z.strictObject({
-  tipo: z.enum(['composicion', 'agregacion', 'asociacion', 'dependencia', 'generalizacion']),
-  /** En composición y agregación, el todo; en generalización, la clase hija. */
-  desde: identificador,
-  hasta: identificador,
-  /** Nombre del extremo «hasta» (p. ej. el atributo «sig»). */
-  rol: identificador.optional(),
-  multiplicidadDesde: z
-    .string()
-    .regex(/^(\d+|\*|\d+\.\.(\d+|\*))$/)
-    .optional(),
-  multiplicidadHasta: z
-    .string()
-    .regex(/^(\d+|\*|\d+\.\.(\d+|\*))$/)
-    .optional(),
-});
+/** «1», «*», «0..1», «1..*», «0..10»; hasta 3 cifras por extremo. */
+const MULTIPLICIDAD = /^(\d{1,3}|\*|\d{1,3}\.\.(\d{1,3}|\*))$/;
+const multiplicidad = z.string().regex(MULTIPLICIDAD, 'Multiplicidad inválida (ej.: «0..1»).');
+
+/** ¿El mínimo no pasa del máximo? «5..2» no; «0..*» y «3» sí. */
+export function multiplicidadOrdenada(texto: string): boolean {
+  const [minimo = '', maximo] = texto.split('..');
+  return maximo === undefined || maximo === '*' || Number(minimo) <= Number(maximo);
+}
+
+/** Relaciones estructurales: la clase «desde» guarda un atributo (el rol) de la clase «hasta». */
+export const RELACIONES_ESTRUCTURALES = ['composicion', 'agregacion', 'asociacion'] as const;
+
+const relacion = z
+  .strictObject({
+    tipo: z.enum(['composicion', 'agregacion', 'asociacion', 'dependencia', 'generalizacion']),
+    /** En composición y agregación, el todo; en generalización, la clase hija. */
+    desde: identificador,
+    hasta: identificador,
+    /** Nombre del extremo «hasta»: el atributo de «desde» que la guarda (p. ej. «sig»). */
+    rol: identificador.optional(),
+    multiplicidadDesde: multiplicidad.optional(),
+    multiplicidadHasta: multiplicidad.optional(),
+  })
+  .superRefine((r, ctx) => {
+    for (const extremo of ['multiplicidadDesde', 'multiplicidadHasta'] as const) {
+      const valor = r[extremo];
+      // Un formato inválido ya lo informa la expresión regular.
+      if (valor !== undefined && MULTIPLICIDAD.test(valor) && !multiplicidadOrdenada(valor)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [extremo],
+          message: 'El mínimo pasa del máximo.',
+        });
+      }
+    }
+    const estructural = (RELACIONES_ESTRUCTURALES as readonly string[]).includes(r.tipo);
+    if (estructural) {
+      if (r.rol === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rol'],
+          message: 'Falta el rol: el atributo de «desde» que guarda a «hasta».',
+        });
+      }
+      if (r.multiplicidadHasta === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['multiplicidadHasta'],
+          message: 'Falta la multiplicidad del extremo «hasta».',
+        });
+      }
+    } else {
+      for (const campo of ['rol', 'multiplicidadDesde', 'multiplicidadHasta'] as const) {
+        if (r[campo] !== undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [campo],
+            message: 'La dependencia y la herencia no llevan rol ni multiplicidad.',
+          });
+        }
+      }
+    }
+    // Composición: cada parte pertenece a un solo todo.
+    if (
+      r.tipo === 'composicion' &&
+      r.multiplicidadDesde !== undefined &&
+      !['1', '0..1'].includes(r.multiplicidadDesde)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['multiplicidadDesde'],
+        message: 'En una composición el todo es «1» o «0..1».',
+      });
+    }
+    if (r.tipo !== 'asociacion' && r.desde === r.hasta) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['hasta'],
+        message: 'Solo la asociación puede ser reflexiva.',
+      });
+    }
+  });
 
 export const esquemaUml = z
   .strictObject({

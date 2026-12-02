@@ -1,6 +1,7 @@
 // El diagrama de clases de cada ejercicio coincide con las declaraciones de sus
 // .h, en los dos sentidos; y el lector de .h entiende el C++ del curso.
 
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { leerArchivo, leerMeta, listarEjercicios } from '../src/lib/ejercicios-cpp.ts';
 import type { Uml } from '../src/lib/meta-ejercicio.ts';
@@ -104,17 +105,119 @@ describe('detecta diferencias', () => {
     const uml = base();
     const [relacion] = uml.relaciones;
     if (relacion) relacion.rol = 'siguiente';
+    const sinRelacion =
+      'El diagrama no muestra la relación de «Nodo» con «Nodo» por el atributo «sig».';
     expect(conH(uml, nodoH())).toEqual([
-      'La relación de «Nodo» con «Nodo» usa el rol «siguiente», que no es un atributo de «Nodo» con tipo «Nodo».',
+      'La asociación de «Nodo» con «Nodo» usa el rol «siguiente», que no es un atributo de «Nodo» con tipo «Nodo».',
+      sinRelacion,
     ]);
     if (relacion) relacion.rol = 'dato';
-    expect(conH(uml, nodoH())).toHaveLength(1);
+    expect(conH(uml, nodoH())).toEqual([
+      'La asociación de «Nodo» con «Nodo» usa el rol «dato», que no es un atributo de «Nodo» con tipo «Nodo».',
+      sinRelacion,
+    ]);
   });
 
   it('una clase que falta o sobra', () => {
     expect(conH(base(), '')).toEqual(['Ningún .h declara la clase «Nodo» del diagrama.']);
     expect(conH(base(), `${nodoH()}\nclass Extra { };`)).toEqual([
       'El diagrama no muestra la clase «Extra» de los .h.',
+    ]);
+  });
+});
+
+// Ejercicio de prueba (no se publica): Reporte ⇢ Lista ◆— Nodo, y Nodo con su lazo.
+describe('composición, asociación reflexiva y dependencia', () => {
+  const RAIZ = join('tests', 'fixtures', 'cpp');
+  const ruta = 'estructura-de-datos/00-bases/lista-reporte';
+  const base = () => structuredClone(leerMeta(ruta, RAIZ).uml);
+  const clases = () =>
+    leerMeta(ruta, RAIZ)
+      .archivos.filter((a) => a.endsWith('.h'))
+      .flatMap((a) => leerClases(leerArchivo(ruta, a, RAIZ)));
+  const conRelaciones = (cambiar: (relaciones: Uml['relaciones']) => Uml['relaciones']) => {
+    const uml = base();
+    uml.relaciones = cambiar(uml.relaciones);
+    return compararUml(uml, clases());
+  };
+
+  it('el diagrama coincide con los tres .h', () => {
+    expect(compararUml(base(), clases())).toEqual([]);
+  });
+
+  it('un atributo que nombra otra clase necesita su relación con ese rol', () => {
+    expect(conRelaciones((rs) => rs.filter((r) => r.tipo !== 'composicion'))).toEqual([
+      'El diagrama no muestra la relación de «Lista» con «Nodo» por el atributo «cab».',
+      // getCab devuelve un Nodo*: sin la composición, tampoco hay relación que lo cubra.
+      'El diagrama no muestra que «Lista» usa «Nodo» (en «getCab»): falta una dependencia.',
+    ]);
+    // Dibujada al revés: el atributo es de Lista, no de Nodo.
+    expect(
+      conRelaciones((rs) =>
+        rs.map((r) => (r.tipo === 'composicion' ? { ...r, desde: 'Nodo', hasta: 'Lista' } : r)),
+      ),
+    ).toEqual([
+      'La composición de «Nodo» con «Lista» usa el rol «cab», que no es un atributo de «Nodo» con tipo «Lista».',
+      'El diagrama no muestra la relación de «Lista» con «Nodo» por el atributo «cab».',
+    ]);
+  });
+
+  it('un atributo por valor tiene multiplicidad 1; un puntero o una plantilla, no', () => {
+    /** El diagrama y el .h con «cab» del tipo dado. */
+    const conCab = (tipo: string) => {
+      const uml = base();
+      const cab = uml.clases
+        .find((c) => c.nombre === 'Lista')
+        ?.atributos.find((a) => a.nombre === 'cab');
+      if (cab) cab.tipo = tipo;
+      const h = clases().map((c) =>
+        c.nombre === 'Lista'
+          ? { ...c, atributos: c.atributos.map((a) => (a.nombre === 'cab' ? { ...a, tipo } : a)) }
+          : c,
+      );
+      return compararUml(uml, h);
+    };
+    const porValor = [
+      '«Lista» guarda un «Nodo» entero en «cab»: la multiplicidad es «1», no «0..*».',
+    ];
+    expect(conCab('Nodo')).toEqual(porValor);
+    expect(conCab('const Nodo')).toEqual(porValor);
+    for (const tipo of ['Nodo*', 'Nodo[10]', 'vector<Nodo>', 'shared_ptr<Nodo>']) {
+      expect(conCab(tipo), tipo).toEqual([]);
+    }
+  });
+
+  it('la dependencia es un uso en una firma, nunca un atributo', () => {
+    // Sin la dependencia: Reporte usa Lista en sus firmas.
+    expect(conRelaciones((rs) => rs.filter((r) => r.tipo !== 'dependencia'))).toEqual([
+      // Un solo aviso aunque la usen dos operaciones.
+      'El diagrama no muestra que «Reporte» usa «Lista» (en «mostrar»): falta una dependencia.',
+    ]);
+    // Una dependencia que ninguna firma muestra.
+    expect(
+      conRelaciones((rs) => [...rs, { tipo: 'dependencia', desde: 'Reporte', hasta: 'Nodo' }]),
+    ).toEqual([
+      'La dependencia de «Reporte» con «Nodo» no se ve en el .h: ninguna operación de «Reporte» recibe ni devuelve un «Nodo».',
+    ]);
+    // Lista guarda Nodo: no puede ser una simple dependencia.
+    expect(
+      conRelaciones((rs) =>
+        rs.map((r) =>
+          r.tipo === 'composicion' ? { tipo: 'dependencia', desde: 'Lista', hasta: 'Nodo' } : r,
+        ),
+      ),
+    ).toEqual([
+      'El diagrama no muestra la relación de «Lista» con «Nodo» por el atributo «cab».',
+      '«Lista» guarda a «Nodo» en el atributo «cab»: es una asociación, agregación o composición, no una dependencia.',
+    ]);
+  });
+
+  it('el meta.json del ejercicio de prueba pasa el esquema y su diagrama se dibuja', () => {
+    expect(() => leerMeta(ruta, RAIZ)).not.toThrow();
+    expect(base().relaciones.map((r) => r.tipo)).toEqual([
+      'dependencia',
+      'composicion',
+      'asociacion',
     ]);
   });
 });

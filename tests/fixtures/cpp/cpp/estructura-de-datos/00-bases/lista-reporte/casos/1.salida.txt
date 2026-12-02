@@ -1,0 +1,3 @@
+Cantidad (0 a 5): 
+Lista: 30 20 10
+Suma: 60

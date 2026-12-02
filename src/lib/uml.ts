@@ -5,7 +5,8 @@
 // analizador completo de C++.
 
 import { tokenizar } from './tokenizador-cpp.ts';
-import type { ClaseUml, Uml } from './meta-ejercicio.ts';
+import { RELACIONES_ESTRUCTURALES } from './meta-ejercicio.ts';
+import type { ClaseUml, RelacionUml, Uml } from './meta-ejercicio.ts';
 
 type Visibilidad = '+' | '-' | '#';
 
@@ -374,8 +375,104 @@ function mencionaClase(tipo: string, clase: string): boolean {
 }
 
 /**
- * Las relaciones del diagrama contra los .h: la herencia en los dos sentidos y
- * el rol, que debe ser un atributo de la clase «desde» cuyo tipo nombre a «hasta».
+ * ¿El atributo guarda exactamente un objeto de la clase? «Nodo» y «const Nodo» sí;
+ * «Nodo*», «Nodo[10]», «Nodo&» o una plantilla como «vector<Nodo>» no.
+ */
+function esPorValor(tipo: string, clase: string): boolean {
+  const piezas = lexemas(tipo).filter((p) => p !== 'const');
+  return piezas.length === 1 && piezas[0] === clase;
+}
+
+const ESTRUCTURALES: ReadonlySet<string> = new Set(RELACIONES_ESTRUCTURALES);
+const NOMBRE_TIPO: Readonly<Record<RelacionUml['tipo'], string>> = {
+  composicion: 'composición',
+  agregacion: 'agregación',
+  asociacion: 'asociación',
+  dependencia: 'dependencia',
+  generalizacion: 'herencia',
+};
+
+/**
+ * Relaciones estructurales y dependencias contra los .h, en los dos sentidos:
+ * - cada atributo de una clase del diagrama cuyo tipo nombra a otra clase del
+ *   diagrama (o a sí misma) tiene su composición, agregación o asociación con
+ *   ese rol, y un atributo por valor tiene multiplicidad «1»;
+ * - una dependencia es un uso en una firma (parámetro o retorno), nunca un
+ *   atributo; y todo uso en una firma tiene alguna relación dibujada.
+ */
+function compararUsos(uml: Uml, declaradas: ReadonlyMap<string, ClaseDeclarada>): string[] {
+  const diferencias: string[] = [];
+  const enDiagrama = uml.clases.map((c) => c.nombre);
+  const relacionadas = (a: string, b: string) =>
+    uml.relaciones.some(
+      (r) => (r.desde === a && r.hasta === b) || (r.desde === b && r.hasta === a),
+    );
+
+  for (const nombre of enDiagrama) {
+    const clase = declaradas.get(nombre);
+    if (clase === undefined) continue;
+    for (const atributo of clase.atributos) {
+      for (const otra of enDiagrama.filter((c) => mencionaClase(atributo.tipo, c))) {
+        const relacion = uml.relaciones.find(
+          (r) =>
+            ESTRUCTURALES.has(r.tipo) &&
+            r.desde === nombre &&
+            r.hasta === otra &&
+            r.rol === atributo.nombre,
+        );
+        if (relacion === undefined) {
+          diferencias.push(
+            `El diagrama no muestra la relación de «${nombre}» con «${otra}» por el atributo «${atributo.nombre}».`,
+          );
+        } else if (esPorValor(atributo.tipo, otra) && relacion.multiplicidadHasta !== '1') {
+          diferencias.push(
+            `«${nombre}» guarda un «${otra}» entero en «${atributo.nombre}»: la multiplicidad es «1», no «${relacion.multiplicidadHasta ?? '-'}».`,
+          );
+        }
+      }
+    }
+    // Un aviso por clase usada, con la primera operación que la usa.
+    const avisadas = new Set<string>();
+    for (const operacion of clase.operaciones) {
+      const tipos = [...operacion.parametros.map((p) => p.tipo), operacion.retorno ?? ''];
+      for (const otra of enDiagrama) {
+        if (otra === nombre || !tipos.some((t) => mencionaClase(t, otra))) continue;
+        if (!relacionadas(nombre, otra) && !avisadas.has(otra)) {
+          avisadas.add(otra);
+          diferencias.push(
+            `El diagrama no muestra que «${nombre}» usa «${otra}» (en «${operacion.nombre}»): falta una dependencia.`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const r of uml.relaciones.filter((rel) => rel.tipo === 'dependencia')) {
+    const clase = declaradas.get(r.desde);
+    if (clase === undefined) continue;
+    const atributo = clase.atributos.find((a) => mencionaClase(a.tipo, r.hasta));
+    if (atributo !== undefined) {
+      diferencias.push(
+        `«${r.desde}» guarda a «${r.hasta}» en el atributo «${atributo.nombre}»: es una asociación, agregación o composición, no una dependencia.`,
+      );
+      continue;
+    }
+    const usa = clase.operaciones.some((o) =>
+      [...o.parametros.map((p) => p.tipo), o.retorno ?? ''].some((t) => mencionaClase(t, r.hasta)),
+    );
+    if (!usa) {
+      diferencias.push(
+        `La dependencia de «${r.desde}» con «${r.hasta}» no se ve en el .h: ninguna operación de «${r.desde}» recibe ni devuelve un «${r.hasta}».`,
+      );
+    }
+  }
+  return diferencias;
+}
+
+/**
+ * Las relaciones del diagrama contra los .h: la herencia en los dos sentidos;
+ * el rol, que debe ser un atributo de la clase «desde» cuyo tipo nombre a
+ * «hasta»; y los usos (atributos y firmas) de compararUsos.
  */
 function compararRelaciones(uml: Uml, declaradas: ReadonlyMap<string, ClaseDeclarada>): string[] {
   const diferencias: string[] = [];
@@ -401,10 +498,11 @@ function compararRelaciones(uml: Uml, declaradas: ReadonlyMap<string, ClaseDecla
     const atributo = clases.get(r.desde)?.atributos.find((a) => a.nombre === r.rol);
     if (atributo === undefined || !mencionaClase(atributo.tipo, r.hasta)) {
       diferencias.push(
-        `La relación de «${r.desde}» con «${r.hasta}» usa el rol «${r.rol}», que no es un atributo de «${r.desde}» con tipo «${r.hasta}».`,
+        `La ${NOMBRE_TIPO[r.tipo]} de «${r.desde}» con «${r.hasta}» usa el rol «${r.rol}», que no es un atributo de «${r.desde}» con tipo «${r.hasta}».`,
       );
     }
   }
+  diferencias.push(...compararUsos(uml, declaradas));
   return diferencias;
 }
 

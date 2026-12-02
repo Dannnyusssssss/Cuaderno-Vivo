@@ -7,9 +7,11 @@ primer cuaderno es **Estructura de Datos**, desde cero hasta nivel de examen.
 Es un sitio estático: no tiene servidor, cuentas, formularios ni analítica, y solo carga recursos
 propios.
 
-> **Estado:** en construcción. Hoy están los cimientos (configuración segura, sistema de diseño,
-> componentes base, esquema de contenido y la tubería que compila y prueba el C++). El sitio
-> todavía no está publicado.
+> **Estado:** en construcción. Hoy están la portada, las fichas de materia, el cuaderno abierto,
+> la página de unidad con sus modos de lectura, el simulador de memoria, el bloque de código
+> completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar) y el diagrama
+> de clases, además de la tubería que compila y prueba el C++. Todavía no hay unidades publicadas
+> y el sitio no está en línea.
 
 ## Requisitos
 
@@ -42,9 +44,10 @@ detectar fugas de memoria y comportamiento indefinido.
 
 ## Qué guarda
 
-El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las cambias, dos
-preferencias: «Reducir movimiento» (clave `cuaderno:v1:movimiento`) y el modo de lectura de las
-unidades (clave `cuaderno:v1:modo`). Se borran con el botón «Borrar datos guardados en este
+El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las cambias, tres
+preferencias: «Reducir movimiento» (clave `cuaderno:v1:movimiento`), el modo de lectura de las
+unidades (clave `cuaderno:v1:modo`) y la notación del código, `*(a + i)` o `a[i]` (clave
+`cuaderno:v1:notacion`). Se borran con el botón «Borrar datos guardados en este
 navegador» del pie de página. El detalle está en
 [docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
 

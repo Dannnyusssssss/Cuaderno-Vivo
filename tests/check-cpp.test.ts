@@ -21,6 +21,7 @@ import {
   verificarEjercicio,
   type Compilador,
 } from '../scripts/lib/cpp.ts';
+import { aCorchetes, ErrorNotacion } from '../src/lib/notacion-cpp.ts';
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
 
@@ -186,7 +187,13 @@ describe.runIf(compilador !== undefined)(
     };
 
     it('el ejercicio tal cual compila y pasa sus 3 casos', () => {
-      expect(verificar()).toEqual({ ruta: RUTA, casos: 3, errores: [], avisos: [] });
+      expect(verificar()).toEqual({
+        ruta: RUTA,
+        casos: 3,
+        errores: [],
+        avisos: [],
+        corchetes: 'sin-cambios',
+      });
     });
 
     it('un .h listado que ningún .cpp incluye lo hace fallar sin compilar', () => {
@@ -270,6 +277,76 @@ describe.runIf(compilador !== undefined)(
       expect(verificar().errores).toEqual(['falta casos/2.salida.txt.']);
       restaurar();
       expect(verificar().errores).toEqual([]);
+    });
+  },
+);
+
+// Vista con corchetes: un ejercicio de prueba (no se publica) que usa *(a + i).
+const RAIZ_PRUEBA = join('tests', 'fixtures', 'cpp');
+const RUTA_PRUEBA = 'estructura-de-datos/00-bases/suma-punteros';
+
+describe.runIf(compilador !== undefined)(
+  `vista con corchetes (${compilador ?? 'sin compilador'})`,
+  () => {
+    const cc = compilador ?? 'g++';
+    const verificar = (convertir?: (texto: string) => string) =>
+      verificarEjercicio(RUTA_PRUEBA, {
+        compilador: cc,
+        sanitizers: false,
+        raiz: RAIZ_PRUEBA,
+        ...(convertir === undefined ? {} : { convertir }),
+      });
+
+    it('compila las dos notaciones y exige la misma salida', () => {
+      expect(verificar()).toEqual({
+        ruta: RUTA_PRUEBA,
+        casos: 3,
+        errores: [],
+        avisos: [],
+        corchetes: 'misma-salida',
+      });
+    });
+
+    it('una conversión que cambia la salida hace fallar el ejercicio', () => {
+      const rota = (texto: string) => aCorchetes(texto).replace('i >= 0', 'i > 0');
+      const { errores, corchetes } = verificar(rota);
+      expect(corchetes).toBeNull();
+      expect(errores).toHaveLength(2);
+      expect(errores[0]).toMatch(/^con corchetes: caso 1: .*se esperaba "Al reves: 6 5 4"/);
+    });
+
+    it('una conversión que no compila hace fallar el ejercicio', () => {
+      const rota = (texto: string) => aCorchetes(texto).replace('v[i] = 0;', 'v[i] = ;');
+      const { errores } = verificar(rota);
+      expect(errores).toHaveLength(1);
+      expect(errores[0]).toMatch(/^con corchetes: no compila sin warnings/);
+    });
+
+    it('un comentario de equivalencia equivocado lo explica sin compilar', () => {
+      const lanza = () => {
+        throw new ErrorNotacion('línea 15: el comentario «v[j]» no dice lo mismo que el código.');
+      };
+      expect(verificar(lanza).errores).toEqual([
+        'vista con corchetes: línea 15: el comentario «v[j]» no dice lo mismo que el código.',
+      ]);
+    });
+  },
+);
+
+// Diagrama de clases con composición, lazo y dependencia: el ejercicio de
+// prueba también compila sin warnings y pasa sus casos.
+describe.runIf(compilador !== undefined)(
+  `ejercicio de prueba lista-reporte (${compilador ?? 'sin compilador'})`,
+  () => {
+    it('compila sus tres clases y pasa sus casos', () => {
+      const ruta = 'estructura-de-datos/00-bases/lista-reporte';
+      expect(
+        verificarEjercicio(ruta, {
+          compilador: compilador ?? 'g++',
+          sanitizers: false,
+          raiz: RAIZ_PRUEBA,
+        }),
+      ).toEqual({ ruta, casos: 3, errores: [], avisos: [], corchetes: 'sin-cambios' });
     });
   },
 );
