@@ -23,7 +23,7 @@ src/
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos y unidad de prueba, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
-  explicaciones/      Explicaciones «línea por línea» de los archivos de los ejercicios (registro cerrado)
+  explicaciones/      Explicaciones de los Estudios de código, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
@@ -116,7 +116,7 @@ flowchart LR
   simulador, las líneas largas se parten con sangría colgante (`data-sangria`, `codigo.css`). Todo
   con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
-  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `LineaPorLinea` y `Uml`, en el registro
+  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio` y `Uml`, en el registro
   cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
@@ -136,12 +136,17 @@ flowchart LR
   build la versión que se lee sin JavaScript (estado inicial y final de cada variante, con
   `DibujoMemoria.astro`); la isla `src/islands/simulador-memoria.ts` se descarga cuando el
   simulador entra en pantalla, agrega los controles paso a paso y nunca arranca sola.
-- **Línea por línea.** `LineaPorLinea.astro` muestra un archivo real de un ejercicio con la
-  explicación de cada línea de código al lado; solo se genera en el build, sin JavaScript. Las
-  explicaciones están en un registro cerrado (`src/explicaciones/`) y cada una guarda el texto de
-  su línea: `src/lib/linea-por-linea.ts` las compara con el archivo y detiene el build si una
-  línea cambió o si alguna línea de código quedó sin explicar. Trae las dos notaciones, como el
-  bloque de código.
+- **Estudio.** `Estudio.astro` muestra un archivo real de un ejercicio y, a su lado, la
+  explicación de la parte elegida: una frase corta y «Más teoría» plegado (por qué, cómo
+  funciona, memoria y error que evita). Las explicaciones van por tramos (una o varias líneas
+  con un mismo sentido, también separadas) en un registro cerrado (`src/explicaciones/estudio/`),
+  y cada línea guarda su texto: `src/lib/estudio.ts` las compara con el archivo y detiene el build
+  si una línea cambió, si una línea de código no está en ningún tramo o está en dos, o si una
+  frase pasa de su tope. Sin JavaScript, el código queda fijo a un lado y todas las explicaciones
+  se leen en orden. La isla `src/islands/estudio.ts` (diferida) deja ver solo la de la parte
+  elegida con clic, toque o ↑ ↓; no construye HTML: cambia atributos y mueve nodos del build. En
+  celular, la explicación aparece bajo la línea tocada. Trae las dos notaciones, como el bloque de
+  código.
 - **Bloque de código.** `BloqueCodigo.astro` muestra todos los archivos de un ejercicio (`.h`,
   `.cpp`, `main.cpp`, en el orden de su `meta.json`), marca los que suelen pedirse en el examen
   y enlaza cada archivo para descargarlo. Sin JavaScript se ven uno debajo de otro; la isla

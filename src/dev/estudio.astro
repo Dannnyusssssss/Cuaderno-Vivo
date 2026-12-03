@@ -1,0 +1,33 @@
+---
+// Vista solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts con
+// `astro dev`; no existe en el build): prototipo del bloque «Estudio» (Hito 3.1,
+// Parada C0) dentro de la página de unidad real, con su índice fijo y sus
+// anchos, sin tocar la unidad publicada.
+import { getCollection } from 'astro:content';
+import Estudio from '../components/Estudio.astro';
+import PaginaUnidad from '../components/PaginaUnidad.astro';
+import { construirTemarios, crearEsquemaUnidad } from '../lib/esquemas-contenido.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import { frontmatter } from '../../tests/fixtures/contenido/unidad-completa.mdx';
+
+const esquema = crearEsquemaUnidad(
+  construirTemarios(
+    import.meta.glob<unknown>('../content/materias/*.json', { eager: true, import: 'default' }),
+  ),
+);
+const unidad = esquema.parse(frontmatter);
+const materia = listaDeMaterias(await getCollection('materias')).find(
+  (m) => m.slug === unidad.materia,
+);
+if (materia === undefined) throw new Error('Prototipo de Estudio: materia no encontrada.');
+---
+
+<PaginaUnidad materia={materia} unidad={unidad} publicadas={[unidad.unidad]}>
+  <h2>Prototipo: la clase Nodo, en estudio</h2>
+  <p>
+    Elige una línea de <code>Nodo.h</code> para ver qué hace. «Más teoría» amplía el porqué, cómo
+    funciona, la memoria y el error que evita.
+  </p>
+  <Estudio estudio="nodo-h" />
+  <p>Texto que sigue al bloque, para ver cómo se sale de él al desplazarse.</p>
+</PaginaUnidad>

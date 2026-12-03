@@ -2,7 +2,7 @@
  * Resaltado de C++ (DESIGN.md §2, «Resaltado de código»): una sola hoja para
  * todo el código del sitio. El tokenizador propio (src/lib/tokenizador-cpp.ts)
  * pone estas clases en el build; aquí solo se les da color. Las importan los
- * componentes que muestran código (Codigo, LineaPorLinea, SimuladorMemoria), así
+ * componentes que muestran código (Codigo, Estudio, SimuladorMemoria, Traza), así
  * que solo llega a las páginas que lo usan. Sin estilos con alcance: con alcance,
  * un componente que no repitiera las reglas dejaba su código sin color.
  */

@@ -190,12 +190,12 @@ describe('resaltado de código (una sola hoja global)', () => {
     const generan = HOJAS.filter(
       ({ ruta, texto }) =>
         ruta.endsWith('.astro') &&
-        /\b(?:tokenizar|CLASE_TOKEN|lineasResaltadas|prepararLineaPorLinea)\b/.test(texto),
+        /\b(?:tokenizar|CLASE_TOKEN|lineasResaltadas|prepararEstudioCodigo)\b/.test(texto),
     ).map(({ ruta }) => ruta);
     expect(generan).toEqual(
       expect.arrayContaining([
         'components/Codigo.astro',
-        'components/LineaPorLinea.astro',
+        'components/Estudio.astro',
         'components/SimuladorMemoria.astro',
         'components/Traza.astro',
       ]),

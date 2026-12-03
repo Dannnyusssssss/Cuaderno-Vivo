@@ -792,7 +792,7 @@ const chips = (unidad.chips ?? []).map((c) => {
    * Bloques anchos (DESIGN.md §4.4): el bloque vivo, el código completo y «línea
    * por línea» necesitan ancho; no comparten fila con las notas al margen.
    */
-  .teoria > :global(:is(.sim, .bloque-codigo, .lxl)) {
+  .teoria > :global(:is(.sim, .bloque-codigo, .estudio)) {
     clear: both;
   }
 
@@ -802,7 +802,7 @@ const chips = (unidad.chips ?? []).map((c) => {
      * Los bloques anchos usan también la columna del margen, estén donde estén
      * (la teoría, o la solución de un ejercicio propuesto en la práctica).
      */
-    .unidad__cuerpo :global(:is(.sim, .bloque-codigo, .lxl)) {
+    .unidad__cuerpo :global(:is(.sim, .bloque-codigo, .estudio)) {
       margin-inline-end: calc((var(--ancho-margen) + var(--espacio-6)) * -1);
     }
 
@@ -868,7 +868,7 @@ const chips = (unidad.chips ?? []).map((c) => {
       display: none;
     }
 
-    .teoria > :global(:is(.sim, .bloque-codigo, .lxl)) {
+    .teoria > :global(:is(.sim, .bloque-codigo, .estudio)) {
       inline-size: 100cqi;
       max-inline-size: none;
       margin-inline-end: 0;

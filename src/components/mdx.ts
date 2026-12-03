@@ -11,7 +11,7 @@ import NotaAdhesiva from './NotaAdhesiva.astro';
 import Resaltador from './Resaltador.astro';
 import SimuladorMemoria from './SimuladorMemoria.astro';
 import BloqueCodigo from './BloqueCodigo.astro';
-import LineaPorLinea from './LineaPorLinea.astro';
+import Estudio from './Estudio.astro';
 import Uml from './Uml.astro';
 
 export const componentesMdx = {
@@ -24,6 +24,6 @@ export const componentesMdx = {
   Margen,
   SimuladorMemoria,
   BloqueCodigo,
-  LineaPorLinea,
+  Estudio,
   Uml,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

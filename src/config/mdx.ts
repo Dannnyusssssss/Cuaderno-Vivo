@@ -18,7 +18,7 @@ export const COMPONENTES_MDX = [
   'Margen',
   'SimuladorMemoria',
   'BloqueCodigo',
-  'LineaPorLinea',
+  'Estudio',
   'Uml',
 ] as const;
 

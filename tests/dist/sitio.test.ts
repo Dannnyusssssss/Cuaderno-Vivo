@@ -108,6 +108,7 @@ describe('dist/', () => {
     const archivos = listarArchivos(DIST);
     expect(archivos.filter((a) => a.startsWith('estilos'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('unidad-de-prueba'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -672,6 +673,67 @@ describe('simuladores de memoria', () => {
     );
     expect(listas.length).toBeGreaterThan(0);
     expect(listas.filter((e) => e.atributos.has('tabindex'))).toEqual([]);
+  });
+});
+
+// Estudio (Hito 3.1 C): sustituye a «línea por línea». Nace sin nada elegido y
+// se lee entero sin JS; sus ids no chocan (los cubre el test de ids únicos).
+describe('Estudio', () => {
+  const conEstudio = paginas.filter((p) => leerTexto(DIST, p).includes('data-estudio'));
+
+  // Corre siempre: un Estudio solo vive en una página de unidad, y la Unidad 0 tiene cuatro.
+  it('solo en páginas de unidad, y la Unidad 0 tiene los cuatro archivos', () => {
+    for (const p of conEstudio) {
+      expect(paginasDeUnidad, `${p}: Estudio fuera de una unidad`).toContain(normalizarRuta(p));
+    }
+    const u0 = paginas.find(
+      (p) => normalizarRuta(p) === 'materias/estructura-de-datos/0/index.html',
+    );
+    expect(u0).toBeDefined();
+    const bloques = etiquetas(leerTexto(DIST, u0 ?? '')).filter((e) =>
+      e.atributos.has('data-estudio'),
+    );
+    expect(bloques).toHaveLength(4);
+  });
+
+  it.each(conEstudio)(
+    '%s: cada bloque nace sin nada elegido, con su ayuda oculta y una entrada por tramo',
+    (p) => {
+      const html = leerTexto(DIST, p);
+      expect(etiquetas(html).some((e) => e.atributos.has('data-activa'))).toBe(false);
+      // Un Estudio no tiene secciones dentro: el bloque va hasta su primer </section>.
+      const bloques = html
+        .split(/<section class="estudio"/)
+        .slice(1)
+        .map((parte) => parte.slice(0, parte.indexOf('</section>')));
+      expect(bloques.length).toBeGreaterThan(0);
+      for (const bloque of bloques) {
+        const todas = etiquetas(bloque);
+        const ayudas = todas.filter((e) => e.atributos.has('data-estudio-ayuda'));
+        expect(ayudas).toHaveLength(1);
+        expect(ayudas[0]?.atributos.has('hidden')).toBe(true);
+        expect(todas.filter((e) => e.atributos.has('data-estudio-estado'))).toHaveLength(1);
+        const tramos = new Set(
+          todas
+            .filter((e) => e.nombre === 'li' && e.atributos.has('data-tramo'))
+            .map((e) => e.atributos.get('data-tramo')),
+        );
+        const entradas = todas.filter((e) => e.atributos.has('data-entrada'));
+        expect(tramos.size).toBeGreaterThan(0);
+        expect(entradas).toHaveLength(tramos.size);
+      }
+    },
+  );
+
+  // Un bloque no debe repetir como título el encabezado del MDX que lo presenta.
+  it.each(paginasDeUnidad)('%s: ningún título repite el encabezado que lo precede', (p) => {
+    const html = leerTexto(DIST, p);
+    const titulos = [...html.matchAll(/<(h[2-4])\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) =>
+      (m[2] ?? '').replace(/<[^>]+>/g, '').trim(),
+    );
+    titulos.forEach((t, i) => {
+      if (i > 0) expect(t, `«${t}» repetido`).not.toBe(titulos[i - 1]);
+    });
   });
 });
 

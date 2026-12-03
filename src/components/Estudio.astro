@@ -1,0 +1,436 @@
+---
+// «Estudio» de código (DESIGN.md §5, Hito 3.1 C): el archivo real de cpp/ fijo a
+// la izquierda y, a su lado, la explicación de la parte elegida (frase corta y
+// «Más teoría» plegado). Todo sale del build (src/lib/estudio.ts).
+//
+// Sin JavaScript: el código se desplaza por dentro y todas las explicaciones
+// se leen en orden a su lado (en celular, debajo). Con JavaScript, la isla
+// (src/islands/estudio.ts, carga diferida) deja ver solo la de la parte
+// elegida: clic, toque o ↑ ↓; el cursor encima solo la ilumina. La isla no
+// construye HTML: cambia atributos y mueve nodos que ya trae la página.
+import { ESTUDIOS, esIdEstudio } from '../explicaciones/estudio/index.ts';
+import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
+import { prepararEstudioCodigo } from '../lib/estudio.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  estudio: string;
+  /** Lo deja visible en el modo Esencial. */
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['estudio', 'esencial'], 'Estudio');
+const id: unknown = Astro.props.estudio;
+if (!esIdEstudio(id)) throw new Error(`Estudio: estudio desconocido «${String(id)}».`);
+const esencial = marcaEsencial(Astro.props.esencial, 'Estudio');
+const { archivo, filas, entradas } = prepararEstudioCodigo(ESTUDIOS[id], id);
+const base = `estudio-${id}`;
+const enBlanco = (tokens: readonly { texto: string }[]) =>
+  tokens.every((t) => t.texto.trim() === '');
+---
+
+<section class="estudio" data-estudio data-esencial={esencial} aria-labelledby={`${base}-archivo`}>
+  <p class="estudio__archivo" id={`${base}-archivo`}>
+    <span class="visualmente-oculto">Estudio de </span>
+    {archivo}
+  </p>
+  <p class="estudio__ayuda" data-estudio-ayuda hidden>
+    Elige una línea con clic o toque, o con ↑ y ↓ con el foco en el código.
+  </p>
+  {/* Sin JS, el desplazamiento interno necesita foco de teclado; la isla lo pasa a las líneas. */}
+  <div
+    class="estudio__codigo"
+    tabindex="0"
+    role="region"
+    aria-label={`Código de ${archivo}`}
+    data-estudio-codigo
+  >
+    <ol class="estudio__lineas" role="list">
+      {filas.map((f) => (
+        <li
+          class="estudio__linea"
+          id={`${base}-l${String(f.numero)}`}
+          data-linea={String(f.numero)}
+          data-tramo={f.tramo === undefined ? undefined : String(f.tramo)}
+          aria-hidden={enBlanco(f.punteros) ? 'true' : undefined}
+        >
+          <span class="estudio__numero">
+            <span class="visualmente-oculto">Línea </span>
+            {f.numero}
+          </span>
+          <code
+            class="linea-partida"
+            data-sangria={String(f.sangria)}
+            data-vista={f.corchetes === undefined ? 'unica' : 'punteros'}
+          >
+            {f.punteros.map((t) =>
+              t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+            )}
+          </code>
+          {f.corchetes !== undefined && (
+            <code class="linea-partida" data-sangria={String(f.sangria)} data-vista="corchetes">
+              {f.corchetes.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </code>
+          )}
+        </li>
+      ))}
+      {/* En celular, la isla pone aquí, bajo la línea tocada, su explicación. */}
+      <li class="estudio__debajo" data-estudio-debajo hidden></li>
+    </ol>
+  </div>
+
+  <div class="estudio__panel" data-estudio-panel>
+    <p class="estudio__vacio" data-estudio-vacio hidden>
+      Aquí aparece la explicación de la línea que elijas.
+    </p>
+    {entradas.map((e) => (
+      <article
+        class="estudio__entrada"
+        id={`${base}-e${String(e.indice)}`}
+        data-entrada={String(e.indice)}
+        aria-labelledby={`${base}-e${String(e.indice)}-ref`}
+      >
+        <p class="estudio__referencia" id={`${base}-e${String(e.indice)}-ref`}>
+          <span class="estudio__lineas-ref">{e.referencia}</span>
+          <span class="estudio__tipo">{e.tipo}</span>
+        </p>
+        <p class="estudio__corta" data-estudio-corta>
+          {e.corta.map((s) => (s.codigo ? <code>{s.texto}</code> : s.texto))}
+        </p>
+        {e.mas.length > 0 && (
+          <details class="estudio__mas">
+            <summary>Más teoría</summary>
+            <dl>
+              {e.mas.map((m) => (
+                <div class="estudio__apartado">
+                  <dt>{m.titulo}</dt>
+                  <dd>{m.texto.map((s) => (s.codigo ? <code>{s.texto}</code> : s.texto))}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+      </article>
+    ))}
+  </div>
+  {/* Fuera del panel: en celular el panel se oculta y el anuncio debe seguir oyéndose. */}
+  <p class="visualmente-oculto" role="status" data-estudio-estado></p>
+</section>
+
+<script>
+  // Carga perezosa: la isla se descarga cuando el Estudio se acerca a la pantalla.
+  const estudios = document.querySelectorAll<HTMLElement>('[data-estudio]');
+  const montar = (el: HTMLElement): void => {
+    void import('../islands/estudio.ts').then((m) => {
+      m.montarEstudio(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    estudios.forEach((s) => {
+      observador.observe(s);
+    });
+  } else {
+    estudios.forEach(montar);
+  }
+</script>
+
+<style>
+  .estudio {
+    --alto-estudio: min(78vh, 44rem);
+    display: grid;
+    gap: var(--espacio-2) var(--espacio-4);
+    margin-block: var(--espacio-5);
+  }
+
+  .estudio__archivo {
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .estudio__ayuda {
+    margin: 0 0 var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .estudio :is(.estudio__archivo, .estudio__ayuda) {
+    grid-column: 1 / -1;
+  }
+
+  /*
+   * --- El artefacto: código sobre ink ---
+   * En celular crece con la página (sin tope: nada de desplazamiento dentro de
+   * desplazamiento); desde 64rem tiene tope y desplazamiento propio (más abajo).
+   */
+  .estudio__codigo {
+    --color-foco: var(--color-focus-ink);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+  }
+
+  .estudio__lineas {
+    margin: 0;
+    padding: var(--espacio-3) 0;
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    list-style: none;
+  }
+
+  .estudio__linea {
+    display: grid;
+    grid-template-columns: 3.5ch minmax(0, 1fr);
+    column-gap: 1.5ch;
+    align-items: start;
+    padding-inline: var(--espacio-3);
+    border-inline-start: 3px solid transparent;
+  }
+
+  .estudio__numero {
+    color: var(--color-code-comment);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Notación: sin JavaScript (o con «punteros») se ve *(a + i). */
+  .estudio__linea code[data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .estudio__linea code[data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .estudio__linea code[data-vista='corchetes'] {
+    display: block;
+  }
+
+  /*
+   * Estados (DESIGN.md §5, «Estados de Estudio»). Cursor encima: banda ink-soft,
+   * solo señala que se puede elegir. Activa: banda, filete focus-ink y el número
+   * en una pastilla focus-ink (la mono solo trae el peso 400: nada de negrita falsa).
+   */
+  .estudio[data-vivo] .estudio__linea[data-tramo] {
+    cursor: pointer;
+  }
+
+  .estudio[data-vivo] .estudio__linea[data-tramo]:hover {
+    background: var(--color-ink-soft);
+  }
+
+  .estudio__linea[data-activa] {
+    border-inline-start-color: var(--color-focus-ink);
+    background: var(--color-ink-soft);
+  }
+
+  .estudio__linea[data-activa] .estudio__numero {
+    justify-self: end;
+    padding-inline: 0.4ch;
+    border-radius: var(--radio-total);
+    background: var(--color-focus-ink);
+    color: var(--color-ink);
+  }
+
+  .estudio__linea:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* --- El panel de explicación --- */
+  .estudio__panel {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-4);
+  }
+
+  .estudio__vacio {
+    margin: 0;
+    color: var(--color-muted-paper);
+  }
+
+  .estudio__entrada {
+    display: grid;
+    gap: var(--espacio-2);
+    padding: var(--espacio-4);
+    border-inline-start: 3px solid var(--materia-oscuro);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    box-shadow: var(--sombra-ligera);
+  }
+
+  /* Con «Más teoría» abierto, la referencia queda fija arriba del panel. */
+  .estudio__referencia {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-3);
+    align-items: baseline;
+    margin: calc(var(--espacio-4) * -1) calc(var(--espacio-4) * -1) 0;
+    padding: var(--espacio-4) var(--espacio-4) var(--espacio-1);
+    border-start-start-radius: var(--radio);
+    border-start-end-radius: var(--radio);
+    background: var(--color-paper);
+  }
+
+  .estudio__lineas-ref {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .estudio__tipo {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .estudio__corta {
+    margin: 0;
+  }
+
+  .estudio__mas summary {
+    display: inline-flex;
+    gap: var(--espacio-2);
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-oscuro);
+    font-weight: var(--peso-texto-fuerte);
+    cursor: pointer;
+  }
+
+  /* Con display flex, summary pierde su triángulo: se repone, y gira al abrir. */
+  .estudio__mas summary::before {
+    content: '▸';
+    font-size: 1.125em;
+    line-height: 1;
+  }
+
+  .estudio__mas[open] summary::before {
+    content: '▾';
+  }
+
+  .estudio__mas dl {
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+  }
+
+  .estudio__mas dt {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .estudio__mas dd {
+    margin: 0;
+  }
+
+  .estudio :is(.estudio__corta, .estudio__mas) code {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+  }
+
+  /* Con JavaScript: solo la entrada de la parte elegida. */
+  .estudio[data-vivo] .estudio__entrada:not([data-activa]) {
+    display: none;
+  }
+
+  .estudio__debajo {
+    padding: var(--espacio-2) var(--espacio-3) var(--espacio-3);
+    background: var(--color-ink-soft);
+  }
+
+  /*
+   * En celular la explicación vive dentro del código: vuelve a ser papel (texto,
+   * fuente, interlineado y foco del papel), sin heredar nada del bloque de código.
+   */
+  .estudio__debajo .estudio__entrada {
+    --color-foco: var(--color-focus-paper);
+    box-shadow: none;
+    color: var(--color-text-dark);
+    font-family: var(--fuente-texto);
+    font-size: var(--texto-cuerpo);
+    line-height: var(--interlineado-cuerpo);
+    white-space: normal;
+  }
+
+  /*
+   * Escritorio: artefacto a la izquierda y panel a la derecha, los dos con el
+   * mismo tope de alto y desplazamiento propio. Sin JavaScript, el panel es la
+   * lista entera y el código queda fijo (sticky) mientras pasa a su lado.
+   */
+  @media (min-width: 64rem) {
+    .estudio {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--espacio-2) var(--espacio-5);
+      align-items: start;
+    }
+
+    .estudio__codigo {
+      position: sticky;
+      inset-block-start: var(--espacio-5);
+      max-block-size: var(--alto-estudio);
+      overflow-y: auto;
+    }
+
+    .estudio[data-vivo] .estudio__panel {
+      position: sticky;
+      inset-block-start: var(--espacio-5);
+      max-block-size: var(--alto-estudio);
+      overflow-y: auto;
+    }
+  }
+
+  /* La misma frontera que la isla (`width < 64rem`): sin hueco entre las dos. */
+  @media (width < 64rem) {
+    .estudio[data-vivo] .estudio__panel {
+      display: none;
+    }
+  }
+
+  /* Impresión: el código en tinta y todas las explicaciones, con «Más teoría» abierto. */
+  @media print {
+    .estudio__codigo {
+      position: static;
+      max-block-size: none;
+      overflow: visible;
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      color: var(--color-text-dark);
+    }
+
+    .estudio__codigo :global(span) {
+      color: inherit;
+    }
+
+    .estudio[data-vivo] .estudio__panel,
+    .estudio[data-vivo] .estudio__entrada {
+      display: grid;
+    }
+
+    /* (.estudio__debajo se imprime: en celular, la entrada elegida está ahí). */
+    .estudio__ayuda,
+    .estudio__vacio {
+      display: none;
+    }
+
+    .estudio__mas::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>
