@@ -107,6 +107,14 @@ flowchart LR
   de la anatomía de una unidad: encabezado, la frase, la idea, la teoría (el MDX), los errores
   típicos, el papel, la práctica, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
   y la siguiente. Columna de lectura y, en escritorio, columna del margen.
+- **Ancho y navegación.** Hay un solo índice de subtemas: bajo el encabezado en pantallas
+  estrechas y, desde 80rem, en una columna fija (`sticky`) a la izquierda de una rejilla de dos
+  columnas; por debajo de 80rem, un enlace fijo «Subtemas ↑» lleva a él. Los títulos de subtema
+  reciben `tabindex="-1"` (plugin de anclas) para que el foco caiga en ellos al saltar, y
+  `scroll-padding` en `base.css` deja aire arriba y evita que el enlace fijo tape el foco. El
+  código completo, el simulador y «línea por línea» ocupan todo el ancho del contenido; en el
+  simulador, las líneas largas se parten con sangría colgante (`data-sangria`, `codigo.css`). Todo
+  con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `LineaPorLinea` y `Uml`, en el registro
   cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos

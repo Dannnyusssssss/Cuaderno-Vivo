@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { PARES_CONTRASTE } from '../src/config/contraste.ts';
 import { RESORTES_ESTANTE } from '../src/config/movimiento.ts';
 import { TAPAS } from '../src/config/tapas.ts';
+import { SANGRIA_MAXIMA } from '../src/lib/lineas-cpp.ts';
 import { CLASE_TOKEN } from '../src/lib/tokenizador-cpp.ts';
 
 const SRC = join(import.meta.dirname, '..', 'src');
@@ -202,5 +203,56 @@ describe('resaltado de código (una sola hoja global)', () => {
     for (const ruta of generan) {
       expect(leer(ruta), ruta).toContain("import '../styles/codigo.css';");
     }
+  });
+
+  it('codigo.css pinta cada sangría colgante que puede dar sangriaDe (pares hasta el tope)', () => {
+    for (let n = 2; n <= SANGRIA_MAXIMA; n += 2) {
+      const regla = new RegExp(
+        `\\[data-sangria='${String(n)}'\\]\\s*\\{\\s*--sangria:\\s*${String(n)};`,
+      );
+      expect(codigoCss, `sangría ${String(n)}`).toMatch(regla);
+    }
+    // Sin valores fuera de la lista: una regla de más delataría un tope desfasado.
+    const definidas = [...codigoCss.matchAll(/\[data-sangria='([0-9]+)'\]/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(definidas).toHaveLength(SANGRIA_MAXIMA / 2);
+  });
+
+  it('.linea-partida usa la sangría y el mismo tabulador que cuenta sangriaDe', () => {
+    const regla = /\.linea-partida\s*\{([^}]*)\}/.exec(codigoCss)?.[1] ?? '';
+    expect(regla).toMatch(/tab-size:\s*4;/);
+    expect(regla).toMatch(/white-space:\s*pre-wrap;/);
+    expect(regla).toMatch(/padding-inline-start:\s*calc\(var\(--sangria, 0\)/);
+    expect(regla).toMatch(/text-indent:\s*calc\(\(var\(--sangria, 0\)/);
+  });
+});
+
+describe('página de unidad: ancho y navegación (Hito 3.1 B)', () => {
+  const pagina = leer('components/PaginaUnidad.astro');
+  const desde80 = pagina.indexOf('@media (min-width: 80rem)');
+
+  it('«↑ Inicio de la unidad» nace oculto y solo se muestra en la columna fija', () => {
+    const oculto = pagina.search(/\.unidad__subtemas \.unidad__inicio \{\s*display: none;/);
+    const visible = pagina.search(/\.unidad__subtemas \.unidad__inicio \{\s*display: inline-flex;/);
+    expect(desde80).toBeGreaterThan(0);
+    expect(oculto).toBeGreaterThan(0);
+    expect(oculto).toBeLessThan(desde80);
+    expect(visible).toBeGreaterThan(desde80);
+  });
+
+  it('lo que espera a la isla de modos es el cuerpo y el enlace fijo, no el índice', () => {
+    expect(pagina).toMatch(
+      /\.unidad__cuerpo,\s*\.unidad__ir-subtemas \{\s*visibility: hidden;\s*animation: mostrar-cuerpo/,
+    );
+    expect(pagina).toMatch(/data-modo-listo\]\)\s*:is\(\.unidad__cuerpo, \.unidad__ir-subtemas\)/);
+    expect(pagina).not.toMatch(/\.unidad > :not\(\.unidad__encabezado\)/);
+  });
+
+  it('desde 80rem: índice sticky y cuerpo contenedor de los bloques anchos (100cqi)', () => {
+    const bloque = pagina.slice(desde80);
+    expect(bloque).toMatch(/\.unidad__subtemas \{[^}]*position: sticky;/);
+    expect(bloque).toMatch(/\.unidad__cuerpo \{[^}]*container-type: inline-size;/);
+    expect(bloque).toMatch(/inline-size: 100cqi;/);
   });
 });

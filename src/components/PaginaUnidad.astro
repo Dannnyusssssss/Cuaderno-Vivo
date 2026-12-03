@@ -1,7 +1,8 @@
 ---
 // Página de una unidad (DESIGN.md §4.4, DOMAIN.md §4 y §5): diseño editorial
 // de lectura, con la columna de texto y la del margen. Pinta la anatomía en su
-// orden: encabezado (número, título, subtemas, sello y prerrequisitos), la
+// orden: encabezado (número, título, sello, prerrequisitos y modos), el índice
+// de subtemas (desde 80rem, columna fija a la izquierda), la
 // frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
 // errores típicos, el papel, la práctica (huecos, quiz, trazas y ejercicios
 // propuestos; solo en Completo), lo que hay que recordar, las tarjetas y las
@@ -86,21 +87,6 @@ const chips = (unidad.chips ?? []).map((c) => {
         {unidad.titulo}
       </h1>
       <Sello fecha={fecha} />
-      <nav
-        class="unidad__subtemas"
-        aria-label="Subtemas de la unidad"
-        data-modos="completo esencial"
-      >
-        <ol>
-          {delSilabo.subtemas.map((s) => (
-            <li>
-              <a href={`#${s.numero.replaceAll('.', '-')}`}>
-                <span class="unidad__dato">{s.numero}</span> {s.titulo}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
       {prerrequisitos.length > 0 && (
         <p class="unidad__antes">
           Conviene saber antes:{' '}
@@ -138,6 +124,32 @@ const chips = (unidad.chips ?? []).map((c) => {
     </header>
 
     {/*
+     * Índice de subtemas: uno solo. En pantallas estrechas va bajo el encabezado;
+     * desde 80rem la rejilla lo pasa a la columna fija de la izquierda (DESIGN.md
+     * §4.4). Los títulos de subtema son enfocables (tabindex="-1", plugin de
+     * anclas): al saltar, el foco cae en el título.
+     */}
+    <nav
+      class="unidad__subtemas"
+      id="subtemas"
+      aria-label="Subtemas de la unidad"
+      data-modos="completo esencial"
+    >
+      <ol>
+        {delSilabo.subtemas.map((s) => (
+          <li>
+            <a href={`#${s.numero.replaceAll('.', '-')}`}>
+              <span class="unidad__dato">{s.numero}</span> {s.titulo}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <a class="unidad__inicio" href="#contenido">
+        ↑ Inicio de la unidad
+      </a>
+    </nav>
+
+    {/*
      * La isla de modos va antes que todo bloque con su propia isla: los módulos
      * corren en el orden del documento y el cuerpo espera invisible a que esta
      * aplique el modo (ver «Sin saltos al aplicar el modo guardado»). Al final de
@@ -148,154 +160,164 @@ const chips = (unidad.chips ?? []).map((c) => {
       import '../islands/modos.ts';
     </script>
 
-    <section
-      class="bloque frase"
-      id="la-frase"
-      aria-labelledby="la-frase-titulo"
-      data-modos="completo esencial repaso"
-    >
-      <h2 class="bloque__etiqueta" id="la-frase-titulo">
-        La frase
-      </h2>
-      <p class="frase__texto">{unidad.frase}</p>
-    </section>
+    <div class="unidad__cuerpo">
+      <section
+        class="bloque frase"
+        id="la-frase"
+        aria-labelledby="la-frase-titulo"
+        data-modos="completo esencial repaso"
+      >
+        <h2 class="bloque__etiqueta" id="la-frase-titulo">
+          La frase
+        </h2>
+        <p class="frase__texto">{unidad.frase}</p>
+      </section>
 
-    <section
-      class="bloque"
-      id="la-idea"
-      aria-labelledby="la-idea-titulo"
-      data-modos="completo esencial"
-    >
-      <h2 class="bloque__titulo" id="la-idea-titulo">
-        La idea
-      </h2>
-      <ul class="lista">
-        {unidad.idea.map((linea) => (
-          <li>{linea}</li>
+      <section
+        class="bloque"
+        id="la-idea"
+        aria-labelledby="la-idea-titulo"
+        data-modos="completo esencial"
+      >
+        <h2 class="bloque__titulo" id="la-idea-titulo">
+          La idea
+        </h2>
+        <ul class="lista">
+          {unidad.idea.map((linea) => (
+            <li>{linea}</li>
+          ))}
+        </ul>
+        {chips.length > 0 && (
+          <ul class="chips" aria-label="Datos clave">
+            {chips.map((c) => (
+              <li class="chip">
+                {c.etiqueta}
+                {c.valor !== undefined && (
+                  <>
+                    {': '}
+                    <span class="unidad__dato">{c.valor}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="teoria" id="teoria" aria-label="Teoría" data-modos="completo esencial">
+        <slot />
+      </section>
+
+      <section
+        class="bloque"
+        id="trampas"
+        aria-labelledby="trampas-titulo"
+        data-modos="completo esencial"
+      >
+        <h2 class="bloque__titulo" id="trampas-titulo">
+          Errores típicos que bajan nota
+        </h2>
+        <dl class="trampas">
+          {unidad.trampas.map((t) => (
+            <div class="trampas__item">
+              <dt>{t.error}</dt>
+              <dd>{t.explicacion}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section class="bloque" id="papel" aria-labelledby="papel-titulo" data-modos="completo">
+        <h2 class="bloque__titulo" id="papel-titulo">
+          Cómo dibujarlo en el papel
+        </h2>
+        <ul class="lista">
+          {unidad.papel.map((consejo) => (
+            <li>{consejo}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="bloque" id="practica" aria-labelledby="practica-titulo" data-modos="completo">
+        <h2 class="bloque__titulo" id="practica-titulo">
+          Práctica
+        </h2>
+        {unidad.practica.huecos.map((h) => (
+          <Huecos ejercicio={h.ejercicio} archivo={h.archivo} />
         ))}
-      </ul>
-      {chips.length > 0 && (
-        <ul class="chips" aria-label="Datos clave">
-          {chips.map((c) => (
-            <li class="chip">
-              {c.etiqueta}
-              {c.valor !== undefined && (
-                <>
-                  {': '}
-                  <span class="unidad__dato">{c.valor}</span>
-                </>
-              )}
+        <Quiz id="quiz-unidad" preguntas={unidad.quiz} />
+        {unidad.practica.trazas.map((t) => (
+          <Traza traza={t} />
+        ))}
+        <Propuestos propuestos={unidad.propuestos} />
+      </section>
+
+      <section
+        class="bloque recordar"
+        id="recordar"
+        aria-labelledby="recordar-titulo"
+        data-modos="completo esencial repaso"
+      >
+        <h2 class="bloque__titulo" id="recordar-titulo">
+          Lo que tienes que recordar
+        </h2>
+        <ol class="lista">
+          {unidad.recordar.map((punto) => (
+            <li>{punto}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section
+        class="bloque"
+        id="tarjetas"
+        aria-labelledby="tarjetas-titulo"
+        data-modos="completo repaso"
+      >
+        <h2 class="bloque__titulo" id="tarjetas-titulo">
+          Tarjetas de repaso
+        </h2>
+        <ul class="tarjetas">
+          {unidad.tarjetas.map((t) => (
+            <li>
+              <details class="tarjetas__item">
+                <summary>{t.pregunta}</summary>
+                <p>{t.respuesta}</p>
+              </details>
             </li>
           ))}
         </ul>
+      </section>
+
+      {(anterior !== undefined || siguiente !== undefined) && (
+        <nav
+          class="esquinas"
+          aria-label="Unidad anterior y siguiente"
+          data-modos="completo esencial repaso"
+        >
+          {anterior?.ruta !== undefined && (
+            <a class="esquina esquina--anterior" href={ruta(anterior.ruta)} rel="prev">
+              <span class="esquina__direccion">Unidad anterior</span>
+              <span class="esquina__titulo">{`${anterior.numero} ${anterior.titulo}`}</span>
+            </a>
+          )}
+          {siguiente?.ruta !== undefined && (
+            <a class="esquina esquina--siguiente" href={ruta(siguiente.ruta)} rel="next">
+              <span class="esquina__direccion">Unidad siguiente</span>
+              <span class="esquina__titulo">{`${siguiente.numero} ${siguiente.titulo}`}</span>
+            </a>
+          )}
+        </nav>
       )}
-    </section>
+    </div>
 
-    <section class="teoria" id="teoria" aria-label="Teoría" data-modos="completo esencial">
-      <slot />
-    </section>
-
-    <section
-      class="bloque"
-      id="trampas"
-      aria-labelledby="trampas-titulo"
-      data-modos="completo esencial"
-    >
-      <h2 class="bloque__titulo" id="trampas-titulo">
-        Errores típicos que bajan nota
-      </h2>
-      <dl class="trampas">
-        {unidad.trampas.map((t) => (
-          <div class="trampas__item">
-            <dt>{t.error}</dt>
-            <dd>{t.explicacion}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-
-    <section class="bloque" id="papel" aria-labelledby="papel-titulo" data-modos="completo">
-      <h2 class="bloque__titulo" id="papel-titulo">
-        Cómo dibujarlo en el papel
-      </h2>
-      <ul class="lista">
-        {unidad.papel.map((consejo) => (
-          <li>{consejo}</li>
-        ))}
-      </ul>
-    </section>
-
-    <section class="bloque" id="practica" aria-labelledby="practica-titulo" data-modos="completo">
-      <h2 class="bloque__titulo" id="practica-titulo">
-        Práctica
-      </h2>
-      {unidad.practica.huecos.map((h) => (
-        <Huecos ejercicio={h.ejercicio} archivo={h.archivo} />
-      ))}
-      <Quiz id="quiz-unidad" preguntas={unidad.quiz} />
-      {unidad.practica.trazas.map((t) => (
-        <Traza traza={t} />
-      ))}
-      <Propuestos propuestos={unidad.propuestos} />
-    </section>
-
-    <section
-      class="bloque recordar"
-      id="recordar"
-      aria-labelledby="recordar-titulo"
-      data-modos="completo esencial repaso"
-    >
-      <h2 class="bloque__titulo" id="recordar-titulo">
-        Lo que tienes que recordar
-      </h2>
-      <ol class="lista">
-        {unidad.recordar.map((punto) => (
-          <li>{punto}</li>
-        ))}
-      </ol>
-    </section>
-
-    <section
-      class="bloque"
-      id="tarjetas"
-      aria-labelledby="tarjetas-titulo"
-      data-modos="completo repaso"
-    >
-      <h2 class="bloque__titulo" id="tarjetas-titulo">
-        Tarjetas de repaso
-      </h2>
-      <ul class="tarjetas">
-        {unidad.tarjetas.map((t) => (
-          <li>
-            <details class="tarjetas__item">
-              <summary>{t.pregunta}</summary>
-              <p>{t.respuesta}</p>
-            </details>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    {(anterior !== undefined || siguiente !== undefined) && (
-      <nav
-        class="esquinas"
-        aria-label="Unidad anterior y siguiente"
-        data-modos="completo esencial repaso"
-      >
-        {anterior?.ruta !== undefined && (
-          <a class="esquina esquina--anterior" href={ruta(anterior.ruta)} rel="prev">
-            <span class="esquina__direccion">Unidad anterior</span>
-            <span class="esquina__titulo">{`${anterior.numero} ${anterior.titulo}`}</span>
-          </a>
-        )}
-        {siguiente?.ruta !== undefined && (
-          <a class="esquina esquina--siguiente" href={ruta(siguiente.ruta)} rel="next">
-            <span class="esquina__direccion">Unidad siguiente</span>
-            <span class="esquina__titulo">{`${siguiente.numero} ${siguiente.titulo}`}</span>
-          </a>
-        )}
-      </nav>
-    )}
+    {/*
+     * Por debajo de 80rem (sin columna de índice): enlace fijo al índice. Lo
+     * acompaña el scroll-padding de base.css, para que nunca tape el foco.
+     */}
+    <a class="unidad__ir-subtemas" href="#subtemas" data-modos="completo esencial">
+      Subtemas ↑
+    </a>
   </article>
 </Abierto>
 
@@ -306,6 +328,9 @@ const chips = (unidad.chips ?? []).map((c) => {
    */
   .unidad {
     --ancho-margen: 15rem;
+    /* Columna del índice fijo (≥ 80rem) y ancho máximo del contenido a su lado. */
+    --ancho-indice: 13rem;
+    --ancho-contenido: 72rem;
     box-sizing: border-box;
     max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6) * 3);
     margin-inline: auto;
@@ -315,12 +340,19 @@ const chips = (unidad.chips ?? []).map((c) => {
     line-height: 1.65;
   }
 
-  .unidad > * {
+  /*
+   * Lectura en 68 caracteres. La teoría marca su propio ancho (más abajo: con la
+   * columna del margen en escritorio). El respiro al saltar a un ancla lo da el
+   * scroll-padding de base.css.
+   */
+  .unidad__encabezado,
+  .unidad__subtemas,
+  .unidad__cuerpo > :not(.teoria) {
     max-inline-size: var(--ancho-lectura);
   }
 
-  .unidad :global(:is(section[id], h2[id], h3[id])) {
-    scroll-margin-block-start: var(--espacio-5);
+  .teoria {
+    max-inline-size: var(--ancho-lectura);
   }
 
   /* --- Encabezado --- */
@@ -362,6 +394,11 @@ const chips = (unidad.chips ?? []).map((c) => {
     text-wrap: balance;
   }
 
+  /* --- Índice de subtemas: bajo el encabezado; desde 80rem, columna fija --- */
+  .unidad__subtemas {
+    margin-block: calc(var(--espacio-7) * -1 + var(--espacio-3)) var(--espacio-7);
+  }
+
   .unidad__subtemas ol {
     display: grid;
     gap: var(--espacio-1);
@@ -377,6 +414,42 @@ const chips = (unidad.chips ?? []).map((c) => {
     min-block-size: var(--zona-tactil);
     align-content: center;
     color: var(--materia-oscuro);
+    text-underline-offset: 0.2em;
+  }
+
+  /*
+   * «↑ Inicio de la unidad» solo tiene sentido en la columna fija (≥ 80rem). Con el mismo peso
+   * que `.unidad__subtemas a`, que si no le gana y lo muestra.
+   */
+  .unidad__subtemas .unidad__inicio {
+    display: none;
+  }
+
+  /*
+   * Enlace fijo al índice (por debajo de 80rem): pastilla de 44 px abajo a la
+   * derecha, lejos de las muescas. El scroll-padding de base.css reserva su
+   * sitio para que nunca tape el elemento con foco.
+   */
+  .unidad__ir-subtemas {
+    position: fixed;
+    z-index: 10;
+    inset-block-end: max(var(--espacio-4), env(safe-area-inset-bottom));
+    inset-inline-end: max(var(--espacio-4), env(safe-area-inset-right));
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-4);
+    border: 1px solid var(--color-muted-paper);
+    border-radius: var(--radio-total);
+    background: var(--color-paper);
+    box-shadow: var(--sombra-ligera);
+    color: var(--color-text-dark);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  .unidad__ir-subtemas:hover {
+    text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 
@@ -665,7 +738,7 @@ const chips = (unidad.chips ?? []).map((c) => {
 
   /*
    * --- Sin saltos al aplicar el modo guardado (CLS) ---
-   * Con JavaScript, el cuerpo de la unidad (todo menos el encabezado) espera
+   * Con JavaScript, el cuerpo de la unidad (todo menos el encabezado y el índice) espera
    * invisible a que la isla aplique el modo y marque <html data-modo-listo>; así
    * ocultar secciones no mueve nada que ya se viera. El selector de modo ocupa
    * su sitio desde el principio. Si la isla no llega a correr, una animación sin
@@ -677,17 +750,22 @@ const chips = (unidad.chips ?? []).map((c) => {
       visibility: hidden;
     }
 
-    .unidad > :not(.unidad__encabezado) {
+    /*
+     * El enlace fijo también espera: en Repaso rápido se oculta, y sin esperar
+     * aparecería y desaparecería de golpe (no mueve nada, pero parpadea).
+     */
+    .unidad__cuerpo,
+    .unidad__ir-subtemas {
       visibility: hidden;
       animation: mostrar-cuerpo 0s 1.5s forwards;
     }
 
     /* «Reducir movimiento» del sitio quita las animaciones: esta no es movimiento. */
-    :global(:root[data-movimiento='reducido']) .unidad > :not(.unidad__encabezado) {
+    :global(:root[data-movimiento='reducido']) :is(.unidad__cuerpo, .unidad__ir-subtemas) {
       animation: mostrar-cuerpo 0s 1.5s forwards !important;
     }
 
-    :global(:root[data-modo-listo]) .unidad > :not(.unidad__encabezado) {
+    :global(:root[data-modo-listo]) :is(.unidad__cuerpo, .unidad__ir-subtemas) {
       visibility: visible;
       animation: none !important;
     }
@@ -710,21 +788,90 @@ const chips = (unidad.chips ?? []).map((c) => {
     display: none;
   }
 
-  /* Un bloque vivo necesita ancho: no comparte fila con las notas al margen. */
-  .teoria > :global(.sim) {
+  /*
+   * Bloques anchos (DESIGN.md §4.4): el bloque vivo, el código completo y «línea
+   * por línea» necesitan ancho; no comparten fila con las notas al margen.
+   */
+  .teoria > :global(:is(.sim, .bloque-codigo, .lxl)) {
     clear: both;
   }
 
   /* --- Escritorio: reserva la columna del margen --- */
   @media (min-width: 64rem) {
-    /* El bloque vivo usa también la columna del margen. */
-    .teoria > :global(.sim) {
+    /*
+     * Los bloques anchos usan también la columna del margen, estén donde estén
+     * (la teoría, o la solución de un ejercicio propuesto en la práctica).
+     */
+    .unidad__cuerpo :global(:is(.sim, .bloque-codigo, .lxl)) {
       margin-inline-end: calc((var(--ancho-margen) + var(--espacio-6)) * -1);
     }
 
     .teoria {
       padding-inline-end: calc(var(--ancho-margen) + var(--espacio-6));
       max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6));
+    }
+  }
+
+  /*
+   * --- Escritorio ancho: índice fijo a la izquierda ---
+   * Dos columnas: el índice (sticky) y el contenido. La lectura conserva su
+   * ancho; los bloques anchos llegan hasta el borde del contenido (100cqi del
+   * cuerpo, que es contenedor). El enlace fijo «Subtemas ↑» sobra.
+   */
+  @media (min-width: 80rem) {
+    .unidad {
+      display: grid;
+      grid-template-columns: var(--ancho-indice) minmax(0, 1fr);
+      column-gap: var(--espacio-7);
+      align-items: start;
+      max-inline-size: calc(
+        var(--ancho-indice) + var(--espacio-7) + var(--ancho-contenido) + var(--espacio-5) * 2
+      );
+    }
+
+    .unidad__encabezado {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .unidad__cuerpo {
+      grid-column: 2;
+      grid-row: 2;
+      container-type: inline-size;
+    }
+
+    .unidad__subtemas {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      position: sticky;
+      inset-block-start: var(--espacio-5);
+      max-block-size: calc(100dvh - var(--espacio-5) * 2);
+      overflow-y: auto;
+      margin: 0;
+      /* Sitio para el contorno de foco (3 px separado 3 px): el desplazamiento lo recortaría. */
+      padding: var(--espacio-2);
+      font-size: 0.9375rem;
+      line-height: 1.35;
+    }
+
+    .unidad__subtemas a {
+      padding-block: var(--espacio-1);
+    }
+
+    .unidad__subtemas .unidad__inicio {
+      display: inline-flex;
+      margin-block-start: var(--espacio-4);
+      color: var(--color-muted-paper);
+    }
+
+    .unidad__ir-subtemas {
+      display: none;
+    }
+
+    .teoria > :global(:is(.sim, .bloque-codigo, .lxl)) {
+      inline-size: 100cqi;
+      max-inline-size: none;
+      margin-inline-end: 0;
     }
   }
 
@@ -744,13 +891,24 @@ const chips = (unidad.chips ?? []).map((c) => {
       font-size: 11pt;
     }
 
-    .unidad > :not(.unidad__encabezado) {
+    .unidad__cuerpo {
       visibility: visible;
     }
 
     .modos,
-    .esquinas {
+    .esquinas,
+    .unidad__subtemas .unidad__inicio,
+    .unidad__ir-subtemas {
       display: none;
+    }
+
+    .unidad {
+      display: block;
+    }
+
+    .unidad__subtemas {
+      position: static;
+      max-block-size: none;
     }
 
     .teoria :global(pre) {

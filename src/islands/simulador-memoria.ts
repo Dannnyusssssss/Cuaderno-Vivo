@@ -310,8 +310,6 @@ export function montarSimulador(raiz: HTMLElement): void {
       objetivo instanceof HTMLInputElement ||
       objetivo instanceof HTMLSelectElement ||
       objetivo instanceof HTMLTextAreaElement ||
-      // Sobre el código, las flechas desplazan la lista (tiene desplazamiento horizontal).
-      (objetivo instanceof HTMLElement && objetivo.classList.contains('sim__lineas')) ||
       evento.altKey ||
       evento.ctrlKey ||
       evento.metaKey

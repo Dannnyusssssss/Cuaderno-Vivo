@@ -13,7 +13,22 @@
 
 html {
   text-size-adjust: 100%;
+  /*
+   * Al saltar a un ancla o al mover el foco con el teclado: un respiro arriba
+   * (el título no queda pegado al borde) y sitio abajo para que el enlace fijo
+   * «Subtemas ↑» de la página de unidad nunca tape lo que tiene el foco
+   * (WCAG 2.4.11): su zona táctil más su separación del borde, por dos.
+   */
+  scroll-padding-block: var(--espacio-5) calc(var(--zona-tactil) + var(--espacio-4) * 2);
 }
+
+/*
+ * Saltos de ancla instantáneos, a propósito (Hito 3.1 B): con `scroll-behavior:
+ * smooth`, los simuladores que el salto cruza se montan durante la animación,
+ * cambian de alto y el destino se mueve; el salto acababa 800 px pasado del
+ * título. Se puede recuperar cuando los bloques vivos no cambien de alto al
+ * montarse (el CLS pendiente del Hito 4).
+ */
 
 body {
   margin: 0;

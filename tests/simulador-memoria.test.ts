@@ -13,7 +13,7 @@ import {
   escenarioSinDelete,
 } from '../src/engines/escenarios/nodo-cadena.ts';
 import { errorDeBloque, estadoBloque, estadoValor, textoAviso } from '../src/lib/dibujo-memoria.ts';
-import { lineasResaltadas } from '../src/lib/lineas-cpp.ts';
+import { lineasResaltadas, SANGRIA_MAXIMA, sangriaDe } from '../src/lib/lineas-cpp.ts';
 
 let contenedor: AstroContainer;
 beforeAll(async () => {
@@ -166,6 +166,38 @@ describe('código por líneas', () => {
 
   it('una línea vacía queda como lista vacía', () => {
     expect(lineasResaltadas('a;\n\nb;')[1]).toEqual([]);
+  });
+
+  describe('sangría colgante', () => {
+    const sangria = (texto: string) => sangriaDe(lineasResaltadas(texto)[0] ?? []);
+
+    it('cuenta los espacios iniciales, aunque caigan en fragmentos distintos', () => {
+      expect(sangria('int a;')).toBe(0);
+      expect(sangria('    int a;')).toBe(4);
+      expect(sangria('        // comentario')).toBe(8);
+      expect(
+        sangriaDe([
+          { texto: '  ', clase: undefined },
+          { texto: '  x', clase: undefined },
+        ]),
+      ).toBe(4);
+    });
+
+    it('un tabulador vale 4 y la sangría impar baja al par', () => {
+      expect(sangria('\tint a;')).toBe(4);
+      expect(sangria('   int a;')).toBe(2);
+      expect(sangria(' x')).toBe(0);
+    });
+
+    it('una línea vacía o de solo espacios no rompe nada', () => {
+      expect(sangriaDe([])).toBe(0);
+      expect(sangria('      ')).toBe(6);
+    });
+
+    it('tiene tope: una sangría enorme no crea valores que el CSS no conoce', () => {
+      expect(sangria(' '.repeat(200) + 'x')).toBe(SANGRIA_MAXIMA);
+      expect(sangria('\t'.repeat(50) + 'x')).toBe(SANGRIA_MAXIMA);
+    });
   });
 });
 

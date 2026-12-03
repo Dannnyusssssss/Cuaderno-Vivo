@@ -134,6 +134,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
   - Usabilidad: tarjetas de heurísticas que se voltean con un ejemplo bueno y uno malo.
   - Modelos de Procesos: diagrama de proceso que se anima tarea por tarea.
 - Al final: "Unidad anterior / siguiente" como esquinas de página que se doblan al pasar el cursor.
+- **Ancho y navegación:** en escritorio ancho (≥ 80rem), el índice de subtemas queda fijo a la izquierda con "↑ Inicio de la unidad"; por debajo, un enlace fijo "Subtemas ↑" lleva a él. Hay un solo índice: el mismo que, en pantallas más estrechas, va bajo el encabezado. La lectura sigue en 68 caracteres con su margen; el código completo, el bloque vivo y el bloque Estudio ocupan todo el ancho del contenido. El código completo no parte sus líneas; el del bloque vivo y el de Estudio, sí, con sangría colgante.
 
 ### 4.5 Repaso
 - Preguntas tipo examen en acordeón sobre fondo oscuro con textura de semitono.
@@ -162,6 +163,8 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | Foco | Contorno de 3 px separado 3 px: `focus-paper` sobre papel y `focus-ink` sobre `ink`. Solo al usar el teclado (`:focus-visible`). Nunca se quita sin reemplazo. |
 | Acierto y error | Color de apoyo más un icono (✓ o ✗) y un texto que dice qué pasó; nunca solo color. |
 | Estados del simulador de memoria | **Línea activa:** banda `ink-soft` y filete amarillo `focus-ink` (el resaltador sobre `ink`). **Cambió en este paso:** borde en la versión oscura de la tapa y texto en negrita (el único acento). **`NULL`:** texto en `muted-paper`, sin flecha. **Liberado:** borde discontinuo en `muted-paper`, rayado de papel y la etiqueta «liberado» escrita. **Fuga y colgante:** color de error, borde de 3 px, ✗ y texto; el puntero colgante, además, con flecha discontinua. Ningún estado depende solo del color. |
+| Estudio | Artefacto (código sobre `ink` o diagrama de clases sobre `paper`) con un panel de explicación pegado a su derecha (≥ 64rem) o debajo de la parte tocada (< 64rem). El artefacto mide como máximo `min(78vh, 44rem)` de alto y se desplaza por dentro: cabe en pantalla, deja aire y la rueda sigue bajando la página al llegar a su final. Las líneas largas se parten con sangría colgante. El panel muestra la referencia (línea o parte), una frase corta y "Más teoría" plegado; con "Más teoría" abierto, la referencia queda fija arriba del panel. |
+| Estados de Estudio | **Cursor encima:** en el código, banda `ink-soft`; en el diagrama, fondo `paper-line`. Solo señala que se puede elegir: no cambia el panel. **Activa** (clic, toque, ↑ ↓ o Intro): en el código, banda `ink-soft`, filete de 3 px en `focus-ink` y número de línea en negrita (como la línea activa del simulador); en el diagrama, fondo `highlight` y borde de 2 px en la versión oscura de la tapa. En un tramo, el filete recorre todas sus líneas. **Foco:** el del sitio. La parte activa nunca se marca solo con color. |
 
 - «Mayúsculas pequeñas» del botón principal: mayúsculas a 14 px, espaciado de 0,06 em y peso 600 (IBM Plex Sans no trae versalitas reales).
 
@@ -176,6 +179,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 ## 7. Adaptación
 
 - **Celular:** el estante pasa a un carrusel horizontal deslizable, sin avance automático; el cuaderno centrado queda alzado; la ficha apila el cuaderno arriba y los datos abajo; las notas al margen se vuelven notas desplegables dentro del texto; las pestañas pasan a un selector fijo abajo.
+- **Página de unidad:** índice fijo desde 80rem; entre 64 y 80rem y en celular, enlace fijo "Subtemas ↑" de 44 px que nunca tapa el elemento con foco. Al saltar a un subtema, el título queda con un respiro bajo el borde superior. Estudio: apilado en celular, con la explicación bajo la parte tocada.
 - Zonas táctiles de al menos 44 px. Todo navegable con teclado y con foco visible.
 - Contraste AA mínimo en todo el texto. Única excepción: el texto de un control deshabilitado (`muted-paper` sobre `paper-line`, 3,5:1), que WCAG 2.1 exime por estar inactivo; sigue siendo legible y no es la única señal del estado.
 

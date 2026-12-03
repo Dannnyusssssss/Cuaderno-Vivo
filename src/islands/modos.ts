@@ -59,7 +59,9 @@ function cambiar(modo: Modo): void {
     (id) => esVisible(document.getElementById(id)),
     actual,
   );
-  if (destino !== null) document.getElementById(destino)?.scrollIntoView({ block: 'start' });
+  if (destino !== null) {
+    document.getElementById(destino)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 }
 
 /**
@@ -76,7 +78,7 @@ function irAlAncla(): void {
     return;
   }
   const destino = document.getElementById(id);
-  if (esVisible(destino)) destino?.scrollIntoView({ block: 'start' });
+  if (esVisible(destino)) destino?.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
 if (control !== null) {

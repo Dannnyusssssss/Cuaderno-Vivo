@@ -19,6 +19,7 @@ import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicio
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
 import { CLASE_TOKEN } from '../../src/lib/tokenizador-cpp.ts';
+import { SANGRIA_MAXIMA } from '../../src/lib/lineas-cpp.ts';
 
 const DIST = join(process.cwd(), 'dist');
 
@@ -541,6 +542,54 @@ describe('páginas de unidad', () => {
     }
   });
 
+  // Navegación (Hito 3.1 B, DESIGN.md §4.4): un solo índice, fuera del encabezado
+  // (la rejilla lo pasa a la columna fija), el enlace fijo lleva a él y cada
+  // título de subtema enlazado recibe el foco al saltar (tabindex="-1").
+  it.each(unidades)('%s: un solo índice de subtemas, enlace fijo y títulos enfocables', (p) => {
+    const html = leerTexto(DIST, p);
+    const todas = etiquetas(html);
+    const indices = todas.filter(
+      (e) => e.nombre === 'nav' && e.atributos.get('aria-label') === 'Subtemas de la unidad',
+    );
+    expect(indices).toHaveLength(1);
+    expect(indices[0]?.atributos.get('id')).toBe('subtemas');
+
+    const articulo = todas.find(
+      (e) => e.nombre === 'article' && e.atributos.get('class')?.split(' ').includes('unidad'),
+    );
+    expect(articulo, 'falta el artículo de la unidad').toBeDefined();
+    if (articulo === undefined) return;
+    const hijos = hijosDirectos(html, articulo);
+    expect(
+      hijos.some((e) => e.atributos.get('id') === 'subtemas'),
+      'índice fuera del artículo',
+    ).toBe(true);
+    expect(
+      hijos.some((e) => e.atributos.get('class')?.split(' ').includes('unidad__cuerpo') === true),
+      'falta el cuerpo',
+    ).toBe(true);
+
+    const fijos = todas.filter(
+      (e) => e.atributos.get('class')?.split(' ').includes('unidad__ir-subtemas') === true,
+    );
+    expect(fijos).toHaveLength(1);
+    expect(fijos[0]?.nombre).toBe('a');
+    expect(fijos[0]?.atributos.get('href')).toBe('#subtemas');
+    expect(fijos[0]?.atributos.get('data-modos')).toBe(indices[0]?.atributos.get('data-modos'));
+
+    const destinos = todas
+      .filter(
+        (e) => e.nombre === 'a' && /^#[0-9]+(-[0-9]+){1,2}$/.test(e.atributos.get('href') ?? ''),
+      )
+      .map((e) => (e.atributos.get('href') ?? '').slice(1));
+    expect(destinos.length).toBeGreaterThan(0);
+    for (const id of destinos) {
+      const titulo = todas.find((e) => e.atributos.get('id') === id);
+      expect(titulo?.nombre, `#${id}`).toMatch(/^h[23]$/);
+      expect(titulo?.atributos.get('tabindex'), `#${id} sin tabindex="-1"`).toBe('-1');
+    }
+  });
+
   // LCP: el cuerpo espera invisible a la isla de modos, y los módulos corren en el
   // orden del documento. Si otro módulo va antes, la isla espera a que cargue y corra.
   it.each(unidades)('%s: el primer módulo de la página es la isla de modos', (p) => {
@@ -601,6 +650,28 @@ describe('simuladores de memoria', () => {
     }
     // Nace con la etiqueta «Reproducir»: nunca arranca solo.
     expect(leerTexto(DIST, p)).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+  });
+
+  // Líneas largas partidas con sangría colgante (Hito 3.1 B): cada línea de código
+  // lleva una sangría que codigo.css sabe pintar (par, de 0 al tope).
+  it.each(conSimulador)('%s: cada línea de código se parte con una sangría conocida', (p) => {
+    const lineas = etiquetas(leerTexto(DIST, p)).filter(
+      (e) => e.nombre === 'code' && e.atributos.get('class')?.split(' ').includes('linea-partida'),
+    );
+    expect(lineas.length).toBeGreaterThan(0);
+    for (const l of lineas) {
+      const n = Number(l.atributos.get('data-sangria'));
+      expect(Number.isInteger(n) && n >= 0 && n <= SANGRIA_MAXIMA && n % 2 === 0, String(n)).toBe(
+        true,
+      );
+    }
+    // Sin desplazamiento horizontal, la lista de código no es parada de Tab (las
+    // flechas del teclado son del simulador).
+    const listas = etiquetas(leerTexto(DIST, p)).filter(
+      (e) => e.nombre === 'ol' && e.atributos.get('class')?.split(' ').includes('sim__lineas'),
+    );
+    expect(listas.length).toBeGreaterThan(0);
+    expect(listas.filter((e) => e.atributos.has('tabindex'))).toEqual([]);
   });
 });
 

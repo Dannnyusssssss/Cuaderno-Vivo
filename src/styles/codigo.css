@@ -31,3 +31,67 @@
   /* Sin cursiva: de JetBrains Mono solo se carga la normal 400. */
   color: var(--color-code-comment);
 }
+
+/*
+ * Línea de código que se parte si no cabe (bloque vivo y Estudio; DESIGN.md
+ * §4.4): nunca hay desplazamiento horizontal. Sangría colgante: las
+ * continuaciones quedan 2 caracteres más adentro que el código de la línea.
+ * `data-sangria` (espacios iniciales, par y con tope: sangriaDe en
+ * src/lib/lineas-cpp.ts) la pone el build; sin estilos en línea.
+ */
+.linea-partida {
+  /* El mismo ancho de tabulador que cuenta sangriaDe (y que el resto del código). */
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-inline-start: calc(var(--sangria, 0) * 1ch + 2ch);
+  text-indent: calc((var(--sangria, 0) * 1ch + 2ch) * -1);
+}
+
+[data-sangria='2'] {
+  --sangria: 2;
+}
+
+[data-sangria='4'] {
+  --sangria: 4;
+}
+
+[data-sangria='6'] {
+  --sangria: 6;
+}
+
+[data-sangria='8'] {
+  --sangria: 8;
+}
+
+[data-sangria='10'] {
+  --sangria: 10;
+}
+
+[data-sangria='12'] {
+  --sangria: 12;
+}
+
+[data-sangria='14'] {
+  --sangria: 14;
+}
+
+[data-sangria='16'] {
+  --sangria: 16;
+}
+
+[data-sangria='18'] {
+  --sangria: 18;
+}
+
+[data-sangria='20'] {
+  --sangria: 20;
+}
+
+[data-sangria='22'] {
+  --sangria: 22;
+}
+
+[data-sangria='24'] {
+  --sangria: 24;
+}

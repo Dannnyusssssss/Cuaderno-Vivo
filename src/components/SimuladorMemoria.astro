@@ -9,7 +9,7 @@ import { ESCENARIOS_MEMORIA, esIdEscenarioMemoria } from '../engines/escenarios/
 import { generarPasos } from '../engines/memoria.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
-import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import '../styles/codigo.css';
 
@@ -131,10 +131,11 @@ const id = `sim-${escenario}`;
           <figcaption class="sim__archivo">
             {v.trampa ? 'Código con el error (no es parte del ejercicio)' : v.archivo}
           </figcaption>
-          <ol class="sim__lineas" tabindex="0" aria-label={`Código: ${v.titulo}`}>
+          <ol class="sim__lineas" aria-label={`Código: ${v.titulo}`}>
             {v.lineas.map((l) => (
               <li class="sim__linea" data-linea={l.numero} value={l.numero}>
-                <code>
+                <span class="sim__numero">{l.numero}</span>
+                <code class="linea-partida" data-sangria={String(sangriaDe(l.fragmentos))}>
                   {l.fragmentos.length === 0
                     ? ' '
                     : l.fragmentos.map((f) =>
@@ -383,34 +384,52 @@ const id = `sim-${escenario}`;
     margin: 0;
   }
 
+  /*
+   * Las líneas se parten (sin desplazamiento horizontal), así que la lista no es
+   * una parada de Tab: con el foco en el simulador, ← y → cambian de paso.
+   */
   .sim__lineas {
-    --color-foco: var(--color-focus-ink);
     margin: var(--espacio-2) 0 0;
     padding: var(--espacio-3) 0;
-    overflow-x: auto;
     border-radius: var(--radio);
     background: var(--color-ink);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.8125rem;
     line-height: 1.6;
-    list-style-position: inside;
+    list-style: none;
   }
 
+  /*
+   * Número y código en dos columnas: el código largo se parte con sangría
+   * colgante (.linea-partida, codigo.css) y nunca se recorta; el número queda
+   * arriba de su línea. El número es texto (no un marcador de lista), así el
+   * lector de pantalla lo dice antes del código.
+   */
   .sim__linea {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 1fr);
+    column-gap: 1.5ch;
+    align-items: start;
     padding-inline: var(--espacio-3);
     border-inline-start: 3px solid transparent;
-    white-space: pre;
   }
 
-  .sim__linea::marker {
+  .sim__numero {
     color: var(--color-code-comment);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Línea activa: banda más clara y filete amarillo (el resaltador sobre ink). */
   .sim__linea[data-activa] {
     border-inline-start-color: var(--color-focus-ink);
     background: var(--color-ink-soft);
+  }
+
+  /* El número de la línea activa sube a code-base (sin negrita: de la mono solo hay 400). */
+  .sim__linea[data-activa] .sim__numero {
+    color: var(--color-code-base);
   }
 
   /* --- «Tus datos» --- */
