@@ -188,6 +188,8 @@ flowchart LR
    rechaza imports, exports, expresiones, HTML crudo y componentes sin registrar.
 2. **Código C++.** El componente `Codigo` lee el archivo real de `cpp/` en el build y lo resalta
    con un tokenizador propio (`src/lib/tokenizador-cpp.ts`), que asigna clases en vez de estilos.
+   Los colores de esas clases viven en una sola hoja global, `src/styles/codigo.css`, que importa
+   cada componente que muestra código (bloque de código, línea por línea, simulador y trazas).
    Lo que se muestra es exactamente lo que se compila y se prueba. La vista con corchetes la
    genera `src/lib/notacion-cpp.ts` desde los tokens (`*(a + i)` → `a[i]`, sin tocar cadenas ni
    comentarios); `src/pages/descargas/` publica cada archivo, y su vista con corchetes si cambia,

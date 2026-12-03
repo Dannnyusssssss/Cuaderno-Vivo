@@ -9,6 +9,7 @@
 import { EXPLICACIONES, esIdExplicacion } from '../explicaciones/index.ts';
 import { sinPropsDesconocidas } from '../lib/bloques.ts';
 import { prepararLineaPorLinea } from '../lib/linea-por-linea.ts';
+import '../styles/codigo.css';
 
 interface Props {
   explicacion: string;
@@ -175,24 +176,5 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
 
   :global(:root[data-notacion='corchetes']) .lxl__codigo code[data-vista='corchetes'] {
     display: block;
-  }
-
-  .c-keyword {
-    color: var(--color-code-keyword);
-  }
-  .c-type {
-    color: var(--color-code-type);
-  }
-  .c-string {
-    color: var(--color-code-string);
-  }
-  .c-number {
-    color: var(--color-code-number);
-  }
-  .c-preprocessor {
-    color: var(--color-code-preprocessor);
-  }
-  .c-comment {
-    color: var(--color-code-comment);
   }
 </style>

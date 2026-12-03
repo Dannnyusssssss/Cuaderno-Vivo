@@ -13,6 +13,7 @@ import Sello from '../components/Sello.astro';
 import Tarjeta from '../components/Tarjeta.astro';
 import Uml from '../components/Uml.astro';
 import '../styles/fuente-mano.css';
+import '../styles/codigo.css';
 import tokensCss from '../styles/tokens.css?raw';
 import { PARES_CONTRASTE } from '../config/contraste.ts';
 import { contraste } from '../lib/contraste.ts';
@@ -589,24 +590,6 @@ const filas = PARES_CONTRASTE.map((par) => {
     font-size: 0.95rem;
     line-height: 1.6;
     tab-size: 4;
-  }
-  .c-keyword {
-    color: var(--color-code-keyword);
-  }
-  .c-type {
-    color: var(--color-code-type);
-  }
-  .c-string {
-    color: var(--color-code-string);
-  }
-  .c-number {
-    color: var(--color-code-number);
-  }
-  .c-preprocessor {
-    color: var(--color-code-preprocessor);
-  }
-  .c-comment {
-    color: var(--color-code-comment);
   }
 
   .espacios {

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { PARES_CONTRASTE } from '../src/config/contraste.ts';
 import { RESORTES_ESTANTE } from '../src/config/movimiento.ts';
 import { TAPAS } from '../src/config/tapas.ts';
+import { CLASE_TOKEN } from '../src/lib/tokenizador-cpp.ts';
 
 const SRC = join(import.meta.dirname, '..', 'src');
 
@@ -157,5 +158,49 @@ describe('zona táctil', () => {
     ).map(({ ruta }) => ruta);
     expect(HOJAS.length).toBeGreaterThan(10);
     expect(conLiteral).toEqual([]);
+  });
+});
+
+describe('resaltado de código (una sola hoja global)', () => {
+  const codigoCss = leer('styles/codigo.css');
+  const clases = Object.values(CLASE_TOKEN);
+
+  it('codigo.css colorea cada clase del tokenizador con su token de DESIGN.md', () => {
+    expect(clases.length).toBe(6);
+    for (const clase of clases) {
+      const token = `--color-code-${clase.replace(/^c-/, '')}`;
+      // `color:` justo tras la llave o tras `;`/espacio (no `background-color:`),
+      // dentro de la misma regla.
+      const regla = new RegExp(`\\.${clase}\\s*\\{(?:[^}]*[;\\s])?color:\\s*var\\(${token}\\)`);
+      expect(codigoCss, clase).toMatch(regla);
+    }
+  });
+
+  it('ninguna otra hoja ni componente redefine las clases del resaltado', () => {
+    const selector = new RegExp(`\\.(?:${clases.join('|')})(?![\\w-])[^{};]*\\{`);
+    const otras = HOJAS.filter(
+      ({ ruta, texto }) => ruta !== 'styles/codigo.css' && selector.test(texto),
+    ).map(({ ruta }) => ruta);
+    expect(otras).toEqual([]);
+  });
+
+  it('todo componente que genera C++ resaltado importa codigo.css', () => {
+    // Quien llama al tokenizador (directo o por sus envoltorios) emite clases c-*.
+    const generan = HOJAS.filter(
+      ({ ruta, texto }) =>
+        ruta.endsWith('.astro') &&
+        /\b(?:tokenizar|CLASE_TOKEN|lineasResaltadas|prepararLineaPorLinea)\b/.test(texto),
+    ).map(({ ruta }) => ruta);
+    expect(generan).toEqual(
+      expect.arrayContaining([
+        'components/Codigo.astro',
+        'components/LineaPorLinea.astro',
+        'components/SimuladorMemoria.astro',
+        'components/Traza.astro',
+      ]),
+    );
+    for (const ruta of generan) {
+      expect(leer(ruta), ruta).toContain("import '../styles/codigo.css';");
+    }
   });
 });

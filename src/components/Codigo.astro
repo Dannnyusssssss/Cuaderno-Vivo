@@ -12,6 +12,7 @@ import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../lib/notacion-cpp.ts';
 import { CLASE_TOKEN, tokenizar } from '../lib/tokenizador-cpp.ts';
 import '../styles/fuente-mano.css';
+import '../styles/codigo.css';
 
 interface Props {
   /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
@@ -108,25 +109,5 @@ const vistas =
     font-size: 0.95rem;
     line-height: 1.6;
     tab-size: 4;
-  }
-
-  .c-keyword {
-    color: var(--color-code-keyword);
-  }
-  .c-type {
-    color: var(--color-code-type);
-  }
-  .c-string {
-    color: var(--color-code-string);
-  }
-  .c-number {
-    color: var(--color-code-number);
-  }
-  .c-preprocessor {
-    color: var(--color-code-preprocessor);
-  }
-  .c-comment {
-    /* Sin cursiva: de JetBrains Mono solo se carga la normal 400. */
-    color: var(--color-code-comment);
   }
 </style>

@@ -18,6 +18,7 @@ import {
 import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
+import { CLASE_TOKEN } from '../../src/lib/tokenizador-cpp.ts';
 
 const DIST = join(process.cwd(), 'dist');
 
@@ -63,9 +64,39 @@ const normalizar = (valor: string): string =>
     .trim()
     .toLowerCase();
 
+/** Clases de resaltado (`c-*`) que usan los `<span>` de una página. */
+function clasesDeResaltado(todas: readonly Etiqueta[]): Set<string> {
+  return new Set(
+    todas
+      .filter((e) => e.nombre === 'span')
+      .flatMap((e) => (e.atributos.get('class') ?? '').split(/\s+/))
+      .filter((c) => /^c-[a-z]+$/.test(c)),
+  );
+}
+
+/**
+ * ¿Tiene el CSS una regla global (sin alcance de componente) que pinte `clase`
+ * con `color: var(token)`? El selector puede ir al inicio, tras `{` (dentro de
+ * `@media`), tras `}` o en una lista con comas. `color:` va justo tras la llave
+ * o tras `;`/espacio (así no vale `background-color:`), dentro de la misma regla.
+ */
+function tieneReglaGlobal(css: string, clase: string, token: string): boolean {
+  const regla = new RegExp(
+    `(?:^|[{},])\\s*\\.${clase}\\s*(?:,[^{}]*)?\\{(?:[^}]*[;\\s])?color:\\s*var\\(${token}\\)`,
+  );
+  return regla.test(css);
+}
+
 describe('dist/', () => {
   it('tiene al menos una página', () => {
     expect(paginas.length).toBeGreaterThan(0);
+  });
+
+  it('el sitio usa todas las clases de resaltado (el test por página no corre en vacío)', () => {
+    const usadas = new Set(
+      paginas.flatMap((p) => [...clasesDeResaltado(etiquetas(leerTexto(DIST, p)))]),
+    );
+    expect([...usadas].sort()).toEqual(Object.values(CLASE_TOKEN).sort());
   });
 
   it('no carga ningún recurso externo (no-external)', () => {
@@ -228,6 +259,28 @@ describe.each(paginas)('%s', (pagina) => {
           expect(valor, `<${e.nombre} ${atributo}>`).toMatch(/^\/Cuaderno-Vivo\//);
         }
       }
+    }
+  });
+
+  // El resaltado vive en una hoja global: una regla con alcance de un componente
+  // (`.c-keyword[data-astro-cid-…]`) no colorea el código de otro.
+  // (Si la página no tiene código, no hay nada que comprobar; que el sitio sí use
+  // las clases lo exige el test general de dist/.)
+  it('cada clase de resaltado que usa la página tiene una regla global en sus estilos', () => {
+    const usadas = clasesDeResaltado(todas);
+    const hojas = todas
+      .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+      .map((e) =>
+        leerTexto(DIST, (e.atributos.get('href') ?? '').replace(/^\/Cuaderno-Vivo\//, '')),
+      );
+    const css = [...hojas, ...analizarHtml(html).estilos].join('\n');
+    const tokenDe = new Map(
+      Object.values(CLASE_TOKEN).map((c) => [c, `--color-code-${c.replace(/^c-/, '')}`]),
+    );
+    for (const clase of usadas) {
+      const token = tokenDe.get(clase);
+      expect(token, `${clase}: clase desconocida`).toBeDefined();
+      expect(tieneReglaGlobal(css, clase, token ?? ''), `${clase} sin regla global`).toBe(true);
     }
   });
 
