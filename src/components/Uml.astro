@@ -10,6 +10,7 @@
 // Un ejercicio sin clases (solo funciones, como el de intercambio) no tiene
 // diagrama: se dice en una línea en lugar del dibujo. comprobarDeclaraciones
 // garantiza que solo falte cuando ningún .h declara una clase.
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
 import { comprobarDeclaraciones, leerMeta } from '../lib/ejercicios-cpp.ts';
 import { disenarDiagrama } from '../lib/diagrama-clases.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
@@ -20,7 +21,22 @@ interface Props {
   ejercicio: string;
 }
 
-const { ejercicio } = Astro.props;
+// Lista blanca de props, salvo la marca de estilos con alcance que Astro le pasa
+// cuando el padre tiene <style> (la página de estilos): `data-astro-cid-…`. Desde
+// MDX esa marca nunca llega, así que ahí una prop mal escrita detiene el build.
+sinPropsDesconocidas(
+  Object.fromEntries(
+    Object.entries(Astro.props).filter(([clave]) => !clave.startsWith('data-astro-cid-')),
+  ),
+  ['ejercicio'],
+  'Uml',
+);
+// Desde MDX puede llegar cualquier cosa: se comprueba el tipo aunque Props diga texto.
+// leerMeta solo acepta ejercicios que existen en cpp/.
+const ejercicio: unknown = Astro.props.ejercicio;
+if (typeof ejercicio !== 'string') {
+  throw new Error('Uml: falta la prop «ejercicio» (texto).');
+}
 const materia = ejercicio.split('/')[0] ?? '';
 if (!esSlugMateria(materia)) {
   throw new Error(`Uml: materia desconocida «${materia}» en el ejercicio «${ejercicio}».`);

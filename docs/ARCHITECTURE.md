@@ -23,6 +23,7 @@ src/
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos y unidad de prueba, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
+  explicaciones/      Explicaciones «línea por línea» de los archivos de los ejercicios (registro cerrado)
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
@@ -107,16 +108,32 @@ flowchart LR
   típicos, el papel, la práctica, lo que hay que recordar, las tarjetas y las esquinas hacia la unidad anterior
   y la siguiente. Columna de lectura y, en escritorio, columna del margen.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
-  `Resaltador`, `SimuladorMemoria` y `BloqueCodigo`, en el registro cerrado. Validan sus props en
-  el build; una prop desconocida detiene el build.
+  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `LineaPorLinea` y `Uml`, en el registro
+  cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
+  un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
+  esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
+- **Unidades.** Cada unidad es un archivo `src/content/unidades/<materia>/<archivo>.mdx` (la
+  Unidad 0 de Estructura de Datos es `00-bases.mdx`): la anatomía en el frontmatter y la teoría
+  en el cuerpo. Existir en la colección es estar publicada: el índice del cuaderno abierto y las
+  últimas unidades la enlazan.
 - **Simulador de memoria.** `src/engines/memoria.ts` convierte un escenario (operaciones ligadas a
   líneas de código) en la lista completa de pasos, cada uno con la pila, el heap, la línea activa,
-  la explicación y los avisos (liberado, colgante, fuga, doble liberación). Es lógica pura y
+  la explicación y los avisos (liberado, colgante, fuga, doble liberación). En la pila distingue
+  variables simples, objetos con sus campos (su destructor corre al salir de su ámbito, en orden
+  inverso, y una copia sin constructor de copia propio es campo a campo) y referencias, que no
+  tienen dirección propia y se dibujan como «a es x». Es lógica pura y
   determinista, con topes: un escenario inválido se rechaza antes de generar nada. Los escenarios
   salen de un registro cerrado (`src/engines/escenarios/`). `SimuladorMemoria.astro` genera en el
   build la versión que se lee sin JavaScript (estado inicial y final de cada variante, con
   `DibujoMemoria.astro`); la isla `src/islands/simulador-memoria.ts` se descarga cuando el
   simulador entra en pantalla, agrega los controles paso a paso y nunca arranca sola.
+- **Línea por línea.** `LineaPorLinea.astro` muestra un archivo real de un ejercicio con la
+  explicación de cada línea de código al lado; solo se genera en el build, sin JavaScript. Las
+  explicaciones están en un registro cerrado (`src/explicaciones/`) y cada una guarda el texto de
+  su línea: `src/lib/linea-por-linea.ts` las compara con el archivo y detiene el build si una
+  línea cambió o si alguna línea de código quedó sin explicar. Trae las dos notaciones, como el
+  bloque de código.
 - **Bloque de código.** `BloqueCodigo.astro` muestra todos los archivos de un ejercicio (`.h`,
   `.cpp`, `main.cpp`, en el orden de su `meta.json`), marca los que suelen pedirse en el examen
   y enlaza cada archivo para descargarlo. Sin JavaScript se ven uno debajo de otro; la isla
@@ -138,6 +155,10 @@ flowchart LR
     de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Cada
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
+  - **Ejercicios propuestos** (`Propuestos.astro`, campo `propuestos`): cada uno es un ejercicio de
+    `cpp/`; su nivel, título y enunciado salen de su `meta.json`. Las pistas se abren de a una
+    (cada una dentro de la anterior, con `<details>`, sin JavaScript) y la solución es su código
+    completo (`BloqueCodigo` con `uso="solucion"`, que cambia el título y los ids).
 
   La corrección (`src/lib/practica.ts`) recorre lo que escribe el lector carácter por carácter, sin
   expresiones regulares y con topes, y lo compara con respuestas que el build ya dejó normalizadas
@@ -151,7 +172,9 @@ flowchart LR
   lo pone en `<html>`, muestra el selector y, al cambiar de modo, deja al lector en su sección.
   Todo el contenido está en el HTML: cambiar de modo no descarga nada. Para que aplicar el modo
   guardado no mueva lo que ya se ve, con JavaScript el cuerpo de la unidad espera invisible a la
-  isla (con respaldo en CSS a los 1,5 s); sin JavaScript se ve todo en modo Completo.
+  isla (con respaldo en CSS a los 1,5 s); sin JavaScript se ve todo en modo Completo. Por eso su
+  `<script>` va justo después del encabezado, antes que el de cualquier bloque: los módulos corren
+  en el orden del documento, y al final de la página esperaría a los de simuladores y práctica.
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
   esta misma página; no existe en el build.
@@ -286,7 +309,9 @@ anterior en cada push y pull request.
   página de unidad, el simulador de memoria, el bloque de código y la práctica, todavía sin
   unidades publicadas.
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
-  trazas preguntan por enteros, punteros a nodos y cadenas de nodos.
+  trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo
+  del heap (también por el campo de un objeto, `copia.datos`, y a través de una referencia); no
+  preguntan por punteros a la pila ni a la mitad de un bloque.
 - El diagrama de clases pone las cajas en una sola fila; con muchas clases se desplaza en
   horizontal. El test de relaciones solo ve los `.h`: un uso que solo aparece dentro de un
   `.cpp` (una variable local) no cuenta como dependencia. Con muchas relaciones entre las mismas

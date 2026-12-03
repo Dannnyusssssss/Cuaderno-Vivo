@@ -7,17 +7,20 @@
 import DibujoMemoria from './DibujoMemoria.astro';
 import { ESCENARIOS_MEMORIA, esIdEscenarioMemoria } from '../engines/escenarios/index.ts';
 import { generarPasos } from '../engines/memoria.ts';
-import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 
 interface Props {
   escenario: string;
+  /** Lo deja visible en el modo Esencial (el bloque vivo principal de la unidad). */
+  esencial?: boolean;
 }
 
-sinPropsDesconocidas(Astro.props, ['escenario'], 'SimuladorMemoria');
+sinPropsDesconocidas(Astro.props, ['escenario', 'esencial'], 'SimuladorMemoria');
 const { escenario } = Astro.props;
+const esencial = marcaEsencial(Astro.props.esencial, 'SimuladorMemoria');
 // Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
 if (!esIdEscenarioMemoria(escenario)) {
   throw new Error(`SimuladorMemoria: escenario desconocido «${escenario}».`);
@@ -75,7 +78,12 @@ const variantes = definicion.variantes.map((v) => {
 const id = `sim-${escenario}`;
 ---
 
-<section class="sim" data-simulador={escenario} aria-labelledby={`${id}-titulo`}>
+<section
+  class="sim"
+  data-simulador={escenario}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
   <h3 class="sim__titulo" id={`${id}-titulo`}>
     {definicion.titulo}
   </h3>
@@ -676,6 +684,20 @@ const id = `sim-${escenario}`;
 
   .sim :global(.var .etiqueta) {
     grid-column: 1 / -1;
+  }
+
+  /* Objeto en la pila: sus campos debajo, en toda la fila. */
+  .sim :global(.var__campos) {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--espacio-1);
+    margin: var(--espacio-1) 0 0;
+  }
+
+  /* Referencia: otro nombre, sin lugar propio (borde discontinuo y el texto «es …»). */
+  .sim :global(.var--referencia) {
+    border-style: dashed;
+    border-color: var(--color-paper-line);
   }
 
   /* Flechas de los punteros (las pinta la isla en un SVG encima del dibujo). */

@@ -6,8 +6,17 @@
 //
 // Estados sin depender del color (UI.md §7): cada uno lleva además texto, borde
 // o patrón: «liberado», «fuga», «colgante», «NULL», y lo que cambió en el paso.
+// En la pila: variables simples, objetos (con sus campos) y referencias («a es xr»,
+// sin dirección propia).
 import { hex, textoDeValor, type Paso } from '../engines/memoria.ts';
-import { errorDeBloque, estadoBloque, estadoValor, textoAviso } from '../lib/dibujo-memoria.ts';
+import {
+  errorDeBloque,
+  estadoBloque,
+  estadoValor,
+  estadoVariable,
+  textoAviso,
+  textoDeReferencia,
+} from '../lib/dibujo-memoria.ts';
 
 interface Props {
   paso: Paso;
@@ -29,15 +38,42 @@ const cambios = new Set(paso.cambios);
           <ul class="marco__variables">
             {marco.variables.map((v) => (
               <li
-                class="var"
+                class={`var${v.forma === 'simple' ? '' : ` var--${v.forma}`}`}
                 data-id={v.id}
                 data-cambio={cambios.has(v.id) ? '' : undefined}
-                data-estado={estadoValor(paso, v.id, v.valor)}
+                data-estado={estadoVariable(paso, v)}
               >
                 <span class="var__nombre">{v.nombre}</span>
                 <span class="var__tipo">{v.tipo}</span>
-                <span class="var__valor">{textoDeValor(v.valor)}</span>
-                <span class="var__dir">{`en ${hex(v.dir)}`}</span>
+                {v.forma === 'simple' && <span class="var__valor">{textoDeValor(v.valor)}</span>}
+                {v.forma === 'referencia' && (
+                  <span class="var__valor">{textoDeReferencia(v, marco)}</span>
+                )}
+                <span class="var__dir">
+                  {v.forma === 'referencia'
+                    ? 'otro nombre: sin dirección propia'
+                    : `en ${hex(v.dir)}`}
+                </span>
+                {v.forma === 'objeto' && (
+                  <dl class="var__campos">
+                    {v.campos.map((c) => (
+                      <div
+                        class="campo"
+                        data-id={c.id}
+                        data-cambio={cambios.has(c.id) ? '' : undefined}
+                        data-estado={estadoValor(paso, c.id, c.valor)}
+                      >
+                        <dt>
+                          {c.nombre} <span class="var__tipo">{c.tipo}</span>
+                        </dt>
+                        <dd>{textoDeValor(c.valor)}</dd>
+                        {textoAviso(paso, c.id) !== undefined && (
+                          <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
+                        )}
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 {textoAviso(paso, v.id) !== undefined && (
                   <span class="etiqueta etiqueta--error">{textoAviso(paso, v.id)}</span>
                 )}

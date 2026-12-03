@@ -202,6 +202,82 @@ export function etiquetas(html: string): readonly Etiqueta[] {
   return analizarHtml(html).etiquetas;
 }
 
+/** Elementos HTML sin cierre. */
+const VACIOS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+]);
+
+/**
+ * Hijos directos (sus etiquetas de apertura, en orden) del elemento que abre
+ * `padre`. Sigue la profundidad con los cierres; pensado para el HTML del build,
+ * donde todo elemento no vacío se cierra (y los de SVG sin hijos, con «/>»).
+ * Falla si el elemento no se cierra.
+ */
+export function hijosDirectos(html: string, padre: Etiqueta): Etiqueta[] {
+  const porPosicion = new Map(analizarHtml(html).etiquetas.map((e) => [e.posicion, e]));
+  const hijos: Etiqueta[] = [];
+  const n = html.length;
+  let profundidad = 0;
+  let i = padre.posicion;
+  while (i < n) {
+    const inicio = html.indexOf('<', i);
+    if (inicio === -1) break;
+    if (html.startsWith('<!--', inicio)) {
+      const fin = html.indexOf('-->', inicio + 4);
+      i = fin === -1 ? n : fin + 3;
+      continue;
+    }
+    const cierre = html[inicio + 1] === '/';
+    if (!esLetraAscii(html[inicio + (cierre ? 2 : 1)])) {
+      i = inicio + 1;
+      continue;
+    }
+    // Fin de la etiqueta, saltando los valores entre comillas (pueden llevar «>»).
+    let j = inicio + 1;
+    let comilla: string | undefined;
+    while (j < n && (comilla !== undefined || html[j] !== '>')) {
+      const c = html[j];
+      if (comilla !== undefined) {
+        if (c === comilla) comilla = undefined;
+      } else if (c === '"' || c === "'") {
+        comilla = c;
+      }
+      j++;
+    }
+    const m = /^<\/?([A-Za-z][^\s/>]*)/.exec(html.slice(inicio, j + 1));
+    const nombre = (m?.[1] ?? '').toLowerCase();
+    i = j + 1;
+    if (cierre) {
+      profundidad--;
+      if (profundidad === 0) return hijos;
+      continue;
+    }
+    const etiqueta = porPosicion.get(inicio);
+    if (profundidad === 1 && etiqueta !== undefined) hijos.push(etiqueta);
+    if (VACIOS.has(nombre) || html[j - 1] === '/') continue;
+    profundidad++;
+    const cierreCrudo = TEXTO_CRUDO[nombre];
+    if (cierreCrudo !== undefined) {
+      cierreCrudo.lastIndex = i;
+      const fin = cierreCrudo.exec(html);
+      i = fin === null ? n : fin.index;
+    }
+  }
+  throw new Error(`hijosDirectos: <${padre.nombre}> no se cierra.`);
+}
+
 // ---------------------------------------------------------------------------
 // URL
 

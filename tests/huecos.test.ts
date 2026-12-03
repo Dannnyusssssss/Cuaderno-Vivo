@@ -9,6 +9,8 @@ import { etiquetas } from '../scripts/lib/dist.ts';
 import { leerArchivo, leerHuecosDe, tieneHuecos } from '../src/lib/ejercicios-cpp.ts';
 import { ErrorHuecos, huecosDe, leerHuecos, sinMarcas } from '../src/lib/huecos.ts';
 import { revisarHueco } from '../src/lib/practica.ts';
+import { formasAceptadas } from '../src/lib/practica-build.ts';
+import { convertirExpresiones } from '../src/lib/notacion-cpp.ts';
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
 
@@ -59,6 +61,28 @@ describe('archivos de huecos de cpp/', () => {
     expect(sinMarcas(h)).toBe(leerArchivo(RUTA, 'Nodo.cpp').replace(/\n$/, ''));
     expect(h.cantidad[1]).toBeGreaterThan(0);
     expect(h.cantidad[2]).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['estructura-de-datos/00-bases/intercambio', 'Intercambio.cpp', 7, 4],
+    ['estructura-de-datos/00-bases/arreglo-copia', 'Arreglo.cpp', 6, 6],
+  ])('%s/%s: coincide con el real, con sus huecos por nivel', (ruta, archivo, n1, n2) => {
+    const h = leerHuecosDe(ruta, archivo);
+    expect(sinMarcas(h)).toBe(leerArchivo(ruta, archivo).replace(/\n$/, ''));
+    expect(h.cantidad).toEqual({ 1: n1, 2: n2 });
+    // Cada hueco acepta su propia respuesta, también escrita con corchetes.
+    for (const segmentos of h.lineas) {
+      for (const s of segmentos) {
+        if (s.tipo !== 'hueco') continue;
+        const aceptadas = formasAceptadas(s.respuesta);
+        expect(revisarHueco(s.respuesta, aceptadas), s.respuesta).toBe('bien');
+        if (s.respuesta.includes('*(')) {
+          expect(revisarHueco(convertirExpresiones(s.respuesta), aceptadas), s.respuesta).toBe(
+            'bien',
+          );
+        }
+      }
+    }
   });
 
   it('pedir los huecos de un archivo sin ellos, o no listado, detiene el build', () => {

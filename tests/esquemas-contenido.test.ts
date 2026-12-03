@@ -324,6 +324,42 @@ describe('unidades', () => {
     expect(problemas(esquema, valida)).toEqual([]);
   });
 
+  it('propuestos: obligatorios, con ruta válida, de 1 a 4 pistas y sin repetir', () => {
+    const ejercicio = 'estructura-de-datos/00-bases/intercambio';
+    const conPropuestos = (propuestos: unknown) => problemas(esquema, con({ propuestos }));
+    expect(problemas(esquema, sin('propuestos'))).toEqual([
+      { campo: 'propuestos', mensaje: 'Falta este campo (es obligatorio).' },
+    ]);
+    expect(conPropuestos([])[0]?.mensaje).toBe('Hace falta al menos un ejercicio propuesto.');
+    expect(conPropuestos([{ ejercicio, pistas: [] }])[0]?.mensaje).toBe(
+      'Cada ejercicio propuesto lleva al menos una pista.',
+    );
+    expect(conPropuestos([{ ejercicio, pistas: ['a', 'b', 'c', 'd', 'e'] }])[0]?.mensaje).toBe(
+      'Como mucho 4 pistas por ejercicio.',
+    );
+    expect(conPropuestos([{ ejercicio: '../secreto', pistas: ['a'] }])[0]?.campo).toBe(
+      'propuestos.0.ejercicio',
+    );
+    expect(
+      conPropuestos([
+        { ejercicio, pistas: ['a'] },
+        { ejercicio, pistas: ['b'] },
+      ])[0]?.mensaje,
+    ).toBe('Ejercicio propuesto repetido.');
+    expect(conPropuestos([{ ejercicio, pistas: ['a'], nivel: 'reto' }])[0]?.campo).toBe(
+      'propuestos.0',
+    );
+    const nueve = Array.from({ length: 9 }, (_, i) => ({
+      ejercicio: `estructura-de-datos/00-bases/ejercicio-${String(i)}`,
+      pistas: ['a'],
+    }));
+    expect(conPropuestos(nueve)[0]?.mensaje).toBe('Como mucho 8 ejercicios propuestos.');
+    expect(conPropuestos([{ ejercicio, pistas: ['x'.repeat(301)] }])[0]?.campo).toBe(
+      'propuestos.0.pistas.0',
+    );
+    expect(conPropuestos([{ ejercicio, pistas: ['a'] }])).toEqual([]);
+  });
+
   it('practica: obligatoria, con huecos (ruta y archivo válidos) y trazas del registro', () => {
     const huecos = [{ ejercicio: 'estructura-de-datos/00-bases/nodo-cadena', archivo: 'Nodo.cpp' }];
     const conPractica = (practica: unknown) => problemas(esquema, con({ practica }));

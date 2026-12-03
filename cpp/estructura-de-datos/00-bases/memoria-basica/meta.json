@@ -1,0 +1,22 @@
+{
+  "titulo": "Memoria: pila, heap, new y delete",
+  "nivel": "basico",
+  "enunciado": "Lee un entero x entre -1000 y 1000. Pide con new un int en el heap con una copia de x, muéstralo con *p, duplícalo escribiendo a través de p y muestra que x no cambió; libéralo con delete y deja p en NULL. Después pide con new[] un arreglo de 4 enteros, llénalo con x, x + 1, x + 2 y x + 3, y muéstralo con la función mostrarArreglo (declarada en Memoria.h), que recorre v + i e indica cuántos bytes hay desde v. Libéralo con delete[] y deja v en NULL.",
+  "archivos": ["Memoria.h", "Memoria.cpp", "main.cpp"],
+  "nucleo": ["mostrarArreglo"],
+  "casos": [
+    { "id": "1", "descripcion": "x = 5: el int del heap pasa a 10 y el arreglo es 5 6 7 8." },
+    {
+      "id": "2",
+      "descripcion": "Entrada inválida (texto), un valor fuera de rango y x negativo (-3).",
+      "borde": true
+    },
+    { "id": "3", "descripcion": "La entrada se acaba antes de leer x.", "borde": true },
+    {
+      "id": "4",
+      "descripcion": "Justo fuera del rango (1001 y -1001) y el máximo, 1000.",
+      "borde": true
+    },
+    { "id": "5", "descripcion": "El mínimo del rango: -1000.", "borde": true }
+  ]
+}

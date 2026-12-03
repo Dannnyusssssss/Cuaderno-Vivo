@@ -163,6 +163,14 @@ describe('BloqueCodigo', () => {
     await expect(pintar({})).rejects.toThrow(/falta la prop/);
     await expect(pintar({ ejercicio: '../../src' })).rejects.toThrow(/Ruta de ejercicio inválida/);
   });
+
+  it('«esencial» marca el bloque para el modo Esencial y va sin valor', async () => {
+    const raiz = (html: string) => /<section class="bloque-codigo"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(raiz(await pintar({ ejercicio: RUTA, esencial: true }))).toContain('data-esencial');
+    expect(raiz(await pintar({ ejercicio: RUTA }))).not.toContain('data-esencial');
+    expect(raiz(await pintar({ ejercicio: RUTA, esencial: false }))).not.toContain('data-esencial');
+    await expect(pintar({ ejercicio: RUTA, esencial: 'si' })).rejects.toThrow(/va sin valor/);
+  });
 });
 
 describe('isla del bloque de código', () => {

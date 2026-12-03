@@ -6,7 +6,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import SimuladorMemoria from '../src/components/SimuladorMemoria.astro';
 import { etiquetas } from '../scripts/lib/dist.ts';
-import { generarPasos } from '../src/engines/memoria.ts';
+import { esSimple, generarPasos } from '../src/engines/memoria.ts';
 import {
   escenarioDobleDelete,
   escenarioNodoCadena,
@@ -102,6 +102,23 @@ describe('SimuladorMemoria (build)', () => {
       }),
     ).rejects.toThrow(/prop desconocida/);
   });
+
+  it('«esencial» marca el bloque vivo para el modo Esencial y va sin valor', async () => {
+    const raiz = async (props: Record<string, unknown>) =>
+      /<section class="sim"[^>]*>/.exec(
+        await contenedor.renderToString(SimuladorMemoria, { props }),
+      )?.[0] ?? '';
+    expect(await raiz({ escenario: 'nodo-cadena', esencial: true })).toContain('data-esencial');
+    expect(await raiz({ escenario: 'nodo-cadena' })).not.toContain('data-esencial');
+    expect(await raiz({ escenario: 'nodo-cadena', esencial: false })).not.toContain(
+      'data-esencial',
+    );
+    await expect(
+      contenedor.renderToString(SimuladorMemoria, {
+        props: { escenario: 'nodo-cadena', esencial: 1 },
+      }),
+    ).rejects.toThrow(/va sin valor/);
+  });
 });
 
 describe('estados del dibujo', () => {
@@ -110,7 +127,7 @@ describe('estados del dibujo', () => {
     const trasPrimerDelete = pasos[2];
     if (trasPrimerDelete === undefined) throw new Error('sin paso');
     const bloque = trasPrimerDelete.heap[0];
-    const p = trasPrimerDelete.pila[0]?.variables[0];
+    const p = trasPrimerDelete.pila[0]?.variables.find(esSimple);
     if (bloque === undefined || p === undefined) throw new Error('sin datos');
     expect(estadoBloque(trasPrimerDelete, bloque)).toBe('liberado');
     expect(estadoValor(trasPrimerDelete, p.id, p.valor)).toBe('colgante');

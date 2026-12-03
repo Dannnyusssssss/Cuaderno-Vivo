@@ -18,6 +18,8 @@ export const COMPONENTES_MDX = [
   'Margen',
   'SimuladorMemoria',
   'BloqueCodigo',
+  'LineaPorLinea',
+  'Uml',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

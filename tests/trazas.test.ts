@@ -8,17 +8,23 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import Traza from '../src/components/Traza.astro';
 import { etiquetas } from '../scripts/lib/dist.ts';
 import { LINEAS_NODO_CADENA } from '../src/engines/escenarios/nodo-cadena.ts';
-import { generarPasos } from '../src/engines/memoria.ts';
+import { LINEAS_INTERCAMBIO } from '../src/engines/escenarios/intercambio.ts';
+import { LINEAS_ARREGLO_COPIA } from '../src/engines/escenarios/arreglo-copia.ts';
+import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
+import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
 import {
+  buscarValor,
   esIdTraza,
   pasoDespuesDe,
   prepararDefinicion,
   prepararTraza,
   TRAZAS,
+  valoresDelBloque,
   type DefinicionTraza,
 } from '../src/engines/trazas/index.ts';
 import { fichasTraza, revisarTraza, sinNullFinal } from '../src/lib/practica.ts';
+import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
 
 describe('fichasTraza y revisarTraza', () => {
   it.each([
@@ -96,16 +102,233 @@ describe('respuestas calculadas por el motor', () => {
   });
 
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
+    const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
+      'nodo-cadena': LINEAS_NODO_CADENA,
+      intercambio: LINEAS_INTERCAMBIO,
+      'arreglo-copia': LINEAS_ARREGLO_COPIA,
+    };
     for (const [id, def] of Object.entries(TRAZAS)) {
+      const lineas = lineasDe[def.escenario];
+      if (lineas === undefined) throw new Error(`${id}: escenario sin tabla de líneas en el test`);
       for (const p of def.preguntas) {
-        expect(
-          Object.hasOwn(LINEAS_NODO_CADENA, p.despuesDeLinea),
-          `${id}: ${String(p.despuesDeLinea)}`,
-        ).toBe(true);
+        expect(Object.hasOwn(lineas, p.despuesDeLinea), `${id}: ${String(p.despuesDeLinea)}`).toBe(
+          true,
+        );
       }
       expect(def.guia.comprobaciones).toHaveLength(2);
       expect(() => prepararTraza(id as keyof typeof TRAZAS)).not.toThrow();
     }
+  });
+
+  it('intercambio por referencia: a y b se siguen hasta xr e yr de main', () => {
+    const t = prepararTraza('intercambio');
+    expect(t.codigo).toMatchObject({ archivo: 'Intercambio.cpp', desde: 12, hasta: 17 });
+    // Cuentas a mano con x = 3 e y = 8: a = b deja xr en 8 y b (yr) en 8; b = aux, yr en 3.
+    expect(t.preguntas.map((p) => p.esperada)).toEqual(['8', '8', '3', '8']);
+    expect(t.preguntas[1]?.texto).toBe('Después de la línea 15: ¿cuánto vale b?');
+    expect(t.preguntas[0]?.errores['3']).toMatch(/a es xr/);
+  });
+
+  it('una referencia se pregunta por su nombre y vale lo que su original', () => {
+    const def: DefinicionTraza = {
+      ...TRAZAS.intercambio,
+      preguntas: [
+        { despuesDeLinea: 15, consulta: { tipo: 'valor', variable: 'a' }, pista: 'p' },
+        { despuesDeLinea: 15, consulta: { tipo: 'valor', variable: 'xr' }, pista: 'p' },
+      ],
+    };
+    const [a, xr] = prepararDefinicion(def, 'prueba').preguntas;
+    expect(a?.esperada).toBe('8');
+    expect(a?.esperada).toBe(xr?.esperada);
+    // Fuera de la función, a ya no existe.
+    expect(() =>
+      prepararDefinicion(
+        {
+          ...def,
+          preguntas: [
+            { despuesDeLinea: 17, consulta: { tipo: 'valor', variable: 'a' }, pista: 'p' },
+          ],
+        },
+        'prueba',
+      ),
+    ).toThrow(/«a» no existe/);
+  });
+
+  it('sin datos, la traza usa los datos por defecto de su variante', () => {
+    const { titulo, escenario, variante, guia, preguntas } = TRAZAS.intercambio;
+    const sinDatos: DefinicionTraza = { titulo, escenario, variante, guia, preguntas };
+    expect(prepararDefinicion(sinDatos, 'prueba').preguntas.map((p) => p.esperada)).toEqual([
+      '8',
+      '8',
+      '3',
+      '8',
+    ]);
+  });
+
+  it('arreglo-copia: valores de cada bloque por la ruta objeto.campo, también a través de mismo', () => {
+    const t = prepararTraza('arreglo-copia');
+    // Cuentas a mano con 5 8 3 1: la copia nace igual; el 9 va solo a copia; intercambiar(0, 3)
+    // deja 1 8 3 5 en original; otro copia a copia; otro = mismo no cambia nada.
+    expect(t.preguntas.map((p) => p.esperada)).toEqual([
+      '5 8 3 1',
+      '5 8 3 1',
+      '1 8 3 5',
+      '5 8 9 1',
+      '5 8 9 1',
+    ]);
+    expect(t.preguntas[0]?.respuesta).toBe('5 8 3 1 (un bloque de 4 int)');
+    expect(t.preguntas[0]?.cadena).toBe(false);
+    expect(t.preguntas[4]?.errores['COLGANTE']).toMatch(/this == &otro/);
+  });
+
+  it('consultas de objetos, campos y arreglos mal hechas detienen el build', () => {
+    const base: DefinicionTraza = TRAZAS['arreglo-copia'];
+    const con = (consulta: DefinicionTraza['preguntas'][number]['consulta'], linea = 83) =>
+      prepararDefinicion(
+        { ...base, preguntas: [{ despuesDeLinea: linea, consulta, pista: 'p' }] },
+        'prueba',
+      );
+    expect(con({ tipo: 'valor', variable: 'otro.tam' }).preguntas[0]?.esperada).toBe('4');
+    expect(con({ tipo: 'valor', variable: 'mismo.tam' }, 89).preguntas[0]?.esperada).toBe('4');
+    expect(() => con({ tipo: 'valor', variable: 'original' })).toThrow(/es un objeto/);
+    expect(() => con({ tipo: 'valor', variable: 'mismo' }, 89)).toThrow(/es un objeto/);
+    expect(() => con({ tipo: 'valor', variable: 'n.tam' })).toThrow(/no es un objeto/);
+    expect(() => con({ tipo: 'valor', variable: 'otro.nada' })).toThrow(/no tiene el campo/);
+    expect(() => con({ tipo: 'arreglo', puntero: 'otro.tam' })).toThrow(/pide un puntero/);
+    expect(() => con({ tipo: 'valor', variable: 'otro.datos' })).toThrow(/no apunta a un nodo/);
+    expect(() => con({ tipo: 'cadena', desde: 'otro.datos' })).toThrow(/nodo liberado o sin/);
+    // Un puntero a un nodo no es un arreglo.
+    expect(() =>
+      prepararDefinicion(
+        {
+          ...TRAZAS['nodo-cadena'],
+          preguntas: [
+            { despuesDeLinea: 47, consulta: { tipo: 'arreglo', puntero: 'tercero' }, pista: 'p' },
+          ],
+        },
+        'prueba',
+      ),
+    ).toThrow(/no apunta al inicio de un arreglo/);
+  });
+
+  describe('ramas del motor de trazas, con escenarios propios del test', () => {
+    const ultimo = (operaciones: Operacion[]): Paso => {
+      const pasos = generarPasos({ lineas: operaciones.length, funcion: 'main', operaciones });
+      const fin = pasos.at(-1);
+      if (fin === undefined) throw new Error('sin pasos');
+      return fin;
+    };
+    const valor = (paso: Paso, ruta: string): Valor => {
+      const v = buscarValor(paso, ruta);
+      if (v === undefined) throw new Error(`sin ${ruta}`);
+      return v;
+    };
+
+    it('valoresDelBloque: NULL, colgante, basura, puntero a la pila y a mitad de bloque', () => {
+      const paso = ultimo([
+        { op: 'nuevoArreglo', linea: 1, nombre: 'v', valores: [1, 2, 3] },
+        { op: 'nuevoArreglo', linea: 2, nombre: 'b', valores: [null, 4] },
+        { op: 'declarar', linea: 3, nombre: 'x', tipo: 'int', valor: { entero: 5 } },
+        { op: 'declarar', linea: 4, nombre: 'px', tipo: 'int*', valor: { direccionDe: 'x' } },
+        { op: 'declarar', linea: 5, nombre: 'p', tipo: 'int*', valor: { nulo: true } },
+        { op: 'liberar', linea: 6, puntero: 'v', arreglo: true },
+      ]);
+      expect(valoresDelBloque(paso, valor(paso, 'p'))).toEqual({
+        fichas: 'NULL',
+        palabras: 'NULL',
+      });
+      expect(valoresDelBloque(paso, valor(paso, 'v'))).toEqual({
+        fichas: 'COLGANTE',
+        palabras: 'colgante (apunta al bloque liberado que tenía 1 2 3)',
+      });
+      expect(() => valoresDelBloque(paso, valor(paso, 'b'))).toThrow(/casillas sin un entero/);
+      expect(() => valoresDelBloque(paso, valor(paso, 'px'))).toThrow(/no apunta al inicio/);
+      const v = valor(paso, 'v');
+      if (v.tipo !== 'puntero' || v.dir === null) throw new Error('v no es un puntero');
+      const mitad = v.dir + 4;
+      expect(() => valoresDelBloque(paso, { tipo: 'puntero', dir: mitad })).toThrow(
+        /no apunta al inicio/,
+      );
+      expect(() => valoresDelBloque(paso, valor(paso, 'x'))).toThrow(/pide un puntero/);
+    });
+
+    it('referencias: a otra referencia, colgante y sin original resoluble', () => {
+      const paso = ultimo([
+        { op: 'declarar', linea: 1, nombre: 'x', tipo: 'int', valor: { entero: 7 } },
+        { op: 'declarar', linea: 2, nombre: 'r', tipo: 'int&', valor: { variable: 'x' } },
+        { op: 'declarar', linea: 3, nombre: 'r2', tipo: 'int&', valor: { variable: 'r' } },
+        { op: 'asignar', linea: 4, nombre: 'r2', valor: { entero: 9 } },
+      ]);
+      expect(valor(paso, 'r2')).toEqual(valor(paso, 'x'));
+      expect(valor(paso, 'x')).toMatchObject({ tipo: 'entero', n: 9 });
+      const conRef = (id: string): Paso => ({
+        ...paso,
+        pila: [
+          {
+            funcion: 'main',
+            variables: [
+              {
+                forma: 'referencia',
+                id: 'r',
+                nombre: 'r',
+                tipo: 'int&',
+                de: { id, nombre: 'x', funcion: 'main' },
+              },
+            ],
+          },
+        ],
+      });
+      expect(() => buscarValor(conRef(''), 'r')).toThrow(/«r» está colgante/);
+      expect(() => buscarValor(conRef('main@0.nadie'), 'r')).toThrow(/no se pudo resolver/);
+    });
+
+    it('el error de una pregunta nombra la traza, la pregunta y la variable', () => {
+      expect(() =>
+        prepararDefinicion(
+          {
+            ...TRAZAS['arreglo-copia'],
+            preguntas: [
+              {
+                despuesDeLinea: 83,
+                consulta: { tipo: 'arreglo', puntero: 'otro.tam' },
+                pista: 'p',
+              },
+            ],
+          },
+          'prueba',
+        ),
+      ).toThrow('traza «prueba», pregunta 1 («otro.tam»): la consulta de arreglo pide un puntero.');
+    });
+  });
+
+  it('los «línea N» que citan guías, pistas y errores existen y dicen lo que se cuenta', () => {
+    const textos = (id: 'intercambio' | 'arreglo-copia'): string[] => {
+      const def: DefinicionTraza = TRAZAS[id];
+      return [
+        ...def.guia.anotar,
+        ...def.guia.marcar,
+        ...def.guia.comprobaciones,
+        ...def.preguntas.flatMap((p) => [p.pista, ...(p.errores ?? []).map((e) => e.significa)]),
+      ];
+    };
+    const citas = (texto: string) => [...texto.matchAll(/línea (\d+)( de Arreglo\.cpp)?/g)];
+    const arreglo = leerArchivo('estructura-de-datos/00-bases/arreglo-copia', 'Arreglo.cpp').split(
+      '\n',
+    );
+    let vistas = 0;
+    for (const id of ['intercambio', 'arreglo-copia'] as const) {
+      const tabla = id === 'intercambio' ? LINEAS_INTERCAMBIO : LINEAS_ARREGLO_COPIA;
+      for (const t of textos(id)) {
+        for (const [, n, deArreglo] of citas(t)) {
+          vistas += 1;
+          if (deArreglo === undefined)
+            expect(Object.hasOwn(tabla, Number(n)), `${id}: ${t}`).toBe(true);
+          // «el for de la línea 20 de Arreglo.cpp» (constructor de copia).
+          else expect(arreglo[Number(n) - 1]).toContain('for (int i = 0; i < tam; i++)');
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThanOrEqual(4);
   });
 
   it('una definición rota detiene el build con su motivo', () => {
@@ -170,6 +393,23 @@ describe('Traza (build)', () => {
       expect(html).toContain(`id="${ref}"`);
       expect(c.atributos.get('maxlength')).toBe('120');
     }
+  });
+
+  it.each([
+    ['intercambio', 'Intercambio.cpp con números de línea (12–17)', 4, 'Respuesta: 8.'],
+    [
+      'arreglo-copia',
+      'main.cpp con números de línea (25–95)',
+      5,
+      'Respuesta: 1 8 3 5 (un bloque de 4 int).',
+    ],
+  ])('la traza %s se arma en el build', async (traza, codigo, campos, respuesta) => {
+    const contenedor = await AstroContainer.create();
+    const h = await contenedor.renderToString(Traza, { props: { traza } });
+    expect(h).toContain(codigo);
+    expect(h).toContain(respuesta);
+    expect(etiquetas(h).filter((e) => e.nombre === 'input')).toHaveLength(campos);
+    expect(etiquetas(h).filter((e) => e.atributos.has('style'))).toEqual([]);
   });
 
   it('una traza desconocida detiene el build', async () => {

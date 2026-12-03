@@ -6,6 +6,7 @@ import {
   cargasExternasJs,
   esUrlExterna,
   etiquetas,
+  hijosDirectos,
 } from '../scripts/lib/dist.ts';
 import { buscarSecretos, esArchivoProhibido } from '../scripts/lib/secretos.ts';
 
@@ -197,5 +198,31 @@ describe('análisis de dist/', () => {
 
   it('el marcador de dato pendiente es el esperado', () => {
     expect(MARCADOR_PENDIENTE).toBe('[' + 'COMPLETAR');
+  });
+});
+
+describe('hijosDirectos', () => {
+  const hijos = (html: string, id: string) => {
+    const padre = etiquetas(html).find((e) => e.atributos.get('id') === id);
+    if (padre === undefined) throw new Error('sin padre');
+    return hijosDirectos(html, padre).map((e) => e.atributos.get('id') ?? e.nombre);
+  };
+
+  it('solo los hijos directos, no los nietos', () => {
+    const html =
+      '<main><section id="t"><h2 id="a">A</h2><div id="b"><p id="nieto" data-esencial>x</p></div>' +
+      '<figure id="c"><img src="i.png" alt=""><svg><path d="M0 0"/><title>t</title></svg></figure></section><p id="fuera"></p></main>';
+    expect(hijos(html, 't')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('salta comentarios, texto crudo y valores con «>»', () => {
+    const html =
+      '<section id="t"><!-- <div> --><p id="a" aria-label="primero -> segundo">a</p>' +
+      '<script>if (1 < 2) { "</div>"; }</script><br><p id="b"></p></section>';
+    expect(hijos(html, 't')).toEqual(['a', 'script', 'br', 'b']);
+  });
+
+  it('falla si el elemento no se cierra', () => {
+    expect(() => hijos('<section id="t"><p>', 't')).toThrow(/no se cierra/);
   });
 });

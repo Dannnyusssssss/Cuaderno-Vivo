@@ -1,0 +1,9 @@
+Valor de x (-1000 a 1000): Entrada invalida: escribe un numero entero.
+Valor de x (-1000 a 1000): Fuera de rango: x va de -1000 a 1000.
+Valor de x (-1000 a 1000): 
+*p = -3
+x = -3, *p = -6
+v + 0: -3  (0 bytes despues de v)
+v + 1: -2  (4 bytes despues de v)
+v + 2: -1  (8 bytes despues de v)
+v + 3: 0  (12 bytes despues de v)

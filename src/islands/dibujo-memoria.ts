@@ -3,7 +3,14 @@
 // (nunca HTML en texto), más las flechas de los punteros en un SVG encima.
 
 import { hex, textoDeValor, type Paso, type Valor } from '../engines/memoria.ts';
-import { errorDeBloque, estadoBloque, estadoValor, textoAviso } from '../lib/dibujo-memoria.ts';
+import {
+  errorDeBloque,
+  estadoBloque,
+  estadoValor,
+  estadoVariable,
+  textoAviso,
+  textoDeReferencia,
+} from '../lib/dibujo-memoria.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -39,18 +46,43 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso): void {
     } else {
       const lista = el('ul', 'marco__variables');
       for (const v of marco.variables) {
-        const fila = el('li', 'var');
+        const fila = el('li', v.forma === 'simple' ? 'var' : `var var--${v.forma}`);
         marcar(fila, v.id, cambios);
-        fila.dataset['estado'] = estadoValor(paso, v.id, v.valor);
-        const valor = el('span', 'var__valor', textoDeValor(v.valor));
-        apuntaA(valor, v.valor);
-        fila.append(
-          el('span', 'var__nombre', v.nombre),
-          el('span', 'var__tipo', v.tipo),
-          valor,
-          el('span', 'var__dir', `en ${hex(v.dir)}`),
-        );
-        fila.dataset['dir'] = String(v.dir);
+        fila.dataset['estado'] = estadoVariable(paso, v);
+        fila.append(el('span', 'var__nombre', v.nombre), el('span', 'var__tipo', v.tipo));
+        if (v.forma === 'simple') {
+          const valor = el('span', 'var__valor', textoDeValor(v.valor));
+          apuntaA(valor, v.valor);
+          fila.append(valor);
+        } else if (v.forma === 'referencia') {
+          fila.append(el('span', 'var__valor', textoDeReferencia(v, marco)));
+        }
+        // Una referencia no tiene dirección propia: ninguna flecha llega a ella.
+        if (v.forma === 'referencia') {
+          fila.append(el('span', 'var__dir', 'otro nombre: sin dirección propia'));
+        } else {
+          fila.append(el('span', 'var__dir', `en ${hex(v.dir)}`));
+          fila.dataset['dir'] = String(v.dir);
+        }
+        if (v.forma === 'objeto') {
+          const campos = el('dl', 'var__campos');
+          for (const c of v.campos) {
+            const campo = el('div', 'campo');
+            marcar(campo, c.id, cambios);
+            campo.dataset['estado'] = estadoValor(paso, c.id, c.valor);
+            const nombre = el('dt', undefined, `${c.nombre} `);
+            nombre.append(el('span', 'var__tipo', c.tipo));
+            const valor = el('dd', undefined, textoDeValor(c.valor));
+            apuntaA(valor, c.valor);
+            campo.append(nombre, valor);
+            // El colgante de un campo lleva también su texto (nunca solo color).
+            const avisoCampo = textoAviso(paso, c.id);
+            if (avisoCampo !== undefined)
+              campo.append(el('span', 'etiqueta etiqueta--error', avisoCampo));
+            campos.append(campo);
+          }
+          fila.append(campos);
+        }
         const aviso = textoAviso(paso, v.id);
         if (aviso !== undefined) fila.append(el('span', 'etiqueta etiqueta--error', aviso));
         lista.append(fila);

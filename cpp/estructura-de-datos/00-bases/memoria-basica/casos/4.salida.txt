@@ -1,0 +1,9 @@
+Valor de x (-1000 a 1000): Fuera de rango: x va de -1000 a 1000.
+Valor de x (-1000 a 1000): Fuera de rango: x va de -1000 a 1000.
+Valor de x (-1000 a 1000): 
+*p = 1000
+x = 1000, *p = 2000
+v + 0: 1000  (0 bytes despues de v)
+v + 1: 1001  (4 bytes despues de v)
+v + 2: 1002  (8 bytes despues de v)
+v + 3: 1003  (12 bytes despues de v)

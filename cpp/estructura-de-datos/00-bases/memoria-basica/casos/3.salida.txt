@@ -1,0 +1,2 @@
+Valor de x (-1000 a 1000): 
+No hay mas datos.

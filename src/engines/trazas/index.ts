@@ -13,14 +13,25 @@ import {
   type IdEscenarioMemoria,
   type Variante,
 } from '../escenarios/index.ts';
-import { generarPasos, type Paso, type Valor } from '../memoria.ts';
+import {
+  generarPasos,
+  type Paso,
+  type Valor,
+  type Variable,
+  type VariableObjeto,
+  type VariableSimple,
+} from '../memoria.ts';
 import { fichasTraza, sinNullFinal } from '../../lib/practica.ts';
 
+// Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
+// objeto de la pila); una referencia se sigue hasta la variable original.
 export type Consulta =
   /** El valor de una variable entera, o a qué apunta un puntero (dato del nodo, NULL o colgante). */
   | { readonly tipo: 'valor'; readonly variable: string }
   /** Los datos de la cadena desde un puntero, siguiendo `sig` hasta NULL. */
-  | { readonly tipo: 'cadena'; readonly desde: string };
+  | { readonly tipo: 'cadena'; readonly desde: string }
+  /** Los valores del arreglo del heap al que apunta un puntero (NULL o colgante si no hay). */
+  | { readonly tipo: 'arreglo'; readonly puntero: string };
 
 export interface PreguntaTraza {
   /** Después de ejecutar esta línea del código… */
@@ -138,6 +149,174 @@ export const TRAZAS = {
       },
     ],
   },
+  intercambio: {
+    titulo: 'Traza a mano: intercambiar por referencia',
+    escenario: 'intercambio',
+    variante: 'referencia',
+    datos: [3, 8],
+    guia: {
+      anotar: [
+        'Una columna por variable de main que se pasa: xr e yr, con su valor.',
+        'Debajo, el marco de intercambiarReferencia: a y b sin casilla propia (escribe «a es xr» y «b es yr») y aux con su casilla.',
+      ],
+      marcar: [
+        'Una referencia es una flecha con la etiqueta «es»: lo que se escribe en a va a la casilla de xr.',
+        'Al volver, tacha el marco de la función (a, b y aux); xr e yr quedan con lo último que se escribió en ellas.',
+      ],
+      comprobaciones: [
+        'Después de la línea 15, a y b valen lo mismo: si no, olvidaste que a = b no toca b.',
+        'Al terminar, xr e yr están intercambiados; si siguen igual, trazaste por valor.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 15,
+        consulta: { tipo: 'valor', variable: 'xr' },
+        pista: 'a es otro nombre de xr: a = b copia el 8 de b (que es yr) en la casilla de xr.',
+        errores: [
+          {
+            respuesta: '3',
+            significa:
+              'Trazaste a como una copia, que es lo que pasa en intercambiarValor. Aquí a es xr: escribir en a escribe en xr. Corrige: a no tiene casilla propia; anota el 8 en la de xr.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 15,
+        consulta: { tipo: 'valor', variable: 'b' },
+        pista:
+          'a = b solo cambia lo que está a la izquierda del =: b, que es yr, sigue con su 8. Por eso aux guardó antes el 3.',
+        errores: [
+          {
+            respuesta: '3',
+            significa:
+              'a = b no es un intercambio: copia b en a y b no cambia. Corrige: en cada asignación, cambia solo la casilla de la izquierda.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 16,
+        consulta: { tipo: 'valor', variable: 'yr' },
+        pista: 'b = aux escribe en yr (b es yr) el 3 que aux guardó en la línea 14.',
+        errores: [
+          {
+            respuesta: '8',
+            significa:
+              'Falta aplicar b = aux sobre yr: b es otro nombre de yr. Corrige: escribe en la casilla de yr el valor de aux.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 17,
+        consulta: { tipo: 'valor', variable: 'xr' },
+        pista:
+          'Al volver desaparecen a, b y aux, pero los cambios se hicieron en xr e yr: quedan intercambiados.',
+        errores: [
+          {
+            respuesta: '3',
+            significa:
+              'Eso pasa por valor, donde la función cambia copias que se borran al volver. Por referencia, a y b eran xr e yr. Corrige: al volver, tacha a, b y aux sin tocar xr ni yr.',
+          },
+        ],
+      },
+    ],
+  },
+  'arreglo-copia': {
+    titulo: 'Traza a mano: el Arreglo con copia profunda',
+    escenario: 'arreglo-copia',
+    datos: [5, 8, 3, 1],
+    guia: {
+      anotar: [
+        'Una caja por objeto de main (original, copia y otro) con sus dos campos: datos (una flecha) y tam.',
+        'Un bloque por cada new int[], con su dirección de ejemplo y sus casillas en fila.',
+      ],
+      marcar: [
+        'datos es una flecha desde el campo hasta su bloque; dos flechas al mismo bloque son la señal de una copia superficial.',
+        'Un bloque liberado se tacha con una X (como el viejo de otro tras operator=); mismo no es una caja: escribe «mismo es otro» al lado de otro.',
+      ],
+      comprobaciones: [
+        'Ninguna flecha de datos comparte bloque con otra: cada objeto tiene el suyo.',
+        'Al final cuentas cuatro new[] (tres constructores y operator=) y cuatro delete[] (operator= y tres destructores): ningún bloque sin tachar.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 53,
+        consulta: { tipo: 'arreglo', puntero: 'copia.datos' },
+        pista:
+          'El constructor de copia pide un bloque nuevo para copia y copia en él los 4 valores de original, uno por uno.',
+        errores: [
+          {
+            respuesta: '0 0 0 0',
+            significa:
+              'Pedir el bloque no basta: el constructor de copia también copia cada valor (el for de la línea 20 de Arreglo.cpp). Corrige: llena el bloque nuevo con los valores de original.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 71,
+        consulta: { tipo: 'arreglo', puntero: 'original.datos' },
+        pista:
+          'copia.asignar(2, 9) escribe en el bloque de copia; el de original es otro bloque y no cambia.',
+        errores: [
+          {
+            respuesta: '5 8 9 1',
+            significa:
+              'Eso pasaría con una copia superficial: los dos objetos compartirían un bloque. El constructor de copia le dio a copia el suyo. Corrige: escribe el 9 solo en el bloque de copia.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 77,
+        consulta: { tipo: 'arreglo', puntero: 'original.datos' },
+        pista:
+          'intercambiar(0, 3) cambia el primero (5) con el último (1) en el bloque de original.',
+        errores: [
+          {
+            respuesta: '5 8 3 1',
+            significa:
+              'intercambiar sí modifica el bloque de original: escribe en las posiciones 0 y n - 1. Corrige: cambia de lugar el primero y el último.',
+          },
+          {
+            respuesta: '8 5 3 1',
+            significa:
+              'Intercambiaste las posiciones 0 y 1. n - 1 es la última posición (3 con cuatro elementos). Corrige: cambia el 5 con el 1.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 83,
+        consulta: { tipo: 'arreglo', puntero: 'otro.datos' },
+        pista:
+          'operator= pide un bloque nuevo, copia en él los valores de copia, libera el bloque viejo de otro y guarda la dirección nueva en otro.datos.',
+        errores: [
+          {
+            respuesta: '0',
+            significa:
+              'Ese era el bloque viejo de otro (un solo 0): operator= lo liberó con delete[] y otro.datos ya apunta al bloque nuevo. Corrige: tacha el viejo y mueve la flecha.',
+          },
+          {
+            respuesta: '5 8 3 1',
+            significa:
+              'otro = copia copia desde copia, que ya tenía el 9 en la posición 2 (línea 71). Corrige: copia el bloque de copia, no el de original.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 89,
+        consulta: { tipo: 'arreglo', puntero: 'mismo.datos' },
+        pista:
+          'mismo es otro nombre de otro: dentro de operator=, this == &otro, así que no se copia ni se libera nada.',
+        errores: [
+          {
+            respuesta: 'colgante',
+            significa:
+              'Pasaría si operator= liberara el bloque antes de copiar y no tuviera el if: otro se borraría sus propios datos. Con el if (this == &otro) no se toca nada. Corrige: deja el bloque como estaba.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza>;
 
 export type IdTraza = keyof typeof TRAZAS;
@@ -176,12 +355,71 @@ export function pasoDespuesDe(pasos: readonly Paso[], linea: number, vez = 1): P
   return undefined;
 }
 
-function buscarVariable(paso: Paso, nombre: string) {
+/** Una referencia se sigue hasta la variable original (simple u objeto). */
+function sinReferencia(paso: Paso, v: Variable): VariableSimple | VariableObjeto {
+  if (v.forma !== 'referencia') return v;
+  if (v.de.id === '')
+    throw new Error(`traza: la referencia «${v.nombre}» está colgante en ese paso.`);
+  const original = paso.pila.flatMap((marco) => marco.variables).find((x) => x.id === v.de.id);
+  if (original === undefined || original.forma === 'referencia') {
+    throw new Error(
+      `traza: no se pudo resolver la referencia «${v.nombre}» (solo se siguen hasta variables de la pila).`,
+    );
+  }
+  return original;
+}
+
+/**
+ * El valor de la variable (o de la ruta «objeto.campo») en el marco más alto que la
+ * tenga. Una referencia se sigue hasta la original; un objeto entero no tiene un
+ * valor que preguntar (se pregunta por uno de sus campos).
+ */
+export function buscarValor(paso: Paso, ruta: string): Valor | undefined {
+  const punto = ruta.indexOf('.');
+  const nombre = punto < 0 ? ruta : ruta.slice(0, punto);
+  const campo = punto < 0 ? undefined : ruta.slice(punto + 1);
   for (let m = paso.pila.length - 1; m >= 0; m -= 1) {
     const v = paso.pila[m]?.variables.find((x) => x.nombre === nombre);
-    if (v !== undefined) return v;
+    if (v === undefined) continue;
+    const original = sinReferencia(paso, v);
+    if (campo === undefined) {
+      if (original.forma === 'objeto')
+        throw new Error(`traza: «${nombre}» es un objeto, no tiene un valor.`);
+      return original.valor;
+    }
+    if (original.forma !== 'objeto')
+      throw new Error(`traza: «${nombre}» no es un objeto (no tiene campos).`);
+    const c = original.campos.find((x) => x.nombre === campo);
+    if (c === undefined) throw new Error(`traza: «${nombre}» no tiene el campo «${campo}».`);
+    return c.valor;
   }
   return undefined;
+}
+
+/** Los valores del arreglo del heap al que apunta un puntero, en fichas y en palabras. */
+export function valoresDelBloque(paso: Paso, valor: Valor): { fichas: string; palabras: string } {
+  if (valor.tipo !== 'puntero') throw new Error('traza: la consulta de arreglo pide un puntero.');
+  if (valor.dir === null) return { fichas: 'NULL', palabras: 'NULL' };
+  const dir = valor.dir;
+  const bloque = valor.local === undefined ? paso.heap.find((b) => b.dir === dir) : undefined;
+  if (bloque?.arreglo !== true) {
+    throw new Error('traza: el puntero no apunta al inicio de un arreglo del heap.');
+  }
+  const datos = bloque.campos.map((c) => {
+    if (c.valor.tipo !== 'entero' || c.valor.sinIniciar === true) {
+      throw new Error('traza: el arreglo tiene casillas sin un entero conocido.');
+    }
+    return String(c.valor.n);
+  });
+  const lista = datos.join(' ');
+  if (bloque.liberado) {
+    return {
+      fichas: 'COLGANTE',
+      palabras: `colgante (apunta al bloque liberado que tenía ${lista})`,
+    };
+  }
+  const cuantos = datos.length === 1 ? '1 int' : `${String(datos.length)} int`;
+  return { fichas: lista, palabras: `${lista} (un bloque de ${cuantos})` };
 }
 
 /** A qué apunta un puntero, en fichas y en palabras. */
@@ -241,7 +479,7 @@ export function prepararDefinicion(def: DefinicionTraza, id: string): TrazaPrepa
   const variante =
     def.variante === undefined ? variantes[0] : variantes.find((v) => v.id === def.variante);
   if (variante === undefined) throw new Error(`traza «${id}»: variante desconocida.`);
-  const pasos = generarPasos(variante.construir(def.datos ?? []));
+  const pasos = generarPasos(variante.construir(def.datos ?? variante.datos?.porDefecto ?? []));
   const preguntas: PreguntaPreparada[] = def.preguntas.map((p, k) => {
     const en = `traza «${id}», pregunta ${String(k + 1)}`;
     // La línea debe estar en el tramo de código que muestra la traza.
@@ -257,27 +495,39 @@ export function prepararDefinicion(def: DefinicionTraza, id: string): TrazaPrepa
     if (paso === undefined) {
       throw new Error(`${en}: la línea ${String(p.despuesDeLinea)} no se ejecuta esa vez.`);
     }
-    const nombre = p.consulta.tipo === 'valor' ? p.consulta.variable : p.consulta.desde;
-    const variable = buscarVariable(paso, nombre);
-    if (variable === undefined) throw new Error(`${en}: «${nombre}» no existe en ese paso.`);
+    const c = p.consulta;
+    const nombre = c.tipo === 'valor' ? c.variable : c.tipo === 'cadena' ? c.desde : c.puntero;
     const vez = p.vez !== undefined && p.vez > 1 ? ` (la vez ${String(p.vez)})` : '';
     const momento = `Después de la línea ${String(p.despuesDeLinea)}${vez}`;
     let texto: string;
     let esperada: string;
     let respuesta: string;
-    if (p.consulta.tipo === 'cadena') {
-      const datos = cadenaDesde(paso, variable.valor);
-      texto = `${momento}: ¿qué datos se recorren desde ${nombre} siguiendo sig? Escríbelos en orden (por ejemplo «1 2 3»).`;
-      esperada = datos.length === 0 ? 'NULL' : datos.map(String).join(' ');
-      respuesta = [...datos.map(String), 'NULL'].join(' → ');
-    } else {
-      const d = destino(paso, variable.valor);
-      texto =
-        variable.valor.tipo === 'entero'
-          ? `${momento}: ¿cuánto vale ${nombre}?`
-          : `${momento}: ¿a qué apunta ${nombre}? Escribe el dato de ese nodo, NULL o «colgante».`;
-      esperada = d.fichas;
-      respuesta = d.palabras;
+    // Todo el cálculo de la respuesta: cualquier fallo sale con la traza, la pregunta y el nombre.
+    try {
+      const valor = buscarValor(paso, nombre);
+      if (valor === undefined) throw new Error(`«${nombre}» no existe en ese paso.`);
+      if (c.tipo === 'cadena') {
+        const datos = cadenaDesde(paso, valor);
+        texto = `${momento}: ¿qué datos se recorren desde ${nombre} siguiendo sig? Escríbelos en orden (por ejemplo «1 2 3»).`;
+        esperada = datos.length === 0 ? 'NULL' : datos.map(String).join(' ');
+        respuesta = [...datos.map(String), 'NULL'].join(' → ');
+      } else if (c.tipo === 'arreglo') {
+        const d = valoresDelBloque(paso, valor);
+        texto = `${momento}: ¿qué valores guarda, en orden, el bloque al que apunta ${nombre}? Escríbelos separados por espacios (por ejemplo «1 2 3»), o NULL o «colgante».`;
+        esperada = d.fichas;
+        respuesta = d.palabras;
+      } else {
+        const d = destino(paso, valor);
+        texto =
+          valor.tipo === 'entero'
+            ? `${momento}: ¿cuánto vale ${nombre}?`
+            : `${momento}: ¿a qué apunta ${nombre}? Escribe el dato de ese nodo, NULL o «colgante».`;
+        esperada = d.fichas;
+        respuesta = d.palabras;
+      }
+    } catch (e) {
+      const motivo = (e instanceof Error ? e.message : String(e)).replace(/^traza: /, '');
+      throw new Error(`${en} («${nombre}»): ${motivo}`, { cause: e });
     }
     const cadena = p.consulta.tipo === 'cadena';
     const errores: Record<string, string> = {};

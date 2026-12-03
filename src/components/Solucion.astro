@@ -1,0 +1,15 @@
+---
+// Solución de un ejercicio propuesto: su código completo con BloqueCodigo
+// («uso: solucion»). Sin estilos propios a propósito: un componente con estilos
+// con alcance le pasa a sus hijos el atributo data-astro-cid-…, y BloqueCodigo
+// rechaza toda prop que no conoce (una prop mal escrita no pasa en silencio).
+import BloqueCodigo from './BloqueCodigo.astro';
+
+interface Props {
+  ejercicio: string;
+}
+
+const { ejercicio } = Astro.props;
+---
+
+<BloqueCodigo ejercicio={ejercicio} uso="solucion" />

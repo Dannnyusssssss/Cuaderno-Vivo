@@ -471,6 +471,36 @@ const camposUnidad = z.strictObject(
       },
       OBJETO,
     ),
+    /**
+     * Ejercicios propuestos (paso 7, solo en Completo): cada uno es un ejercicio de
+     * cpp/ con sus casos; el nivel, el título y el enunciado salen de su meta.json.
+     * Las pistas se abren de a una; la solución es su código completo. Que el
+     * ejercicio exista lo comprueba el build.
+     */
+    propuestos: z
+      .array(
+        z.strictObject(
+          {
+            ejercicio: z
+              .string(tipo('un texto'))
+              .regex(
+                RUTA_EJERCICIO,
+                'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+              ),
+            pistas: z
+              .array(texto(300), LISTA)
+              .min(1, 'Cada ejercicio propuesto lleva al menos una pista.')
+              .max(4, 'Como mucho 4 pistas por ejercicio.'),
+          },
+          OBJETO,
+        ),
+        LISTA,
+      )
+      .min(1, 'Hace falta al menos un ejercicio propuesto.')
+      .max(8, 'Como mucho 8 ejercicios propuestos.')
+      .superRefine(
+        sinRepetidos((p: { ejercicio: string }) => p.ejercicio, 'Ejercicio propuesto repetido.'),
+      ),
     /** Lo que tienes que recordar. */
     recordar: z
       .array(texto(240), LISTA)

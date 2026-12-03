@@ -123,4 +123,21 @@ describe('Uml', () => {
       /Ruta de ejercicio inválida/,
     );
   });
+
+  it('rechaza props desconocidas, pero no la marca de estilos con alcance', async () => {
+    await expect(pintar(Uml, { ejercicio: RUTA, esencial: true })).rejects.toThrow(
+      /prop desconocida «esencial»/,
+    );
+    await expect(
+      pintar(Uml, { ejercicio: RUTA, 'data-astro-cid-abc123': true }),
+    ).resolves.toContain('class="uml"');
+  });
+
+  // Desde MDX (0.6) la prop llega sin comprobación de tipos.
+  it.each([[{}], [{ ejercicio: 5 }], [{ ejercicio: ['estructura-de-datos'] }]])(
+    'una prop «ejercicio» que falta o no es texto detiene el build (%j)',
+    async (props) => {
+      await expect(pintar(Uml, props)).rejects.toThrow(/falta la prop «ejercicio»/);
+    },
+  );
 });

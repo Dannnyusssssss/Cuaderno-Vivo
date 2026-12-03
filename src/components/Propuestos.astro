@@ -1,0 +1,115 @@
+---
+// Ejercicios propuestos de una unidad (DOMAIN.md §9, dentro de «Práctica»): por
+// nivel (básico, intermedio, examen, reto), cada uno con su enunciado, las pistas
+// que se abren de a una y la solución completa: el mismo ejercicio de cpp/ que
+// compila y prueba check-cpp, con sus pestañas y descargas. El nivel, el título
+// y el enunciado salen de su meta.json (una sola fuente). Sin JS propio.
+import Pistas from './Pistas.astro';
+import Solucion from './Solucion.astro';
+import type { Unidad } from '../lib/esquemas-contenido.ts';
+import { leerMeta } from '../lib/ejercicios-cpp.ts';
+import { NOMBRE_NIVEL, ordenarPorNivel } from '../lib/propuestos.ts';
+
+interface Props {
+  propuestos: Unidad['propuestos'];
+}
+
+// Valida cada ejercicio (ruta confinada a cpp/ y meta.json con su esquema): un error detiene el build.
+const ejercicios = ordenarPorNivel(
+  Astro.props.propuestos.map((p) => {
+    const meta = leerMeta(p.ejercicio);
+    return {
+      ejercicio: p.ejercicio,
+      pistas: p.pistas,
+      titulo: meta.titulo,
+      enunciado: meta.enunciado,
+      nivel: meta.nivel,
+      casos: meta.casos.length,
+      id: `propuesto-${p.ejercicio.replaceAll('/', '-')}`,
+    };
+  }),
+  // Del más fácil al más difícil; dentro de un nivel, en el orden del frontmatter.
+);
+---
+
+<section class="propuestos" aria-labelledby="propuestos-titulo">
+  <h3 class="propuestos__titulo" id="propuestos-titulo">
+    Ejercicios propuestos
+  </h3>
+  <p class="propuestos__guia">
+    Escríbelo primero en papel o en tu editor. Abre una pista solo si te atascas y compara con la
+    solución al final.
+  </p>
+  {ejercicios.map((e) => (
+    <article class="propuesto" aria-labelledby={e.id}>
+      <p class="propuesto__nivel">{`Nivel: ${NOMBRE_NIVEL[e.nivel]}`}</p>
+      <h4 class="propuesto__titulo" id={e.id}>
+        {e.titulo}
+      </h4>
+      <p class="propuesto__enunciado">{e.enunciado}</p>
+      <p class="propuesto__casos">
+        {`La solución pasa ${String(e.casos)} casos de prueba, incluidos los de borde.`}
+      </p>
+      <Pistas pistas={e.pistas} />
+      <details class="propuesto__solucion">
+        <summary class="propuesto__ver">Ver la solución</summary>
+        <Solucion ejercicio={e.ejercicio} />
+      </details>
+    </article>
+  ))}
+</section>
+
+<style>
+  .propuestos {
+    margin-block-start: var(--espacio-6);
+  }
+
+  .propuestos__titulo {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  .propuestos__guia {
+    margin: 0 0 var(--espacio-4);
+    color: var(--color-muted-paper);
+  }
+
+  .propuesto {
+    margin-block-end: var(--espacio-5);
+    padding: var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .propuesto__nivel {
+    margin: 0;
+    color: var(--materia-oscuro);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .propuesto__titulo {
+    margin: var(--espacio-1) 0 var(--espacio-2);
+  }
+
+  .propuesto__enunciado,
+  .propuesto__casos {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  .propuesto__casos {
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .propuesto__solucion {
+    margin-block-start: var(--espacio-3);
+  }
+
+  /* Sin display: flex, para no perder el triángulo de desplegar. */
+  .propuesto__ver {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    font-weight: var(--peso-texto-fuerte);
+  }
+</style>

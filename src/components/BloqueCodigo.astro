@@ -11,7 +11,7 @@
 //
 // Prop desde MDX: `ejercicio`, validada con lista blanca por ejercicios-cpp.ts.
 import Codigo from './Codigo.astro';
-import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import {
   archivosNucleo,
   comprobarDeclaraciones,
@@ -25,9 +25,21 @@ import { ruta } from '../lib/url.ts';
 interface Props {
   /** Ruta del ejercicio dentro de cpp/: «estructura-de-datos/00-bases/nodo-cadena». */
   ejercicio: string;
+  /**
+   * «solucion»: el mismo bloque como solución de un ejercicio propuesto (otro
+   * título y otros ids, para que pueda estar en la misma página que su código completo).
+   */
+  uso?: 'solucion';
+  /** Lo deja visible en el modo Esencial (el código núcleo de la unidad). */
+  esencial?: boolean;
 }
 
-sinPropsDesconocidas(Astro.props, ['ejercicio'], 'BloqueCodigo');
+sinPropsDesconocidas(Astro.props, ['ejercicio', 'uso', 'esencial'], 'BloqueCodigo');
+const esencial = marcaEsencial(Astro.props.esencial, 'BloqueCodigo');
+const uso: unknown = Astro.props.uso;
+if (uso !== undefined && uso !== 'solucion') {
+  throw new Error('BloqueCodigo: «uso» solo puede ser «solucion».');
+}
 // Desde MDX puede llegar cualquier cosa: se comprueba el tipo aunque Props diga texto.
 const ejercicio: unknown = Astro.props.ejercicio;
 if (typeof ejercicio !== 'string') {
@@ -35,7 +47,7 @@ if (typeof ejercicio !== 'string') {
 }
 const meta = leerMeta(ejercicio);
 comprobarDeclaraciones(ejercicio);
-const base = `codigo-${ejercicio.replaceAll('/', '-')}`;
+const base = `${uso === 'solucion' ? 'solucion' : 'codigo'}-${ejercicio.replaceAll('/', '-')}`;
 
 // Núcleo de examen: el .h que declara la clase o la función («Nodo»,
 // «Nodo::getDato», «intercambiarValor») y el .cpp de su mismo nombre.
@@ -56,10 +68,10 @@ const hayNotacion = archivos.some((a) => a.cambia);
 const titulo = `${base}-titulo`;
 ---
 
-<section class="bloque-codigo" data-bloque-codigo aria-labelledby={titulo}>
+<section class="bloque-codigo" data-bloque-codigo data-esencial={esencial} aria-labelledby={titulo}>
   <div class="bloque-codigo__cabecera">
     <p class="bloque-codigo__titulo" id={titulo}>
-      Código completo: {meta.titulo}
+      {uso === 'solucion' ? 'Solución' : 'Código completo'}: {meta.titulo}
     </p>
     {hayNotacion && (
       <div

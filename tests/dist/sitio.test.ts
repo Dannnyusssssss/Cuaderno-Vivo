@@ -10,6 +10,7 @@ import {
   type Etiqueta,
   cargasExternasDist,
   etiquetas,
+  hijosDirectos,
   leerTexto,
   listarArchivos,
   urlsDeSrcset,
@@ -485,6 +486,41 @@ describe('páginas de unidad', () => {
       const seccion = todas.find((e) => e.atributos.get('id') === id);
       expect(seccion?.atributos.get('data-modos'), id).toMatch(/\bcompleto\b/);
     }
+  });
+
+  // LCP: el cuerpo espera invisible a la isla de modos, y los módulos corren en el
+  // orden del documento. Si otro módulo va antes, la isla espera a que cargue y corra.
+  it.each(unidades)('%s: el primer módulo de la página es la isla de modos', (p) => {
+    const modulos = etiquetas(leerTexto(DIST, p)).filter(
+      (e) => e.nombre === 'script' && e.atributos.get('type') === 'module',
+    );
+    expect(modulos.length).toBeGreaterThan(0);
+    expect(modulos[0]?.atributos.get('src') ?? '').toMatch(/\/PaginaUnidad\.astro_[^/]*\.js$/);
+  });
+
+  // Modo Esencial: en la teoría quedan los títulos y los bloques marcados. Un subtema
+  // sin ningún bloque esencial dejaría su título solo (DOMAIN.md §5: cada modo se lee solo).
+  it.each(unidades)('%s: cada subtema tiene al menos un bloque esencial', (p) => {
+    const html = leerTexto(DIST, p);
+    const teoria = etiquetas(html).find((e) => e.atributos.get('id') === 'teoria');
+    expect(teoria, 'falta la sección de teoría').toBeDefined();
+    if (teoria === undefined) return;
+    // Solo cuentan los hijos directos: el CSS oculta en Esencial todo hijo directo
+    // sin la marca, aunque tenga dentro un bloque marcado.
+    const hijos = hijosDirectos(html, teoria);
+    const esSubtema = (e: Etiqueta) =>
+      (e.nombre === 'h2' || e.nombre === 'h3') &&
+      /^[0-9]+(-[0-9]+){1,2}$/.test(e.atributos.get('id') ?? '');
+    const titulos = hijos.flatMap((e, i) => (esSubtema(e) ? [{ e, i }] : []));
+    expect(titulos.length).toBeGreaterThan(0);
+    titulos.forEach(({ e, i }, k) => {
+      const hasta = titulos[k + 1]?.i ?? hijos.length;
+      const esenciales = hijos.slice(i + 1, hasta).filter((x) => x.atributos.has('data-esencial'));
+      expect(
+        esenciales.length,
+        `subtema #${e.atributos.get('id') ?? ''} sin bloque esencial`,
+      ).toBeGreaterThan(0);
+    });
   });
 });
 

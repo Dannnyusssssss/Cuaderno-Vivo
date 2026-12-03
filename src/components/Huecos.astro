@@ -199,6 +199,12 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
   /* El código con huecos: mismo bloque oscuro que el código completo. */
   .huecos__codigo {
     --color-foco: var(--color-focus-ink);
+    /*
+     * Contenedor de los textos ocultos a la vista («(hueco)», las etiquetas), que van
+     * con position: absolute: sin esto escapan del desplazamiento y en una línea
+     * larga ensanchan la página (scroll horizontal a 375 px).
+     */
+    position: relative;
     overflow-x: auto;
     margin: 0;
     padding: var(--espacio-5);

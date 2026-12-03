@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ErrorEscenario,
+  esSimple,
   TOPES,
   generarPasos,
   type Escenario,
@@ -17,7 +18,7 @@ const ultimo = (pasos: readonly Paso[]): Paso => {
   return p;
 };
 const variables = (p: Paso) =>
-  Object.fromEntries((p.pila.at(-1)?.variables ?? []).map((v) => [v.nombre, v]));
+  Object.fromEntries((p.pila.at(-1)?.variables ?? []).filter(esSimple).map((v) => [v.nombre, v]));
 const escenario = (operaciones: readonly Operacion[], lineas = 30): Escenario => ({
   lineas,
   funcion: 'main',
@@ -79,7 +80,7 @@ describe('pila: ámbitos, marcos y recursión', () => {
     const ids = fin.pila.flatMap((m) => m.variables.map((v) => v.id));
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
-    const dirs = fin.pila.flatMap((m) => m.variables.map((v) => v.dir));
+    const dirs = fin.pila.flatMap((m) => m.variables.filter(esSimple).map((v) => v.dir));
     expect(new Set(dirs).size).toBe(3);
   });
 
@@ -106,7 +107,7 @@ describe('pila: ámbitos, marcos y recursión', () => {
       }
     }
     const fin = ultimo(generarPasos(escenario(ops, 1)));
-    const dirs = fin.pila.flatMap((m) => m.variables.map((v) => v.dir));
+    const dirs = fin.pila.flatMap((m) => m.variables.filter(esSimple).map((v) => v.dir));
     // Heap como mucho: 32 bloques de hasta 0x40 desde 0x100.
     expect(Math.min(...dirs)).toBeGreaterThan(0x100 + TOPES.bloques * 0x40);
   });

@@ -1,0 +1,56 @@
+---
+// Pistas de un ejercicio propuesto que se abren de a una (DOMAIN.md §9), sin JS:
+// cada pista va dentro de la anterior, así que la 2 solo aparece al abrir la 1.
+interface Props {
+  pistas: readonly string[];
+  /** Número de la primera pista de esta lista (1 al empezar). */
+  numero?: number;
+  /** Total de pistas del ejercicio. */
+  total?: number;
+}
+
+const { pistas, numero = 1, total = pistas.length } = Astro.props;
+// El esquema ya exige de 1 a 4 pistas; aquí se comprueba igual para no fallar en silencio.
+if (pistas.length === 0) throw new Error('Pistas: hace falta al menos una pista.');
+if (!Number.isSafeInteger(numero) || !Number.isSafeInteger(total) || numero < 1 || total < numero) {
+  throw new Error('Pistas: «numero» y «total» deben ser enteros con 1 ≤ numero ≤ total.');
+}
+const [primera, ...resto] = pistas;
+---
+
+{primera !== undefined && (
+  <details class="pista">
+    <summary class="pista__resumen">{`Pista ${String(numero)} de ${String(total)}`}</summary>
+    <p class="pista__texto">{primera}</p>
+    {resto.length > 0 && <Astro.self pistas={resto} numero={numero + 1} total={total} />}
+  </details>
+)}
+
+<style>
+  .pista {
+    margin-block-start: var(--espacio-2);
+    padding-inline-start: var(--espacio-3);
+    border-inline-start: 2px solid var(--color-paper-line);
+  }
+
+  /* Sin display: flex, para no perder el triángulo de desplegar. */
+  .pista__resumen {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .pista__texto {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  /* Impreso: las pistas se ven todas (la solución no: decisión del proyecto). En un
+     navegador sin ::details-content se imprime solo el resumen de cada pista. */
+  @media print {
+    .pista::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>

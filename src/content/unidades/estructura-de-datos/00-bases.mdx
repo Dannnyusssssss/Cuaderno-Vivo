@@ -1,0 +1,636 @@
+---
+materia: estructura-de-datos
+unidad: '0'
+titulo: Antes de empezar
+subtemas: ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7']
+revisado: 2026-12-03
+prerrequisitos: []
+frase: 'Cada variable es una caja con dirección: un puntero guarda la dirección de otra caja, y lo que pides con new lo devuelves con delete.'
+idea:
+  - 'Idea central: cada variable ocupa bytes en una dirección de memoria; un puntero guarda una de esas direcciones y con * llegas a lo que hay ahí.'
+  - 'Cuándo usar el heap (new): cuando el tamaño se conoce recién al ejecutar o cuando el dato debe seguir vivo después de que termine la función que lo creó.'
+  - 'Cuándo no: si el tamaño es fijo y el dato solo se usa dentro de una función, una variable local en la pila basta y se libera sola al salir.'
+  - 'Costo: en la pila, reservar y liberar es casi gratis y automático; new y delete le piden y le devuelven un bloque al administrador del heap, tardan más y liberar queda a tu cargo.'
+  - 'Trampa principal: usar un puntero después de su delete (colgante) o liberar dos veces el mismo bloque; después de cada delete, deja el puntero en NULL.'
+sinChips: 'La Unidad 0 repasa las bases de C++ y de la memoria: no estudia un algoritmo ni una estructura con complejidad o estabilidad que medir.'
+trampas:
+  - error: 'Liberar con delete lo que se pidió con new[] (o con delete[] lo que se pidió con new).'
+    explicacion: 'Síntoma: el programa a veces funciona y a veces se cae al terminar; es comportamiento indefinido, y el compilador no siempre avisa. Corrección: lo que se pide con new se libera con delete, y lo que se pide con new[], con delete[]. Antes de escribir el delete, mira cómo se escribió el new.'
+  - error: 'Usar un puntero después de su delete (puntero colgante).'
+    explicacion: 'Síntoma: lees valores raros o el programa se cae lejos de la línea culpable, porque el puntero sigue guardando la dirección de un bloque ya liberado. Corrección: después de delete p; escribe p = NULL; y compara con NULL antes de usar un puntero. En la traza de la cadena (Práctica) el puntero queda marcado «colgante».'
+  - error: 'Liberar dos veces el mismo bloque (doble liberación).'
+    explicacion: 'Síntoma: el programa se cae al final o la memoria se corrompe; pasa cuando dos punteros, o dos objetos, guardan la misma dirección y cada uno hace su delete. Corrección: cada bloque tiene un solo dueño que lo libera una vez, y una clase con un puntero al heap copia en profundidad. Míralo en «¿Y si libero dos veces?» (0.4) y en «¿Y si no escribo el constructor de copia?» (0.5).'
+  - error: 'Olvidar el delete (fuga de memoria).'
+    explicacion: 'Síntoma: el programa no falla, pero cada bloque que se pide y no se devuelve queda perdido; en un programa que corre mucho tiempo, la memoria usada crece sin parar. Corrección: cada new tiene su delete en todos los caminos de salida; para liberar una cadena, guarda el siguiente antes del delete. Míralo en «¿Y si olvido el delete?» (0.4).'
+  - error: 'Escribir *p + 1 cuando querías el elemento siguiente, *(p + 1).'
+    explicacion: 'Síntoma: obtienes el primer valor más 1 en lugar del segundo elemento, porque el * se aplica antes que la suma. Corrección: con aritmética de punteros, primero los paréntesis y después el *: *(p + i) es lo mismo que p[i].'
+  - error: 'Pasar por valor cuando la función debe cambiar la variable del que llama.'
+    explicacion: 'Síntoma: dentro de la función el cambio ocurre, pero al volver la variable original sigue igual, porque la función trabajó sobre una copia. Corrección: recibe int& (referencia) o int* (puntero, y llama con &x). Míralo con la variante «Por valor» del simulador de 0.3.'
+  - error: 'Escribir el cuerpo de una función en un .h que incluyen dos .cpp.'
+    explicacion: 'Síntoma: cada .cpp compila bien, pero el enlazador falla con «multiple definition» (definición múltiple), porque la misma función quedó definida en los dos archivos objeto. Corrección: en el .h van las declaraciones, terminadas en punto y coma, y en el .cpp las definiciones con su cuerpo. Las guardas no lo evitan: solo impiden pegar el .h dos veces en el mismo .cpp.'
+  - error: 'Leer una variable o un bloque de new[] antes de darle un valor.'
+    explicacion: 'Síntoma: aparece un valor imprevisible (basura), que puede cambiar entre ejecuciones, porque ni una variable local ni un bloque de new int[n] empiezan en 0. Corrección: inicializa al declarar (int x = 0;) y llena el bloque con un ciclo antes de leerlo, como hace el constructor de Arreglo.'
+papel:
+  - 'Qué anotar: divide la hoja en dos zonas, la pila a la izquierda y el heap a la derecha. En la pila, una casilla por variable con su nombre, su tipo y su valor; en el heap, una caja por bloque con una dirección inventada (0x100, 0x120…) y sus casillas.'
+  - 'Un puntero lleva escrita en su casilla la dirección que guarda y una flecha hasta esa caja; NULL es una raya en la casilla, sin flecha. Una referencia no tiene casilla propia: escribe su nombre al lado de la variable original.'
+  - 'Cómo marcar lo liberado: un bloque liberado con delete se tacha con una X grande, y cada flecha que todavía llegue a él se marca «colgante». Al salir de una función, tacha su marco completo en la pila; los bloques del heap que creó siguen ahí hasta su delete.'
+  - 'Para un arreglo, dibuja las casillas pegadas y escribe debajo el índice y la dirección: v + 0, v + 1, v + 2… a 0, 4, 8… bytes de v si el int ocupa 4.'
+  - 'Comprobación rápida 1: cuenta los new y los delete del código; al terminar, debe haber tantas cajas tachadas como cajas creadas. Si sobra una sin tachar, es una fuga.'
+  - 'Comprobación rápida 2: sigue cada flecha que quede y verifica que no llegue a una caja tachada; si llega, ese puntero está colgante y no se puede usar.'
+practica:
+  huecos:
+    - { ejercicio: estructura-de-datos/00-bases/intercambio, archivo: Intercambio.cpp }
+    - { ejercicio: estructura-de-datos/00-bases/nodo-cadena, archivo: Nodo.cpp }
+    - { ejercicio: estructura-de-datos/00-bases/arreglo-copia, archivo: Arreglo.cpp }
+  trazas: [intercambio, nodo-cadena, arreglo-copia]
+propuestos:
+  - ejercicio: estructura-de-datos/00-bases/intercambio
+    pistas:
+      - 'Empieza por Intercambio.h: son tres declaraciones que solo cambian en cómo reciben los dos enteros (int, int& e int*).'
+      - 'Las tres funciones usan una variable aux: guarda el primero antes de pisarlo con el segundo.'
+      - 'En la versión con punteros, intercambia lo apuntado (*a y *b), no los punteros; y si alguno vale NULL, sal sin hacer nada.'
+      - 'En main, la versión con punteros se llama con &x y &y; las otras dos, con x e y.'
+  - ejercicio: estructura-de-datos/00-bases/nodo-cadena
+    pistas:
+      - 'Nodo tiene dos campos privados: int dato y Nodo* sig. El constructor guarda el dato y deja sig en NULL.'
+      - 'En main, crea los tres nodos con new y enlázalos con setSig: el primero con el segundo y el segundo con el tercero.'
+      - 'Para mostrar la cadena, recorre con un puntero aux desde el primero hasta que valga NULL, avanzando con getSig.'
+      - 'Para liberar, guarda aux->getSig() en otra variable antes de delete aux: después del delete ya no puedes leerlo.'
+  - ejercicio: estructura-de-datos/00-bases/arreglo-copia
+    pistas:
+      - 'Escribe primero Arreglo.h: los dos campos privados (int* datos e int tam) y las firmas de la regla de tres.'
+      - 'El constructor pide new int[tam] y lo llena con ceros, porque new[] no limpia el bloque.'
+      - 'Copia profunda: el constructor de copia pide un bloque propio y copia cada valor con un ciclo; nunca copies solo el puntero.'
+      - 'En operator=, si this == &otro devuelve *this; si no, copia en un bloque nuevo, libera el viejo con delete[] y devuelve *this.'
+quiz:
+  - pregunta: Con int* datos, ¿cómo se escribe datos[j + 1] con aritmética de punteros?
+    opciones: ['*(datos + j + 1)', '*datos + j + 1', 'datos + j + 1', '&(datos + j + 1)']
+    correcta: 0
+    explicacion: datos + j + 1 es la dirección de la casilla j + 1 y el * de afuera toma su valor; los paréntesis son obligatorios. *datos + j + 1 le suma j + 1 al primer valor, datos + j + 1 sin * es una dirección y &(datos + j + 1) no compila, porque el resultado de una suma no tiene dirección.
+  - pregunta: Si a apunta al primero de los enteros 64, 25 y 12, ¿cuánto vale *a + 1?
+    opciones:
+      ['25, el segundo', '12, el tercero', '65, el primero más 1', 'La dirección del segundo']
+    correcta: 2
+    explicacion: El * se aplica antes que la suma, así que *a es 64 y después se suma 1. El segundo elemento es *(a + 1); a + 1 sin el * es su dirección.
+  - pregunta: ¿A qué equivale &a[i]?
+    opciones: ['*(a + i)', '*a + i', 'a[i + 1]', 'a + i']
+    correcta: 3
+    explicacion: a[i] es *(a + i), y el & pide la dirección de ese entero, que es a + i. *(a + i) es el valor y no la dirección; *a + i le suma i al primer valor.
+  - pregunta: Con x = 3 e y = 8 se llama intercambiarValor(x, y), que recibe int a, int b e intercambia a y b con un aux. ¿Qué queda en x e y al volver?
+    opciones: ['x = 8, y = 3', 'x = 8, y = 8', 'x = 3, y = 8', 'No compila: hay que pasar &x y &y']
+    correcta: 2
+    explicacion: Por valor, a y b son variables nuevas con copias de 3 y 8; el intercambio se hace en las copias, que desaparecen al volver. Para cambiar x e y, la función recibe int& (y se llama igual) o int* (y se llama con &x, &y). 8 y 8 es lo que deja una función que sí cambia los originales pero olvida aux.
+  - pregunta: En void intercambiarReferencia(int& a, int& b), ¿qué es a?
+    opciones:
+      [
+        'Otro nombre para la variable que se pasó',
+        'Una copia del valor que se pasó',
+        'Un puntero, que se usa como *a',
+        'La dirección de la variable, que se lee con &a',
+      ]
+    correcta: 0
+    explicacion: Una referencia es otro nombre para la variable del que llama, así que a = b escribe en ella. No es una copia (eso sería int a) ni un puntero; se usa sin * y &a da la dirección de la variable original.
+  - pregunta: Si Arreglo (con un int* datos pedido con new[] y un destructor con delete[]) no tuviera constructor de copia propio, ¿qué pasa con Arreglo copia = original; al terminar main?
+    opciones:
+      [
+        'Nada: C++ copia el bloque completo por su cuenta',
+        'Los dos destructores liberan el mismo bloque: doble liberación',
+        'Queda una fuga: el bloque de copia nunca se libera',
+        'No compila: falta el constructor de copia',
+      ]
+    correcta: 1
+    explicacion: El constructor de copia que pone C++ copia cada campo tal cual, así que copia.datos guarda la misma dirección que original.datos. Comparten el bloque (cambiar uno cambia el otro) y al terminar main los dos destructores hacen delete[] sobre él. No hay fuga, porque nunca se pidió un segundo bloque, y sí compila.
+  - pregunta: Un bloque se pidió con datos = new int[tam]. ¿Cómo se libera?
+    opciones: ['delete datos;', 'datos = NULL;', 'delete[] *datos;', 'delete[] datos;']
+    correcta: 3
+    explicacion: Lo que se pide con new[] se libera con delete[], y lo que se pide con new, con delete; mezclarlos es comportamiento indefinido. datos = NULL sin liberar pierde la dirección del bloque (una fuga), y *datos es un int, no un puntero, así que delete[] *datos no compila.
+  - pregunta: p apunta a un int del heap y se ejecuta delete p;. ¿Qué guarda p justo después?
+    opciones:
+      [
+        'NULL, porque delete lo limpia',
+        'El valor 0',
+        'La misma dirección, de un bloque ya liberado: p queda colgante',
+        'Nada: delete borra también la variable p',
+      ]
+    correcta: 2
+    explicacion: delete libera el bloque al que apunta p, pero no cambia p, que sigue guardando la dirección vieja. Usarla es comportamiento indefinido; por eso después se escribe p = NULL. La variable p sigue existiendo hasta que termina su ámbito.
+recordar:
+  - 'El preprocesador pega los #include, el compilador traduce cada .cpp por separado y el enlazador une los archivos objeto en el ejecutable.'
+  - 'En el .h van las declaraciones, protegidas con guardas #ifndef; en el .cpp, las definiciones con su cuerpo.'
+  - 'Las variables locales y los parámetros viven en la pila y mueren al salir de su bloque; lo creado con new vive en el heap hasta su delete.'
+  - '&x es la dirección de x; si p guarda esa dirección, *p es x misma.'
+  - 'a[i] es lo mismo que *(a + i), y p + i avanza i elementos, no i bytes.'
+  - 'Por valor, la función recibe una copia; por referencia (int&) o por puntero (int*), puede cambiar la variable del que llama.'
+  - 'new va con delete y new[] con delete[]; después del delete el puntero queda colgante: ponlo en NULL.'
+  - 'Una clase que libera memoria en su destructor necesita también constructor de copia y operator= con copia profunda (regla de tres).'
+  - 'En el diagrama de clases, - es privado y + es público; un atributo se lee nombre : tipo y una operación, nombre(parámetros) : retorno.'
+tarjetas:
+  - pregunta: '¿Qué hace el preprocesador con la línea #include "Nodo.h"?'
+    respuesta: 'Pone en ese lugar el texto completo de Nodo.h, antes de compilar.'
+  - pregunta: '¿Para qué sirven #ifndef, #define y #endif en un .h?'
+    respuesta: 'Son guardas de inclusión, para que el contenido del .h entre una sola vez en cada .cpp aunque se incluya dos veces.'
+  - pregunta: '¿En qué etapa aparece el error «undefined reference»?'
+    respuesta: 'En el enlace. Hay una declaración, pero ningún archivo objeto trae la definición (por ejemplo, porque no se compiló Nodo.cpp).'
+  - pregunta: '¿Dónde vive una variable local y cuándo deja de existir?'
+    respuesta: 'En la pila, dentro del marco de su función; deja de existir al salir del bloque donde se declaró.'
+  - pregunta: 'Si int* p = &x;, ¿qué es *p?'
+    respuesta: 'La variable x misma. Leer *p lee x y escribir en *p cambia x.'
+  - pregunta: '¿A qué equivale v[i]?'
+    respuesta: 'A *(v + i), el entero que está i posiciones después de v.'
+  - pregunta: 'Si p es un int*, ¿cuántos bytes avanza p + 1?'
+    respuesta: 'sizeof(int) bytes (4 en las computadoras de hoy), no 1 byte.'
+  - pregunta: '¿Qué diferencia una referencia de un puntero?'
+    respuesta: 'La referencia es otro nombre para una variable. Se inicializa al declararla, no cambia de variable, no puede valer NULL y se usa sin *.'
+  - pregunta: '¿Con qué se libera un bloque pedido con new int[n]?'
+    respuesta: 'Con delete[]. delete sin corchetes es solo para lo pedido con new.'
+  - pregunta: '¿Qué es un puntero colgante?'
+    respuesta: 'Un puntero que guarda la dirección de un bloque ya liberado. Desreferenciarlo o liberarlo otra vez es comportamiento indefinido.'
+  - pregunta: '¿Qué dice la regla de tres?'
+    respuesta: 'Si una clase necesita un destructor propio (porque libera memoria), también necesita un constructor de copia y un operator= propios.'
+  - pregunta: '¿Qué se ejecuta en Arreglo copia = original;, el constructor de copia u operator=?'
+    respuesta: 'El constructor de copia, porque copia se está creando. operator= solo corre cuando el objeto de la izquierda ya existía.'
+  - pregunta: 'En un diagrama de clases, ¿qué significa el - delante de un atributo?'
+    respuesta: 'Que es privado (private): solo los métodos de la propia clase pueden usarlo.'
+---
+
+## 0.1 Cómo se compila C++
+
+Un programa de C++ son varios archivos de texto. La computadora no los ejecuta así: primero hay que
+**compilarlos**, es decir, convertirlos en un ejecutable. En esta unidad cada ejercicio tiene tres
+archivos: un `.h`, un `.cpp` y `main.cpp`.
+
+<Definicion termino="Compilar" esencial>
+  Convertir el código fuente en un programa ejecutable. En C++ pasa por tres etapas: preprocesador,
+  compilación y enlace; en sentido estricto, «compilación» es solo la segunda.
+</Definicion>
+
+<Esencial>
+
+- **El `.h` (cabecera)** declara: dice qué clases y funciones existen y cómo se llaman, sin su
+  cuerpo. Por ejemplo, `Nodo.h` dice que hay una clase `Nodo` con un método `int getDato() const;`.
+- **El `.cpp`** define: escribe el cuerpo de lo que declaró su `.h`. `Nodo.cpp` dice qué hace
+  `getDato`.
+- **`main.cpp`** incluye los `.h` que necesita y usa lo declarado.
+
+</Esencial>
+
+Así, quien usa una clase solo necesita leer su `.h`, y cada `.cpp` se puede compilar por su
+cuenta.
+
+<Figura pie="Del código al ejecutable: las tres etapas con los archivos reales del ejercicio de la cadena de nodos." esencial>
+
+1. **Preprocesador**
+   - Recibe: `main.cpp` y `Nodo.cpp`, cada uno por separado.
+   - Hace: reemplaza cada `#include` por el texto del archivo nombrado: `Nodo.h` y los de la
+     biblioteca que pide cada uno (`<iostream>`, `<cstddef>`).
+   - Entrega: dos unidades de traducción, cada `.cpp` con sus cabeceras pegadas.
+2. **Compilación**
+   - Recibe: cada unidad de traducción, una por una.
+   - Hace: revisa tipos y sintaxis y traduce a código de máquina. Para compilar `main.cpp` le basta
+     la declaración de `Nodo`: todavía no busca su cuerpo.
+   - Entrega: dos archivos objeto, `main.o` y `Nodo.o`.
+3. **Enlace (linker)**
+   - Recibe: `main.o`, `Nodo.o` y la biblioteca estándar.
+   - Hace: une cada llamada con su definición: el `new Nodo(a)` de `main.o` con el constructor que
+     está en `Nodo.o`.
+   - Entrega: el ejecutable, por ejemplo `cadena`.
+
+</Figura>
+
+<Definicion termino="Unidad de traducción" esencial>
+  Un `.cpp` después del preprocesador, con el texto de todos sus `#include` ya pegado. Es lo que el
+  compilador traduce de una vez.
+</Definicion>
+
+Con g++ las tres etapas corren con una sola orden. `-std=c++11` elige la versión del lenguaje y
+`-Wall -Wextra` pide las advertencias más útiles (no todas las que existen):
+
+```text
+g++ -std=c++11 -Wall -Wextra main.cpp Nodo.cpp -o cadena
+```
+
+<Esencial>
+
+**Qué etapa falla te dice dónde buscar.** Un error de compilación (un tipo que no coincide, un
+punto y coma que falta) señala una línea de un archivo. Un error de enlace («undefined reference»,
+referencia indefinida) dice que algo está declarado pero ningún archivo objeto trae su cuerpo: por
+ejemplo, si compilas solo `main.cpp` y olvidas `Nodo.cpp`.
+
+</Esencial>
+
+<Margen titulo="Comillas o ángulos">
+  `#include "Nodo.h"` busca primero junto al archivo que lo incluye: es para tus cabeceras.
+  `#include <iostream>` busca en las carpetas del compilador: es para la biblioteca estándar.
+</Margen>
+
+Cada `.h` de este cuaderno empieza y termina igual. Así empieza `Nodo.h`:
+
+```cpp
+#ifndef NODO_H
+#define NODO_H
+```
+
+y su última línea es `#endif`.
+
+<NotaAdhesiva giro="derecha" esencial>
+  Las **guardas** `#ifndef`, `#define` y `#endif` hacen que el texto de un `.h` entre una sola vez
+  en cada `.cpp`, aunque se incluya dos veces (directamente o a través de otro `.h`).
+</NotaAdhesiva>
+
+La primera vez, `NODO_H` no está definido: el preprocesador lo define y copia la clase. Si el mismo
+`.cpp` vuelve a incluir `Nodo.h`, `NODO_H` ya existe y salta todo hasta `#endif`. Sin guardas, la
+clase quedaría declarada dos veces y el compilador daría error.
+
+## 0.2 Variables y memoria
+
+<Definicion termino="Variable" esencial>
+  Un espacio de memoria con nombre, tipo y valor. El tipo dice cuántos bytes ocupa y cómo se leen.
+</Definicion>
+
+<Definicion termino="Dirección" esencial>
+  El número del primer byte que ocupa algo en la memoria. `&x` da la dirección de la variable `x`.
+</Definicion>
+
+<Esencial>
+
+`sizeof` dice cuántos bytes ocupa un tipo o una variable. El estándar solo fija `sizeof(char)`,
+que es 1; los demás dependen de la plataforma. Estos son los de una computadora de 64 bits típica,
+con g++ o con MSVC:
+
+</Esencial>
+
+<Figura pie="Tamaños más comunes en una computadora de 64 bits (sizeof en bytes)." esencial>
+
+| Tipo            | Guarda                  | `sizeof` típico |
+| --------------- | ----------------------- | --------------- |
+| `char`          | Un carácter             | 1 (siempre)     |
+| `bool`          | `true` o `false`        | 1               |
+| `int`           | Un entero               | 4               |
+| `double`        | Un número con decimales | 8               |
+| `int*`, `Nodo*` | Una dirección (puntero) | 8               |
+
+</Figura>
+
+Todo puntero ocupa lo mismo, apunte a un `int` o a un `Nodo`: guarda una dirección.
+
+<Esencial>
+
+Un programa en ejecución usa dos zonas de memoria que importan en este curso:
+
+- **La pila** guarda las variables locales y los parámetros. Cada llamada a una función abre un
+  **marco** con sus variables, y al volver el marco desaparece entero. Es automática: no se pide ni
+  se libera a mano.
+- **El heap** (montículo) guarda los bloques que se piden con `new` mientras el programa corre.
+  Un bloque del heap no tiene nombre: se llega a él por su dirección, guardada en un puntero, y
+  sigue vivo hasta que se libera con `delete` (lo ves en detalle en 0.4).
+
+</Esencial>
+
+Hay una tercera zona, la memoria estática, para las variables y constantes globales, como
+`const int TAM = 4;` en el programa de memoria; viven todo el programa. Aquí casi no se usa.
+
+<Definicion termino="Ámbito y tiempo de vida" esencial>
+  El ámbito es la parte del código donde un nombre se puede usar: para una variable local, desde su
+  declaración hasta la llave que cierra su bloque. El tiempo de vida es cuánto existe en la memoria:
+  una variable local, hasta salir de su bloque; un bloque del heap, hasta su `delete`.
+</Definicion>
+
+Por eso un puntero local puede morir antes que el bloque al que apunta: si sale de su ámbito sin
+`delete`, el bloque queda en el heap sin nadie que sepa su dirección. Eso es una **fuga**.
+
+<NotaAdhesiva esencial>
+  Una variable local sin valor inicial no vale 0: guarda lo que hubiera en esos bytes (basura).
+  Declara con valor: `int x = 0;`.
+</NotaAdhesiva>
+
+El siguiente simulador recorre `main.cpp` del ejercicio de memoria línea por línea: `x` y los
+punteros `p` y `v` en la pila; un `int` y después cuatro `int` seguidos en el heap. Las
+direcciones son de ejemplo (el heap desde `0x100`, la pila desde `0x7ff0` hacia abajo): lo que
+importa es qué apunta a qué. Prueba con tus datos y avanza con «Siguiente».
+
+<SimuladorMemoria escenario="memoria-basica" esencial />
+
+## 0.3 Punteros y referencias
+
+<Definicion termino="Puntero" esencial>
+  Una variable que guarda una dirección. `int* p` guarda la dirección de un `int`. Con `*p` se llega
+  al `int` que está en esa dirección (desreferenciar).
+</Definicion>
+
+<Esencial>
+
+Dos operadores, uno para cada sentido:
+
+- `&x` va de la variable a su dirección.
+- `*p` va de la dirección a la variable que hay ahí.
+
+Si `p` guarda `&x`, entonces `*p` **es** `x`: leer `*p` lee `x`, y escribir en `*p` cambia `x`.
+Un puntero que no apunta a nada guarda `NULL` (definido en `<cstddef>`). Desreferenciar un `NULL`
+es comportamiento indefinido (lo normal es que el programa se cierre): antes de usar un puntero que
+podría ser `NULL`, compáralo.
+
+</Esencial>
+
+<Definicion termino="Comportamiento indefinido" esencial>
+  Lo que pasa cuando un programa hace algo que el estándar de C++ no define, como desreferenciar
+  `NULL` o liberar dos veces. Puede parecer que funciona, dar valores raros o cerrarse, y cambiar de
+  una ejecución o de un compilador a otro.
+</Definicion>
+
+<Margen titulo="NULL y nullptr">
+  C++11 también tiene `nullptr`, que cumple la misma función con más control de tipos. En este
+  cuaderno se usa `NULL`.
+</Margen>
+
+El asterisco tiene dos usos que conviene no mezclar: en una declaración (`int* p`) dice que `p` es
+un puntero; en una expresión (`*p = 5`) desreferencia.
+
+### Aritmética de punteros
+
+<Esencial>
+
+Sumarle `i` a un puntero no suma `i` bytes: avanza `i` **elementos** de su tipo. Si `v` es un
+`int*`, `v + 1` está `sizeof(int)` bytes (4) después de `v`, y `v + i`, `i * 4` bytes después. Por
+eso un arreglo y un puntero a su primer elemento se recorren igual.
+
+</Esencial>
+
+<Formula
+  descripcion="El elemento i de un arreglo es el valor que hay i elementos después del inicio: a de i equivale a asterisco de a más i."
+  esencial
+>
+  a[i] ≡ *(a + i)
+</Formula>
+
+Los paréntesis son obligatorios: `*a + i` toma el primer valor y le suma `i`. Y `&a[i]` es
+`a + i`, la dirección del elemento. Los ejercicios se muestran con `*(a + i)` y puedes cambiar la
+vista a `a[i]`: las dos notaciones compilan igual.
+
+En este simulador, `mostrarArreglo` recorre los cuatro enteros del heap. Cada vuelta calcula
+`v + i`, dice a cuántos bytes de `v` queda y lee el valor con `*(v + i)`. Usa la barra de pasos
+como un deslizador sobre `i`.
+
+<SimuladorMemoria escenario="aritmetica" />
+
+### Referencias
+
+<Definicion termino="Referencia" esencial>
+  Otro nombre para una variable que ya existe: `int& r = x;` hace que `r` sea `x`. Se inicializa al
+  declararla, no puede pasar a nombrar otra variable, no puede valer `NULL` y se usa sin `*`.
+</Definicion>
+
+Una referencia no ocupa una casilla propia en tus dibujos: es una etiqueta más sobre la variable
+original. Por eso el simulador la dibuja como «es x» y no le da dirección.
+
+### Paso por valor, por referencia y por puntero
+
+<Figura pie="Las tres formas de pasar un entero a una función, con las funciones de Intercambio.cpp." esencial>
+
+- **Por valor**: `void intercambiarValor(int a, int b)`, llamada con `intercambiarValor(xv, yv)`.
+  No cambia las variables del que llama: `a` y `b` son copias nuevas en la pila.
+- **Por referencia**: `void intercambiarReferencia(int& a, int& b)`, llamada con
+  `intercambiarReferencia(xr, yr)`. Sí las cambia: `a` y `b` son `xr` e `yr`.
+- **Por puntero**: `void intercambiarPuntero(int* a, int* b)`, llamada con
+  `intercambiarPuntero(&xp, &yp)`. Sí las cambia: se escribe en lo apuntado, `*a` y `*b`.
+
+</Figura>
+
+Por puntero, la función también recibe copias, pero copias de las direcciones: al escribir en `*a`
+escribe en la variable de `main`. Con un `const int&` se evita la copia sin permitir cambios; lo
+verás en el constructor de copia de 0.5.
+
+Elige la variante «Por valor», «Por referencia» o «Por puntero» y mira qué queda en `main` al
+volver.
+
+<SimuladorMemoria escenario="intercambio" />
+
+## 0.4 Memoria dinámica
+
+<Esencial>
+
+`new` pide un bloque en el heap y devuelve su dirección; `delete` lo libera. Van en pareja, y la
+forma del `new` decide la del `delete`:
+
+- `int* p = new int(x);` pide **un** `int` con el valor de `x`. Se libera con `delete p;`.
+- `int* v = new int[TAM];` pide `TAM` enteros seguidos (`TAM` es una constante; en el programa de
+  memoria vale 4), **sin** valor inicial. Se libera con `delete[] v;`.
+
+`delete` no cambia el puntero: sigue guardando la dirección vieja. Por eso, después de liberar, el
+programa lo deja en `NULL`. Estas líneas son de `main.cpp` del programa de memoria de 0.2:
+
+```cpp
+    delete p;
+    p = NULL;
+```
+
+</Esencial>
+
+`delete` sobre un puntero que vale `NULL` no hace nada, así que no hace falta preguntar antes. Pero
+poner un puntero en `NULL` solo protege a ese puntero: si otro guarda la misma dirección, sigue
+colgante.
+
+<Figura pie="Los tres errores típicos de la memoria dinámica." esencial>
+
+| Error            | Qué pasa                                                                 | Cómo se evita                                                                       |
+| ---------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Fuga             | Se pierde la última dirección de un bloque sin `delete`: nadie lo libera | Un `delete` por cada `new`, en todos los caminos de salida                          |
+| Puntero colgante | Un puntero guarda la dirección de un bloque ya liberado                  | Después del `delete`, el puntero a `NULL`; no usar otros punteros con esa dirección |
+| Doble liberación | Se hace `delete` dos veces sobre el mismo bloque                         | Un solo dueño por bloque; copia profunda en las clases                              |
+
+</Figura>
+
+Los tres son comportamiento indefinido o desperdicio silencioso: el programa puede parecer
+correcto en una prueba y fallar en otra. Por eso conviene verlos en un dibujo.
+
+El simulador crea tres nodos en el heap, los enlaza y los libera. Cada nodo es un bloque con un
+dato y un puntero `sig` al siguiente (la clase `Nodo` se explica en 0.5). Las variantes «¿Y si
+olvido el delete?» y «¿Y si libero dos veces?» muestran la fuga y la doble liberación.
+
+<SimuladorMemoria escenario="nodo-cadena" />
+
+Fíjate en el ciclo que libera: guarda el siguiente **antes** del `delete`, porque después ya no se
+puede leer el nodo.
+
+```cpp
+    while (aux != NULL) {
+        Nodo* siguiente = aux->getSig();
+        delete aux;
+        aux = siguiente;
+    }
+```
+
+## 0.5 Clases y objetos
+
+<Definicion termino="Clase" esencial>
+  Un tipo nuevo que junta datos (atributos) y las operaciones que trabajan con ellos (métodos). Un
+  objeto es una variable de ese tipo.
+</Definicion>
+
+<Esencial>
+
+- **`private`**: los atributos se esconden; solo los métodos de la clase los tocan.
+- **`public`**: los métodos que puede llamar cualquiera, como `getDato()` o `setSig(…)`.
+- **Constructor**: el método con el nombre de la clase y sin tipo de retorno. Corre solo al crear
+  el objeto y deja sus atributos con valores válidos.
+- **Destructor**: `~Clase()`. Corre solo cuando el objeto muere: al salir de su ámbito si está en
+  la pila, o con `delete` si está en el heap. Ahí se libera lo que el objeto pidió con `new`.
+- **Getters `const`**: `int getDato() const;` promete no cambiar el objeto. Se pueden llamar sobre
+  un objeto `const`, como el `const Nodo*` con que `mostrarCadena` recorre la cadena.
+
+</Esencial>
+
+Dentro de un método, `this` es un puntero al objeto que lo está ejecutando. Cuando escribes `dato`
+en un método de `Nodo`, es `this->dato`.
+
+<Esencial>
+
+Un objeto puede vivir en la pila o en el heap, y eso cambia cómo se usa:
+
+- `Arreglo original(n);` crea el objeto en la pila: se usa con punto (`original.mostrar()`) y su
+  destructor corre solo al salir de `main`.
+- `Nodo* primero = new Nodo(a);` crea el objeto en el heap y guarda su dirección: se usa con flecha
+  (`primero->getDato()`, que es `(*primero).getDato()`) y su destructor corre con `delete`.
+
+</Esencial>
+
+### La clase Nodo, línea por línea
+
+`Nodo` es la pieza de las listas, pilas y colas enlazadas: un dato y un puntero al siguiente.
+Lee cada línea con su explicación.
+
+<LineaPorLinea explicacion="nodo" />
+
+Este es el ejercicio completo: la clase en `Nodo.h` y `Nodo.cpp`, y `main.cpp`, que crea la cadena
+de tres nodos, la muestra y la libera. El núcleo de examen es la clase.
+
+<BloqueCodigo ejercicio="estructura-de-datos/00-bases/nodo-cadena" esencial />
+
+### Copia profunda y regla de tres
+
+<Esencial>
+
+Si un objeto tiene un puntero a un bloque del heap, copiarlo campo a campo copia **la dirección**,
+no el bloque: es una **copia superficial**. Los dos objetos quedan compartiendo el bloque, cambiar
+uno cambia el otro, y al morir los dos hay doble liberación. La **copia profunda** pide un bloque
+nuevo y copia cada valor.
+
+</Esencial>
+
+<Definicion termino="Regla de tres" esencial>
+  Si una clase necesita un destructor propio (porque libera memoria), también necesita un
+  constructor de copia y un `operator=` propios, con copia profunda.
+</Definicion>
+
+<Esencial>
+
+Las dos copias se escriben distinto y no corren en el mismo momento:
+
+- `Arreglo copia = original;` **crea** `copia`: corre el constructor de copia, aunque tenga un `=`.
+- `otro = copia;` con `otro` ya creado: corre `operator=`. Debe liberar el bloque viejo de la
+  izquierda y revisar si es el mismo objeto (`this == &otro`): si liberara antes de copiar, `a = a`
+  borraría sus propios datos; `Arreglo` copia primero, y el `if` le ahorra trabajo inútil.
+
+</Esencial>
+
+El simulador sigue `main.cpp` del ejercicio `Arreglo`: el original con sus valores, la copia con
+su propio bloque, `operator=` y los tres destructores en orden inverso al de creación. La variante
+«¿Y si no escribo el constructor de copia?» muestra la copia superficial que termina en doble
+liberación.
+
+<SimuladorMemoria escenario="arreglo-copia" esencial />
+
+### La clase Arreglo, línea por línea
+
+<LineaPorLinea explicacion="arreglo" />
+
+## 0.6 Cómo leer un diagrama de clases
+
+Un diagrama de clases (notación UML) dibuja una clase como una caja de tres partes. Es la forma de
+contar la clase sin código, y en el examen puede pedirse en los dos sentidos: escribir el `.h` a
+partir del diagrama o el diagrama a partir del `.h`.
+
+<Esencial>
+
+1. **Arriba, el nombre** de la clase.
+2. **En el medio, los atributos**: `- dato : int` se lee «atributo privado `dato`, de tipo `int`».
+3. **Abajo, las operaciones**: `+ setSig(siguiente : Nodo*) : void` se lee «método público
+   `setSig`, recibe `siguiente` de tipo `Nodo*` y no devuelve nada». El constructor aparece como
+   operación sin tipo de retorno.
+
+La visibilidad va adelante: `-` es `private`, `+` es `public` y `#` es `protected`.
+
+</Esencial>
+
+<Figura
+  pie="La clase Nodo. La flecha que sale de la caja y vuelve a ella es una asociación con rol sig: cada nodo conoce como mucho a un siguiente (0..1)."
+  esencial
+>
+  <Uml ejercicio="estructura-de-datos/00-bases/nodo-cadena" />
+</Figura>
+
+Para pasar del diagrama al `.h`, cada renglón se convierte en una línea de la clase:
+
+<Figura pie="Del diagrama de Nodo a su .h, renglón por renglón." esencial>
+
+| En el diagrama                       | En `Nodo.h`                     |
+| ------------------------------------ | ------------------------------- |
+| `- dato : int`                       | `private:` … `int dato;`        |
+| `- sig : Nodo*`                      | `Nodo* sig;`                    |
+| `+ Nodo(valor : int)`                | `public:` … `Nodo(int valor);`  |
+| `+ getDato() : int`                  | `int getDato() const;`          |
+| `+ getSig() : Nodo*`                 | `Nodo* getSig() const;`         |
+| `+ setDato(valor : int) : void`      | `void setDato(int valor);`      |
+| `+ setSig(siguiente : Nodo*) : void` | `void setSig(Nodo* siguiente);` |
+
+</Figura>
+
+En el `.h` el tipo va **antes** del nombre; en el diagrama, después de los dos puntos. Este diagrama
+no marca qué métodos son `const`: los que solo consultan, como los `get`, lo llevan en el `.h`.
+
+La clase `Arreglo` muestra las tres operaciones de la regla de tres: el constructor de copia
+(recibe `const Arreglo&`), `operator=` (devuelve `Arreglo&`) y el destructor `~Arreglo`. Además
+tiene su constructor normal, `Arreglo(n : int)`.
+
+<Figura pie="La clase Arreglo: un puntero a enteros del heap, su tamaño y la regla de tres.">
+  <Uml ejercicio="estructura-de-datos/00-bases/arreglo-copia" />
+</Figura>
+
+## 0.7 Cómo estudiar con este cuaderno
+
+<Esencial>
+
+Cada unidad sigue el mismo método de cinco pasos. Hazlos en orden:
+
+1. **Mira el dibujo.** Recorre el bloque vivo paso a paso y fíjate qué cambia en la pila y en el
+   heap con cada línea.
+2. **Di la frase.** Es una oración que resume la idea; repítela hasta poder decirla sin mirar.
+3. **Dibújalo en el papel.** Sigue los consejos de «Cómo dibujarlo en el papel» (en el modo
+   Completo) con tus propios datos, sin el simulador.
+4. **Lee el código completo.** Ubica en el código cada paso del dibujo; el núcleo de examen es lo
+   que debes poder escribir de memoria.
+5. **Practica** (en el modo Completo). Huecos de nivel 1, después 2 y después 3 (de memoria); el
+   quiz, las trazas a mano y los ejercicios propuestos, con las pistas de a una.
+
+</Esencial>
+
+**Los tres modos de lectura** están arriba de cada unidad y se recuerdan para todas:
+
+- **Completo**: todo, con explicaciones y ejemplos. Es el modo para la primera lectura.
+- **Esencial**: las definiciones, las reglas clave, los bloques vivos principales, el código núcleo
+  y los errores típicos. Para la segunda lectura.
+- **Repaso rápido**: la frase, «Lo que tienes que recordar» y las tarjetas. Se puede imprimir para
+  la noche antes del examen.
+
+<NotaAdhesiva esencial>
+  Prueba sin ayudas: el modo «Lápiz / Sin pista» tapa la explicación. En las trazas se destapa al
+  comprobar tu respuesta; en los simuladores, cuando pides «Ver pista». Primero el papel, después
+  compruebas.
+</NotaAdhesiva>
+
+**Consejos para la hoja del examen.** Escribe primero el esqueleto (encabezado de la función,
+llaves, ciclos) y después el cuerpo. Al terminar, prueba la función a mano con dos o tres números.
+Y no mezcles notaciones: elige `*(a + i)` o `a[i]` y úsala en todo el ejercicio.
+
+Si recién empiezas, lee cada unidad en modo Completo y haz los huecos de nivel 1. Cuando te salgan,
+pasa al nivel 2 y haz las trazas sin mirar el simulador. Para el examen: nivel 3 de memoria y los
+ejercicios propuestos de cada unidad, en papel.

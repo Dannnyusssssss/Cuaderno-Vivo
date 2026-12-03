@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ErrorEscenario,
+  esSimple,
   TOPES,
   generarPasos,
   hex,
@@ -34,7 +35,7 @@ const en = (pasos: readonly Paso[], i: number): Paso => {
 };
 const tipos = (p: Paso) => p.avisos.map((a) => a.tipo);
 const variables = (p: Paso) =>
-  Object.fromEntries((p.pila.at(-1)?.variables ?? []).map((v) => [v.nombre, v]));
+  Object.fromEntries((p.pila.at(-1)?.variables ?? []).filter(esSimple).map((v) => [v.nombre, v]));
 
 describe('escenario correcto de nodo-cadena', () => {
   const pasos = generarPasos(escenarioNodoCadena([5, 8, 3]));
@@ -88,7 +89,11 @@ describe('escenario correcto de nodo-cadena', () => {
   it('siguiente reutiliza el mismo hueco de la pila en cada vuelta del ciclo', () => {
     const dirs = new Set(
       pasos.flatMap(
-        (p) => p.pila[0]?.variables.filter((v) => v.nombre === 'siguiente').map((v) => v.dir) ?? [],
+        (p) =>
+          p.pila[0]?.variables
+            .filter(esSimple)
+            .filter((v) => v.nombre === 'siguiente')
+            .map((v) => v.dir) ?? [],
       ),
     );
     expect([...dirs]).toEqual([0x7fb8]);
@@ -195,7 +200,10 @@ describe('operaciones generales', () => {
       ]),
     );
     expect(pasos[1]?.pila.map((m) => m.funcion)).toEqual(['main', 'doble']);
-    expect(pasos[1]?.pila[1]?.variables[0]?.valor).toEqual({ tipo: 'entero', n: 2 });
+    expect(pasos[1]?.pila[1]?.variables.find(esSimple)?.valor).toEqual({
+      tipo: 'entero',
+      n: 2,
+    });
     expect(pasos[2]?.pila.map((m) => m.funcion)).toEqual(['main']);
   });
 

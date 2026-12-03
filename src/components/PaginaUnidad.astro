@@ -3,8 +3,8 @@
 // de lectura, con la columna de texto y la del margen. Pinta la anatomía en su
 // orden: encabezado (número, título, subtemas, sello y prerrequisitos), la
 // frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
-// errores típicos, el papel, la práctica (huecos, quiz y trazas; solo en
-// Completo), lo que hay que recordar, las tarjetas y las
+// errores típicos, el papel, la práctica (huecos, quiz, trazas y ejercicios
+// propuestos; solo en Completo), lo que hay que recordar, las tarjetas y las
 // esquinas de página hacia la unidad anterior y la siguiente.
 //
 // Modos de lectura: cada sección dice en qué modos se ve (data-modos); en la
@@ -13,6 +13,7 @@
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
 import Abierto from '../layouts/Abierto.astro';
 import Huecos from './Huecos.astro';
+import Propuestos from './Propuestos.astro';
 import Quiz from './Quiz.astro';
 import Sello from './Sello.astro';
 import Traza from './Traza.astro';
@@ -136,6 +137,17 @@ const chips = (unidad.chips ?? []).map((c) => {
       </div>
     </header>
 
+    {/*
+     * La isla de modos va antes que todo bloque con su propia isla: los módulos
+     * corren en el orden del documento y el cuerpo espera invisible a que esta
+     * aplique el modo (ver «Sin saltos al aplicar el modo guardado»). Al final de
+     * la página esperaría a que carguen y corran los módulos de simuladores,
+     * código y práctica.
+     */}
+    <script>
+      import '../islands/modos.ts';
+    </script>
+
     <section
       class="bloque frase"
       id="la-frase"
@@ -224,6 +236,7 @@ const chips = (unidad.chips ?? []).map((c) => {
       {unidad.practica.trazas.map((t) => (
         <Traza traza={t} />
       ))}
+      <Propuestos propuestos={unidad.propuestos} />
     </section>
 
     <section
@@ -285,10 +298,6 @@ const chips = (unidad.chips ?? []).map((c) => {
     )}
   </article>
 </Abierto>
-
-<script>
-  import '../islands/modos.ts';
-</script>
 
 <style>
   /*

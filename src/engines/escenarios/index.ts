@@ -12,6 +12,27 @@ import {
   escenarioNodoCadena,
   escenarioSinDelete,
 } from './nodo-cadena.ts';
+import {
+  CODIGO_ARITMETICA,
+  CODIGO_MEMORIA_BASICA,
+  DATOS_MEMORIA_BASICA,
+  escenarioAritmetica,
+  escenarioMemoriaBasica,
+} from './memoria-basica.ts';
+import {
+  DATOS_INTERCAMBIO,
+  EJERCICIO_INTERCAMBIO,
+  FORMAS_INTERCAMBIO,
+  escenarioIntercambio,
+  type FormaIntercambio,
+} from './intercambio.ts';
+import {
+  CODIGO_ARREGLO_COPIA,
+  CODIGO_COPIA_SUPERFICIAL,
+  DATOS_ARREGLO_COPIA,
+  escenarioArregloCopia,
+  escenarioCopiaSuperficial,
+} from './arreglo-copia.ts';
 
 /** Código de una variante: un tramo de un archivo de cpp/ o el código propio de una trampa. */
 export type CodigoVariante =
@@ -45,6 +66,30 @@ export interface DefinicionEscenario {
   readonly variantes: readonly Variante[];
 }
 
+const TITULOS_INTERCAMBIO: Readonly<Record<FormaIntercambio, string>> = {
+  valor: 'Por valor',
+  referencia: 'Por referencia',
+  puntero: 'Por puntero',
+};
+
+/** Una variante por función de Intercambio.cpp, cada una con su tramo del archivo. */
+function varianteIntercambio(forma: FormaIntercambio): Variante {
+  const f = FORMAS_INTERCAMBIO[forma];
+  return {
+    id: forma,
+    titulo: TITULOS_INTERCAMBIO[forma],
+    codigo: {
+      tipo: 'archivo',
+      ejercicio: EJERCICIO_INTERCAMBIO,
+      archivo: 'Intercambio.cpp',
+      desde: f.desde,
+      hasta: f.hasta,
+    },
+    datos: DATOS_INTERCAMBIO,
+    construir: (datos) => escenarioIntercambio(forma, datos),
+  };
+}
+
 export const ESCENARIOS_MEMORIA = {
   'nodo-cadena': {
     titulo: 'La cadena de tres nodos, en la memoria',
@@ -67,6 +112,54 @@ export const ESCENARIOS_MEMORIA = {
         titulo: '¿Y si libero dos veces?',
         codigo: { tipo: 'trampa', lineas: CODIGO_DOBLE_DELETE },
         construir: () => escenarioDobleDelete(),
+      },
+    ],
+  },
+  'memoria-basica': {
+    titulo: 'Memoria: pila, heap, new y delete',
+    variantes: [
+      {
+        id: 'correcto',
+        titulo: 'El programa',
+        codigo: { tipo: 'archivo', ...CODIGO_MEMORIA_BASICA },
+        datos: DATOS_MEMORIA_BASICA,
+        construir: escenarioMemoriaBasica,
+      },
+    ],
+  },
+  aritmetica: {
+    titulo: 'Aritmética de punteros: v + i',
+    variantes: [
+      {
+        id: 'correcto',
+        titulo: 'mostrarArreglo',
+        codigo: { tipo: 'archivo', ...CODIGO_ARITMETICA },
+        datos: DATOS_MEMORIA_BASICA,
+        construir: escenarioAritmetica,
+      },
+    ],
+  },
+  intercambio: {
+    titulo: 'Intercambiar dos enteros: por valor, por referencia y por puntero',
+    variantes: (['valor', 'referencia', 'puntero'] as const).map((forma) =>
+      varianteIntercambio(forma),
+    ),
+  },
+  'arreglo-copia': {
+    titulo: 'El Arreglo en la memoria: copia profunda y destructores',
+    variantes: [
+      {
+        id: 'correcto',
+        titulo: 'El programa',
+        codigo: { tipo: 'archivo', ...CODIGO_ARREGLO_COPIA },
+        datos: DATOS_ARREGLO_COPIA,
+        construir: escenarioArregloCopia,
+      },
+      {
+        id: 'copia-superficial',
+        titulo: '¿Y si no escribo el constructor de copia?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_COPIA_SUPERFICIAL },
+        construir: () => escenarioCopiaSuperficial(),
       },
     ],
   },

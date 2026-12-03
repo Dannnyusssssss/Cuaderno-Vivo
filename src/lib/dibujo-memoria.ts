@@ -2,7 +2,14 @@
 // motor. Lógica pura compartida por el dibujo del build y el de la isla, para
 // que los dos codifiquen igual cada estado.
 
-import type { Bloque, Paso, Valor } from '../engines/memoria.ts';
+import type {
+  Bloque,
+  Marco,
+  Paso,
+  Valor,
+  Variable,
+  VariableReferencia,
+} from '../engines/memoria.ts';
 
 export type EstadoValor = 'nulo' | 'colgante' | 'normal';
 export type EstadoBloque = 'vivo' | 'liberado' | 'fuga';
@@ -12,6 +19,23 @@ export function estadoValor(paso: Paso, id: string, valor: Valor): EstadoValor {
   if (paso.avisos.some((a) => a.tipo === 'colgante' && a.objetivo === id)) return 'colgante';
   if (valor.tipo === 'puntero' && valor.dir === null) return 'nulo';
   return 'normal';
+}
+
+/**
+ * Estado de una variable de la pila: las simples según su valor; una referencia
+ * solo puede quedar colgante; un objeto no tiene estado propio (lo llevan sus campos).
+ */
+export function estadoVariable(paso: Paso, v: Variable): EstadoValor {
+  if (v.forma === 'simple') return estadoValor(paso, v.id, v.valor);
+  if (paso.avisos.some((a) => a.tipo === 'colgante' && a.objetivo === v.id)) return 'colgante';
+  return 'normal';
+}
+
+/** «es xr», o «es xr (de main)» si la original vive en otro marco; «ya no nombra a nada» si ya no existe. */
+export function textoDeReferencia(v: VariableReferencia, marco: Marco): string {
+  if (v.de.id === '') return 'ya no nombra a nada';
+  const mismoMarco = marco.variables.some((x) => x.id === v.de.id);
+  return mismoMarco ? `es ${v.de.nombre}` : `es ${v.de.nombre} (de ${v.de.funcion})`;
 }
 
 export function estadoBloque(paso: Paso, bloque: Bloque): EstadoBloque {
