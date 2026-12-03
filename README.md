@@ -11,10 +11,10 @@ propios.
 > la página de unidad con sus modos de lectura, el simulador de memoria, el bloque de código
 > completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar), el diagrama
 > de clases y la práctica (huecos en tres niveles, quiz y trazas a mano corregidas al instante),
-> además de la tubería que compila y prueba el C++ y los primeros ejercicios de la Unidad 0
-> (nodo y cadena, intercambio por valor, referencia y puntero, y un arreglo dinámico con copia
-> profunda). Todavía no hay unidades publicadas
-> y el sitio no está en línea.
+> además de la tubería que compila y prueba el C++. La primera unidad publicada es la Unidad 0 de
+> Estructura de Datos (cómo se compila C++, variables y memoria, punteros y referencias, memoria
+> dinámica, clases y diagramas de clases), con sus cuatro ejercicios en C++. El resto del temario
+> llega por unidades y el sitio todavía no está en línea.
 
 ## Requisitos
 

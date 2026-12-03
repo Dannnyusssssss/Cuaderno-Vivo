@@ -305,9 +305,8 @@ anterior en cada push y pull request.
 
 ## Límites conocidos
 
-- El contenido de las unidades llega después; hoy hay portada, fichas, cuaderno abierto, la
-  página de unidad, el simulador de memoria, el bloque de código y la práctica, todavía sin
-  unidades publicadas.
+- El contenido llega por unidades: hoy solo está publicada la Unidad 0 de Estructura de Datos;
+  las demás aparecen en el cuaderno abierto como «en preparación».
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
   trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo
   del heap (también por el campo de un objeto, `copia.datos`, y a través de una referencia); no
