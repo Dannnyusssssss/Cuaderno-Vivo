@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { etiquetas } from '../scripts/lib/dist.ts';
 import Estudio from '../src/components/Estudio.astro';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
-import { ESTUDIOS, esIdEstudio } from '../src/explicaciones/estudio/index.ts';
+import { ESTUDIOS, esEstudioUml, esIdEstudio } from '../src/explicaciones/estudio/index.ts';
 import { ESTUDIO_NODO_H } from '../src/explicaciones/estudio/nodo-h.ts';
 import {
   type DefinicionEstudioCodigo,
@@ -21,6 +21,7 @@ import {
 } from '../src/lib/estudio.ts';
 import { tramoTrasTecla, tramoTrasToque } from '../src/lib/estudio-teclado.ts';
 import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
+import { prepararEstudioUml } from '../src/lib/estudio-uml.ts';
 
 /** Copia de Nodo.h con un tramo cambiado (los demás quedan como están). */
 function conTramo(i: number, cambio: Partial<TramoEstudio>): DefinicionEstudioCodigo {
@@ -180,18 +181,22 @@ describe('registro de Estudios', () => {
       expect(esIdEstudio(malo)).toBe(false);
     }
     for (const [id, def] of Object.entries(ESTUDIOS)) {
-      expect(() => prepararEstudioCodigo(def, id)).not.toThrow();
+      if (esEstudioUml(def)) expect(() => prepararEstudioUml(def, id)).not.toThrow();
+      else expect(() => prepararEstudioCodigo(def, id)).not.toThrow();
     }
   });
 
   it('cubre Nodo.h, Nodo.cpp, Arreglo.h y Arreglo.cpp, con toda línea de código en un tramo', () => {
-    expect(Object.values(ESTUDIOS).map((d) => d.archivo)).toEqual([
+    const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
+      esEstudioUml(def) ? [] : [[id, def] as const],
+    );
+    expect(deCodigo.map(([, d]) => d.archivo)).toEqual([
       'Nodo.h',
       'Nodo.cpp',
       'Arreglo.h',
       'Arreglo.cpp',
     ]);
-    for (const [id, def] of Object.entries(ESTUDIOS)) {
+    for (const [id, def] of deCodigo) {
       const { filas } = prepararEstudioCodigo(def, id);
       const lineas = leerArchivo(def.ejercicio, def.archivo).replace(/\n$/, '').split('\n');
       expect(filas).toHaveLength(lineas.length);
@@ -233,7 +238,7 @@ describe('Estudio (build)', () => {
       true,
     );
     expect(
-      todas.find((e) => e.atributos.has('data-estudio-codigo'))?.atributos.get('tabindex'),
+      todas.find((e) => e.atributos.has('data-estudio-artefacto'))?.atributos.get('tabindex'),
     ).toBe('0');
     expect(todas.some((e) => e.atributos.has('data-activa'))).toBe(false);
     // «Más teoría» es un <details> nativo (se abre sin JS).
@@ -268,6 +273,40 @@ describe('Estudio (build)', () => {
     expect(todas.filter((e) => e.atributos.get('aria-hidden') === 'true').length).toBeGreaterThan(
       0,
     );
+  });
+
+  it('diagrama: una <g> por parte, etiqueta en la primera de cada tramo y nada elegido', async () => {
+    const html = await contenedor.renderToString(Estudio, { props: { estudio: 'nodo-uml' } });
+    const todas = etiquetas(html);
+    expect(todas.some((e) => e.atributos.has('style'))).toBe(false);
+    const partes = todas.filter(
+      (e) => e.nombre === 'g' && e.atributos.get('class')?.split(' ').includes('uml__parte'),
+    );
+    expect(partes.map((e) => e.atributos.get('data-tramo'))).toEqual(
+      // En el orden de recorrido: la clase, sus miembros y, al final, la relación.
+      ['0', '1', '2', '3', '4', '4', '5', '5', '6'],
+    );
+    const conEtiqueta = partes.filter((e) => e.atributos.has('data-etiqueta'));
+    expect(conEtiqueta).toHaveLength(7);
+    expect(partes.filter((e) => !e.atributos.has('data-etiqueta'))).toHaveLength(2);
+    expect(conEtiqueta.map((e) => e.atributos.get('data-etiqueta'))).toContain(
+      'Atributo: - sig : Nodo* (privado sig de tipo puntero a Nodo)',
+    );
+    // Cada parte con su marco; sin JS el SVG es una imagen y el diagrama tiene foco propio.
+    expect(todas.filter((e) => e.atributos.get('class') === 'uml__marco')).toHaveLength(9);
+    expect(todas.find((e) => e.nombre === 'svg')?.atributos.get('role')).toBe('img');
+    const artefacto = todas.find((e) => e.atributos.has('data-estudio-artefacto'));
+    expect(artefacto?.atributos.get('tabindex')).toBe('0');
+    expect(artefacto?.atributos.get('data-tapa')).toBe('petroleo');
+    expect(todas.find((e) => e.atributos.has('data-estudio-debajo'))?.nombre).toBe('div');
+    expect(todas.filter((e) => e.atributos.has('data-entrada'))).toHaveLength(7);
+    expect(todas.some((e) => e.atributos.has('data-activa'))).toBe(false);
+    // «Más teoría» empieza con el puente al .h, con la firma como código.
+    expect(html).toMatch(/<dt[^>]*>En Nodo\.h<\/dt>/);
+    expect(html).toMatch(/<code[^>]*>int getDato\(\) const;<\/code>/);
+    // Ids únicos (marcadores, título y descripción del SVG incluidos).
+    const ids = todas.map((e) => e.atributos.get('id')).filter((i) => i !== undefined);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('un id desconocido, «esencial» con valor o una prop de más detienen el build', async () => {

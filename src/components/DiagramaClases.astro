@@ -1,0 +1,357 @@
+---
+// El dibujo del diagrama de clases (notación UML) como SVG con clases CSS, sin
+// estilos en línea. Lo usan Uml (la figura) y Estudio (el diagrama con partes
+// que se pueden elegir). La geometría sale del build (src/lib/diagrama-clases.ts).
+//
+// Sin `partes`, el dibujo es el de siempre. Con `partes` (Estudio), cada parte
+// (la clase, cada atributo, cada operación y cada relación) va en su <g> con un
+// marco calculado en el build; la isla de Estudio la vuelve botón. Sin
+// JavaScript el SVG sigue siendo una imagen con su descripción textual.
+//
+// El encabezado de cada clase usa la versión oscura de la tapa de la materia,
+// con text-light encima (toda tapa cumple AA en ese par: test de contraste).
+import type { Diagrama, ParteDiagrama } from '../lib/diagrama-clases.ts';
+
+interface Props {
+  diagrama: Diagrama;
+  /** Prefijo de los ids del SVG (título, descripción y marcadores). */
+  id: string;
+  /** Nombres de las clases, separados por comas. */
+  nombres: string;
+  partes?: {
+    readonly lista: readonly ParteDiagrama[];
+    /** Tramo de cada parte, en el orden de `lista`. */
+    readonly tramoDeParte: readonly number[];
+    /** Nombre accesible de cada tramo (lo pone la isla al volverlo botón). */
+    readonly etiquetas: readonly string[];
+  };
+}
+
+const { diagrama, id, nombres, partes } = Astro.props;
+const marca = (nombre: string | undefined) =>
+  nombre === undefined ? undefined : `url(#${id}-${nombre})`;
+
+/**
+ * Atributos de la <g> de una parte: su tramo y, en la primera del tramo (la que
+ * la isla vuelve botón), su etiqueta. Se recorren en el orden de las partes.
+ */
+const vistos = new Set<number>();
+const atributosParte = (i: number) => {
+  const tramo = partes?.tramoDeParte[i];
+  const etiqueta = tramo === undefined ? undefined : partes?.etiquetas[tramo];
+  // Lo garantiza prepararEstudioUml: si faltara, el build se detiene en vez de inventar un tramo.
+  if (tramo === undefined || etiqueta === undefined)
+    throw new Error(`DiagramaClases: la parte ${String(i)} no tiene tramo o etiqueta.`);
+  const primera = !vistos.has(tramo);
+  vistos.add(tramo);
+  return { 'data-tramo': String(tramo), 'data-etiqueta': primera ? etiqueta : undefined };
+};
+const partesDeCaja = (k: number) =>
+  (partes?.lista ?? []).filter((p) => 'caja' in p.donde && p.donde.caja === k);
+const parteDeTrazo = (k: number) =>
+  (partes?.lista ?? []).find((p) => 'trazo' in p.donde && p.donde.trazo === k);
+const atributosDe = new Map((partes?.lista ?? []).map((p, i) => [p, atributosParte(i)]));
+const textosDe = (p: ParteDiagrama) => ('caja' in p.donde ? p.donde.textos : []);
+---
+
+<svg
+  class="uml__svg"
+  viewBox={`0 0 ${String(diagrama.ancho)} ${String(diagrama.alto)}`}
+  width={diagrama.ancho}
+  height={diagrama.alto}
+  role="img"
+  aria-labelledby={`${id}-titulo ${id}-desc`}
+>
+  <title id={`${id}-titulo`}>Diagrama de clases: {nombres}</title>
+  <desc id={`${id}-desc`}>{diagrama.descripcion}</desc>
+  <defs>
+    <marker
+      id={`${id}-flecha-abierta`}
+      viewBox="0 0 10 10"
+      refX="10"
+      refY="5"
+      markerWidth="10"
+      markerHeight="10"
+      orient="auto-start-reverse"
+    >
+      <path class="uml__marca uml__marca--linea" d="M 0 0 L 10 5 L 0 10" />
+    </marker>
+    <marker
+      id={`${id}-triangulo`}
+      viewBox="0 0 10 10"
+      refX="10"
+      refY="5"
+      markerWidth="12"
+      markerHeight="12"
+      orient="auto-start-reverse"
+    >
+      <path class="uml__marca uml__marca--vacia" d="M 0 0 L 10 5 L 0 10 Z" />
+    </marker>
+    <marker
+      id={`${id}-rombo-lleno`}
+      viewBox="0 0 20 10"
+      refX="0"
+      refY="5"
+      markerWidth="20"
+      markerHeight="10"
+      orient="auto"
+    >
+      <path class="uml__marca uml__marca--llena" d="M 0 5 L 10 0 L 20 5 L 10 10 Z" />
+    </marker>
+    <marker
+      id={`${id}-rombo-vacio`}
+      viewBox="0 0 20 10"
+      refX="0"
+      refY="5"
+      markerWidth="20"
+      markerHeight="10"
+      orient="auto"
+    >
+      <path class="uml__marca uml__marca--vacia" d="M 0 5 L 10 0 L 20 5 L 10 10 Z" />
+    </marker>
+  </defs>
+  {partes === undefined &&
+    diagrama.trazos.map((trazo) => (
+      <g class="uml__relacion">
+        <path
+          class:list={['uml__trazo', { 'uml__trazo--discontinuo': trazo.discontinuo }]}
+          d={trazo.d}
+          marker-start={marca(trazo.marcadorInicio)}
+          marker-end={marca(trazo.marcadorFin)}
+        />
+        {trazo.etiquetas.map((e) => (
+          <text
+            class:list={[
+              'uml__texto',
+              'uml__texto--etiqueta',
+              { 'uml__texto--fin': e.ancla === 'fin' },
+            ]}
+            x={e.x}
+            y={e.y}
+          >
+            {e.texto}
+          </text>
+        ))}
+      </g>
+    ))}
+  {diagrama.cajas.map((caja, k) => (
+    <g class="uml__clase">
+      <rect class="uml__caja" x={caja.x} y={caja.y} width={caja.ancho} height={caja.alto} />
+      <rect
+        class="uml__encabezado"
+        x={caja.x}
+        y={caja.y}
+        width={caja.ancho}
+        height={caja.altoEncabezado}
+      />
+      {caja.separadores.map((y) => (
+        <line class="uml__separador" x1={caja.x} x2={caja.x + caja.ancho} y1={y} y2={y} />
+      ))}
+      {partes === undefined
+        ? caja.textos.map((t) => (
+            <text
+              class:list={[
+                'uml__texto',
+                `uml__texto--${t.papel}`,
+                { 'uml__texto--estatico': t.estatico === true },
+              ]}
+              x={t.x}
+              y={t.y}
+            >
+              {t.texto}
+            </text>
+          ))
+        : partesDeCaja(k).map((parte) => (
+            <g class="uml__parte" {...atributosDe.get(parte)}>
+              <rect
+                class="uml__marco"
+                x={parte.marco.x}
+                y={parte.marco.y}
+                width={parte.marco.ancho}
+                height={parte.marco.alto}
+              />
+              {textosDe(parte).map((i) => {
+                const t = caja.textos[i];
+                return (
+                  t && (
+                    <text
+                      class:list={[
+                        'uml__texto',
+                        `uml__texto--${t.papel}`,
+                        { 'uml__texto--estatico': t.estatico === true },
+                      ]}
+                      x={t.x}
+                      y={t.y}
+                    >
+                      {t.texto}
+                    </text>
+                  )
+                );
+              })}
+            </g>
+          ))}
+    </g>
+  ))}
+  {/* En el Estudio, las relaciones van después de las cajas: se recorren y se leen al final. */}
+  {partes !== undefined &&
+    diagrama.trazos.map((trazo, k) => {
+      const parte = parteDeTrazo(k);
+      return (
+        <g class="uml__relacion uml__parte" {...(parte && atributosDe.get(parte))}>
+          {parte && (
+            <rect
+              class="uml__marco"
+              x={parte.marco.x}
+              y={parte.marco.y}
+              width={parte.marco.ancho}
+              height={parte.marco.alto}
+            />
+          )}
+          <path
+            class:list={['uml__trazo', { 'uml__trazo--discontinuo': trazo.discontinuo }]}
+            d={trazo.d}
+            marker-start={marca(trazo.marcadorInicio)}
+            marker-end={marca(trazo.marcadorFin)}
+          />
+          {/* El espacio entre etiquetas no se dibuja, pero separa «sig» de «0..1» al leerlas. */}
+          {trazo.etiquetas.map((e) => (
+            <Fragment>
+              <text
+                class:list={[
+                  'uml__texto',
+                  'uml__texto--etiqueta',
+                  { 'uml__texto--fin': e.ancla === 'fin' },
+                ]}
+                x={e.x}
+                y={e.y}
+              >
+                {e.texto}
+              </text>{' '}
+            </Fragment>
+          ))}
+        </g>
+      );
+    })}
+</svg>
+
+<style>
+  .uml__svg {
+    display: block;
+    /* base.css limita los SVG al ancho del contenedor; aquí no se achica. */
+    max-width: none;
+    font-family: var(--fuente-codigo);
+    /* El mismo tamaño con el que se calcula el ancho de las cajas (MEDIDAS.letra). */
+    font-size: 14px;
+  }
+
+  .uml__caja {
+    fill: var(--color-paper);
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
+  }
+
+  .uml__encabezado {
+    fill: var(--materia-oscuro);
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
+  }
+
+  .uml__separador,
+  .uml__trazo {
+    fill: none;
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
+  }
+
+  .uml__trazo--discontinuo {
+    stroke-dasharray: 6 4;
+  }
+
+  .uml__texto {
+    fill: var(--color-text-dark);
+  }
+
+  .uml__texto--nombre {
+    /* Sin negrita: de JetBrains Mono solo se carga el peso 400. */
+    fill: var(--color-text-light);
+    text-anchor: middle;
+  }
+
+  .uml__texto--plantilla,
+  .uml__texto--fin {
+    text-anchor: end;
+  }
+
+  /* UML: los miembros static van subrayados. */
+  .uml__texto--estatico {
+    text-decoration: underline;
+  }
+
+  .uml__marca--linea,
+  .uml__marca--vacia {
+    fill: var(--color-paper);
+    stroke: var(--color-text-dark);
+    stroke-width: 1.2;
+  }
+
+  .uml__marca--linea {
+    fill: none;
+  }
+
+  .uml__marca--llena {
+    fill: var(--color-text-dark);
+  }
+
+  /*
+   * Partes de un Estudio (DESIGN.md §5, «Estados de Estudio»). El marco es
+   * transparente (recibe el clic en todo el renglón) hasta que la parte se
+   * ilumina. Cursor encima: fondo paper-line, solo señala que se puede elegir.
+   * Activa: fondo highlight y borde de 2 px en la versión oscura de la tapa.
+   * Sobre el encabezado, el nombre pasa a text-dark mientras el marco lo cubre.
+   */
+  .uml__marco {
+    fill: transparent;
+  }
+
+  :global(.estudio[data-vivo]) .uml__parte {
+    cursor: pointer;
+  }
+
+  :global(.estudio[data-vivo]) .uml__parte:hover .uml__marco {
+    fill: var(--color-paper-line);
+  }
+
+  .uml__parte[data-activa] .uml__marco {
+    fill: var(--color-highlight);
+    stroke: var(--materia-oscuro);
+    stroke-width: 2;
+  }
+
+  :global(.estudio[data-vivo]) .uml__parte:hover .uml__texto--nombre,
+  .uml__parte[data-activa] .uml__texto--nombre {
+    fill: var(--color-text-dark);
+  }
+
+  /*
+   * El foco del sitio (3 px, color de foco), también en el marco: no todos los
+   * navegadores pintan el contorno en SVG. El contorno se centra en el borde
+   * del marco, como ese trazo, para no tapar el renglón vecino.
+   */
+  .uml__parte:focus-visible {
+    outline-offset: calc(var(--foco-grosor) / -2);
+  }
+
+  /*
+   * Chrome pinta en SVG su propio anillo con cualquier foco, también tras un
+   * clic. Solo se quita cuando el foco no es de teclado: con teclado queda el
+   * foco del sitio (la regla de arriba).
+   */
+  .uml__parte:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .uml__parte:focus-visible .uml__marco {
+    stroke: var(--color-foco);
+    stroke-width: var(--foco-grosor);
+  }
+</style>

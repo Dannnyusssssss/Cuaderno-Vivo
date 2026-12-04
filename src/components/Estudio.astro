@@ -1,16 +1,23 @@
 ---
-// «Estudio» de código (DESIGN.md §5, Hito 3.1 C): el archivo real de cpp/ fijo a
-// la izquierda y, a su lado, la explicación de la parte elegida (frase corta y
-// «Más teoría» plegado). Todo sale del build (src/lib/estudio.ts).
+// «Estudio» (DESIGN.md §5, Hito 3.1 C y D): un artefacto fijo a la izquierda (el
+// archivo real de cpp/ o el diagrama de clases del ejercicio) y, a su lado, la
+// explicación de la parte elegida (frase corta y «Más teoría» plegado). Todo
+// sale del build (src/lib/estudio.ts y src/lib/estudio-uml.ts).
 //
-// Sin JavaScript: el código se desplaza por dentro y todas las explicaciones
+// Sin JavaScript: el artefacto se desplaza por dentro y todas las explicaciones
 // se leen en orden a su lado (en celular, debajo). Con JavaScript, la isla
 // (src/islands/estudio.ts, carga diferida) deja ver solo la de la parte
 // elegida: clic, toque o ↑ ↓; el cursor encima solo la ilumina. La isla no
 // construye HTML: cambia atributos y mueve nodos que ya trae la página.
-import { ESTUDIOS, esIdEstudio } from '../explicaciones/estudio/index.ts';
+// En celular, la explicación va bajo la línea tocada o, en el diagrama, justo
+// debajo del diagrama (en un SVG no cabe HTML bajo una parte).
+import { ESTUDIOS, esEstudioUml, esIdEstudio } from '../explicaciones/estudio/index.ts';
+import { esSlugMateria } from '../config/site.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { prepararEstudioCodigo } from '../lib/estudio.ts';
+import { prepararEstudioUml } from '../lib/estudio-uml.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import DiagramaClases from './DiagramaClases.astro';
 import '../styles/codigo.css';
 
 interface Props {
@@ -23,67 +30,110 @@ sinPropsDesconocidas(Astro.props, ['estudio', 'esencial'], 'Estudio');
 const id: unknown = Astro.props.estudio;
 if (!esIdEstudio(id)) throw new Error(`Estudio: estudio desconocido «${String(id)}».`);
 const esencial = marcaEsencial(Astro.props.esencial, 'Estudio');
-const { archivo, filas, entradas } = prepararEstudioCodigo(ESTUDIOS[id], id);
+const definicion = ESTUDIOS[id];
+const uml = esEstudioUml(definicion) ? prepararEstudioUml(definicion, id) : undefined;
+const codigo = esEstudioUml(definicion) ? undefined : prepararEstudioCodigo(definicion, id);
+const entradas = uml?.entradas ?? codigo?.entradas ?? [];
+const archivo = uml?.archivo ?? codigo?.archivo ?? '';
+const filas = codigo?.filas ?? [];
+const materia = definicion.ejercicio.split('/')[0] ?? '';
+if (!esSlugMateria(materia)) throw new Error(`Estudio: materia desconocida «${materia}».`);
 const base = `estudio-${id}`;
 const enBlanco = (tokens: readonly { texto: string }[]) =>
   tokens.every((t) => t.texto.trim() === '');
 ---
 
-<section class="estudio" data-estudio data-esencial={esencial} aria-labelledby={`${base}-archivo`}>
-  <p class="estudio__archivo" id={`${base}-archivo`}>
-    <span class="visualmente-oculto">Estudio de </span>
-    {archivo}
-  </p>
+<section
+  class:list={['estudio', { 'estudio--uml': uml !== undefined }]}
+  data-estudio
+  data-estudio-tipo={uml === undefined ? 'codigo' : 'uml'}
+  data-esencial={esencial}
+  aria-labelledby={`${base}-archivo`}
+>
+  {uml === undefined ? (
+    <p class="estudio__archivo" id={`${base}-archivo`}>
+      <span class="visualmente-oculto">Estudio de </span>
+      {archivo}
+    </p>
+  ) : (
+    <p class="estudio__archivo" id={`${base}-archivo`}>
+      <span class="visualmente-oculto">Estudio del </span>
+      Diagrama de clases: {uml.clases}
+    </p>
+  )}
   <p class="estudio__ayuda" data-estudio-ayuda hidden>
-    Elige una línea con clic o toque, o con ↑ y ↓ con el foco en el código.
+    {uml === undefined
+      ? 'Elige una línea con clic o toque, o con ↑ y ↓ con el foco en el código.'
+      : 'Elige una parte del diagrama con clic o toque, o con ↑ y ↓ con el foco en el diagrama.'}
   </p>
-  {/* Sin JS, el desplazamiento interno necesita foco de teclado; la isla lo pasa a las líneas. */}
-  <div
-    class="estudio__codigo"
-    tabindex="0"
-    role="region"
-    aria-label={`Código de ${archivo}`}
-    data-estudio-codigo
-  >
-    <ol class="estudio__lineas" role="list">
-      {filas.map((f) => (
-        <li
-          class="estudio__linea"
-          id={`${base}-l${String(f.numero)}`}
-          data-linea={String(f.numero)}
-          data-tramo={f.tramo === undefined ? undefined : String(f.tramo)}
-          aria-hidden={enBlanco(f.punteros) ? 'true' : undefined}
-        >
-          <span class="estudio__numero">
-            <span class="visualmente-oculto">Línea </span>
-            {f.numero}
-          </span>
-          <code
-            class="linea-partida"
-            data-sangria={String(f.sangria)}
-            data-vista={f.corchetes === undefined ? 'unica' : 'punteros'}
+  {/* Sin JS, el desplazamiento interno necesita foco de teclado; la isla lo pasa a las partes. */}
+  {uml !== undefined && (
+    <div
+      class="estudio__diagrama"
+      tabindex="0"
+      role="region"
+      aria-label={`Diagrama de clases de ${uml.clases} (se desplaza si no cabe)`}
+      data-tapa={tapaDe(materia)}
+      data-estudio-artefacto
+    >
+      <DiagramaClases
+        diagrama={uml.diagrama}
+        id={`${base}-svg`}
+        nombres={uml.clases}
+        partes={{ lista: uml.partes, tramoDeParte: uml.tramoDeParte, etiquetas: uml.etiquetas }}
+      />
+    </div>
+  )}
+  {/* En celular, la isla pone aquí, justo debajo del diagrama, la explicación elegida. */}
+  {uml !== undefined && <div class="estudio__debajo" data-estudio-debajo hidden />}
+  {codigo !== undefined && (
+    <div
+      class="estudio__codigo"
+      tabindex="0"
+      role="region"
+      aria-label={`Código de ${archivo}`}
+      data-estudio-artefacto
+    >
+      <ol class="estudio__lineas" role="list">
+        {filas.map((f) => (
+          <li
+            class="estudio__linea"
+            id={`${base}-l${String(f.numero)}`}
+            data-linea={String(f.numero)}
+            data-tramo={f.tramo === undefined ? undefined : String(f.tramo)}
+            aria-hidden={enBlanco(f.punteros) ? 'true' : undefined}
           >
-            {f.punteros.map((t) =>
-              t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
-            )}
-          </code>
-          {f.corchetes !== undefined && (
-            <code class="linea-partida" data-sangria={String(f.sangria)} data-vista="corchetes">
-              {f.corchetes.map((t) =>
+            <span class="estudio__numero">
+              <span class="visualmente-oculto">Línea </span>
+              {f.numero}
+            </span>
+            <code
+              class="linea-partida"
+              data-sangria={String(f.sangria)}
+              data-vista={f.corchetes === undefined ? 'unica' : 'punteros'}
+            >
+              {f.punteros.map((t) =>
                 t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
               )}
             </code>
-          )}
-        </li>
-      ))}
-      {/* En celular, la isla pone aquí, bajo la línea tocada, su explicación. */}
-      <li class="estudio__debajo" data-estudio-debajo hidden></li>
-    </ol>
-  </div>
+            {f.corchetes !== undefined && (
+              <code class="linea-partida" data-sangria={String(f.sangria)} data-vista="corchetes">
+                {f.corchetes.map((t) =>
+                  t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                )}
+              </code>
+            )}
+          </li>
+        ))}
+        {/* En celular, la isla pone aquí, bajo la línea tocada, su explicación. */}
+        <li class="estudio__debajo" data-estudio-debajo hidden></li>
+      </ol>
+    </div>
+  )}
 
   <div class="estudio__panel" data-estudio-panel>
     <p class="estudio__vacio" data-estudio-vacio hidden>
-      Aquí aparece la explicación de la línea que elijas.
+      Aquí aparece la explicación de la {uml === undefined ? 'línea' : 'parte'} que elijas.
     </p>
     {entradas.map((e) => (
       <article
@@ -251,6 +301,18 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     outline-offset: -3px;
   }
 
+  /*
+   * --- El artefacto: diagrama de clases sobre paper ---
+   * A tamaño natural (las letras no se achican): si no cabe, se desplaza por dentro.
+   */
+  .estudio__diagrama {
+    overflow-x: auto;
+    padding: var(--espacio-2);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+  }
+
   /* --- El panel de explicación --- */
   .estudio__panel {
     display: grid;
@@ -291,6 +353,13 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
 
   .estudio__lineas-ref {
     font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* En el diagrama, la referencia es el texto de la parte: mono, sin negrita falsa. */
+  .estudio--uml .estudio__lineas-ref {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 
   .estudio__tipo {
@@ -358,6 +427,12 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
    * En celular la explicación vive dentro del código: vuelve a ser papel (texto,
    * fuente, interlineado y foco del papel), sin heredar nada del bloque de código.
    */
+  /* Bajo el diagrama ya se está sobre papel: sin banda. */
+  .estudio--uml .estudio__debajo {
+    padding: 0;
+    background: none;
+  }
+
   .estudio__debajo .estudio__entrada {
     --color-foco: var(--color-focus-paper);
     box-shadow: none;
@@ -380,7 +455,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
       align-items: start;
     }
 
-    .estudio__codigo {
+    :is(.estudio__codigo, .estudio__diagrama) {
       position: sticky;
       inset-block-start: var(--espacio-5);
       max-block-size: var(--alto-estudio);
@@ -415,6 +490,18 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
 
     .estudio__codigo :global(span) {
       color: inherit;
+    }
+
+    .estudio__diagrama {
+      position: static;
+      max-block-size: none;
+      overflow: visible;
+    }
+
+    /* En papel no hay desplazamiento: un diagrama más ancho que la hoja se encoge. */
+    .estudio__diagrama :global(svg) {
+      max-inline-size: 100%;
+      block-size: auto;
     }
 
     .estudio[data-vivo] .estudio__panel,

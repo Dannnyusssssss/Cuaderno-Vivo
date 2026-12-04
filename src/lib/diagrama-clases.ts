@@ -444,14 +444,16 @@ function describir(uml: Uml): string {
         : `Operaciones: ${c.operaciones.map((o) => operacionEnPalabras(o, c.nombre)).join('; ')}.`;
     return `Clase ${c.nombre}${generica}. ${atributos} ${operaciones}`;
   });
-  const relaciones = uml.relaciones.map((r) => {
-    const destino = r.desde === r.hasta ? 'sí misma' : r.hasta;
-    const rol = r.rol === undefined ? '' : ` por «${r.rol}»`;
-    const multiplicidad =
-      r.multiplicidadHasta === undefined ? '' : ` (multiplicidad ${r.multiplicidadHasta})`;
-    return `${r.desde} ${NOMBRES_RELACION[r.tipo]} ${destino}${rol}${multiplicidad}.`;
-  });
+  const relaciones = uml.relaciones.map((r) => `${relacionEnPalabras(r)}.`);
   return [...clases, ...relaciones].join(' ');
+}
+
+function relacionEnPalabras(r: RelacionUml): string {
+  const destino = r.desde === r.hasta ? 'sí misma' : r.hasta;
+  const rol = r.rol === undefined ? '' : ` por «${r.rol}»`;
+  const multiplicidad =
+    r.multiplicidadHasta === undefined ? '' : ` (multiplicidad ${r.multiplicidadHasta})`;
+  return `${r.desde} ${NOMBRES_RELACION[r.tipo]} ${destino}${rol}${multiplicidad}`;
 }
 
 /** Calcula el diagrama completo de la parte `uml` de un meta.json. */
@@ -481,4 +483,243 @@ export function disenarDiagrama(uml: Uml): Diagrama {
   const ancho = Math.ceil(derecha + (hayLazo ? lazo + MEDIDAS.caracter * 6 : 0) + margen);
   const alto = Math.ceil(Math.max(...cajas.map((c) => c.y + c.alto)) + margen);
   return { ancho, alto, cajas, trazos, descripcion: describir(uml) };
+}
+
+// --- Partes del diagrama («Estudio» de diagrama, Hito 3.1 D) ---
+//
+// Cada parte (la clase, cada atributo, cada operación y cada relación) se
+// puede elegir para leer su explicación. Su marco (el rectángulo que se
+// ilumina) se calcula aquí, en el build: la isla no mide nada.
+
+export type CategoriaParte = 'clase' | 'atributo' | 'operacion' | 'relacion';
+
+export type TipoParteUml =
+  'clase' | 'atributo' | 'constructor' | 'destructor' | 'operador' | 'metodo' | RelacionUml['tipo'];
+
+export interface MarcoParte {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+}
+
+export interface ParteDiagrama {
+  /**
+   * Con qué se ancla su explicación: en un atributo o una operación, su clase y
+   * el texto que se ve en el diagrama («Nodo | - dato : int»; la clase evita que
+   * choquen miembros iguales de dos clases); «clase Nodo»; en una relación,
+   * «asociacion Nodo -> Nodo sig». Si el diagrama cambia, el build se detiene.
+   */
+  readonly clave: string;
+  /** Cómo se muestra en la explicación. */
+  readonly texto: string;
+  readonly categoria: CategoriaParte;
+  readonly tipo: TipoParteUml;
+  /** El nombre que tiene que aparecer en la línea del .h que la declara. */
+  readonly nombre: string;
+  /** Para lectores de pantalla («privado dato de tipo int»). */
+  readonly enPalabras: string;
+  readonly marco: MarcoParte;
+  /** Su dibujo: textos de una caja (índices en `caja.textos`) o un trazo. */
+  readonly donde:
+    { readonly caja: number; readonly textos: readonly number[] } | { readonly trazo: number };
+}
+
+/** Puntos de un <path> hecho con `ruta` (solo M, H y V). */
+function puntosDe(d: string): { x: number; y: number }[] {
+  const partes = d.split(' ');
+  const puntos: { x: number; y: number }[] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < partes.length; i += 1) {
+    const orden = partes[i];
+    if (orden === 'M') {
+      x = Number(partes[i + 1]);
+      y = Number(partes[i + 2]);
+      i += 2;
+    } else if (orden === 'H') {
+      x = Number(partes[i + 1]);
+      i += 1;
+    } else if (orden === 'V') {
+      y = Number(partes[i + 1]);
+      i += 1;
+    } else {
+      throw new Error(`Diagrama: orden de trazo inesperada «${String(orden)}».`);
+    }
+    puntos.push({ x, y });
+  }
+  return puntos;
+}
+
+/**
+ * El marco de un trazo sin pisar las cajas: en el Estudio las relaciones se
+ * pintan encima de las cajas (para leerse después de ellas), y un marco
+ * iluminado taparía su borde. Por cada caja que solapa, recorta el lado que
+ * menos entra (los trazos solo tocan las cajas en su borde: las puntas y los
+ * rombos salen hacia fuera). Deja 1,5 de aire para el borde de la caja.
+ */
+function marcoFueraDeCajas(marco: MarcoParte, cajas: readonly CajaDiagrama[]): MarcoParte {
+  const aire = 1.5;
+  let { x, y } = marco;
+  let derecha = marco.x + marco.ancho;
+  let abajo = marco.y + marco.alto;
+  for (const c of cajas) {
+    const cDerecha = c.x + c.ancho;
+    const cAbajo = c.y + c.alto;
+    if (x >= cDerecha || derecha <= c.x || y >= cAbajo || abajo <= c.y) continue;
+    const entra = [
+      { lado: 'izquierda', cuanto: cDerecha - x },
+      { lado: 'derecha', cuanto: derecha - c.x },
+      { lado: 'arriba', cuanto: cAbajo - y },
+      { lado: 'abajo', cuanto: abajo - c.y },
+    ].sort((a, b) => a.cuanto - b.cuanto)[0];
+    if (entra?.lado === 'izquierda') x = cDerecha + aire;
+    else if (entra?.lado === 'derecha') derecha = c.x - aire;
+    else if (entra?.lado === 'arriba') y = cAbajo + aire;
+    else abajo = c.y - aire;
+  }
+  // Un marco sin área no se dibuja ni recibe el toque: la parte quedaría sin poder elegirse.
+  if (derecha - x <= 0 || abajo - y <= 0)
+    throw new Error('Diagrama: el marco de una relación queda tapado por las cajas.');
+  return {
+    x: redondear(x),
+    y: redondear(y),
+    ancho: redondear(derecha - x),
+    alto: redondear(abajo - y),
+  };
+}
+
+/** El rectángulo que abarca un trazo, sus puntas y sus etiquetas. */
+function marcoDeTrazo(trazo: TrazoDiagrama): MarcoParte {
+  const { letra } = MEDIDAS;
+  // La punta y el rombo sobresalen del extremo; el texto sube una letra desde su línea base.
+  const holgura = 10;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const p of puntosDe(trazo.d)) {
+    xs.push(p.x - holgura, p.x + holgura);
+    ys.push(p.y - holgura, p.y + holgura);
+  }
+  for (const e of trazo.etiquetas) {
+    const ancho = anchoTexto(e.texto);
+    const x0 = e.ancla === 'fin' ? e.x - ancho : e.x;
+    xs.push(x0 - 4, x0 + ancho + 4);
+    ys.push(e.y - letra - 2, e.y + 6);
+  }
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return {
+    x: redondear(x),
+    y: redondear(y),
+    ancho: redondear(Math.max(...xs) - x),
+    alto: redondear(Math.max(...ys) - y),
+  };
+}
+
+function tipoDeOperacion(o: OperacionUml, clase: string): TipoParteUml {
+  if (o.nombre === clase) return 'constructor';
+  if (o.nombre === `~${clase}`) return 'destructor';
+  if (o.nombre.startsWith('operator')) return 'operador';
+  return 'metodo';
+}
+
+/**
+ * Las partes del diagrama en orden de recorrido: por cada clase, la clase, sus
+ * atributos y sus operaciones; después, las relaciones.
+ */
+export function partesDeDiagrama(uml: Uml, diagrama: Diagrama): ParteDiagrama[] {
+  const { linea, relleno } = MEDIDAS;
+  if (
+    diagrama.cajas.length !== uml.clases.length ||
+    diagrama.trazos.length !== uml.relaciones.length
+  )
+    throw new Error('Diagrama: las cajas o los trazos no corresponden a la parte «uml».');
+  // El marco de un renglón queda dentro del borde de la caja (1,5) con su propio borde (2).
+  const dentro = 2;
+  const renglon = (caja: CajaDiagrama, inicio: number, i: number): MarcoParte => ({
+    x: caja.x + dentro,
+    y: redondear(inicio + relleno / 2 + i * linea),
+    ancho: redondear(caja.ancho - 2 * dentro),
+    alto: linea,
+  });
+
+  const partes: ParteDiagrama[] = [];
+  uml.clases.forEach((clase, k) => {
+    const caja = diagrama.cajas[k];
+    if (caja === undefined) return;
+    const [yAtributos = caja.y, yOperaciones = caja.y] = caja.separadores;
+    const nAtributos = clase.atributos.length;
+    const nOperaciones = clase.operaciones.length;
+    // Textos de la caja: el nombre, los atributos, las operaciones y, al final, la plantilla.
+    const plantilla = clase.plantilla === undefined ? [] : [1 + nAtributos + nOperaciones];
+    partes.push({
+      clave: `clase ${clase.nombre}`,
+      texto: clase.plantilla === undefined ? clase.nombre : `${clase.nombre}<${clase.plantilla}>`,
+      categoria: 'clase',
+      tipo: 'clase',
+      nombre: clase.nombre,
+      enPalabras: clase.nombre,
+      // Con plantilla, el marco sube hasta cubrir el «T» que va sobre la esquina de la caja.
+      marco: ((): MarcoParte => {
+        const arriba =
+          clase.plantilla === undefined ? caja.y + dentro : caja.y - relleno / 2 - MEDIDAS.letra;
+        return {
+          x: caja.x + dentro,
+          y: redondear(arriba),
+          ancho: redondear(caja.ancho - 2 * dentro),
+          alto: redondear(caja.y + caja.altoEncabezado - dentro - arriba),
+        };
+      })(),
+      donde: { caja: k, textos: [0, ...plantilla] },
+    });
+    clase.atributos.forEach((a, i) => {
+      const texto = textoAtributo(a);
+      partes.push({
+        clave: `${clase.nombre} | ${texto}`,
+        texto,
+        categoria: 'atributo',
+        tipo: 'atributo',
+        nombre: a.nombre,
+        enPalabras: atributoEnPalabras(a),
+        marco: renglon(caja, yAtributos, i),
+        donde: { caja: k, textos: [1 + i] },
+      });
+    });
+    clase.operaciones.forEach((o, i) => {
+      const texto = textoOperacion(o);
+      partes.push({
+        clave: `${clase.nombre} | ${texto}`,
+        texto,
+        categoria: 'operacion',
+        tipo: tipoDeOperacion(o, clase.nombre),
+        nombre: o.nombre,
+        enPalabras: operacionEnPalabras(o, clase.nombre),
+        marco: renglon(caja, yOperaciones, i),
+        donde: { caja: k, textos: [1 + nAtributos + i] },
+      });
+    });
+  });
+  uml.relaciones.forEach((r, i) => {
+    const trazo = diagrama.trazos[i];
+    if (trazo === undefined) return;
+    const rol = r.rol === undefined ? '' : ` ${r.rol}`;
+    const extremos = [r.rol, r.multiplicidadHasta].filter((t) => t !== undefined).join(' ');
+    partes.push({
+      clave: `${r.tipo} ${r.desde} -> ${r.hasta}${rol}`,
+      texto: `${r.desde} → ${r.hasta}${extremos === '' ? '' : ` (${extremos})`}`,
+      categoria: 'relacion',
+      tipo: r.tipo,
+      // En una relación estructural, el .h la declara con el atributo del rol.
+      nombre: r.rol ?? r.hasta,
+      enPalabras: relacionEnPalabras(r),
+      marco: marcoFueraDeCajas(marcoDeTrazo(trazo), diagrama.cajas),
+      donde: { trazo: i },
+    });
+  });
+  const claves = new Set<string>();
+  for (const p of partes) {
+    if (claves.has(p.clave)) throw new Error(`Diagrama: la parte «${p.clave}» está repetida.`);
+    claves.add(p.clave);
+  }
+  return partes;
 }

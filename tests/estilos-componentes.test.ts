@@ -52,8 +52,12 @@ describe('roles de color en los componentes', () => {
   });
 
   it('el encabezado del diagrama usa la versión oscura de la tapa (con texto claro encima)', () => {
-    expect(leer('components/Uml.astro')).toMatch(
-      /\.uml__encabezado\s*\{[^}]*fill: var\(--materia-oscuro\);/,
+    // Lo dibuja DiagramaClases, para la figura (Uml) y para el Estudio de diagrama.
+    const dibujo = leer('components/DiagramaClases.astro');
+    expect(dibujo).toMatch(/\.uml__encabezado\s*\{[^}]*fill: var\(--materia-oscuro\);/);
+    expect(dibujo).toMatch(/\.uml__texto--nombre\s*\{[^}]*fill: var\(--color-text-light\);/);
+    expect(leer('components/Uml.astro')).toContain(
+      "import DiagramaClases from './DiagramaClases.astro';",
     );
   });
 

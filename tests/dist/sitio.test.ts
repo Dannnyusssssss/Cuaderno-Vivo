@@ -681,8 +681,8 @@ describe('simuladores de memoria', () => {
 describe('Estudio', () => {
   const conEstudio = paginas.filter((p) => leerTexto(DIST, p).includes('data-estudio'));
 
-  // Corre siempre: un Estudio solo vive en una página de unidad, y la Unidad 0 tiene cuatro.
-  it('solo en páginas de unidad, y la Unidad 0 tiene los cuatro archivos', () => {
+  // Corre siempre: un Estudio solo vive en una página de unidad, y la Unidad 0 tiene seis.
+  it('solo en páginas de unidad, y la Unidad 0 tiene cuatro archivos y dos diagramas', () => {
     for (const p of conEstudio) {
       expect(paginasDeUnidad, `${p}: Estudio fuera de una unidad`).toContain(normalizarRuta(p));
     }
@@ -693,7 +693,14 @@ describe('Estudio', () => {
     const bloques = etiquetas(leerTexto(DIST, u0 ?? '')).filter((e) =>
       e.atributos.has('data-estudio'),
     );
-    expect(bloques).toHaveLength(4);
+    expect(bloques.map((b) => b.atributos.get('data-estudio-tipo'))).toEqual([
+      'codigo',
+      'codigo',
+      'codigo',
+      'codigo',
+      'uml',
+      'uml',
+    ]);
   });
 
   it.each(conEstudio)(
@@ -715,7 +722,8 @@ describe('Estudio', () => {
         expect(todas.filter((e) => e.atributos.has('data-estudio-estado'))).toHaveLength(1);
         const tramos = new Set(
           todas
-            .filter((e) => e.nombre === 'li' && e.atributos.has('data-tramo'))
+            // Líneas del código (<li>) o partes del diagrama (<g>).
+            .filter((e) => (e.nombre === 'li' || e.nombre === 'g') && e.atributos.has('data-tramo'))
             .map((e) => e.atributos.get('data-tramo')),
         );
         const entradas = todas.filter((e) => e.atributos.has('data-entrada'));

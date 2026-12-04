@@ -5,33 +5,44 @@
 // - El cursor encima solo ilumina la línea (CSS): no cambia el panel.
 // - Clic, toque, ↑ ↓ (Inicio, Fin) o Intro eligen la parte; tocar la elegida o
 //   Esc la sueltan; Esc desde la explicación devuelve el foco al código.
-// - El código es una sola parada de Tab: la primera línea de cada tramo es un
-//   botón con tabindex itinerante; la lista deja de anunciarse como lista.
-// - En celular (< 64rem) la explicación se muestra bajo la línea tocada.
+// - El artefacto es una sola parada de Tab: la primera línea (o parte del
+//   diagrama) de cada tramo es un botón con tabindex itinerante; la lista de
+//   líneas deja de anunciarse como lista y el SVG deja de ser una imagen.
+// - En celular (< 64rem) la explicación se muestra bajo la línea tocada o, en
+//   el diagrama, justo debajo del diagrama.
 
 import { tramoTrasTecla, tramoTrasToque } from '../lib/estudio-teclado.ts';
 
 /** La misma frontera que el CSS del componente (`width < 64rem`). */
 const ESTRECHO = '(width < 64rem)';
 
-/** «Línea 8, Atributo. `sig` guarda la dirección…»: lo que se anuncia al elegir. */
-function textoDeEntrada(entrada: HTMLElement): string {
+/** Una línea del código (<li>) o una parte del diagrama (<g> del SVG). */
+type Fila = HTMLElement | SVGElement;
+
+/**
+ * Lo que se anuncia al elegir: «Línea 8, Atributo. `sig` guarda…» o, en el
+ * diagrama, la etiqueta de la parte («Atributo: privado sig de tipo puntero
+ * a Nodo. …»), porque «- sig : Nodo*» se lee mal en voz alta.
+ */
+function textoDeEntrada(entrada: HTMLElement, etiqueta: string | undefined): string {
   const ref = entrada.querySelector('.estudio__lineas-ref')?.textContent.trim() ?? '';
   const tipo = entrada.querySelector('.estudio__tipo')?.textContent.trim() ?? '';
   const corta = entrada.querySelector('[data-estudio-corta]')?.textContent.trim() ?? '';
-  return `${ref}, ${tipo}. ${corta}`;
+  return etiqueta === undefined ? `${ref}, ${tipo}. ${corta}` : `${etiqueta}. ${corta}`;
 }
 
 /** El tramo de una fila (`data-tramo` del build), o null si no es un entero válido. */
-function tramoDe(fila: HTMLElement, total: number): number | null {
+function tramoDe(fila: Fila, total: number): number | null {
   const n = Number(fila.dataset['tramo']);
   return Number.isInteger(n) && n >= 0 && n < total ? n : null;
 }
 
 export function montarEstudio(raiz: HTMLElement): void {
   if (raiz.dataset['vivo'] !== undefined) return;
-  const codigo = raiz.querySelector<HTMLElement>('[data-estudio-codigo]');
-  const lista = codigo?.querySelector<HTMLElement>('.estudio__lineas') ?? null;
+  const esDiagrama = raiz.dataset['estudioTipo'] === 'uml';
+  const codigo = raiz.querySelector<HTMLElement>('[data-estudio-artefacto]');
+  // La lista de líneas o el SVG del diagrama: lo que deja de anunciarse como tal.
+  const lista = codigo?.querySelector(esDiagrama ? 'svg' : '.estudio__lineas') ?? null;
   const panel = raiz.querySelector<HTMLElement>('[data-estudio-panel]');
   const debajo = raiz.querySelector<HTMLElement>('[data-estudio-debajo]');
   const estado = raiz.querySelector<HTMLElement>('[data-estudio-estado]');
@@ -41,22 +52,32 @@ export function montarEstudio(raiz: HTMLElement): void {
   if (codigo === null || lista === null || panel === null || debajo === null || estado === null)
     return;
 
-  const filas = [...lista.querySelectorAll<HTMLElement>('.estudio__linea')];
+  const selectorFila = esDiagrama ? '.uml__parte' : '.estudio__linea';
+  const filas = [...lista.querySelectorAll<Fila>(selectorFila)];
   const entradas = [...panel.querySelectorAll<HTMLElement>('[data-entrada]')];
   const total = entradas.length;
-  const filasDe = (t: number): HTMLElement[] =>
-    filas.filter((f) => f.dataset['tramo'] === String(t));
+  const filasDe = (t: number): Fila[] => filas.filter((f) => f.dataset['tramo'] === String(t));
   const botones = entradas.map((_, t) => filasDe(t)[0]);
   if (total === 0 || botones.some((b) => b === undefined)) return;
-  const boton = (t: number): HTMLElement | undefined => botones[t];
+  const boton = (t: number): Fila | undefined => botones[t];
 
-  // Una lista solo admite elementos de lista: al volverse botones, la lista y
-  // sus demás filas dejan de anunciarse como tales (el código se lee igual).
-  lista.setAttribute('role', 'none');
-  debajo.setAttribute('role', 'none');
-  for (const f of filas) if (!botones.includes(f)) f.setAttribute('role', 'none');
+  if (esDiagrama) {
+    // Una imagen no tiene partes que se puedan elegir: el SVG pasa a ser un grupo
+    // (con su título y su descripción) y cada botón se nombra con su etiqueta.
+    // Las demás partes de un tramo las nombra ya la etiqueta de su botón.
+    lista.setAttribute('role', 'group');
+    for (const f of filas) if (!botones.includes(f)) f.setAttribute('aria-hidden', 'true');
+  } else {
+    // Una lista solo admite elementos de lista: al volverse botones, la lista y
+    // sus demás filas dejan de anunciarse como tales (el código se lee igual).
+    lista.setAttribute('role', 'none');
+    debajo.setAttribute('role', 'none');
+    for (const f of filas) if (!botones.includes(f)) f.setAttribute('role', 'none');
+  }
   botones.forEach((b, t) => {
     if (b === undefined) return;
+    const etiqueta = b.dataset['etiqueta'];
+    if (esDiagrama && etiqueta !== undefined) b.setAttribute('aria-label', etiqueta);
     b.setAttribute('role', 'button');
     b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-controls', entradas[t]?.id ?? '');
@@ -73,41 +94,55 @@ export function montarEstudio(raiz: HTMLElement): void {
   const estrecho = window.matchMedia(ESTRECHO);
 
   /**
-   * En celular, la entrada elegida va bajo su línea; en escritorio, en el panel.
-   * Las demás vuelven siempre al panel, en su orden.
+   * En celular, la entrada elegida va bajo su línea (en el diagrama, bajo el
+   * diagrama: `debajo` ya está ahí); en escritorio, en el panel. Las demás
+   * vuelven siempre al panel, en su orden.
    */
-  const colocar = (fila: HTMLElement | undefined): void => {
+  const colocar = (fila: Fila | undefined): void => {
     const entrada = actual === null ? undefined : entradas[actual];
-    const bajoLinea = estrecho.matches && entrada !== undefined && fila !== undefined;
-    for (const e of entradas) if (!(bajoLinea && e === entrada)) panel.append(e);
-    if (bajoLinea) {
-      fila.after(debajo);
+    const abajo = estrecho.matches && entrada !== undefined && fila !== undefined;
+    for (const e of entradas) if (!(abajo && e === entrada)) panel.append(e);
+    if (abajo) {
+      if (!esDiagrama) fila.after(debajo);
       debajo.append(entrada);
     }
-    debajo.hidden = !bajoLinea;
+    debajo.hidden = !abajo;
   };
 
-  /** Escritorio: deja la línea a la vista dentro del código, sin mover la página. */
-  const verEnCodigo = (fila: HTMLElement): void => {
+  /** Escritorio: deja la parte a la vista dentro del artefacto, sin mover la página. */
+  const verEnCodigo = (fila: Fila): void => {
     const r = fila.getBoundingClientRect();
     const c = codigo.getBoundingClientRect();
     const margen = 8;
     if (r.top < c.top) codigo.scrollTop -= c.top - r.top + margen;
     else if (r.bottom > c.bottom) codigo.scrollTop += r.bottom - c.bottom + margen;
+    // El diagrama también se desplaza a lo ancho si no cabe.
+    if (r.left < c.left) codigo.scrollLeft -= c.left - r.left + margen;
+    else if (r.right > c.right) codigo.scrollLeft += r.right - c.right + margen;
   };
 
-  /** Celular: la línea y el comienzo de su explicación a la vista (mueve la página). */
-  const verEnPagina = (fila: HTMLElement): void => {
+  /**
+   * Celular: la parte y el comienzo de su explicación a la vista (mueve la
+   * página). En el código la explicación va justo bajo la línea; en el
+   * diagrama, bajo el diagrama entero.
+   */
+  const verEnPagina = (fila: Fila): void => {
     const r = fila.getBoundingClientRect();
+    const fin = esDiagrama ? debajo.getBoundingClientRect().top : r.bottom;
     const espacio = Math.min(160, window.innerHeight / 4);
-    if (r.top < 0 || r.bottom + espacio > window.innerHeight) {
-      fila.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (r.top < 0 || fin + espacio > window.innerHeight) {
+      fila.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+    }
+    // Un diagrama más alto que la pantalla deja la explicación fuera aun con la
+    // parte arriba: entonces manda la explicación (la parte sigue resaltada).
+    if (esDiagrama && debajo.getBoundingClientRect().top + espacio > window.innerHeight) {
+      debajo.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   };
 
   const elegir = (
     t: number | null,
-    { fila, enfocar = false }: { fila?: HTMLElement; enfocar?: boolean } = {},
+    { fila, enfocar }: { fila?: Fila; enfocar?: 'puntero' | 'teclado' } = {},
   ): void => {
     if (t !== null && !(Number.isInteger(t) && t >= 0 && t < total)) return;
     actual = t;
@@ -126,25 +161,32 @@ export function montarEstudio(raiz: HTMLElement): void {
     colocar(destino);
     panel.scrollTop = 0;
     // El foco va siempre a un botón (si no, tras un clic quedaría en el body y
-    // las flechas dejarían de funcionar). Con ratón, el navegador no pinta el
-    // contorno de teclado; `focusVisible: false` lo asegura donde se admite.
-    if (enfocar) boton(t ?? ultimo)?.focus({ preventScroll: true, focusVisible: false });
+    // las flechas dejarían de funcionar). Con clic o toque no se pinta el
+    // contorno de teclado; con ↑ ↓ o Intro, sí (el foco visible del sitio).
+    if (enfocar !== undefined)
+      boton(t ?? ultimo)?.focus({ preventScroll: true, focusVisible: enfocar === 'teclado' });
     if (destino !== undefined) {
       if (estrecho.matches) verEnPagina(destino);
       else verEnCodigo(destino);
     }
     const entrada = t === null ? undefined : entradas[t];
-    estado.textContent = entrada === undefined ? 'Ninguna línea elegida.' : textoDeEntrada(entrada);
+    const etiqueta = t === null ? undefined : boton(t)?.dataset['etiqueta'];
+    estado.textContent =
+      entrada === undefined
+        ? esDiagrama
+          ? 'Ninguna parte elegida.'
+          : 'Ninguna línea elegida.'
+        : textoDeEntrada(entrada, esDiagrama ? etiqueta : undefined);
   };
 
   codigo.addEventListener('click', (evento) => {
     const objetivo = evento.target;
     if (!(objetivo instanceof Element) || objetivo.closest('[data-entrada]') !== null) return;
-    const fila = objetivo.closest<HTMLElement>('.estudio__linea[data-tramo]');
+    const fila = objetivo.closest<Fila>(`${selectorFila}[data-tramo]`);
     if (fila === null) return;
     const tocado = tramoDe(fila, total);
     if (tocado === null) return;
-    elegir(tramoTrasToque(actual, tocado), { fila, enfocar: true });
+    elegir(tramoTrasToque(actual, tocado), { fila, enfocar: 'puntero' });
   });
 
   const alTeclado = (evento: KeyboardEvent): void => {
@@ -159,15 +201,15 @@ export function montarEstudio(raiz: HTMLElement): void {
       }
       return;
     }
-    const fila = objetivo.closest<HTMLElement>('.estudio__linea[data-tramo]');
+    const fila = objetivo.closest<Fila>(`${selectorFila}[data-tramo]`);
     if (fila === null) return;
     const siguiente = tramoTrasTecla(total, actual, evento.key, tramoDe(fila, total));
     if (siguiente !== null) {
       evento.preventDefault();
-      elegir(siguiente, { enfocar: true });
+      elegir(siguiente, { enfocar: 'teclado' });
     } else if (evento.key === 'Enter' || evento.key === ' ') {
       evento.preventDefault();
-      elegir(tramoDe(fila, total), { fila, enfocar: true });
+      elegir(tramoDe(fila, total), { fila, enfocar: 'teclado' });
     } else if (evento.key === 'Escape' && actual !== null) {
       evento.preventDefault();
       elegir(null);
@@ -175,6 +217,8 @@ export function montarEstudio(raiz: HTMLElement): void {
   };
   codigo.addEventListener('keydown', alTeclado);
   panel.addEventListener('keydown', alTeclado);
+  // En el código, `debajo` vive dentro del artefacto (el evento ya llega); en el diagrama, fuera.
+  if (esDiagrama) debajo.addEventListener('keydown', alTeclado);
 
   estrecho.addEventListener('change', () => {
     // Si el foco estaba dentro de la entrada que se mueve, vuelve a su línea.

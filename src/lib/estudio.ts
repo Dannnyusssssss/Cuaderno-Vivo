@@ -114,6 +114,8 @@ export interface TramoEstudio {
 }
 
 export interface DefinicionEstudioCodigo {
+  /** Qué se estudia: un archivo de código (por defecto) o un diagrama (`estudio-uml.ts`). */
+  readonly artefacto?: 'codigo';
   /** Ruta del ejercicio dentro de cpp/. */
   readonly ejercicio: string;
   readonly archivo: string;
@@ -159,6 +161,38 @@ export function referenciaDe(lineas: readonly number[]): string {
   const n = lineas.map(String);
   if (n.length === 1) return `Línea ${n[0] ?? ''}`;
   return `Líneas ${n.slice(0, -1).join(', ')} y ${n.at(-1) ?? ''}`;
+}
+
+/**
+ * La frase corta y «Más teoría» de una entrada, ya validados (topes, apartados
+ * conocidos, comillas invertidas en pares). Sirve al Estudio de código y al de diagrama.
+ */
+export function textosDeEntrada(
+  t: { readonly corta: string; readonly mas?: Readonly<Partial<Record<Apartado, string>>> },
+  donde: string,
+): Pick<EntradaEstudio, 'corta' | 'mas'> {
+  const corta = t.corta.trim();
+  if (corta === '' || t.corta.length > TOPES_ESTUDIO.corta)
+    throw new Error(
+      `${donde}: la frase corta está vacía o pasa de ${String(TOPES_ESTUDIO.corta)} caracteres (${String(t.corta.length)}).`,
+    );
+  const mas = APARTADOS.flatMap((a) => {
+    const texto = t.mas?.[a];
+    if (texto === undefined) return [];
+    if (texto.trim() === '' || texto.length > TOPES_ESTUDIO.apartado)
+      throw new Error(
+        `${donde}: «${NOMBRE_APARTADO[a]}» está vacío o pasa de ${String(TOPES_ESTUDIO.apartado)} caracteres.`,
+      );
+    return [{ titulo: NOMBRE_APARTADO[a], texto: segmentosDe(texto, `${donde}, ${a}`) }];
+  });
+  if (t.mas !== undefined) {
+    const desconocidos = Object.keys(t.mas).filter(
+      (k) => !(APARTADOS as readonly string[]).includes(k),
+    );
+    if (desconocidos.length > 0)
+      throw new Error(`${donde}: apartados desconocidos (${desconocidos.join(', ')}).`);
+  }
+  return { corta: segmentosDe(corta, `${donde}, corta`), mas };
 }
 
 const resaltar = (texto: string): Token[] =>
@@ -214,35 +248,13 @@ export function prepararEstudioCodigo(def: DefinicionEstudioCodigo, id: string):
       throw new Error(`${donde}: los tramos van en orden de lectura (por su primera línea).`);
     primeraAnterior = primera;
 
-    const corta = t.corta.trim();
-    if (corta === '' || t.corta.length > TOPES_ESTUDIO.corta)
-      throw new Error(
-        `${donde}: la frase corta está vacía o pasa de ${String(TOPES_ESTUDIO.corta)} caracteres (${String(t.corta.length)}).`,
-      );
-    const mas = APARTADOS.flatMap((a) => {
-      const texto = t.mas?.[a];
-      if (texto === undefined) return [];
-      if (texto.trim() === '' || texto.length > TOPES_ESTUDIO.apartado)
-        throw new Error(
-          `${donde}: «${NOMBRE_APARTADO[a]}» está vacío o pasa de ${String(TOPES_ESTUDIO.apartado)} caracteres.`,
-        );
-      return [{ titulo: NOMBRE_APARTADO[a], texto: segmentosDe(texto, `${donde}, ${a}`) }];
-    });
-    if (t.mas !== undefined) {
-      const desconocidos = Object.keys(t.mas).filter(
-        (k) => !(APARTADOS as readonly string[]).includes(k),
-      );
-      if (desconocidos.length > 0)
-        throw new Error(`${donde}: apartados desconocidos (${desconocidos.join(', ')}).`);
-    }
     const lineas = t.lineas.map((l) => l.n);
     return {
       indice,
       referencia: referenciaDe(lineas),
       tipo: NOMBRE_TIPO[t.tipo],
       lineas,
-      corta: segmentosDe(corta, `${donde}, corta`),
-      mas,
+      ...textosDeEntrada(t, donde),
     };
   });
 

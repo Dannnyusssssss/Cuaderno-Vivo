@@ -23,7 +23,7 @@ src/
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos y unidad de prueba, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
-  explicaciones/      Explicaciones de los Estudios de código, por tramos (registro cerrado, en estudio/)
+  explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado y página de estilos
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
@@ -146,7 +146,13 @@ flowchart LR
   se leen en orden. La isla `src/islands/estudio.ts` (diferida) deja ver solo la de la parte
   elegida con clic, toque o ↑ ↓; no construye HTML: cambia atributos y mueve nodos del build. En
   celular, la explicación aparece bajo la línea tocada. Trae las dos notaciones, como el bloque de
-  código.
+  código. Un Estudio también puede tener como artefacto el diagrama de clases de un ejercicio:
+  cada parte (la clase, cada atributo, cada operación y cada relación) tiene una explicación, en
+  el orden del diagrama, anclada al texto de la parte y a las líneas del `.h` que la declaran
+  (`src/lib/estudio-uml.ts` detiene el build si falta una parte, si un ancla no cuadra o si una
+  línea del `.h` no declara su parte con la forma esperada). «Más teoría» empieza con la firma
+  exacta del `.h`. Sin JavaScript, el SVG es una imagen con su descripción; la isla vuelve botón
+  cada parte. En celular, la explicación va justo debajo del diagrama.
 - **Bloque de código.** `BloqueCodigo.astro` muestra todos los archivos de un ejercicio (`.h`,
   `.cpp`, `main.cpp`, en el orden de su `meta.json`), marca los que suelen pedirse en el examen
   y enlaza cada archivo para descargarlo. Sin JavaScript se ven uno debajo de otro; la isla
@@ -209,6 +215,9 @@ flowchart LR
    como archivo estático.
 3. **Diagramas de clases.** `Uml` genera un SVG desde la parte `uml` del `meta.json` de cada
    ejercicio (`src/lib/diagrama-clases.ts`), con título y descripción para lectores de pantalla.
+   El dibujo lo hace `DiagramaClases.astro`, que comparten `Uml` y el Estudio de diagrama; para
+   este último, `partesDeDiagrama` da cada parte con el rectángulo que se ilumina, calculado en el
+   build.
    Un ejercicio sin clases (solo funciones) no tiene parte `uml`, y en su lugar se muestra una
    línea que lo dice. Las cajas van en fila; las relaciones entre cajas vecinas son rectas (paralelas si hay más de
    una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación

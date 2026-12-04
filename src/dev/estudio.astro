@@ -1,7 +1,7 @@
 ---
 // Vista solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts con
 // `astro dev`; no existe en el build): prototipo del bloque «Estudio» (Hito 3.1,
-// Parada C0) dentro de la página de unidad real, con su índice fijo y sus
+// Parada C0; el diagrama, Parada D0) dentro de la página de unidad real, con su índice fijo y sus
 // anchos, sin tocar la unidad publicada.
 import { getCollection } from 'astro:content';
 import Estudio from '../components/Estudio.astro';
@@ -30,4 +30,11 @@ if (materia === undefined) throw new Error('Prototipo de Estudio: materia no enc
   </p>
   <Estudio estudio="nodo-h" />
   <p>Texto que sigue al bloque, para ver cómo se sale de él al desplazarse.</p>
+  <h2>Prototipo: el diagrama de Nodo, en estudio</h2>
+  <p>
+    Elige una parte del diagrama: la clase, un atributo, una operación o la relación. «Más teoría»
+    empieza por su línea en <code>Nodo.h</code>.
+  </p>
+  <Estudio estudio="nodo-uml" />
+  <p>Texto que sigue al diagrama, para ver cómo se sale de él al desplazarse.</p>
 </PaginaUnidad>

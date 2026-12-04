@@ -562,14 +562,13 @@ partir del diagrama o el diagrama a partir del `.h`.
 
 La visibilidad va adelante: `-` es `private`, `+` es `public` y `#` es `protected`.
 
+En el diagrama de `Nodo`, aquí abajo, la flecha que sale de la caja y vuelve a ella es una
+asociación reflexiva: de `Nodo` consigo mismo. Su rol, `sig`, es el nombre del atributo que guarda
+el enlace, y su multiplicidad, `0..1`, dice que cada nodo conoce a ninguno o a un siguiente.
+
 </Esencial>
 
-<Figura
-  pie="La clase Nodo. La flecha que sale de la caja y vuelve a ella es una asociación con rol sig: cada nodo conoce como mucho a un siguiente (0..1)."
-  esencial
->
-  <Uml ejercicio="estructura-de-datos/00-bases/nodo-cadena" />
-</Figura>
+<Estudio estudio="nodo-uml" esencial />
 
 Para pasar del diagrama al `.h`, cada renglón se convierte en una línea de la clase:
 
@@ -590,13 +589,12 @@ Para pasar del diagrama al `.h`, cada renglón se convierte en una línea de la 
 En el `.h` el tipo va **antes** del nombre; en el diagrama, después de los dos puntos. Este diagrama
 no marca qué métodos son `const`: los que solo consultan, como los `get`, lo llevan en el `.h`.
 
-La clase `Arreglo` muestra las tres operaciones de la regla de tres: el constructor de copia
-(recibe `const Arreglo&`), `operator=` (devuelve `Arreglo&`) y el destructor `~Arreglo`. Además
-tiene su constructor normal, `Arreglo(n : int)`.
+El diagrama de `Arreglo`, aquí abajo, muestra un puntero a enteros del heap, su tamaño y las tres
+operaciones de la regla de tres: el constructor de copia (recibe `const Arreglo&`), `operator=`
+(devuelve `Arreglo&`) y el destructor `~Arreglo`. Además tiene su constructor normal,
+`Arreglo(n : int)`.
 
-<Figura pie="La clase Arreglo: un puntero a enteros del heap, su tamaño y la regla de tres.">
-  <Uml ejercicio="estructura-de-datos/00-bases/arreglo-copia" />
-</Figura>
+<Estudio estudio="arreglo-uml" />
 
 ## 0.7 Cómo estudiar con este cuaderno
 

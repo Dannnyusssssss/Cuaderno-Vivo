@@ -1,7 +1,7 @@
 ---
 // Diagrama de clases de un ejercicio (notación UML), generado en el build desde
-// su meta.json: SVG con clases CSS (sin estilos en línea), título y descripción
-// textual para lectores de pantalla. Un test comprueba que el diagrama coincide
+// su meta.json: SVG con clases CSS (sin estilos en línea; lo dibuja
+// DiagramaClases), título y descripción textual para lectores de pantalla. Un test comprueba que el diagrama coincide
 // con las declaraciones del .h.
 //
 // El encabezado de cada clase usa la versión oscura de la tapa de la materia,
@@ -13,6 +13,7 @@
 import { sinPropsDesconocidas } from '../lib/bloques.ts';
 import { comprobarDeclaraciones, leerMeta } from '../lib/ejercicios-cpp.ts';
 import { disenarDiagrama } from '../lib/diagrama-clases.ts';
+import DiagramaClases from './DiagramaClases.astro';
 import { tapaDe } from '../lib/tapas-materias.ts';
 import { esSlugMateria } from '../config/site.ts';
 
@@ -46,8 +47,6 @@ comprobarDeclaraciones(ejercicio);
 const diagrama = meta.uml === undefined ? undefined : disenarDiagrama(meta.uml);
 const id = `uml-${ejercicio.replaceAll('/', '-')}`;
 const nombres = (meta.uml?.clases ?? []).map((c) => c.nombre).join(', ');
-const marca = (nombre: string | undefined) =>
-  nombre === undefined ? undefined : `url(#${id}-${nombre})`;
 ---
 
 {diagrama === undefined ? (
@@ -63,114 +62,7 @@ const marca = (nombre: string | undefined) =>
     role="region"
     aria-label={`Diagrama de clases de ${nombres} (se desplaza si no cabe)`}
   >
-    <svg
-      class="uml__svg"
-      viewBox={`0 0 ${String(diagrama.ancho)} ${String(diagrama.alto)}`}
-      width={diagrama.ancho}
-      height={diagrama.alto}
-      role="img"
-      aria-labelledby={`${id}-titulo ${id}-desc`}
-    >
-      <title id={`${id}-titulo`}>Diagrama de clases: {nombres}</title>
-      <desc id={`${id}-desc`}>{diagrama.descripcion}</desc>
-      <defs>
-        <marker
-          id={`${id}-flecha-abierta`}
-          viewBox="0 0 10 10"
-          refX="10"
-          refY="5"
-          markerWidth="10"
-          markerHeight="10"
-          orient="auto-start-reverse"
-        >
-          <path class="uml__marca uml__marca--linea" d="M 0 0 L 10 5 L 0 10" />
-        </marker>
-        <marker
-          id={`${id}-triangulo`}
-          viewBox="0 0 10 10"
-          refX="10"
-          refY="5"
-          markerWidth="12"
-          markerHeight="12"
-          orient="auto-start-reverse"
-        >
-          <path class="uml__marca uml__marca--vacia" d="M 0 0 L 10 5 L 0 10 Z" />
-        </marker>
-        <marker
-          id={`${id}-rombo-lleno`}
-          viewBox="0 0 20 10"
-          refX="0"
-          refY="5"
-          markerWidth="20"
-          markerHeight="10"
-          orient="auto"
-        >
-          <path class="uml__marca uml__marca--llena" d="M 0 5 L 10 0 L 20 5 L 10 10 Z" />
-        </marker>
-        <marker
-          id={`${id}-rombo-vacio`}
-          viewBox="0 0 20 10"
-          refX="0"
-          refY="5"
-          markerWidth="20"
-          markerHeight="10"
-          orient="auto"
-        >
-          <path class="uml__marca uml__marca--vacia" d="M 0 5 L 10 0 L 20 5 L 10 10 Z" />
-        </marker>
-      </defs>
-      {diagrama.trazos.map((trazo) => (
-        <g class="uml__relacion">
-          <path
-            class:list={['uml__trazo', { 'uml__trazo--discontinuo': trazo.discontinuo }]}
-            d={trazo.d}
-            marker-start={marca(trazo.marcadorInicio)}
-            marker-end={marca(trazo.marcadorFin)}
-          />
-          {trazo.etiquetas.map((e) => (
-            <text
-              class:list={[
-                'uml__texto',
-                'uml__texto--etiqueta',
-                { 'uml__texto--fin': e.ancla === 'fin' },
-              ]}
-              x={e.x}
-              y={e.y}
-            >
-              {e.texto}
-            </text>
-          ))}
-        </g>
-      ))}
-      {diagrama.cajas.map((caja) => (
-        <g class="uml__clase">
-          <rect class="uml__caja" x={caja.x} y={caja.y} width={caja.ancho} height={caja.alto} />
-          <rect
-            class="uml__encabezado"
-            x={caja.x}
-            y={caja.y}
-            width={caja.ancho}
-            height={caja.altoEncabezado}
-          />
-          {caja.separadores.map((y) => (
-            <line class="uml__separador" x1={caja.x} x2={caja.x + caja.ancho} y1={y} y2={y} />
-          ))}
-          {caja.textos.map((t) => (
-            <text
-              class:list={[
-                'uml__texto',
-                `uml__texto--${t.papel}`,
-                { 'uml__texto--estatico': t.estatico === true },
-              ]}
-              x={t.x}
-              y={t.y}
-            >
-              {t.texto}
-            </text>
-          ))}
-        </g>
-      ))}
-    </svg>
+    <DiagramaClases diagrama={diagrama} id={id} nombres={nombres} />
   </figure>
 )}
 
@@ -186,72 +78,5 @@ const marca = (nombre: string | undefined) =>
     margin: var(--espacio-5) 0 0;
     color: var(--color-ink-soft);
     font-style: italic;
-  }
-
-  .uml__svg {
-    display: block;
-    /* base.css limita los SVG al ancho del contenedor; aquí no se achica. */
-    max-width: none;
-    font-family: var(--fuente-codigo);
-    /* El mismo tamaño con el que se calcula el ancho de las cajas (MEDIDAS.letra). */
-    font-size: 14px;
-  }
-
-  .uml__caja {
-    fill: var(--color-paper);
-    stroke: var(--color-text-dark);
-    stroke-width: 1.5;
-  }
-
-  .uml__encabezado {
-    fill: var(--materia-oscuro);
-    stroke: var(--color-text-dark);
-    stroke-width: 1.5;
-  }
-
-  .uml__separador,
-  .uml__trazo {
-    fill: none;
-    stroke: var(--color-text-dark);
-    stroke-width: 1.5;
-  }
-
-  .uml__trazo--discontinuo {
-    stroke-dasharray: 6 4;
-  }
-
-  .uml__texto {
-    fill: var(--color-text-dark);
-  }
-
-  .uml__texto--nombre {
-    /* Sin negrita: de JetBrains Mono solo se carga el peso 400. */
-    fill: var(--color-text-light);
-    text-anchor: middle;
-  }
-
-  .uml__texto--plantilla,
-  .uml__texto--fin {
-    text-anchor: end;
-  }
-
-  /* UML: los miembros static van subrayados. */
-  .uml__texto--estatico {
-    text-decoration: underline;
-  }
-
-  .uml__marca--linea,
-  .uml__marca--vacia {
-    fill: var(--color-paper);
-    stroke: var(--color-text-dark);
-    stroke-width: 1.2;
-  }
-
-  .uml__marca--linea {
-    fill: none;
-  }
-
-  .uml__marca--llena {
-    fill: var(--color-text-dark);
   }
 </style>
