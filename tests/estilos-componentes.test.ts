@@ -253,10 +253,33 @@ describe('página de unidad: ancho y navegación (Hito 3.1 B)', () => {
     expect(pagina).not.toMatch(/\.unidad > :not\(\.unidad__encabezado\)/);
   });
 
-  it('desde 80rem: índice sticky y cuerpo contenedor de los bloques anchos (100cqi)', () => {
+  it('desde 80rem: índice sticky y bloques anchos de la teoría a 100cqi', () => {
     const bloque = pagina.slice(desde80);
     expect(bloque).toMatch(/\.unidad__subtemas \{[^}]*position: sticky;/);
-    expect(bloque).toMatch(/\.unidad__cuerpo \{[^}]*container-type: inline-size;/);
     expect(bloque).toMatch(/inline-size: 100cqi;/);
+  });
+
+  // La solución de un propuesto se pasaba 29 px del cuerpo entre 64 y 80rem (y a
+  // 80rem justos) con el margen negativo de la teoría: crea scroll horizontal.
+  it('desde 64rem: cuerpo contenedor; la solución de un propuesto llega al borde con 100cqi', () => {
+    const desde64 = pagina.indexOf('@media (min-width: 64rem)');
+    expect(desde64).toBeGreaterThan(0);
+    const bloque = pagina.slice(desde64, desde80);
+    expect(bloque).toMatch(/\.unidad__cuerpo \{\s*container-type: inline-size;\s*\}/);
+    expect(bloque).toMatch(
+      /\.teoria > :global\(:is\(\.sim, \.bloque-codigo, \.estudio\)\) \{\s*margin-inline-end: calc\(/,
+    );
+    expect(bloque).toMatch(
+      /\.propuesto__solucion :is\(\.sim, \.bloque-codigo, \.estudio\)\) \{\s*inline-size: calc\(100cqi - var\(--espacio-4\) - 1px\);\s*max-inline-size: none;/,
+    );
+    // El margen negativo ya no alcanza todo el cuerpo (solo la teoría).
+    expect(pagina).not.toMatch(
+      /\.unidad__cuerpo :global\(:is\(\.sim, \.bloque-codigo, \.estudio\)\)/,
+    );
+    // La sangría que resta la regla es la de la tarjeta del propuesto.
+    const propuestos = leer('components/Propuestos.astro');
+    expect(propuestos).toMatch(
+      /\.propuesto \{[^}]*padding: var\(--espacio-4\);[^}]*border: 1px solid/,
+    );
   });
 });
