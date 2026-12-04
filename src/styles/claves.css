@@ -34,12 +34,12 @@
 .critico {
   margin-block: 0 var(--espacio-5);
   padding: var(--espacio-3) var(--espacio-5) var(--espacio-4);
-  border-block: 2px solid var(--materia-oscuro, var(--color-text-dark));
+  border-block: 2px solid var(--materia-texto, var(--color-text-dark));
 }
 
 .critico__etiqueta {
   margin: 0 0 var(--espacio-2);
-  color: var(--materia-oscuro, var(--color-text-dark));
+  color: var(--materia-texto, var(--color-text-dark));
   font-size: 0.875rem;
   font-weight: var(--peso-texto-fuerte);
   letter-spacing: 0.06em;
@@ -65,7 +65,7 @@
 
 .claves-subtema__titulo {
   margin: 0 0 var(--espacio-3);
-  color: var(--materia-oscuro, var(--color-text-dark));
+  color: var(--materia-texto, var(--color-text-dark));
   font-size: 0.875rem;
   font-weight: var(--peso-texto-fuerte);
   letter-spacing: 0.06em;

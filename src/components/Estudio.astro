@@ -231,6 +231,8 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     --color-foco: var(--color-focus-ink);
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
   }
 
@@ -329,7 +331,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     display: grid;
     gap: var(--espacio-2);
     padding: var(--espacio-4);
-    border-inline-start: 3px solid var(--materia-oscuro);
+    border-inline-start: 3px solid var(--materia-texto);
     border-radius: var(--radio);
     background: var(--color-paper);
     box-shadow: var(--sombra-ligera);
@@ -378,7 +380,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     gap: var(--espacio-2);
     align-items: center;
     min-block-size: var(--zona-tactil);
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     font-weight: var(--peso-texto-fuerte);
     cursor: pointer;
   }

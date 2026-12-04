@@ -236,7 +236,15 @@ flowchart LR
    una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación
    reflexiva es un lazo a la derecha.
 4. **Estilos.** `src/styles/tokens.css` traduce `DESIGN.md` a variables CSS. Las fuentes son
-   paquetes locales, en subconjunto latino y solo con los pesos que se usan.
+   paquetes locales, en subconjunto latino y solo con los pesos que se usan. Si el sistema pide
+   modo oscuro, las páginas de papel pasan a «papel de noche»: un bloque
+   `@media screen and (prefers-color-scheme: dark)` de `base.css` cambia los tokens de papel por
+   los de la tabla de `DESIGN.md` (casi todos son pares sobre `ink`), invierte el grano y deja la
+   nota adhesiva y el libro en sus colores claros. El color de la materia se reparte en
+   `--materia-oscuro` (fondos con `text-light`) y `--materia-texto` (texto, bordes y trazos
+   sobre papel, que en noche toma la versión sobre `ink`). No hay interruptor ni preferencia
+   guardada, y al imprimir siempre se usa el modo claro. `src/config/contraste.ts` lista los
+   pares de los dos modos y un test los mide con los tokens que de verdad aplica la hoja.
 5. **Salida.** Astro genera páginas HTML con la política de seguridad de contenido en un `<meta>`,
    con los hashes de sus propios scripts y estilos.
 

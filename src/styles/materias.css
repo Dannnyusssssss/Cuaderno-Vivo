@@ -3,8 +3,10 @@
  * JSON de su materia (sin estilos en línea). Una regla por tapa de
  * src/config/tapas.ts (un test lo comprueba); los valores viven en tokens.css.
  * --materia: fondo de la tapa del cuaderno.
- * --materia-oscuro: texto sobre papel y fondo del botón o del encabezado con text-light.
+ * --materia-oscuro: fondo del botón, de la pestaña o del encabezado con text-light.
  * --materia-sobre-ink: texto y bordes sobre ink e ink-soft.
+ * --materia-texto: texto, bordes y trazos sobre papel (versión oscura en claro,
+ * versión sobre ink en el papel de noche; DESIGN.md §2).
  */
 
 [data-tapa='petroleo'] {
@@ -77,4 +79,20 @@
   --materia: var(--tapa-malva);
   --materia-oscuro: var(--tapa-malva-oscuro);
   --materia-sobre-ink: var(--tapa-malva-sobre-ink);
+}
+
+/*
+ * Texto, bordes y trazos de la materia sobre papel. En claro es la versión
+ * oscura; en el papel de noche (modo oscuro del sistema, solo en pantalla), la
+ * versión sobre ink, que es la que cumple AA sobre el papel oscuro. Los fondos
+ * con text-light siguen usando --materia-oscuro en los dos modos.
+ */
+[data-tapa] {
+  --materia-texto: var(--materia-oscuro);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  .ambiente-papel [data-tapa] {
+    --materia-texto: var(--materia-sobre-ink);
+  }
 }

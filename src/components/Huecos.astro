@@ -210,6 +210,8 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
     padding: var(--espacio-5);
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.95rem;
@@ -284,11 +286,11 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
 
   .huecos__nivel:hover,
   .huecos__accion:hover {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
   }
 
   .huecos__nivel[aria-pressed='true'] {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);

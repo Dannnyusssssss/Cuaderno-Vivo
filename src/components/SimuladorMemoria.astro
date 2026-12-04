@@ -309,7 +309,7 @@ const id = `sim-${escenario}`;
   }
 
   .sim__boton[aria-pressed='true'] {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
@@ -330,12 +330,12 @@ const id = `sim-${escenario}`;
 
   .sim__variante:hover,
   .sim__boton:hover {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
   }
 
   .sim__variante[aria-pressed='true'],
   .sim__boton--principal {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
@@ -393,6 +393,8 @@ const id = `sim-${escenario}`;
     padding: var(--espacio-3) 0;
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.8125rem;
@@ -497,7 +499,7 @@ const id = `sim-${escenario}`;
   .sim__rango {
     flex: 1 1 10rem;
     min-block-size: var(--zona-tactil);
-    accent-color: var(--materia-oscuro);
+    accent-color: var(--materia-texto);
   }
 
   .sim__velocidad {
@@ -652,7 +654,7 @@ const id = `sim-${escenario}`;
 
   /* Lo que cambió en este paso: el acento de la materia (borde y texto en negrita). */
   .sim :global(:is(.var, .campo, .bloque)[data-cambio]) {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     font-weight: var(--peso-texto-fuerte);
   }
 

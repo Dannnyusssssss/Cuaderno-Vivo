@@ -73,7 +73,7 @@ const vistas =
   .codigo__nucleo {
     display: inline-block;
     margin-inline-start: var(--espacio-3);
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     font-family: var(--fuente-mano);
     font-size: 1.25rem;
     line-height: 1;
@@ -104,6 +104,8 @@ const vistas =
     padding: var(--espacio-5);
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.95rem;

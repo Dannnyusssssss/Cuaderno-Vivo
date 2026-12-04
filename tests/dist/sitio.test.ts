@@ -287,6 +287,45 @@ describe.each(paginas)('%s', (pagina) => {
     }
   });
 
+  // Papel de noche (DESIGN.md §2): las páginas de papel admiten claro y oscuro,
+  // con su color de tema por modo, y traen el bloque oscuro solo para pantalla;
+  // las de ink (portada y ficha) son oscuras siempre.
+  it('modo de color: papel en claro y oscuro (solo en pantalla); ink, solo oscuro', () => {
+    const cuerpo = todas.find((e) => e.nombre === 'body');
+    const papel = cuerpo?.atributos.get('class')?.split(' ').includes('ambiente-papel') === true;
+    const meta = (nombre: string) =>
+      todas.filter((e) => e.nombre === 'meta' && e.atributos.get('name') === nombre);
+    const css = [
+      ...todas
+        .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+        .map((e) =>
+          leerTexto(DIST, (e.atributos.get('href') ?? '').replace(/^\/Cuaderno-Vivo\//, '')),
+        ),
+      ...analizarHtml(html).estilos,
+    ].join('\n');
+    const consultas = [...css.matchAll(/@media([^{]*prefers-color-scheme[^{]*)\{/g)].map((m) =>
+      (m[1] ?? '').trim(),
+    );
+    for (const media of consultas)
+      expect(media).toMatch(/^screen and \(prefers-color-scheme: ?dark\)$/);
+    if (papel) {
+      expect(meta('color-scheme')[0]?.atributos.get('content')).toBe('light dark');
+      expect(meta('theme-color').map((e) => e.atributos.get('media'))).toEqual([
+        '(prefers-color-scheme: light)',
+        '(prefers-color-scheme: dark)',
+      ]);
+      expect(consultas.length, 'sin bloque del papel de noche').toBeGreaterThan(0);
+      // La regla oscura va dentro del @media (fuera de él, el papel sería oscuro siempre).
+      expect(css).toMatch(
+        /@media screen and \(prefers-color-scheme: ?dark\)\{\.ambiente-papel\{[^}]*--color-paper:var\(--color-ink-soft\)/,
+      );
+      expect(css).not.toMatch(/\}\.ambiente-papel\{[^}]*--color-paper:var\(--color-ink-soft\)/);
+    } else {
+      expect(meta('color-scheme')[0]?.atributos.get('content')).toBe('dark');
+      expect(meta('theme-color')).toHaveLength(1);
+    }
+  });
+
   it('los enlaces internos llevan a un archivo de dist/ y las anclas, a un id de la página', () => {
     const ids = new Set(todas.map((e) => e.atributos.get('id')).filter((id) => id !== undefined));
     for (const e of todas.filter((x) => x.nombre === 'a')) {

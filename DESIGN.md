@@ -11,6 +11,8 @@ Tres ideas guían todo:
 2. **"Vivo" significa interactivo.** Cada materia tiene al menos un elemento que se manipula, no solo texto.
 3. **Hecho a mano, con criterio.** Detalles físicos (lomo y canto de hojas de los libros, grano de papel, resaltador, notas adhesivas) en lugar de efectos genéricos.
 
+Si el sistema pide modo oscuro, el papel pasa a **papel de noche** (§2): abrir el cuaderno va de `ink` a un papel oscuro un poco más claro y con grano. La metáfora es más suave, pero se mantiene: cerrado sigue siendo el negro editorial y abierto, una hoja con textura.
+
 ## 2. Sistema visual
 
 ### Paleta base
@@ -45,6 +47,7 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | malva | `#816FA3` | `#705E91` | `#8C7AAE` |
 
 - Todas las tapas cumplen AA (4,5:1) en sus usos, se usen o no. Los datos de la materia nombran su tapa; los valores viven aquí.
+- **Texto de la materia sobre papel** (`materia-texto`): texto, bordes y trazos en el color de la materia sobre `paper`. Es la versión oscura en claro y la versión sobre `ink` en el papel de noche. La versión oscura como fondo (con `text-light`) no cambia de modo.
 - Dos materias del mismo semestre no comparten tapa, y dos vecinas en el estante tampoco; con muchas materias, los colores se repiten entre semestres y el nombre del cuaderno es siempre la señal principal.
 - Dentro de una materia, su color es el único acento. No se mezclan colores de materias en la misma vista, salvo en la portada y en el menú «Materias».
 
@@ -69,6 +72,27 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 | `code-number` | `#E8A06B` | Números |
 | `code-preprocessor` | `#C9A2C2` | `#include` y demás directivas |
 | `code-comment` | `#8C867B` | Comentarios (sin cursiva) |
+
+### Papel de noche (modo oscuro automático)
+Con `prefers-color-scheme: dark`, las páginas de papel (cuaderno abierto y unidades) cambian sus tokens de papel por estos. Es automático: no hay interruptor ni preferencia guardada. La portada y la ficha ya son `ink` y no cambian.
+
+| Token sobre papel | Claro | Noche |
+|---|---|---|
+| `paper` | `#F2EDE3` | `ink-soft` `#1A1916` |
+| `paper-line` | `#D9D2C3` | `paper-line-noche` `#35322B` |
+| `text-dark` | `#1C1A17` | `text-light` `#ECE7DD` |
+| `muted-paper` | `#716B60` | `muted` `#8C867B` |
+| `highlight` | `#F4D35E` al 55 % | `highlight-noche` `#F4D35E` al 30 % |
+| `success` | `#2F6B3A` | `success-ink` `#7CC08A` |
+| `error` | `#A23B2A` | `error-ink` `#EE8A78` |
+| `focus-paper` | `#1C1A17` | `focus-ink` `#F4D35E` |
+
+- Casi todo reutiliza los pares sobre `ink`, que ya cumplen AA. Los únicos valores nuevos son `paper-line-noche` (el texto deshabilitado queda en 3,5:1, como en claro) y `highlight-noche`.
+- `materia-texto` pasa a la versión sobre `ink` de la tapa. Los fondos en la versión oscura (botón, botón pulsado, pestaña, encabezado de clase) no cambian: igual que en la ficha.
+- El grano se invierte: en el papel de noche solo oscurece, para no bajar el contraste del texto claro. Las sombras toman la sombra sobre `ink`.
+- La nota adhesiva y el libro son objetos: conservan su color claro y su tinta.
+- Todo bloque sobre `ink` dentro del papel (código, Estudio, simulador, traza, huecos) lleva un filete de 1 px en `paper-line-noche`, para que no se funda con el papel en pantallas OLED o con poco brillo.
+- Solo en pantalla: al imprimir, siempre en claro.
 
 ### Tipografía (licencias libres para web)
 | Rol | Fuente sugerida | Uso |
@@ -153,19 +177,19 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 
 | Componente | Reglas |
 |---|---|
-| Libro (tapa dura) | Proporción 2:3; portada ilustrada propia a sangre (imagen local optimizada a WebP en el build) o, si la materia aún no tiene imagen, una portada tipográfica con el color de la tapa; lomo con el nombre corto en vertical; canto de hojas en 3D; sombra suave. Se reutiliza en portada, menú, ficha y tarjetas. Tamaños: estante, menú, ficha y tarjeta. |
-| Pestaña de unidad | Sale del borde derecho de la hoja: lado pegado recto y lado exterior con radio de 14 px; número en mono a 14 px; 44 px de alto. **Publicada:** fondo de la versión oscura de la tapa con `text-light` y sombra ligera; con el cursor o el foco se adelanta 8 px, el fondo se mezcla al 85 % con `ink` y toma la sombra suave (con reducir movimiento, sin desplazamiento). **En preparación:** fondo `paper`, borde discontinuo de 2 px en `muted-paper` y número en `muted-paper`; no es enlace y no se adelanta. El estado nunca depende solo del color. |
+| Libro (tapa dura) | Proporción 2:3; portada ilustrada propia a sangre (imagen local optimizada a WebP en el build) o, si la materia aún no tiene imagen, una portada tipográfica con el color de la tapa; lomo con el nombre corto en vertical; canto de hojas en 3D; sombra suave. Es un objeto: en el papel de noche conserva su canto crema. Se reutiliza en portada, menú, ficha y tarjetas. Tamaños: estante, menú, ficha y tarjeta. |
+| Pestaña de unidad | Sale del borde derecho de la hoja: lado pegado recto y lado exterior con radio de 14 px; número en mono a 14 px; 44 px de alto. **Publicada:** fondo de la versión oscura de la tapa con `text-light` y sombra ligera; con el cursor o el foco se adelanta 8 px, el fondo se mezcla al 85 % con `ink` y toma la sombra suave (con reducir movimiento, sin desplazamiento); en el papel de noche lleva además un borde de 2 px en `materia-texto`, porque su fondo apenas se distingue del papel. **En preparación:** fondo `paper`, borde discontinuo de 2 px en `muted-paper` y número en `muted-paper`; no es enlace y no se adelanta. El estado nunca depende solo del color. |
 | Tarjeta | Sin bordes duros: fondo `ink-soft` o `paper` y sombra; radio 14 px. |
 | Botón principal | Fondo de la versión oscura de la tapa (o `text-light` en la portada), texto en mayúsculas pequeñas, radio total. |
-| Nota adhesiva | Amarilla pálida, fuente a mano, giro de ±2°, sombra ligera. |
+| Nota adhesiva | Amarilla pálida, fuente a mano, giro de ±2°, sombra ligera. Es un objeto: en el papel de noche conserva su color y su tinta. |
 | Resaltador | Se pinta de izquierda a derecha en 600 ms al entrar en pantalla, una sola vez. |
 | Estados del botón | Cursor encima: el fondo se mezcla al 85 % con `ink`, sube 1 px y toma la sombra suave. Pulsado: baja 1 px, sin sombra. Deshabilitado: fondo `paper-line` y texto `muted-paper` (sobre `ink`: `ink-soft` y `muted`), cursor de prohibido. Con reducir movimiento, sin desplazamiento. Zona táctil mínima de 44 px. |
 | Foco | Contorno de 3 px separado 3 px: `focus-paper` sobre papel y `focus-ink` sobre `ink`. Solo al usar el teclado (`:focus-visible`). Nunca se quita sin reemplazo. |
 | Acierto y error | Color de apoyo más un icono (✓ o ✗) y un texto que dice qué pasó; nunca solo color. |
-| Estados del simulador de memoria | **Línea activa:** banda `ink-soft` y filete amarillo `focus-ink` (el resaltador sobre `ink`). **Cambió en este paso:** borde en la versión oscura de la tapa y texto en negrita (el único acento). **`NULL`:** texto en `muted-paper`, sin flecha. **Liberado:** borde discontinuo en `muted-paper`, rayado de papel y la etiqueta «liberado» escrita. **Fuga y colgante:** color de error, borde de 3 px, ✗ y texto; el puntero colgante, además, con flecha discontinua. Ningún estado depende solo del color. |
+| Estados del simulador de memoria | **Línea activa:** banda `ink-soft` y filete amarillo `focus-ink` (el resaltador sobre `ink`). **Cambió en este paso:** borde en `materia-texto` y texto en negrita (el único acento). **`NULL`:** texto en `muted-paper`, sin flecha. **Liberado:** borde discontinuo en `muted-paper`, rayado de papel y la etiqueta «liberado» escrita. **Fuga y colgante:** color de error, borde de 3 px, ✗ y texto; el puntero colgante, además, con flecha discontinua. Ningún estado depende solo del color. |
 | Estudio | Artefacto (código sobre `ink` o diagrama de clases sobre `paper`) con un panel de explicación pegado a su derecha (≥ 64rem); por debajo de 64rem, la explicación va bajo la línea tocada del código o, en el diagrama, justo debajo del diagrama, con la parte tocada resaltada y la explicación a la vista. Desde 64rem, el artefacto mide como máximo `min(78vh, 44rem)` de alto y se desplaza por dentro: cabe en pantalla, deja aire y la rueda sigue bajando la página al llegar a su final. Por debajo de 64rem no tiene tope de alto: crece con la página, para que la explicación bajo la línea tocada no quede en un desplazamiento dentro de otro. Las líneas largas se parten con sangría colgante. El panel muestra la referencia (línea o parte) con su tipo, una frase corta y "Más teoría" plegado, con un triángulo que gira al abrirse (▸ / ▾); con "Más teoría" abierto, la referencia queda fija arriba del panel. |
-| Estados de Estudio | **Cursor encima:** en el código, banda `ink-soft`; en el diagrama, fondo `paper-line`. Solo señala que se puede elegir: no cambia el panel. **Activa** (clic, toque, ↑ ↓ o Intro): en el código, banda `ink-soft`, filete de 3 px en `focus-ink` y el número de línea en una pastilla `focus-ink` con texto `ink` (la mono solo trae el peso 400: nada de negrita falsa); en el diagrama, fondo `highlight` y borde de 2 px en la versión oscura de la tapa. En un tramo, el filete recorre todas sus líneas. **Foco:** el del sitio. La parte activa nunca se marca solo con color. |
-| Clave y bloque crítico | **Clave:** término de la teoría en negrita con un subrayado punteado discreto en `muted-paper`, que la distingue de una negrita cualquiera; el código de una clave va sin negrita (la mono solo trae el peso 400). **Bloque crítico:** etiqueta "Crítico" escrita en mayúsculas pequeñas y filetes de 2 px arriba y abajo, en la versión oscura de la tapa; se ve también en Esencial y no depende del color. **Lista "Claves de este subtema":** al final de cada subtema con claves, entre filetes `paper-line`, con cada término y su significado (en una fila desde 40rem; apilados en celular); se ve en Completo y Esencial y se imprime. |
+| Estados de Estudio | **Cursor encima:** en el código, banda `ink-soft`; en el diagrama, fondo `paper-line`. Solo señala que se puede elegir: no cambia el panel. **Activa** (clic, toque, ↑ ↓ o Intro): en el código, banda `ink-soft`, filete de 3 px en `focus-ink` y el número de línea en una pastilla `focus-ink` con texto `ink` (la mono solo trae el peso 400: nada de negrita falsa); en el diagrama, fondo `highlight` y borde de 2 px en `materia-texto`. En un tramo, el filete recorre todas sus líneas. **Foco:** el del sitio. La parte activa nunca se marca solo con color. |
+| Clave y bloque crítico | **Clave:** término de la teoría en negrita con un subrayado punteado discreto en `muted-paper`, que la distingue de una negrita cualquiera; el código de una clave va sin negrita (la mono solo trae el peso 400). **Bloque crítico:** etiqueta "Crítico" escrita en mayúsculas pequeñas y filetes de 2 px arriba y abajo, en `materia-texto`; se ve también en Esencial y no depende del color. **Lista "Claves de este subtema":** al final de cada subtema con claves, entre filetes `paper-line`, con cada término y su significado (en una fila desde 40rem; apilados en celular); se ve en Completo y Esencial y se imprime. |
 | Resaltar claves | Interruptor (no un cuarto modo) a la derecha del selector de modo, con la misma pastilla y una marca propia: un cuadro que se llena de `highlight` con una ✓ al activarse. Solo aparece si la página tiene alguna clave o bloque crítico, con su sitio reservado desde el principio (sin saltos); se oculta en Repaso rápido, donde la teoría no se ve. **Activo:** el texto corrido de la teoría pasa a `muted-paper` (AA, nunca opacidad); las claves pierden el punteado y toman el fondo `highlight` con `text-dark`; el bloque crítico y la lista quedan en tinta plena, sin fondo. No se atenúan los títulos, el término de una definición, la nota adhesiva, el resaltador ni los bloques con fondo propio (código, Estudio, simulador). No se guarda: cada visita empieza con la lectura normal. Al imprimir no se atenúa nada. |
 
 - «Mayúsculas pequeñas» del botón principal: mayúsculas a 14 px, espaciado de 0,06 em y peso 600 (IBM Plex Sans no trae versalitas reales).
@@ -183,7 +207,8 @@ Cada materia elige una **tapa** de la paleta. Cada tapa tiene tres valores: el f
 - **Celular:** el estante pasa a un carrusel horizontal deslizable, sin avance automático; el cuaderno centrado queda alzado; la ficha apila el cuaderno arriba y los datos abajo; las notas al margen se vuelven notas desplegables dentro del texto; las pestañas pasan a un selector fijo abajo.
 - **Página de unidad:** índice fijo desde 80rem; entre 64 y 80rem y en celular, enlace fijo "Subtemas ↑" de 44 px que nunca tapa el elemento con foco. Al saltar a un subtema, el título queda con un respiro bajo el borde superior. Estudio: apilado en celular, con la explicación bajo la línea tocada o, en el diagrama, justo debajo del diagrama.
 - Zonas táctiles de al menos 44 px. Todo navegable con teclado y con foco visible.
-- Contraste AA mínimo en todo el texto. Única excepción: el texto de un control deshabilitado (`muted-paper` sobre `paper-line`, 3,5:1), que WCAG 2.1 exime por estar inactivo; sigue siendo legible y no es la única señal del estado.
+- Contraste AA mínimo en todo el texto. Única excepción: el texto de un control deshabilitado (`muted-paper` sobre `paper-line`, 3,5:1), que WCAG 2.1 exime por estar inactivo; sigue siendo legible y no es la única señal del estado. En el papel de noche, lo mismo con `muted` sobre `paper-line-noche` (3,5:1).
+- El papel de noche cumple AA con los mismos pares (§2); un test mide cada par en los dos modos, también con el grano en el peor caso.
 
 ## 8. Contenido
 

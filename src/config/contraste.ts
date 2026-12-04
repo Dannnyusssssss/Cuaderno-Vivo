@@ -194,3 +194,74 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
     })),
   ),
 ];
+
+/**
+ * Papel de noche (DESIGN.md §2): pares que se miden con los tokens del modo
+ * oscuro (los de tokens.css con los cambios del bloque de base.css). El texto de
+ * la materia sobre papel (--materia-texto) es ahí su versión sobre ink; los
+ * fondos con text-light no cambian y ya los cubre PARES_CONTRASTE. La nota y el
+ * libro conservan sus colores claros (también cubiertos arriba).
+ *
+ * Aceptado en la Parada F0 y sin par aquí: el borde de la parte elegida del
+ * diagrama (materia-texto) frente a su relleno de resaltador da 2,07–2,96:1; la
+ * parte se marca con relleno y borde, y el borde frente al papel que la rodea
+ * pasa de 4,6:1 (el par «texto y bordes sobre papel» de cada tapa).
+ */
+export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
+  {
+    uso: 'Noche: texto sobre papel',
+    texto: '--color-text-dark',
+    fondo: '--color-paper',
+    minimo: 4.5,
+  },
+  {
+    uso: 'Noche: secundario y texto atenuado sobre papel',
+    texto: '--color-muted-paper',
+    fondo: '--color-paper',
+    minimo: 4.5,
+  },
+  ...TAPAS.map((tapa): ParContraste => ({
+    uso: `Noche: tapa ${NOMBRE_TAPA[tapa]}, texto y bordes sobre papel`,
+    texto: `--tapa-${tapa}-sobre-ink`,
+    fondo: '--color-paper',
+    minimo: 4.5,
+  })),
+  {
+    uso: 'Noche: texto con resaltador (clave activa, parte elegida del diagrama)',
+    texto: '--color-text-dark',
+    fondo: { color: '--color-highlight', sobre: '--color-paper' },
+    minimo: 4.5,
+  },
+  {
+    uso: 'Noche: texto sobre paper-line (cursor encima en el diagrama)',
+    texto: '--color-text-dark',
+    fondo: '--color-paper-line',
+    minimo: 4.5,
+  },
+  {
+    uso: 'Noche: acierto sobre papel',
+    texto: '--color-success',
+    fondo: '--color-paper',
+    minimo: 4.5,
+  },
+  { uso: 'Noche: error sobre papel', texto: '--color-error', fondo: '--color-paper', minimo: 4.5 },
+  {
+    uso: 'Noche: foco sobre papel',
+    texto: '--color-focus-paper',
+    fondo: '--color-paper',
+    minimo: 3,
+  },
+  {
+    uso: 'Noche: foco sobre el resaltador',
+    texto: '--color-focus-paper',
+    fondo: { color: '--color-highlight', sobre: '--color-paper' },
+    minimo: 3,
+  },
+  // Deshabilitado: excepción de WCAG 1.4.3 (DESIGN.md §7); en noche, 3,5:1 como en claro.
+  {
+    uso: 'Noche: botón deshabilitado (excepción de WCAG)',
+    texto: '--color-muted-paper',
+    fondo: '--color-paper-line',
+    minimo: 3.5,
+  },
+];

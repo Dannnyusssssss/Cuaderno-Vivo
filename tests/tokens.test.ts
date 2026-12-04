@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { variablesCss } from '../src/lib/tokens-css.ts';
+import { declaracionesNoche, variablesCss } from '../src/lib/tokens-css.ts';
 import { NOMBRE_TAPA, TAPAS, type Tapa } from '../src/config/tapas.ts';
 
 const design = readFileSync('DESIGN.md', 'utf8');
@@ -244,6 +244,53 @@ describe('tokens.css refleja DESIGN.md', () => {
     expect(tokens.get('--duracion-feedback')).toBe(`${respuesta ?? ''}ms`);
   });
 
+  // Papel de noche (DESIGN.md §2): cada fila nombra el token de papel, su valor
+  // claro y el token que toma en modo oscuro (uno sobre ink o uno nuevo «-noche»).
+  describe('papel de noche', () => {
+    const filas = filasDeTabla('### Papel de noche');
+    const noche = declaracionesNoche(readFileSync('src/styles/base.css', 'utf8'));
+    const nombreDe = (celda: string) => /`([a-z-]+)`/.exec(celda)?.[1] ?? '';
+
+    it('la tabla tiene los tokens de papel', () => {
+      expect(filas.map(([t = '']) => nombreDe(t))).toEqual([
+        'paper',
+        'paper-line',
+        'text-dark',
+        'muted-paper',
+        'highlight',
+        'success',
+        'error',
+        'focus-paper',
+      ]);
+    });
+
+    /** Valor CSS que escribe una celda: «`#rrggbb`» o «`#rrggbb` al N %». */
+    const valorDeCelda = (celda: string): string => {
+      const hex = hexDe(celda) ?? '';
+      const alfa = /al (\d+) ?%/.exec(celda)?.[1];
+      if (alfa === undefined) return hex;
+      const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+      return `rgb(${String(r)} ${String(g)} ${String(b)} / ${alfa}%)`;
+    };
+
+    it.each(filas.map((f) => [nombreDe(f[0] ?? ''), f] as const))('%s', (token, fila) => {
+      const [, claro = '', celdaNoche = ''] = fila;
+      // Columna «Claro»: el valor del token en tokens.css.
+      expect(tokens.get(`--color-${token}`)?.toLowerCase(), token).toBe(valorDeCelda(claro));
+      // Columna «Noche»: base.css cambia el token por var(--color-<destino>), con ese valor.
+      const destino = nombreDe(celdaNoche);
+      expect(noche.get(`--color-${token}`), `${token} en base.css`).toBe(`var(--color-${destino})`);
+      expect(tokens.get(`--color-${destino}`)?.toLowerCase(), destino).toBe(
+        valorDeCelda(celdaNoche),
+      );
+    });
+
+    it('base.css no cambia ningún color de papel que la tabla no recoja', () => {
+      const colores = [...noche.keys()].filter((n) => n.startsWith('--color-'));
+      expect(colores.sort()).toEqual(filas.map(([t = '']) => `--color-${nombreDe(t)}`).sort());
+    });
+  });
+
   it('tiene exactamente los tokens que DESIGN.md respalda, ni uno más', () => {
     const esperados = new Set<string>([
       '--fuente-display',
@@ -287,6 +334,11 @@ describe('tokens.css refleja DESIGN.md', () => {
       for (const [celdaToken = ''] of filasDeTabla(tabla)) {
         esperados.add(`--color-${celdaToken.replace(/`/g, '')}`);
       }
+    }
+    // Los valores nuevos del papel de noche (los «-noche» de su tabla).
+    for (const [, , celdaNoche = ''] of filasDeTabla('### Papel de noche')) {
+      const destino = /`([a-z-]+-noche)`/.exec(celdaNoche)?.[1];
+      if (destino !== undefined) esperados.add(`--color-${destino}`);
     }
     for (const [nombre = ''] of filasDeTabla('### Tapas')) {
       const base = `--tapa-${slug(nombre)}`;

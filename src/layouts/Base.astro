@@ -25,7 +25,10 @@ interface Props {
 
 const { ambiente, titulo, descripcion = SITE.description, materiaActual } = Astro.props;
 const tituloCompleto = titulo === SITE.name ? SITE.name : `${titulo} · ${SITE.name}`;
-const colorTema = variablesCss(tokensCss).get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
+const tokens = variablesCss(tokensCss);
+const colorTema = tokens.get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
+// Papel de noche (DESIGN.md §2): el papel oscuro es ink-soft.
+const colorTemaNoche = tokens.get('--color-ink-soft');
 ---
 
 <!doctype html>
@@ -36,8 +39,15 @@ const colorTema = variablesCss(tokensCss).get(ambiente === 'ink' ? '--color-ink'
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{tituloCompleto}</title>
     {descripcion !== undefined && <meta name="description" content={descripcion} />}
-    <meta name="theme-color" content={colorTema} />
-    <meta name="color-scheme" content={ambiente === 'ink' ? 'dark' : 'light'} />
+    {ambiente === 'ink' ? (
+      <meta name="theme-color" content={colorTema} />
+    ) : (
+      <>
+        <meta name="theme-color" content={colorTema} media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content={colorTemaNoche} media="(prefers-color-scheme: dark)" />
+      </>
+    )}
+    <meta name="color-scheme" content={ambiente === 'ink' ? 'dark' : 'light dark'} />
     <link rel="icon" href={ruta('favicon.svg')} type="image/svg+xml" />
   </head>
   <body class={`ambiente-${ambiente}`}>

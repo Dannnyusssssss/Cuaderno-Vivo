@@ -180,6 +180,8 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
     padding: var(--espacio-4);
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.9rem;
@@ -269,11 +271,11 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
   }
 
   .traza__accion:hover {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
   }
 
   .traza__accion[aria-pressed='true'] {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);

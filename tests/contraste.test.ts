@@ -1,21 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PARES_CONTRASTE } from '../src/config/contraste.ts';
+import { PARES_CONTRASTE, PARES_CONTRASTE_NOCHE } from '../src/config/contraste.ts';
 import { contraste, hexARgb, type Rgb } from '../src/lib/contraste.ts';
 import {
   componer,
+  MEDIA_NOCHE,
   parsearColor,
   resolverFondo,
   resolverTexto,
   variablesCss,
+  variablesNoche,
 } from '../src/lib/tokens-css.ts';
 
 const variables = new Map([...variablesCss(readFileSync('src/styles/tokens.css', 'utf8'))]);
+const baseCss = readFileSync('src/styles/base.css', 'utf8');
+const noche = variablesNoche(variables, baseCss);
 
 /** Color del grano de papel: los desplazamientos de color del feColorMatrix del SVG de base.css. */
 function colorDelGrano(): Rgb {
-  const base = readFileSync('src/styles/base.css', 'utf8');
-  const datos = /url\('data:image\/svg\+xml,([^']*)'\)/.exec(base)?.[1];
+  const datos = /url\('data:image\/svg\+xml,([^']*)'\)/.exec(baseCss)?.[1];
   const valores = /feColorMatrix values="([^"]+)"/
     .exec(decodeURIComponent(datos ?? ''))?.[1]
     ?.trim()
@@ -69,6 +72,46 @@ describe('pares sobre papel con el grano en el peor caso', () => {
 
   it.each(sobrePapel.map((p) => [p.uso, p] as const))('%s', (_uso, par) => {
     const valor = contraste(resolverTexto(variables, par.texto), papelConGrano);
+    expect(valor, `${par.uso} con grano: ${valor.toFixed(2)}:1`).toBeGreaterThanOrEqual(par.minimo);
+  });
+});
+
+// Papel de noche (DESIGN.md §2): los tokens que cambia base.css en modo oscuro.
+describe('pares del papel de noche (WCAG 2.1 AA)', () => {
+  it('el papel de noche cambia el papel de verdad (no se mide el modo claro)', () => {
+    expect(noche.get('--color-paper')).toBe(variables.get('--color-ink-soft'));
+    expect(noche.get('--color-text-dark')).toBe(variables.get('--color-text-light'));
+  });
+
+  it.each(PARES_CONTRASTE_NOCHE.map((p) => [p.uso, p] as const))('%s', (_uso, par) => {
+    const valor = contraste(resolverTexto(noche, par.texto), resolverFondo(noche, par.fondo));
+    expect(valor, `${par.uso}: ${valor.toFixed(2)}:1`).toBeGreaterThanOrEqual(par.minimo);
+  });
+});
+
+// En el papel de noche el grano se invierte (filter: invert(1)): en el peor caso,
+// el papel se tiñe del color opuesto al del grano claro, a la misma opacidad.
+describe('pares del papel de noche con el grano invertido en el peor caso', () => {
+  const bloque = baseCss.slice(baseCss.indexOf(`@media ${MEDIA_NOCHE}`));
+  const opacidad = Number(variables.get('--grano-opacidad'));
+  const [r, g, b] = colorDelGrano();
+  const invertido: Rgb = [255 - r, 255 - g, 255 - b];
+  const papelConGrano = componer(
+    { rgb: invertido, alfa: opacidad },
+    resolverFondo(noche, '--color-paper'),
+  );
+  const sobrePapel = PARES_CONTRASTE_NOCHE.filter((p) => p.fondo === '--color-paper');
+
+  it('base.css invierte el grano dentro del bloque del papel de noche', () => {
+    expect(bloque).toMatch(/\.ambiente-papel::before\s*\{\s*filter:\s*invert\(1\);\s*\}/);
+  });
+
+  it('hay pares sobre el papel de noche que revisar', () => {
+    expect(sobrePapel.length).toBeGreaterThan(10);
+  });
+
+  it.each(sobrePapel.map((p) => [p.uso, p] as const))('%s', (_uso, par) => {
+    const valor = contraste(resolverTexto(noche, par.texto), papelConGrano);
     expect(valor, `${par.uso} con grano: ${valor.toFixed(2)}:1`).toBeGreaterThanOrEqual(par.minimo);
   });
 });

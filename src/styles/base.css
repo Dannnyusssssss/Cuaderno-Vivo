@@ -4,6 +4,23 @@
  */
 :root {
   --color-foco: var(--color-focus-paper);
+  /*
+   * Filete de los bloques sobre ink dentro del papel: invisible en claro; en el
+   * papel de noche, paper-line-noche (DESIGN.md §2).
+   */
+  --filete-codigo: transparent;
+  /*
+   * Valores claros del papel, resueltos en la raíz: en el papel de noche, los
+   * objetos (nota adhesiva y libro) los recuperan y conservan su color.
+   */
+  --claro-paper: var(--color-paper);
+  --claro-paper-line: var(--color-paper-line);
+  --claro-text-dark: var(--color-text-dark);
+  --claro-muted-paper: var(--color-muted-paper);
+  --claro-highlight: var(--color-highlight);
+  --claro-success: var(--color-success);
+  --claro-error: var(--color-error);
+  --claro-focus-paper: var(--color-focus-paper);
 }
 *,
 *::before,
@@ -118,6 +135,56 @@ p {
   pointer-events: none;
   opacity: var(--grano-opacidad);
   background-image: url('data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%22160%22 height%3D%22160%22%3E%3Cfilter id%3D%22g%22%3E%3CfeTurbulence type%3D%22fractalNoise%22 baseFrequency%3D%22.85%22 numOctaves%3D%223%22 stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix values%3D%220 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0%22%2F%3E%3C%2Ffilter%3E%3Crect width%3D%22100%25%22 height%3D%22100%25%22 filter%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E');
+}
+
+/*
+ * Papel de noche (DESIGN.md §2): con el modo oscuro del sistema, las páginas de
+ * papel cambian sus tokens de papel por los de la tabla «Papel de noche». Solo
+ * en pantalla: al imprimir, prefers-color-scheme sigue valiendo y el papel debe
+ * salir claro. Sin interruptor ni preferencia guardada, así que no hay destello
+ * al cargar. Lo que no está aquí (ink, ink-soft, text-light, código) no cambia.
+ */
+@media screen and (prefers-color-scheme: dark) {
+  .ambiente-papel {
+    --color-paper: var(--color-ink-soft);
+    --color-paper-line: var(--color-paper-line-noche);
+    --color-text-dark: var(--color-text-light);
+    --color-muted-paper: var(--color-muted);
+    --color-highlight: var(--color-highlight-noche);
+    --color-success: var(--color-success-ink);
+    --color-error: var(--color-error-ink);
+    --color-focus-paper: var(--color-focus-ink);
+    --sombra-suave: var(--sombra-suave-ink);
+    --sombra-ligera: var(--sombra-suave-ink);
+    --filete-codigo: var(--color-paper-line-noche);
+
+    color-scheme: dark;
+  }
+
+  /* El grano se invierte: sobre el papel oscuro solo oscurece (nunca baja el texto claro de AA). */
+  .ambiente-papel::before {
+    filter: invert(1);
+  }
+
+  /*
+   * Objetos físicos: la nota adhesiva y el libro conservan su color claro y su
+   * tinta. El [data-tapa] interior sube la especificidad a (0,3,0): gana a
+   * `.ambiente-papel [data-tapa]` de materias.css sin depender del orden de las
+   * hojas (el libro lleva data-tapa en el mismo elemento).
+   */
+  .ambiente-papel :is(.nota, .libro, :is(.nota, .libro) [data-tapa]) {
+    --color-paper: var(--claro-paper);
+    --color-paper-line: var(--claro-paper-line);
+    --color-text-dark: var(--claro-text-dark);
+    --color-muted-paper: var(--claro-muted-paper);
+    --color-highlight: var(--claro-highlight);
+    --color-success: var(--claro-success);
+    --color-error: var(--claro-error);
+    --color-focus-paper: var(--claro-focus-paper);
+    --materia-texto: var(--materia-oscuro);
+
+    color-scheme: light;
+  }
 }
 
 /* Reducir movimiento: sin animaciones ni transiciones largas. */

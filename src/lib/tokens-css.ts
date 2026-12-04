@@ -105,3 +105,42 @@ function porcentaje(variables: ReadonlyMap<string, string>, valor: number | stri
 export function resolverTexto(variables: ReadonlyMap<string, string>, texto: string): Rgb {
   return opaco(variables, texto);
 }
+
+/** Consulta de medios del papel de noche: solo en pantalla (al imprimir, siempre claro). */
+export const MEDIA_NOCHE = 'screen and (prefers-color-scheme: dark)';
+
+/**
+ * Declaraciones de la regla `.ambiente-papel` dentro del bloque del papel de
+ * noche de base.css (DESIGN.md §2).
+ */
+export function declaracionesNoche(baseCss: string): Map<string, string> {
+  const inicio = baseCss.indexOf(`@media ${MEDIA_NOCHE}`);
+  if (inicio < 0) {
+    throw new Error(`base.css no tiene el bloque @media ${MEDIA_NOCHE}`);
+  }
+  const regla = /\.ambiente-papel\s*\{([^}]*)\}/.exec(baseCss.slice(inicio));
+  if (regla === null) {
+    throw new Error('El bloque del papel de noche no tiene la regla .ambiente-papel');
+  }
+  return variablesCss(regla[1] ?? '');
+}
+
+/**
+ * Tokens del papel de noche: los de tokens.css con los cambios del bloque de
+ * base.css, que solo admite `var(--token)` de tokens.css.
+ */
+export function variablesNoche(
+  variables: ReadonlyMap<string, string>,
+  baseCss: string,
+): Map<string, string> {
+  const noche = new Map(variables);
+  for (const [nombre, valor] of declaracionesNoche(baseCss)) {
+    const referencia = /^var\((--[a-z0-9-]+)\)$/.exec(valor)?.[1];
+    const resuelto = referencia === undefined ? undefined : variables.get(referencia);
+    if (resuelto === undefined) {
+      throw new Error(`${nombre}: el papel de noche solo admite var(--token) de tokens.css`);
+    }
+    noche.set(nombre, resuelto);
+  }
+  return noche;
+}

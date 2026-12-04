@@ -400,7 +400,7 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   .unidad__numero {
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     font-family: var(--fuente-display);
     font-size: var(--texto-materia);
     line-height: 1;
@@ -434,7 +434,7 @@ const chips = (unidad.chips ?? []).map((c) => {
     align-items: baseline;
     min-block-size: var(--zona-tactil);
     align-content: center;
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     text-underline-offset: 0.2em;
   }
 
@@ -485,7 +485,7 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   .unidad__antes a {
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
   }
 
   /* Fila de controles: el selector de modo y, a su derecha, «Resaltar claves». */
@@ -532,11 +532,11 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   .modos__opcion:hover {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
   }
 
   .modos__opcion[aria-pressed='true'] {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
@@ -577,7 +577,7 @@ const chips = (unidad.chips ?? []).map((c) => {
 
   .claves-control__boton:hover,
   .claves-control__boton[aria-pressed='true'] {
-    border-color: var(--materia-oscuro);
+    border-color: var(--materia-texto);
   }
 
   .claves-control__marca {
@@ -649,9 +649,9 @@ const chips = (unidad.chips ?? []).map((c) => {
 
   .chip {
     padding: var(--espacio-1) var(--espacio-3);
-    border: 1px solid var(--materia-oscuro);
+    border: 1px solid var(--materia-texto);
     border-radius: var(--radio-total);
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     font-size: 0.9375rem;
   }
 
@@ -728,6 +728,8 @@ const chips = (unidad.chips ?? []).map((c) => {
     overflow-x: auto;
     border-radius: var(--radio);
     background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
     color: var(--color-code-base);
     line-height: 1.5;
   }
@@ -750,7 +752,7 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   .teoria :global(a) {
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
   }
 
   /* --- Esquinas de página: anterior y siguiente --- */
@@ -806,7 +808,7 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   .esquina__titulo {
-    color: var(--materia-oscuro);
+    color: var(--materia-texto);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;

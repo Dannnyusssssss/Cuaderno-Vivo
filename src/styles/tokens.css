@@ -58,6 +58,14 @@
   --tapa-malva-oscuro: #705e91;
   --tapa-malva-sobre-ink: #8c7aae;
 
+  /*
+   * Papel de noche (modo oscuro automático, DESIGN.md §2): solo los dos valores
+   * nuevos; el resto del papel de noche reutiliza los tokens sobre ink. El cambio
+   * lo hace base.css en las páginas de papel.
+   */
+  --color-paper-line-noche: #35322b;
+  --color-highlight-noche: rgb(244 211 94 / 30%);
+
   /* Colores de apoyo (acierto y error siempre con icono y texto) */
   --color-success: #2f6b3a;
   --color-error: #a23b2a;
