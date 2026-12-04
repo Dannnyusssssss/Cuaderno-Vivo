@@ -103,23 +103,43 @@ const chips = (unidad.chips ?? []).map((c) => {
         </p>
       )}
 
-      <div class="modos" role="group" aria-label="Modo de lectura" data-modos-control hidden>
-        <span class="modos__etiqueta" aria-hidden="true">
-          Modo de lectura
-        </span>
-        <div class="modos__opciones">
-          {MODOS.map((m) => (
-            <button
-              class="modos__opcion"
-              type="button"
-              data-modo-opcion={m}
-              aria-pressed={m === 'completo' ? 'true' : 'false'}
-            >
-              {NOMBRE_MODO[m]}
-            </button>
-          ))}
+      <div class="unidad__controles">
+        <div class="modos" role="group" aria-label="Modo de lectura" data-modos-control hidden>
+          <span class="modos__etiqueta" aria-hidden="true">
+            Modo de lectura
+          </span>
+          <div class="modos__opciones">
+            {MODOS.map((m) => (
+              <button
+                class="modos__opcion"
+                type="button"
+                data-modo-opcion={m}
+                aria-pressed={m === 'completo' ? 'true' : 'false'}
+              >
+                {NOMBRE_MODO[m]}
+              </button>
+            ))}
+          </div>
+          <p class="visualmente-oculto" role="status" data-modos-estado></p>
         </div>
-        <p class="visualmente-oculto" role="status" data-modos-estado></p>
+
+        {/*
+         * «Resaltar claves» (DESIGN.md §5): interruptor visual, no un 4.º modo. Nace
+         * oculto (sin JS no hace nada) y solo existe en la página si la unidad tiene
+         * alguna clave o bloque crítico (:has, en el CSS: decidido al pintar, sin
+         * saltos). En Repaso rápido la teoría no se ve: se oculta, como el índice.
+         */}
+        <div class="claves-control" data-claves-control data-modos="completo esencial" hidden>
+          <button
+            class="claves-control__boton"
+            type="button"
+            aria-pressed="false"
+            data-resaltar-claves-boton
+          >
+            <span class="claves-control__marca" aria-hidden="true"></span>
+            Resaltar claves
+          </button>
+        </div>
       </div>
     </header>
 
@@ -158,6 +178,7 @@ const chips = (unidad.chips ?? []).map((c) => {
      */}
     <script>
       import '../islands/modos.ts';
+      import '../islands/resaltar-claves.ts';
     </script>
 
     <div class="unidad__cuerpo">
@@ -467,11 +488,19 @@ const chips = (unidad.chips ?? []).map((c) => {
     color: var(--materia-oscuro);
   }
 
+  /* Fila de controles: el selector de modo y, a su derecha, «Resaltar claves». */
+  .unidad__controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--espacio-2) var(--espacio-5);
+    margin-block-start: var(--espacio-3);
+  }
+
   /* Selector de modo: tres botones con aria-pressed (nace oculto: sin JS, Completo). */
   .modos {
     display: grid;
     gap: var(--espacio-2);
-    margin-block-start: var(--espacio-3);
   }
 
   .modos[hidden] {
@@ -511,6 +540,63 @@ const chips = (unidad.chips ?? []).map((c) => {
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
+  }
+
+  /*
+   * «Resaltar claves»: un interruptor (aria-pressed), con la misma pastilla que
+   * los modos pero su propia marca: un cuadro que se llena con el amarillo del
+   * resaltador y una ✓ al activarse (el estado no depende solo del color).
+   */
+  .claves-control {
+    display: flex;
+  }
+
+  /* Dos reglas: un navegador sin :has() descarta la segunda, no la primera. */
+  .claves-control[hidden] {
+    display: none;
+  }
+
+  .unidad:global(:not(:has(.clave, .critico))) .claves-control {
+    display: none;
+  }
+
+  .claves-control__boton {
+    display: inline-flex;
+    gap: var(--espacio-2);
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .claves-control__boton:hover,
+  .claves-control__boton[aria-pressed='true'] {
+    border-color: var(--materia-oscuro);
+  }
+
+  .claves-control__marca {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    border: 1px solid var(--color-text-dark);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+
+  .claves-control__boton[aria-pressed='true'] .claves-control__marca {
+    background: var(--color-highlight);
+  }
+
+  .claves-control__boton[aria-pressed='true'] .claves-control__marca::after {
+    content: '✓';
   }
 
   /* --- Bloques --- */
@@ -751,6 +837,17 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     /*
+     * Mismo trato para «Resaltar claves», si la unidad tiene claves y no está en
+     * Repaso (así no depende del orden frente a la regla de los modos).
+     */
+    :global(:root:not([data-modo='repaso']))
+      .unidad:global(:has(.clave, .critico))
+      .claves-control[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
+
+    /*
      * El enlace fijo también espera: en Repaso rápido se oculta, y sin esperar
      * aparecería y desaparecería de golpe (no mueve nada, pero parpadea).
      */
@@ -896,6 +993,7 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     .modos,
+    .claves-control,
     .esquinas,
     .unidad__subtemas .unidad__inicio,
     .unidad__ir-subtemas {

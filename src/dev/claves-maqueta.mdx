@@ -1,0 +1,67 @@
+{/* Maqueta de la Parada E0 (solo desarrollo): extracto de 0.3 con una propuesta de claves y un bloque crítico. El texto definitivo del piloto pasa por la revisión de contenido en E3. */}
+
+## 0.3 Punteros y referencias
+
+<Definicion termino="Puntero" esencial>
+
+Una variable que guarda una dirección. `int* p` guarda la dirección de un `int`. Con `*p` se llega
+al `int` que está en esa dirección (<Clave significa="Ir de una dirección al valor que hay en ella: *p es la variable a la que apunta p.">desreferenciar</Clave>).
+
+</Definicion>
+
+<Esencial>
+
+Dos operadores, uno para cada sentido:
+
+- `&x` va de la variable a su dirección.
+- `*p` va de la dirección a la variable que hay ahí.
+
+Si `p` guarda `&x`, entonces `*p` **es** `x`: leer `*p` lee `x`, y escribir en `*p` cambia `x`.
+Un puntero que no apunta a nada guarda <Clave significa="Valor de un puntero que no apunta a nada (definido en <cstddef>).">`NULL`</Clave> (definido en `<cstddef>`).
+
+</Esencial>
+
+<Critico>
+
+Desreferenciar un `NULL` es comportamiento indefinido (lo normal es que el programa se cierre):
+antes de usar un puntero que podría ser `NULL`, compáralo.
+
+</Critico>
+
+<Margen titulo="NULL y nullptr">
+  C++11 también tiene `nullptr`, que cumple la misma función con más control de tipos. En este
+  cuaderno se usa `NULL`.
+</Margen>
+
+El asterisco tiene dos usos que conviene no mezclar: en una declaración (`int* p`) dice que `p` es
+un puntero; en una expresión (`*p = 5`) desreferencia.
+
+### Aritmética de punteros
+
+<Esencial>
+
+Sumarle `i` a un puntero no suma `i` bytes: avanza `i` **elementos** de su tipo. Si `v` es un
+`int*`, <Clave significa="La dirección del elemento i: i elementos después de v, no i bytes.">`v + i`</Clave> está `i * 4` bytes después de `v`. Por eso un arreglo y un puntero a su primer
+elemento se recorren igual.
+
+</Esencial>
+
+<Formula
+  descripcion="El elemento i de un arreglo es el valor que hay i elementos después del inicio: a de i equivale a asterisco de a más i."
+  esencial
+>
+  a[i] ≡ *(a + i)
+</Formula>
+
+<NotaAdhesiva>
+  La nota adhesiva no se atenúa: `muted-paper` sobre su amarillo no llega a AA.
+</NotaAdhesiva>
+
+En este simulador, `mostrarArreglo` recorre los cuatro enteros del heap. Cada vuelta calcula
+`v + i`, dice a cuántos bytes de `v` queda y lee el valor con `*(v + i)`.
+
+<SimuladorMemoria escenario="aritmetica" />
+
+## 0.4 Memoria dinámica
+
+Aquí empieza el subtema siguiente: la lista de claves de 0.3 queda justo antes de este título.

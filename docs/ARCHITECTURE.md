@@ -21,10 +21,10 @@ src/
   config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
-  dev/                Página de estilos y unidad de prueba, solo en desarrollo
+  dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
-  integraciones/      Extensiones del build: MDX cerrado y página de estilos
+  integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
@@ -116,8 +116,8 @@ flowchart LR
   simulador, las líneas largas se parten con sangría colgante (`data-sangria`, `codigo.css`). Todo
   con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
-  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio` y `Uml`, en el registro
-  cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave` y `Critico`, en el
+  registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -183,6 +183,18 @@ flowchart LR
   expresiones regulares y con topes, y lo compara con respuestas que el build ya dejó normalizadas
   en las dos notaciones (`src/lib/practica-build.ts`). Nada de lo escrito se guarda.
 
+- **Claves y «Resaltar claves».** `<Clave significa="…">término</Clave>` marca un término clave
+  dentro de una frase (negrita con un subrayado punteado) y `<Critico>` un bloque que no se puede
+  saltar (con la etiqueta «Crítico» escrita; se ve también en Esencial). Un plugin del procesador
+  (`src/integraciones/claves-subtema.ts`, con la lógica en `src/lib/claves.ts`) revisa dónde van y
+  sus topes (término, significado, claves y críticos por subtema, claves repetidas) y detiene el
+  build con el archivo y la línea; después añade al final de cada subtema con claves la lista
+  «Claves de este subtema» con cada término y su significado, como HTML del build (texto escapado,
+  sin JavaScript). En el encabezado, el interruptor «Resaltar claves» (`src/islands/resaltar-claves.ts`)
+  pone `data-resaltar-claves` en `<html>`: `src/styles/claves.css` pasa el resto de la teoría a
+  `muted-paper` (sin opacidad, con contraste AA) y deja las claves y los críticos resaltados en su
+  sitio. Solo aparece si la página tiene claves (`:has()`, con su sitio reservado: no mueve nada),
+  se oculta en Repaso rápido y no guarda nada.
 - **Anclas.** Un plugin del procesador (`src/integraciones/anclas-subtema.ts`) da a cada título
   que empieza con el número de un subtema el id de ese número (`1.3.2` → `#1-3-2`).
 - **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
@@ -204,7 +216,8 @@ flowchart LR
    de `src/lib/esquemas-contenido.ts`. Si algo es inválido, el build se detiene e indica el archivo
    y el campo. El MDX solo puede usar Markdown y los componentes registrados en
    `src/config/mdx.ts`. Un plugin del procesador de Markdown (`src/integraciones/mdx-cerrado.ts`)
-   rechaza imports, exports, expresiones, HTML crudo y componentes sin registrar.
+   rechaza imports, exports, expresiones, HTML crudo y componentes sin registrar; después,
+   `src/integraciones/claves-subtema.ts` revisa las claves y genera sus listas.
 2. **Código C++.** El componente `Codigo` lee el archivo real de `cpp/` en el build y lo resalta
    con un tokenizador propio (`src/lib/tokenizador-cpp.ts`), que asigna clases en vez de estilos.
    Los colores de esas clases viven en una sola hoja global, `src/styles/codigo.css`, que importa

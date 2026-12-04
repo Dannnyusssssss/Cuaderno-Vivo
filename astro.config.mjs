@@ -6,6 +6,7 @@ import { SITE } from './src/config/site.ts';
 import { paginaDeEstilos } from './src/integraciones/pagina-estilos.ts';
 import { mdxCerrado } from './src/integraciones/mdx-cerrado.ts';
 import { anclasSubtema } from './src/integraciones/anclas-subtema.ts';
+import { clavesSubtema } from './src/integraciones/claves-subtema.ts';
 
 // Directivas de la política de seguridad de contenido que se suman a las que
 // Astro genera con hashes (script-src y style-src). Solo recursos propios.
@@ -30,8 +31,13 @@ export default defineConfig({
   // Sin barra de desarrollo: algunas de sus secciones consultan servicios externos.
   devToolbar: { enabled: false },
   markdown: {
-    // Los títulos de subtema llevan el id de su número («1.3.2» → #1-3-2).
-    processor: satteri({ mdastPlugins: [mdxCerrado], hastPlugins: [anclasSubtema] }),
+    // Los títulos de subtema llevan el id de su número («1.3.2» → #1-3-2). Tras
+    // el registro cerrado, se revisan <Clave> y <Critico> y se añade a cada
+    // subtema con claves su lista «Claves de este subtema».
+    processor: satteri({
+      mdastPlugins: [mdxCerrado, clavesSubtema],
+      hastPlugins: [anclasSubtema],
+    }),
     // El resaltado de código lo hace un tokenizador propio con clases:
     // los resaltadores incluidos usan estilos en línea que la CSP bloquea.
     syntaxHighlight: false,

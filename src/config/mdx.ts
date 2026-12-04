@@ -20,6 +20,8 @@ export const COMPONENTES_MDX = [
   'BloqueCodigo',
   'Estudio',
   'Uml',
+  'Clave',
+  'Critico',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

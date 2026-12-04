@@ -1,0 +1,21 @@
+---
+// Bloque crítico de la teoría (interruptor «Resaltar claves», DESIGN.md §5): lo
+// que no se puede saltar. Lleva la etiqueta «Crítico» escrita (no depende del
+// color) y se ve siempre también en el modo Esencial. Con el interruptor, queda
+// resaltado en su sitio mientras el resto se atenúa. Dónde puede ir lo revisa
+// src/integraciones/claves-subtema.ts.
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import '../styles/claves.css';
+
+type Props = Record<string, never>;
+
+sinPropsDesconocidas(Astro.props, [], 'Critico');
+if (!Astro.slots.has('default')) throw new Error('Critico: está vacío.');
+---
+
+<div class="critico" role="note" data-critico data-esencial>
+  <p class="critico__etiqueta">Crítico</p>
+  <div class="critico__texto">
+    <slot />
+  </div>
+</div>

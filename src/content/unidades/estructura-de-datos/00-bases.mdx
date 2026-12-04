@@ -313,8 +313,10 @@ importa es qué apunta a qué. Prueba con tus datos y avanza con «Siguiente».
 ## 0.3 Punteros y referencias
 
 <Definicion termino="Puntero" esencial>
-  Una variable que guarda una dirección. `int* p` guarda la dirección de un `int`. Con `*p` se llega
-  al `int` que está en esa dirección (desreferenciar).
+
+Una variable que guarda una dirección. `int* p` guarda la dirección de un `int`. Con `*p` se llega
+al `int` que está en esa dirección (<Clave significa="Usar *p para llegar a la variable cuya dirección guarda el puntero p, y así leerla o cambiarla.">desreferenciar</Clave>).
+
 </Definicion>
 
 <Esencial>
@@ -324,12 +326,18 @@ Dos operadores, uno para cada sentido:
 - `&x` va de la variable a su dirección.
 - `*p` va de la dirección a la variable que hay ahí.
 
-Si `p` guarda `&x`, entonces `*p` **es** `x`: leer `*p` lee `x`, y escribir en `*p` cambia `x`.
-Un puntero que no apunta a nada guarda `NULL` (definido en `<cstddef>`). Desreferenciar un `NULL`
-es comportamiento indefinido (lo normal es que el programa se cierre): antes de usar un puntero que
-podría ser `NULL`, compáralo.
+Si `p` guarda <Clave significa="Operador de dirección: da la dirección de la variable x, que es lo que guarda un puntero.">`&x`</Clave>, entonces `*p` **es** `x`: leer `*p` lee `x`, y escribir en `*p` cambia `x`.
+
+Un puntero que no apunta a nada guarda <Clave significa="Constante que se asigna a un puntero para indicar que no apunta a nada. Nunca se desreferencia.">`NULL`</Clave> (definido en `<cstddef>`).
 
 </Esencial>
+
+<Critico>
+
+Desreferenciar un `NULL` es comportamiento indefinido (lo normal es que el programa se cierre):
+antes de usar un puntero que podría ser `NULL`, compáralo con `NULL` (`p != NULL`).
+
+</Critico>
 
 <Definicion termino="Comportamiento indefinido" esencial>
   Lo que pasa cuando un programa hace algo que el estándar de C++ no define, como desreferenciar
@@ -350,8 +358,8 @@ un puntero; en una expresión (`*p = 5`) desreferencia.
 <Esencial>
 
 Sumarle `i` a un puntero no suma `i` bytes: avanza `i` **elementos** de su tipo. Si `v` es un
-`int*`, `v + 1` está `sizeof(int)` bytes (4) después de `v`, y `v + i`, `i * 4` bytes después. Por
-eso un arreglo y un puntero a su primer elemento se recorren igual.
+`int*`, `v + 1` está `sizeof(int)` bytes (4) después de `v`, y <Clave significa="Si v es un puntero e i un entero, v + i es la dirección del elemento i: avanza i elementos de su tipo, no i bytes.">`v + i`</Clave> está
+`i * 4` bytes después. Por eso un arreglo y un puntero a su primer elemento se recorren igual.
 
 </Esencial>
 

@@ -13,6 +13,8 @@ import SimuladorMemoria from './SimuladorMemoria.astro';
 import BloqueCodigo from './BloqueCodigo.astro';
 import Estudio from './Estudio.astro';
 import Uml from './Uml.astro';
+import Clave from './Clave.astro';
+import Critico from './Critico.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -26,4 +28,6 @@ export const componentesMdx = {
   BloqueCodigo,
   Estudio,
   Uml,
+  Clave,
+  Critico,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

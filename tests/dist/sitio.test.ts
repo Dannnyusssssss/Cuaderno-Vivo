@@ -109,6 +109,7 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estilos'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('unidad-de-prueba'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -541,6 +542,69 @@ describe('páginas de unidad', () => {
       const seccion = todas.find((e) => e.atributos.get('id') === id);
       expect(seccion?.atributos.get('data-modos'), id).toMatch(/\bcompleto\b/);
     }
+  });
+
+  // «Resaltar claves» (Hito 3.1 E, DESIGN.md §5): el interruptor nace oculto y se
+  // oculta en Repaso; con claves, cada lista va antes del título siguiente y la
+  // página carga la hoja que atenúa con `muted-paper` y no con opacidad.
+  it.each(unidades)('%s: interruptor «Resaltar claves», listas de claves y su hoja', (p) => {
+    const html = leerTexto(DIST, p);
+    const todas = etiquetas(html);
+    const control = todas.filter((e) => e.atributos.has('data-claves-control'));
+    expect(control).toHaveLength(1);
+    expect(control[0]?.atributos.has('hidden')).toBe(true);
+    expect(control[0]?.atributos.get('data-modos')).toBe('completo esencial');
+    const boton = todas.filter((e) => e.atributos.has('data-resaltar-claves-boton'));
+    expect(boton).toHaveLength(1);
+    expect(boton[0]?.nombre).toBe('button');
+    expect(boton[0]?.atributos.get('type')).toBe('button');
+    expect(boton[0]?.atributos.get('aria-pressed')).toBe('false');
+
+    const claves = todas.filter((e) => e.atributos.has('data-clave'));
+    const criticos = todas.filter((e) => e.atributos.has('data-critico'));
+    const listas = todas.filter((e) => e.atributos.has('data-claves-subtema'));
+    if (claves.length === 0) expect(listas).toEqual([]);
+    else expect(listas.length).toBeGreaterThan(0);
+    for (const lista of listas) expect(lista.atributos.has('data-esencial')).toBe(true);
+    for (const critico of criticos) {
+      expect(critico.atributos.get('role')).toBe('note');
+      expect(critico.atributos.has('data-esencial')).toBe(true);
+    }
+    // Cada lista cierra su subtema: lo siguiente es un título (el del subtema siguiente o un
+    // h1/h2 sin número, que también cierra) o el final de la teoría.
+    for (const [i] of [...html.matchAll(/data-claves-subtema/g)].map((m) => [m.index])) {
+      const despues = html.slice(html.indexOf('</div>', html.indexOf('</dl>', i)) + 6);
+      expect(despues.trimStart(), `lista de claves en ${p}`).toMatch(
+        /^(<h[23] id="[0-9]+(-[0-9]+){1,2}"|<h[12][\s>]|<\/section>)/,
+      );
+    }
+
+    if (claves.length + criticos.length > 0) {
+      const css = todas
+        .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+        .map((e) =>
+          leerTexto(DIST, (e.atributos.get('href') ?? '').replace(/^\/Cuaderno-Vivo\//, '')),
+        )
+        .join('\n');
+      expect(css).toContain('[data-resaltar-claves]');
+      expect(css).toMatch(/\[data-resaltar-claves\][^{]*\{color:var\(--color-muted-paper\)/);
+      expect(css).toMatch(/:has\(\.clave,\s?\.critico\)/);
+    }
+  });
+
+  it('la Unidad 0 lleva el piloto en 0.3: cuatro claves, un bloque crítico y su lista antes de 0.4', () => {
+    const p = unidades.find((u) => u.startsWith('materias/estructura-de-datos/0/'));
+    expect(p).toBeDefined();
+    if (p === undefined) return;
+    const html = leerTexto(DIST, p);
+    const inicio = html.indexOf('id="0-3"');
+    const fin = html.indexOf('id="0-4"');
+    const tramo = html.slice(inicio, fin);
+    expect(tramo.match(/data-clave(?=[\s>])/g)).toHaveLength(4);
+    expect(tramo.match(/data-critico(?=[\s>])/g)).toHaveLength(1);
+    expect(tramo.match(/data-claves-subtema/g)).toHaveLength(1);
+    expect(html.slice(0, inicio)).not.toMatch(/data-(clave|critico)(?=[\s>])/);
+    expect(html.slice(fin)).not.toMatch(/data-(clave|critico)(?=[\s>])/);
   });
 
   // Navegación (Hito 3.1 B, DESIGN.md §4.4): un solo índice, fuera del encabezado

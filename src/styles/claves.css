@@ -1,0 +1,156 @@
+/*
+ * Claves, bloques críticos y su lista por subtema (DESIGN.md §5, interruptor
+ * «Resaltar claves»). Hoja global: la importan Clave y Critico, así que solo
+ * llega a las páginas que los usan (la lista solo existe si hay claves).
+ *
+ * Con <html data-resaltar-claves>, el texto de la teoría pasa a `muted-paper`
+ * (4,5:1 sobre `paper`, AA; nada de opacidad) y las claves, los bloques
+ * críticos y las listas quedan en tinta plena, en su mismo sitio. No se atenúa
+ * lo que va sobre otro fondo, donde `muted-paper` no llega a AA: la nota
+ * adhesiva (4,3:1 sobre `note`), el resaltador (4,0:1 sobre el amarillo) ni los
+ * bloques sobre `ink` o con fondos propios (código, Estudio, simulador). Los
+ * títulos tampoco: son la referencia para orientarse.
+ */
+
+/*
+ * --- Clave: en la lectura normal, negrita y un subrayado punteado discreto ---
+ * El punteado la distingue de una negrita cualquiera sin recargar la lectura.
+ */
+.clave {
+  font-weight: var(--peso-texto-fuerte);
+  text-decoration: underline dotted var(--color-muted-paper);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+/* La mono solo trae el peso 400: nada de negrita falsa en el código de una clave. */
+.clave code,
+.claves-subtema__lista dt code {
+  font-weight: var(--peso-texto);
+  font-synthesis: none;
+}
+
+/* --- Bloque crítico: etiqueta escrita y filetes en el color de la materia --- */
+.critico {
+  margin-block: 0 var(--espacio-5);
+  padding: var(--espacio-3) var(--espacio-5) var(--espacio-4);
+  border-block: 2px solid var(--materia-oscuro, var(--color-text-dark));
+}
+
+.critico__etiqueta {
+  margin: 0 0 var(--espacio-2);
+  color: var(--materia-oscuro, var(--color-text-dark));
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Con `.critico` delante: le gana al margen de los párrafos de la teoría. */
+.critico .critico__texto > :first-child {
+  margin-block-start: 0;
+}
+
+.critico .critico__texto > :last-child {
+  margin-block-end: 0;
+}
+
+/* --- Lista «Claves de este subtema» (la genera el build) --- */
+.claves-subtema {
+  margin-block: var(--espacio-6);
+  padding-block: var(--espacio-3) var(--espacio-4);
+  border-block-start: 1px solid var(--color-paper-line);
+  border-block-end: 1px solid var(--color-paper-line);
+}
+
+.claves-subtema__titulo {
+  margin: 0 0 var(--espacio-3);
+  color: var(--materia-oscuro, var(--color-text-dark));
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* En celular, apilada: el significado pegado a su término y aire entre pares. */
+.claves-subtema__lista {
+  display: grid;
+  column-gap: var(--espacio-5);
+  margin: 0;
+}
+
+.claves-subtema__lista dt {
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.claves-subtema__lista dd {
+  margin: 0 0 var(--espacio-3);
+}
+
+.claves-subtema__lista dd:last-child {
+  margin-block-end: 0;
+}
+
+/* Desde 40rem: término y significado en la misma fila. */
+@media (min-width: 40rem) {
+  .claves-subtema__lista {
+    grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+    row-gap: var(--espacio-2);
+  }
+
+  .claves-subtema__lista dd {
+    margin: 0;
+  }
+}
+
+/*
+ * --- Con el interruptor: el resto se atenúa y lo clave queda en su sitio ---
+ * Se atenúa el texto corrido de la teoría, salvo el de los bloques que no se
+ * tocan: el crítico y la lista (quedan en tinta plena), la nota adhesiva y los
+ * bloques con fondo propio (ahí `muted-paper` no llega a AA), y el término de
+ * una definición. Exclusiones con :not() en vez de reglas que sobrescriben:
+ * así nada depende de la especificidad.
+ */
+:root[data-resaltar-claves]
+  .teoria
+  :is(p, li, td, th, dd, dt, figcaption, blockquote):not(
+    :is(.critico, .claves-subtema, .nota, .sim, .estudio, .bloque-codigo, .formula) *,
+    .definicion__termino
+  ) {
+  color: var(--color-muted-paper);
+}
+
+/* El resaltador sigue en tinta: `muted-paper` sobre su amarillo se queda en 4,0:1. */
+:root[data-resaltar-claves] .teoria .resaltador {
+  color: var(--color-text-dark);
+}
+
+/*
+ * La clave: resaltador amarillo y tinta plena (13:1). El bloque crítico no lleva
+ * fondo: su etiqueta y sus enlaces van en el color de la materia, que sobre el
+ * amarillo no llega a AA en cinco tapas; destaca porque el resto se atenúa.
+ */
+:root[data-resaltar-claves] .teoria .clave {
+  padding-inline: 0.15em;
+  background-color: var(--color-highlight);
+  color: var(--color-text-dark);
+  text-decoration: none;
+  box-decoration-break: clone;
+}
+
+/* Impresión: siempre en tinta plena y sin fondos. */
+@media print {
+  :root[data-resaltar-claves]
+    .teoria
+    :is(p, li, td, th, dd, dt, figcaption, blockquote):not(
+      :is(.critico, .claves-subtema, .nota, .sim, .estudio, .bloque-codigo, .formula) *,
+      .definicion__termino
+    ) {
+    color: inherit;
+  }
+
+  :root[data-resaltar-claves] .teoria .clave {
+    padding-inline: 0;
+    background: none;
+  }
+}

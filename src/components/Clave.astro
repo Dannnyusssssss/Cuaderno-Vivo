@@ -1,0 +1,22 @@
+---
+// Término clave dentro de una frase (interruptor «Resaltar claves», DESIGN.md §5):
+// `<Clave significa="…">término</Clave>`. Se lee en negrita; con el interruptor,
+// el resto de la teoría se atenúa y la clave queda resaltada en su sitio.
+// `significa` no se pinta aquí: el build lo repite en la lista «Claves de este
+// subtema» (src/integraciones/claves-subtema.ts, que también revisa dónde va).
+import { sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { TOPES_CLAVES } from '../lib/claves.ts';
+import '../styles/claves.css';
+
+interface Props {
+  significa: string;
+}
+
+sinPropsDesconocidas(Astro.props, ['significa'], 'Clave');
+textoDeProp(Astro.props.significa, TOPES_CLAVES.significa, 'Clave: «significa»');
+if (!Astro.slots.has('default')) throw new Error('Clave: falta el término.');
+---
+
+<strong class="clave" data-clave>
+  <slot />
+</strong>
