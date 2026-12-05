@@ -24,7 +24,7 @@ Arreglo::Arreglo(const Arreglo& otro) {
 
 Arreglo& Arreglo::operator=(const Arreglo& otro) {
     // a = a: no hay nada que copiar. Con este orden (copiar y despues liberar)
-    // funcionaria igual sin el if, solo copiaria de balde; si se liberara
+    // funcionaria igual sin el if, solo copiaria en balde; si se liberara
     // primero, a = a borraria sus propios datos antes de copiarlos.
     if (this == &otro) {
         return *this;

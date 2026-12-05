@@ -51,6 +51,8 @@ export const ESTUDIO_NODO_UML: DefinicionEstudioUml = {
       corta:
         'Atributo privado `sig` de tipo `Nodo*`: guarda la dirección del siguiente nodo, o `NULL` si no hay siguiente.',
       mas: {
+        porque:
+          'Es lo que permite enlazar nodos: cada uno guarda dónde está el siguiente, y así una cadena puede crecer sin saber de antemano cuántos nodos tendrá.',
         como: 'El `*` del tipo dice que `sig` no es un nodo, sino un puntero a uno. En el `.h` el tipo va delante del nombre: `Nodo* sig;`.',
         memoria:
           'Dentro de cada objeto, `sig` ocupa lo que una dirección (8 bytes en una computadora de 64 bits típica), no lo que un nodo entero. Por eso una clase puede tener un puntero a su propio tipo.',
@@ -85,6 +87,8 @@ export const ESTUDIO_NODO_UML: DefinicionEstudioUml = {
       corta:
         'Los dos `get`, públicos y sin parámetros: `getDato()` devuelve el dato y `getSig()`, el puntero al siguiente nodo.',
       mas: {
+        porque:
+          'Los atributos son privados (`-`): los `get` públicos (`+`) son la forma de leerlos desde fuera sin poder cambiarlos.',
         como: 'Lo que va después de los dos puntos es lo que devuelve: `getDato() : int` es `int getDato() const;` en el `.h`. El `const` final no aparece en este diagrama: dice que el método no cambia el objeto.',
         memoria:
           '`getDato()` devuelve una copia del `int`. `getSig()` devuelve una copia de la dirección: el nodo siguiente no se copia, sigue en el mismo lugar del heap.',
@@ -101,6 +105,8 @@ export const ESTUDIO_NODO_UML: DefinicionEstudioUml = {
       corta:
         'Los dos `set`, públicos: `setDato` cambia el dato y `setSig` enlaza este nodo con otro. Devuelven `void`, es decir, nada.',
       mas: {
+        porque:
+          'Cambiar un atributo privado pasa por un método público de la clase: así la clase decide cómo se cambia, y cada cambio de enlace se ve en el código como una llamada a `setSig`.',
         como: '`setSig(siguiente : Nodo*) : void` en el diagrama es `void setSig(Nodo* siguiente);` en el `.h`: el tipo de retorno pasa al principio y cada parámetro lleva el tipo antes del nombre.',
         memoria:
           '`setSig` no crea ni copia nodos: solo guarda una dirección en `sig`. El nodo apuntado sigue donde estaba, y quien lo creó con `new` sigue siendo responsable de liberarlo.',

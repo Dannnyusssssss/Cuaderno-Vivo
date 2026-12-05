@@ -631,19 +631,37 @@ describe('páginas de unidad', () => {
     }
   });
 
-  it('la Unidad 0 lleva el piloto en 0.3: cuatro claves, un bloque crítico y su lista antes de 0.4', () => {
+  // Hito 3.2 B: claves y críticos en 0.1–0.7 (el piloto del 3.1 E era solo 0.3).
+  it('la Unidad 0 lleva sus claves y críticos por subtema, cada subtema con su lista, y nada fuera de la teoría', () => {
     const p = unidades.find((u) => u.startsWith('materias/estructura-de-datos/0/'));
     expect(p).toBeDefined();
     if (p === undefined) return;
     const html = leerTexto(DIST, p);
-    const inicio = html.indexOf('id="0-3"');
-    const fin = html.indexOf('id="0-4"');
-    const tramo = html.slice(inicio, fin);
-    expect(tramo.match(/data-clave(?=[\s>])/g)).toHaveLength(4);
-    expect(tramo.match(/data-critico(?=[\s>])/g)).toHaveLength(1);
-    expect(tramo.match(/data-claves-subtema/g)).toHaveLength(1);
-    expect(html.slice(0, inicio)).not.toMatch(/data-(clave|critico)(?=[\s>])/);
-    expect(html.slice(fin)).not.toMatch(/data-(clave|critico)(?=[\s>])/);
+    const esperado = [
+      { claves: 7, criticos: 1 },
+      { claves: 6, criticos: 1 },
+      { claves: 6, criticos: 2 },
+      { claves: 5, criticos: 2 },
+      { claves: 7, criticos: 2 },
+      { claves: 5, criticos: 1 },
+      { claves: 2, criticos: 0 },
+    ];
+    const cuenta = (texto: string, re: RegExp) => texto.match(re)?.length ?? 0;
+    const finTeoria = html.indexOf('id="trampas"');
+    expect(finTeoria).toBeGreaterThan(0);
+    const inicios = esperado.map((_, i) => html.indexOf(`id="0-${String(i + 1)}"`));
+    inicios.forEach((inicio, i) => {
+      expect(inicio, `falta 0.${String(i + 1)}`).toBeGreaterThan(0);
+      const tramo = html.slice(inicio, inicios[i + 1] ?? finTeoria);
+      const donde = `0.${String(i + 1)}`;
+      expect(cuenta(tramo, /data-clave(?=[\s>])/g), `${donde}: claves`).toBe(esperado[i]?.claves);
+      expect(cuenta(tramo, /data-critico(?=[\s>])/g), `${donde}: críticos`).toBe(
+        esperado[i]?.criticos,
+      );
+      expect(cuenta(tramo, /data-claves-subtema/g), `${donde}: lista`).toBe(1);
+    });
+    expect(html.slice(0, inicios[0])).not.toMatch(/data-(clave|critico)(?=[\s>])/);
+    expect(html.slice(finTeoria)).not.toMatch(/data-(clave|critico)(?=[\s>])/);
   });
 
   // Navegación (Hito 3.1 B, DESIGN.md §4.4): un solo índice, fuera del encabezado
@@ -785,7 +803,7 @@ describe('Estudio', () => {
   const conEstudio = paginas.filter((p) => leerTexto(DIST, p).includes('data-estudio'));
 
   // Corre siempre: un Estudio solo vive en una página de unidad, y la Unidad 0 tiene seis.
-  it('solo en páginas de unidad, y la Unidad 0 tiene cuatro archivos y dos diagramas', () => {
+  it('solo en páginas de unidad, y la Unidad 0 tiene cinco archivos y dos diagramas', () => {
     for (const p of conEstudio) {
       expect(paginasDeUnidad, `${p}: Estudio fuera de una unidad`).toContain(normalizarRuta(p));
     }
@@ -797,6 +815,7 @@ describe('Estudio', () => {
       e.atributos.has('data-estudio'),
     );
     expect(bloques.map((b) => b.atributos.get('data-estudio-tipo'))).toEqual([
+      'codigo',
       'codigo',
       'codigo',
       'codigo',

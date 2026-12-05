@@ -108,7 +108,7 @@ describe('disenarDiagrama', () => {
 
   it('una descripción textual completa para lectores de pantalla', () => {
     expect(diagrama.descripcion).toBe(
-      'Clase Nodo. Atributos: privado dato de tipo int; privado sig de tipo puntero a Nodo. Operaciones: público constructor Nodo con valor de tipo int; público getDato sin parámetros, consulta (const), devuelve int; público getSig sin parámetros, consulta (const), devuelve puntero a Nodo; público setDato con valor de tipo int, devuelve void; público setSig con siguiente de tipo puntero a Nodo, devuelve void. Nodo se asocia con sí misma por «sig» (multiplicidad 0..1).',
+      'Clase Nodo. Atributos: privado dato de tipo int; privado sig de tipo puntero a Nodo. Operaciones: público constructor Nodo con valor de tipo int; público getDato sin parámetros, const, no cambia el objeto, devuelve int; público getSig sin parámetros, const, no cambia el objeto, devuelve puntero a Nodo; público setDato con valor de tipo int, devuelve void; público setSig con siguiente de tipo puntero a Nodo, devuelve void. Nodo se asocia con sí misma por «sig» (multiplicidad 0..1).',
     );
   });
 
@@ -293,7 +293,7 @@ describe('disenarDiagrama', () => {
     ]);
     expect(d.descripcion).toContain('privado total de tipo int, static');
     expect(d.descripcion).toContain(
-      'público area sin parámetros, consulta (const), abstracta, devuelve double',
+      'público area sin parámetros, const, no cambia el objeto, abstracta, devuelve double',
     );
   });
 

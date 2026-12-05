@@ -160,15 +160,17 @@ Un programa de C++ son varios archivos de texto. La computadora no los ejecuta a
 archivos: un `.h`, un `.cpp` y `main.cpp`.
 
 <Definicion termino="Compilar" esencial>
-  Convertir el código fuente en un programa ejecutable. En C++ pasa por tres etapas: preprocesador,
-  compilación y enlace; en sentido estricto, «compilación» es solo la segunda.
+
+Convertir el código fuente en un programa ejecutable. En C++ pasa por tres etapas: el <Clave significa="Primera etapa, antes de traducir el código: pega en lugar de cada #include el texto del archivo nombrado y aplica las guardas.">preprocesador</Clave>,
+la compilación y el enlace; en sentido estricto, «compilación» es solo la segunda.
+
 </Definicion>
 
 <Esencial>
 
-- **El `.h` (cabecera)** declara: dice qué clases y funciones existen y cómo se llaman, sin su
+- **El `.h` (cabecera)** sirve para <Clave significa="Decir que algo existe y cómo se usa (nombre, parámetros y tipo), sin escribir su cuerpo. Es lo que va en el .h.">declarar</Clave>: dice qué clases y funciones existen y cómo se llaman, sin su
   cuerpo. Por ejemplo, `Nodo.h` dice que hay una clase `Nodo` con un método `int getDato() const;`.
-- **El `.cpp`** define: escribe el cuerpo de lo que declaró su `.h`. `Nodo.cpp` dice qué hace
+- **El `.cpp`** sirve para <Clave significa="Escribir el cuerpo de lo que se declaró: qué hace cada función o método. Es lo que va en el .cpp.">definir</Clave>: escribe el cuerpo de lo que declaró su `.h`. `Nodo.cpp` dice qué hace
   `getDato`.
 - **`main.cpp`** incluye los `.h` que necesita y usa lo declarado.
 
@@ -176,6 +178,15 @@ archivos: un `.h`, un `.cpp` y `main.cpp`.
 
 Así, quien usa una clase solo necesita leer su `.h`, y cada `.cpp` se puede compilar por su
 cuenta.
+
+<Critico>
+
+En el `.h` van las declaraciones, terminadas en punto y coma; los cuerpos de las funciones y los
+métodos van en el `.cpp`. Si escribes el cuerpo de una función en un `.h` que incluyen dos `.cpp`,
+el enlazador falla con «multiple definition» (en MSVC, LNK2005), y las guardas de inclusión (más
+abajo) no lo evitan.
+
+</Critico>
 
 <Figura pie="Del código al ejecutable: las tres etapas con los archivos reales del ejercicio de la cadena de nodos." esencial>
 
@@ -188,10 +199,10 @@ cuenta.
    - Recibe: cada unidad de traducción, una por una.
    - Hace: revisa tipos y sintaxis y traduce a código de máquina. Para compilar `main.cpp` le basta
      la declaración de `Nodo`: todavía no busca su cuerpo.
-   - Entrega: dos archivos objeto, `main.o` y `Nodo.o`.
+   - Entrega: dos <Clave significa="Lo que produce el compilador con cada .cpp, como Nodo.o: código de máquina todavía incompleto, que el enlazador une con los demás.">archivos objeto</Clave>, `main.o` y `Nodo.o`.
 3. **Enlace (linker)**
    - Recibe: `main.o`, `Nodo.o` y la biblioteca estándar.
-   - Hace: une cada llamada con su definición: el `new Nodo(a)` de `main.o` con el constructor que
+   - Hace: el <Clave significa="Programa que une los archivos objeto y la biblioteca en el ejecutable, y conecta cada llamada con su definición.">enlazador</Clave> une cada llamada con su definición: el `new Nodo(a)` de `main.o` con el constructor que
      está en `Nodo.o`.
    - Entrega: el ejecutable, por ejemplo `cadena`.
 
@@ -212,7 +223,7 @@ g++ -std=c++11 -Wall -Wextra main.cpp Nodo.cpp -o cadena
 <Esencial>
 
 **Qué etapa falla te dice dónde buscar.** Un error de compilación (un tipo que no coincide, un
-punto y coma que falta) señala una línea de un archivo. Un error de enlace («undefined reference»,
+punto y coma que falta) señala una línea de un archivo. Un error de enlace (<Clave significa="Error del enlazador (en MSVC, LNK2019): algo está declarado, pero ningún archivo objeto trae su definición; por ejemplo, porque no se compiló Nodo.cpp.">«undefined reference»</Clave>,
 referencia indefinida) dice que algo está declarado pero ningún archivo objeto trae su cuerpo: por
 ejemplo, si compilas solo `main.cpp` y olvidas `Nodo.cpp`.
 
@@ -223,7 +234,9 @@ ejemplo, si compilas solo `main.cpp` y olvidas `Nodo.cpp`.
   `#include <iostream>` busca en las carpetas del compilador: es para la biblioteca estándar.
 </Margen>
 
-Cada `.h` de este cuaderno empieza y termina igual. Así empieza `Nodo.h`:
+<Esencial>
+
+Cada `.h` de este cuaderno empieza y termina igual, con sus <Clave significa="Las líneas #ifndef, #define y #endif de un .h: hacen que su texto entre una sola vez en cada .cpp, aunque se incluya dos veces.">guardas de inclusión</Clave>. Así empieza `Nodo.h`:
 
 ```cpp
 #ifndef NODO_H
@@ -231,6 +244,8 @@ Cada `.h` de este cuaderno empieza y termina igual. Así empieza `Nodo.h`:
 ```
 
 y su última línea es `#endif`.
+
+</Esencial>
 
 <NotaAdhesiva giro="derecha" esencial>
   Las **guardas** `#ifndef`, `#define` y `#endif` hacen que el texto de un `.h` entre una sola vez
@@ -253,7 +268,7 @@ clase quedaría declarada dos veces y el compilador daría error.
 
 <Esencial>
 
-`sizeof` dice cuántos bytes ocupa un tipo o una variable. El estándar solo fija `sizeof(char)`,
+El operador <Clave significa="Operador que da cuántos bytes ocupa un tipo o una variable; por ejemplo, sizeof(int) suele ser 4.">`sizeof`</Clave> dice cuántos bytes ocupa un tipo o una variable. El estándar solo fija `sizeof(char)`,
 que es 1; los demás dependen de la plataforma. Estos son los de una computadora de 64 bits típica,
 con g++ o con MSVC:
 
@@ -277,12 +292,12 @@ Todo puntero ocupa lo mismo, apunte a un `int` o a un `Nodo`: guarda una direcci
 
 Un programa en ejecución usa dos zonas de memoria que importan en este curso:
 
-- **La pila** guarda las variables locales y los parámetros. Cada llamada a una función abre un
-  **marco** con sus variables, y al volver el marco desaparece entero. Es automática: no se pide ni
-  se libera a mano.
-- **El heap** (montículo) guarda los bloques que se piden con `new` mientras el programa corre.
-  Un bloque del heap no tiene nombre: se llega a él por su dirección, guardada en un puntero, y
-  sigue vivo hasta que se libera con `delete` (lo ves en detalle en 0.4).
+- Las variables locales y los parámetros se guardan en <Clave significa="Zona de memoria de las variables locales y los parámetros: cada llamada a una función abre su marco y, al volver, se borra sola.">la pila</Clave>.
+  Cada llamada a una función abre un <Clave significa="El espacio que ocupa en la pila una llamada a una función, con sus parámetros y variables locales; desaparece entero al volver.">marco</Clave> con sus variables, y al volver el marco
+  desaparece entero. Es automática: no se pide ni se libera a mano.
+- Los bloques que se piden con `new` mientras el programa corre se guardan en <Clave significa="Zona de memoria (montículo) de los bloques pedidos con new: no tienen nombre, se llega a ellos por su dirección y viven hasta su delete.">el heap</Clave>
+  (montículo). Un bloque del heap no tiene nombre: se llega a él por su dirección, guardada en un
+  puntero, y sigue vivo hasta que se libera con `delete` (lo ves en detalle en 0.4).
 
 </Esencial>
 
@@ -295,13 +310,18 @@ Hay una tercera zona, la memoria estática, para las variables y constantes glob
   una variable local, hasta salir de su bloque; un bloque del heap, hasta su `delete`.
 </Definicion>
 
-Por eso un puntero local puede morir antes que el bloque al que apunta: si sale de su ámbito sin
-`delete`, el bloque queda en el heap sin nadie que sepa su dirección. Eso es una **fuga**.
+<Esencial>
 
-<NotaAdhesiva esencial>
-  Una variable local sin valor inicial no vale 0: guarda lo que hubiera en esos bytes (basura).
-  Declara con valor: `int x = 0;`.
-</NotaAdhesiva>
+Por eso un puntero local puede morir antes que el bloque al que apunta: si sale de su ámbito sin
+`delete`, el bloque queda en el heap sin nadie que sepa su dirección. Eso es una <Clave significa="Un bloque del heap que nadie liberó y cuya dirección ya nadie guarda: queda ocupado sin que se pueda devolver.">fuga</Clave>.
+
+</Esencial>
+
+<Critico>
+
+Una variable local sin valor inicial no vale 0: guarda lo que hubiera en esos bytes, la <Clave significa="El valor imprevisible de una variable o de un bloque que nadie inicializó: lo que quedó en esos bytes.">basura</Clave>. Declara con valor: `int x = 0;`.
+
+</Critico>
 
 El siguiente simulador recorre `main.cpp` del ejercicio de memoria línea por línea: `x` y los
 punteros `p` y `v` en la pila; un `int` y después cuatro `int` seguidos en el heap. Las
@@ -370,8 +390,14 @@ Sumarle `i` a un puntero no suma `i` bytes: avanza `i` **elementos** de su tipo.
   a[i] ≡ *(a + i)
 </Formula>
 
-Los paréntesis son obligatorios: `*a + i` toma el primer valor y le suma `i`. Y `&a[i]` es
-`a + i`, la dirección del elemento. Los ejercicios se muestran con `*(a + i)` y puedes cambiar la
+<Critico>
+
+Los paréntesis son obligatorios: `*(a + i)` es el elemento `i`, pero `*a + i` toma el primer valor
+y le suma `i`, porque el `*` se aplica antes que la suma.
+
+</Critico>
+
+`&a[i]` es `a + i`, la dirección del elemento. Los ejercicios se muestran con `*(a + i)` y puedes cambiar la
 vista a `a[i]`: las dos notaciones compilan igual.
 
 En este simulador, `mostrarArreglo` recorre los cuatro enteros del heap. Cada vuelta calcula
@@ -395,11 +421,11 @@ original. Por eso el simulador la dibuja como «es x» y no le da dirección.
 <Figura pie="Las tres formas de pasar un entero a una función, con las funciones de Intercambio.cpp." esencial>
 
 - **Por valor**: `void intercambiarValor(int a, int b)`, llamada con `intercambiarValor(xv, yv)`.
-  No cambia las variables del que llama: `a` y `b` son copias nuevas en la pila.
+  No cambia las variables del que llama: en el <Clave significa="La función recibe variables nuevas con una copia de cada valor: cambiarlas no cambia las variables del que llama.">paso por valor</Clave>, `a` y `b` son copias nuevas en la pila.
 - **Por referencia**: `void intercambiarReferencia(int& a, int& b)`, llamada con
   `intercambiarReferencia(xr, yr)`. Sí las cambia: `a` y `b` son `xr` e `yr`.
 - **Por puntero**: `void intercambiarPuntero(int* a, int* b)`, llamada con
-  `intercambiarPuntero(&xp, &yp)`. Sí las cambia: se escribe en lo apuntado, `*a` y `*b`.
+  `intercambiarPuntero(&xp, &yp)`. Sí las cambia: en el <Clave significa="La función recibe copias de las direcciones de las variables; escribiendo en lo apuntado (por ejemplo, *a) cambia las variables del que llama.">paso por puntero</Clave> se escribe en lo apuntado, `*a` y `*b`.
 
 </Figura>
 
@@ -416,15 +442,28 @@ volver.
 
 <Esencial>
 
-`new` pide un bloque en el heap y devuelve su dirección; `delete` lo libera. Van en pareja, y la
-forma del `new` decide la del `delete`:
+El operador <Clave significa="Pide un bloque en el heap y devuelve su dirección; el bloque sigue vivo hasta su delete.">`new`</Clave> pide un bloque en el heap y devuelve su dirección; <Clave significa="Libera el bloque del heap cuya dirección recibe. No cambia el puntero: sigue guardando la dirección vieja.">`delete`</Clave> lo
+libera. Van en pareja, y la forma del `new` decide la del `delete`:
 
 - `int* p = new int(x);` pide **un** `int` con el valor de `x`. Se libera con `delete p;`.
 - `int* v = new int[TAM];` pide `TAM` enteros seguidos (`TAM` es una constante; en el programa de
-  memoria vale 4), **sin** valor inicial. Se libera con `delete[] v;`.
+  memoria vale 4), **sin** valor inicial. Se libera con <Clave significa="Libera un bloque pedido con new[] (varios elementos seguidos); lo pedido con new, en cambio, se libera con delete.">`delete[]`</Clave>: `delete[] v;`.
 
-`delete` no cambia el puntero: sigue guardando la dirección vieja. Por eso, después de liberar, el
-programa lo deja en `NULL`. Estas líneas son de `main.cpp` del programa de memoria de 0.2:
+</Esencial>
+
+<Critico>
+
+Lo que se pide con `new` se libera con `delete`, y lo que se pide con `new[]`, con `delete[]`.
+Mezclarlos es comportamiento indefinido: antes de escribir el `delete`, mira cómo se escribió el
+`new`.
+
+</Critico>
+
+<Esencial>
+
+`delete` no cambia el puntero: sigue guardando la dirección vieja y queda como <Clave significa="Un puntero que guarda la dirección de un bloque ya liberado. Usarlo o liberarlo otra vez es comportamiento indefinido.">puntero colgante</Clave>.
+Por eso, después de liberar, el programa lo deja en `NULL`. Estas líneas son de `main.cpp` del
+programa de memoria de 0.2:
 
 ```cpp
     delete p;
@@ -439,11 +478,11 @@ colgante.
 
 <Figura pie="Los tres errores típicos de la memoria dinámica." esencial>
 
-| Error            | Qué pasa                                                                 | Cómo se evita                                                                       |
-| ---------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Fuga             | Se pierde la última dirección de un bloque sin `delete`: nadie lo libera | Un `delete` por cada `new`, en todos los caminos de salida                          |
-| Puntero colgante | Un puntero guarda la dirección de un bloque ya liberado                  | Después del `delete`, el puntero a `NULL`; no usar otros punteros con esa dirección |
-| Doble liberación | Se hace `delete` dos veces sobre el mismo bloque                         | Un solo dueño por bloque; copia profunda en las clases                              |
+| Error                                                                                                                                                                                            | Qué pasa                                                                 | Cómo se evita                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Fuga                                                                                                                                                                                             | Se pierde la última dirección de un bloque sin `delete`: nadie lo libera | Un `delete` por cada `new`, en todos los caminos de salida                          |
+| Puntero colgante                                                                                                                                                                                 | Un puntero guarda la dirección de un bloque ya liberado                  | Después del `delete`, el puntero a `NULL`; no usar otros punteros con esa dirección |
+| <Clave significa="Hacer delete dos veces sobre el mismo bloque, por ejemplo desde dos punteros u objetos que guardan la misma dirección. Es comportamiento indefinido.">Doble liberación</Clave> | Se hace `delete` dos veces sobre el mismo bloque                         | Un solo dueño por bloque; copia profunda en las clases                              |
 
 </Figura>
 
@@ -456,8 +495,15 @@ olvido el delete?» y «¿Y si libero dos veces?» muestran la fuga y la doble l
 
 <SimuladorMemoria escenario="nodo-cadena" />
 
-Fíjate en el ciclo que libera: guarda el siguiente **antes** del `delete`, porque después ya no se
-puede leer el nodo.
+<Critico>
+
+Al liberar una cadena de nodos con un ciclo, guarda la dirección del siguiente
+(`Nodo* siguiente = aux->getSig();`) **antes** de `delete aux;`: después del `delete`, ese nodo ya
+no se puede leer, y `aux->getSig()` usaría un puntero colgante.
+
+</Critico>
+
+Así lo hace `main.cpp`:
 
 ```cpp
     while (aux != NULL) {
@@ -478,26 +524,29 @@ puede leer el nodo.
 
 - **`private`**: los atributos se esconden; solo los métodos de la clase los tocan.
 - **`public`**: los métodos que puede llamar cualquiera, como `getDato()` o `setSig(…)`.
-- **Constructor**: el método con el nombre de la clase y sin tipo de retorno. Corre solo al crear
-  el objeto y deja sus atributos con valores válidos.
-- **Destructor**: `~Clase()`. Corre solo cuando el objeto muere: al salir de su ámbito si está en
-  la pila, o con `delete` si está en el heap. Ahí se libera lo que el objeto pidió con `new`.
-- **Getters `const`**: `int getDato() const;` promete no cambiar el objeto. Se pueden llamar sobre
-  un objeto `const`, como el `const Nodo*` con que `mostrarCadena` recorre la cadena.
+- Al crear el objeto corre solo su <Clave significa="Método con el nombre de la clase y sin tipo de retorno; corre solo al crear el objeto y deja sus atributos con valores válidos.">constructor</Clave>: el método con el nombre de la clase y sin tipo de
+  retorno, que deja sus atributos con valores válidos.
+- Cuando el objeto muere corre su <Clave significa="Método ~Clase() que corre solo cuando el objeto muere; ahí se libera lo que el objeto pidió con new.">destructor</Clave>, `~Clase()`: al salir de su ámbito si está en la
+  pila, o con `delete` si está en el heap. Ahí se libera lo que el objeto pidió con `new`.
+- Un método que solo lee lleva <Clave significa="Al final de la declaración de un método, promete que no cambia el objeto; así se puede llamar también sobre un objeto const.">`const`</Clave> al final: `int getDato() const;` promete no cambiar el
+  objeto. Se puede llamar a través de un `const Nodo*`, un puntero que solo puede leer el nodo
+  (como el que usa `mostrarCadena` en `main.cpp`).
+
+Dentro de un método, <Clave significa="Dentro de un método, puntero al objeto que lo está ejecutando: escribir dato es lo mismo que this->dato.">`this`</Clave> es un puntero al objeto que lo está ejecutando. Cuando escribes `dato`
+en un método de `Nodo`, es `this->dato`.
 
 </Esencial>
 
-Dentro de un método, `this` es un puntero al objeto que lo está ejecutando. Cuando escribes `dato`
-en un método de `Nodo`, es `this->dato`.
-
 <Esencial>
 
-Un objeto puede vivir en la pila o en el heap, y eso cambia cómo se usa:
+Un objeto puede vivir en la pila o en el heap, y eso cambia cómo se usa (`Arreglo` es una clase que
+guarda enteros en el heap; la verás más abajo):
 
 - `Arreglo original(n);` crea el objeto en la pila: se usa con punto (`original.mostrar()`) y su
   destructor corre solo al salir de `main`.
-- `Nodo* primero = new Nodo(a);` crea el objeto en el heap y guarda su dirección: se usa con flecha
-  (`primero->getDato()`, que es `(*primero).getDato()`) y su destructor corre con `delete`.
+- `Nodo* primero = new Nodo(a);` crea el objeto en el heap y guarda su dirección: se usa con la
+  flecha <Clave significa="Flecha: usa un método o un atributo a través de un puntero; p->getDato() es lo mismo que (*p).getDato().">`->`</Clave> (`primero->getDato()`, que es `(*primero).getDato()`) y su destructor corre con
+  `delete`.
 
 </Esencial>
 
@@ -505,12 +554,16 @@ Un objeto puede vivir en la pila o en el heap, y eso cambia cómo se usa:
 
 `Nodo` es la pieza de las listas, pilas y colas enlazadas: un dato y un puntero al siguiente.
 
-<Estudio estudio="nodo-h" />
+<Estudio estudio="nodo-h" esencial />
 
-<Estudio estudio="nodo-cpp" />
+<Estudio estudio="nodo-cpp" esencial />
 
-Este es el ejercicio completo: la clase en `Nodo.h` y `Nodo.cpp`, y `main.cpp`, que crea la cadena
-de tres nodos, la muestra y la libera. El núcleo de examen es la clase.
+`main.cpp` usa la clase: crea la cadena de tres nodos, la enlaza, la muestra y la libera.
+
+<Estudio estudio="nodo-main" />
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo: la clase en `Nodo.h` y `Nodo.cpp`, y
+`main.cpp`. El núcleo de examen es la clase.
 
 <BloqueCodigo ejercicio="estructura-de-datos/00-bases/nodo-cadena" esencial />
 
@@ -519,11 +572,18 @@ de tres nodos, la muestra y la libera. El núcleo de examen es la clase.
 <Esencial>
 
 Si un objeto tiene un puntero a un bloque del heap, copiarlo campo a campo copia **la dirección**,
-no el bloque: es una **copia superficial**. Los dos objetos quedan compartiendo el bloque, cambiar
-uno cambia el otro, y al morir los dos hay doble liberación. La **copia profunda** pide un bloque
-nuevo y copia cada valor.
+no el bloque: es una <Clave significa="Copiar un objeto campo a campo: si tiene un puntero, se copia la dirección y los dos objetos comparten el mismo bloque.">copia superficial</Clave>, y los dos objetos quedan compartiendo el bloque
+(cambiar uno cambia el otro). La <Clave significa="Copiar un objeto pidiendo un bloque nuevo y copiando cada valor: la copia y el original no comparten memoria.">copia profunda</Clave> pide un bloque nuevo y copia cada valor.
 
 </Esencial>
+
+<Critico>
+
+Con una copia superficial, al morir los dos objetos sus destructores liberan el mismo bloque: doble
+liberación. Una clase que libera memoria en su destructor necesita copia profunda en su constructor
+de copia y en `operator=`.
+
+</Critico>
 
 <Definicion termino="Regla de tres" esencial>
   Si una clase necesita un destructor propio (porque libera memoria), también necesita un
@@ -532,12 +592,23 @@ nuevo y copia cada valor.
 
 <Esencial>
 
-Las dos copias se escriben distinto y no corren en el mismo momento:
+El constructor de copia y `operator=` se escriben distinto y corren en momentos distintos.
 
-- `Arreglo copia = original;` **crea** `copia`: corre el constructor de copia, aunque tenga un `=`.
-- `otro = copia;` con `otro` ya creado: corre `operator=`. Debe liberar el bloque viejo de la
-  izquierda y revisar si es el mismo objeto (`this == &otro`): si liberara antes de copiar, `a = a`
-  borraría sus propios datos; `Arreglo` copia primero, y el `if` le ahorra trabajo inútil.
+</Esencial>
+
+<Critico>
+
+`Arreglo copia = original;` **crea** `copia`: corre el constructor de copia, aunque tenga un `=`.
+`operator=` solo corre cuando el objeto de la izquierda ya existía.
+
+</Critico>
+
+<Esencial>
+
+Con `otro` ya creado, `otro = copia;` corre `operator=`, que libera el bloque viejo de la
+izquierda. Si liberara antes de copiar, `a = a` borraría sus propios datos: por eso se revisa si es
+el mismo objeto (`this == &otro`). `Arreglo` copia primero y libera después, así que ese `if` solo
+le ahorra trabajo inútil; escríbelo siempre.
 
 </Esencial>
 
@@ -556,11 +627,11 @@ liberación.
 
 ## 0.6 Cómo leer un diagrama de clases
 
-Un diagrama de clases (notación UML) dibuja una clase como una caja de tres partes. Es la forma de
+<Esencial>
+
+Un diagrama de clases (notación UML) dibuja una clase como una caja de tres <Clave significa="Cada una de las tres partes de la caja de una clase en el diagrama: arriba el nombre, en medio los atributos y abajo las operaciones.">compartimentos</Clave>. Es la forma de
 contar la clase sin código, y en el examen puede pedirse en los dos sentidos: escribir el `.h` a
 partir del diagrama o el diagrama a partir del `.h`.
-
-<Esencial>
 
 1. **Arriba, el nombre** de la clase.
 2. **En el medio, los atributos**: `- dato : int` se lee «atributo privado `dato`, de tipo `int`».
@@ -568,11 +639,10 @@ partir del diagrama o el diagrama a partir del `.h`.
    `setSig`, recibe `siguiente` de tipo `Nodo*` y no devuelve nada». El constructor aparece como
    operación sin tipo de retorno.
 
-La visibilidad va adelante: `-` es `private`, `+` es `public` y `#` es `protected`.
+La <Clave significa="El signo delante de cada atributo u operación del diagrama: - es private, + es public y # es protected.">visibilidad</Clave> va adelante: `-` es `private`, `+` es `public` y `#` es `protected`.
 
-En el diagrama de `Nodo`, aquí abajo, la flecha que sale de la caja y vuelve a ella es una
-asociación reflexiva: de `Nodo` consigo mismo. Su rol, `sig`, es el nombre del atributo que guarda
-el enlace, y su multiplicidad, `0..1`, dice que cada nodo conoce a ninguno o a un siguiente.
+En el diagrama de `Nodo`, aquí abajo, la flecha que sale de la caja y vuelve a ella es una <Clave significa="Relación de una clase consigo misma: en Nodo, la flecha que sale de la caja y vuelve a ella, por el atributo sig.">asociación reflexiva</Clave>:
+de `Nodo` consigo mismo. Su <Clave significa="El nombre que lleva una relación en el diagrama: el del atributo que la guarda, como sig en Nodo.">rol</Clave>, `sig`, es el nombre del atributo que guarda el enlace, y su <Clave significa="Cuántos objetos puede haber al otro lado de una relación: 0..1 es ninguno o uno, y 1 es exactamente uno.">multiplicidad</Clave>, `0..1`, dice que cada nodo conoce a ninguno o a un siguiente.
 
 </Esencial>
 
@@ -580,7 +650,7 @@ el enlace, y su multiplicidad, `0..1`, dice que cada nodo conoce a ninguno o a u
 
 Para pasar del diagrama al `.h`, cada renglón se convierte en una línea de la clase:
 
-<Figura pie="Del diagrama de Nodo a su .h, renglón por renglón." esencial>
+<Figura pie="Del diagrama de Nodo a su .h, renglón por renglón.">
 
 | En el diagrama                       | En `Nodo.h`                     |
 | ------------------------------------ | ------------------------------- |
@@ -594,8 +664,15 @@ Para pasar del diagrama al `.h`, cada renglón se convierte en una línea de la 
 
 </Figura>
 
-En el `.h` el tipo va **antes** del nombre; en el diagrama, después de los dos puntos. Este diagrama
-no marca qué métodos son `const`: los que solo consultan, como los `get`, lo llevan en el `.h`.
+<Critico>
+
+En el `.h` el tipo va **antes** del nombre (`int dato;`); en el diagrama, después de los dos puntos
+(`- dato : int`). Lo mismo con lo que devuelve una operación: `getDato() : int` es `int getDato()`.
+
+</Critico>
+
+Este diagrama no marca qué métodos son `const`: los que solo leen, como los `get`, lo llevan en el
+`.h`.
 
 El diagrama de `Arreglo`, aquí abajo, muestra un puntero a enteros del heap, su tamaño y las tres
 operaciones de la regla de tres: el constructor de copia (recibe `const Arreglo&`), `operator=`
@@ -615,7 +692,7 @@ Cada unidad sigue el mismo método de cinco pasos. Hazlos en orden:
 2. **Di la frase.** Es una oración que resume la idea; repítela hasta poder decirla sin mirar.
 3. **Dibújalo en el papel.** Sigue los consejos de «Cómo dibujarlo en el papel» (en el modo
    Completo) con tus propios datos, sin el simulador.
-4. **Lee el código completo.** Ubica en el código cada paso del dibujo; el núcleo de examen es lo
+4. **Lee el código completo.** Ubica en el código cada paso del dibujo; el <Clave significa="La parte del código (la clase o las funciones) que en el examen escrito te piden escribir de memoria; el resto es el programa que la rodea.">núcleo de examen</Clave> es lo
    que debes poder escribir de memoria.
 5. **Practica** (en el modo Completo). Huecos de nivel 1, después 2 y después 3 (de memoria); el
    quiz, las trazas a mano y los ejercicios propuestos, con las pistas de a una.
@@ -636,7 +713,7 @@ Cada unidad sigue el mismo método de cinco pasos. Hazlos en orden:
   compruebas.
 </NotaAdhesiva>
 
-**Consejos para la hoja del examen.** Escribe primero el esqueleto (encabezado de la función,
+**Consejos para la hoja del examen.** Escribe primero el <Clave significa="Lo primero que se escribe en la hoja: el encabezado de la función, las llaves y los ciclos, sin el cuerpo; después se llena.">esqueleto</Clave> (encabezado de la función,
 llaves, ciclos) y después el cuerpo. Al terminar, prueba la función a mano con dos o tres números.
 Y no mezcles notaciones: elige `*(a + i)` o `a[i]` y úsala en todo el ejercicio.
 

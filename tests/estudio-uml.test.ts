@@ -272,6 +272,7 @@ describe('prepararEstudioUml con Nodo', () => {
     ]);
     expect(getters?.mas.map((m) => m.titulo)).toEqual([
       'En Nodo.h',
+      'Por qué',
       'Cómo funciona',
       'Memoria',
       'Error que evita',

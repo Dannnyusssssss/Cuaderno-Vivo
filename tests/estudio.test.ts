@@ -186,13 +186,14 @@ describe('registro de Estudios', () => {
     }
   });
 
-  it('cubre Nodo.h, Nodo.cpp, Arreglo.h y Arreglo.cpp, con toda línea de código en un tramo', () => {
+  it('cubre Nodo.h, Nodo.cpp, main.cpp de la cadena, Arreglo.h y Arreglo.cpp, con toda línea de código en un tramo', () => {
     const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
       esEstudioUml(def) ? [] : [[id, def] as const],
     );
     expect(deCodigo.map(([, d]) => d.archivo)).toEqual([
       'Nodo.h',
       'Nodo.cpp',
+      'main.cpp',
       'Arreglo.h',
       'Arreglo.cpp',
     ]);

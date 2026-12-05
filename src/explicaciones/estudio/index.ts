@@ -10,6 +10,7 @@ import { ESTUDIO_ARREGLO_H } from './arreglo-h.ts';
 import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
 import { ESTUDIO_NODO_CPP } from './nodo-cpp.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
+import { ESTUDIO_NODO_MAIN } from './nodo-main.ts';
 import { ESTUDIO_NODO_UML } from './nodo-uml.ts';
 
 export type DefinicionEstudio = DefinicionEstudioCodigo | DefinicionEstudioUml;
@@ -17,6 +18,7 @@ export type DefinicionEstudio = DefinicionEstudioCodigo | DefinicionEstudioUml;
 export const ESTUDIOS = {
   'nodo-h': ESTUDIO_NODO_H,
   'nodo-cpp': ESTUDIO_NODO_CPP,
+  'nodo-main': ESTUDIO_NODO_MAIN,
   'arreglo-h': ESTUDIO_ARREGLO_H,
   'arreglo-cpp': ESTUDIO_ARREGLO_CPP,
   'nodo-uml': ESTUDIO_NODO_UML,

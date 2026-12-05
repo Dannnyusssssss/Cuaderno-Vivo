@@ -423,7 +423,7 @@ function operacionEnPalabras(o: OperacionUml, clase: string): string {
       ? 'sin parámetros'
       : `con ${o.parametros.map((p) => `${p.nombre} de tipo ${tipoEnPalabras(p.tipo)}`).join(' y ')}`;
   const detalles = [
-    o.consulta === true ? 'consulta (const)' : undefined,
+    o.consulta === true ? 'const, no cambia el objeto' : undefined,
     o.estatico === true ? 'static' : undefined,
     o.abstracta === true ? 'abstracta' : undefined,
     o.retorno === undefined ? undefined : `devuelve ${tipoEnPalabras(o.retorno)}`,

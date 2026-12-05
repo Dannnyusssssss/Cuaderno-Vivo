@@ -2,7 +2,8 @@
 // del marcado en el build, la lista «Claves de este subtema» que se genera y los
 // componentes <Clave> y <Critico>.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getContainerRenderer } from '@astrojs/mdx/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -450,6 +451,40 @@ describe('hoja claves.css', () => {
   it('la importan Clave y Critico', () => {
     for (const archivo of ['src/components/Clave.astro', 'src/components/Critico.astro']) {
       expect(readFileSync(archivo, 'utf8')).toContain("import '../styles/claves.css';");
+    }
+  });
+});
+
+describe('claves solo en la teoría (pendiente del Hito 3.1 G, cerrado en el 3.2 B)', () => {
+  // La Práctica (huecos, quiz, propuestos y sus soluciones), las trampas, el papel y
+  // las tarjetas salen del frontmatter y se pintan como texto, fuera de `.teoria`: una
+  // <Clave> o un <Critico> ahí se vería como texto literal y el atenuado no llega.
+  const carpeta = 'src/content/unidades';
+  const unidades = readdirSync(carpeta, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.mdx'))
+    .map((f) => ({ archivo: f, texto: readFileSync(join(carpeta, f), 'utf8') }));
+
+  it('hay unidades con claves en el cuerpo (el test no pasa en vacío)', () => {
+    expect(unidades.length).toBeGreaterThan(0);
+    expect(unidades.some((u) => u.texto.includes('<Clave '))).toBe(true);
+  });
+
+  it('ningún texto del frontmatter lleva <Clave> ni <Critico>', () => {
+    for (const { archivo, texto } of unidades) {
+      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(texto)?.[1];
+      expect(frontmatter, `${archivo}: sin frontmatter`).toBeDefined();
+      expect(frontmatter, `${archivo}: <Clave> o <Critico> en el frontmatter`).not.toMatch(
+        /<\s*(Clave|Critico)\b/,
+      );
+    }
+  });
+
+  it('la teoría es solo el cuerpo del MDX: la Práctica va fuera de `.teoria`', () => {
+    const pagina = readFileSync('src/components/PaginaUnidad.astro', 'utf8');
+    expect(pagina).toMatch(/<section class="teoria"[^>]*>\s*<slot \/>\s*<\/section>/);
+    const finTeoria = pagina.indexOf('</section>', pagina.indexOf('class="teoria"'));
+    for (const bloque of ['<Huecos', '<Quiz', '<Propuestos']) {
+      expect(pagina.indexOf(bloque), bloque).toBeGreaterThan(finTeoria);
     }
   });
 });

@@ -24,7 +24,7 @@ export const ESTUDIO_NODO_H: DefinicionEstudioCodigo = {
         memoria:
           'Nada de esto llega al programa: lo resuelve el preprocesador antes de compilar. No ocupa memoria ni tiempo al ejecutar.',
         error:
-          'Sin la guarda, incluir `Nodo.h` dos veces en el mismo `.cpp` declara la clase dos veces y el compilador se detiene con «redefinition of class Nodo».',
+          "Sin la guarda, incluir `Nodo.h` dos veces en el mismo `.cpp` declara la clase dos veces y el compilador se detiene con «redefinition of 'class Nodo'» (g++) o C2011 (MSVC).",
       },
     },
     {
@@ -36,11 +36,13 @@ export const ESTUDIO_NODO_H: DefinicionEstudioCodigo = {
       corta:
         'Declara la clase `Nodo`, el molde de cada nodo de la cadena. Lo que va entre las llaves es parte de la clase; el `;` después de `}` es obligatorio.',
       mas: {
+        porque:
+          'Juntar el dato y el enlace en una clase hace que cada nodo sea una pieza igual a las demás: las listas, pilas y colas de las próximas unidades se arman enlazando estas piezas.',
         como: 'Una clase junta datos (atributos) y operaciones (métodos). En el `.h` solo se declara: qué tiene y qué sabe hacer. Los cuerpos de los métodos están en `Nodo.cpp`.',
         memoria:
           'Declarar la clase no reserva memoria. La memoria aparece al crear un objeto: `Nodo n(5);` lo pone en la pila y `new Nodo(5)`, en el heap. Cada objeto tiene su propio `dato` y su propio `sig`.',
         error:
-          'Si falta el `;` después de `}`, el compilador marca un error confuso en la línea siguiente del archivo que incluye el `.h`, no en esta.',
+          "Si falta el `;` después de `}`, g++ avisa en esa llave con «expected ';' after class definition»; otros compiladores marcan un error confuso más abajo, ya en el archivo que incluye el `.h`.",
       },
     },
     {
@@ -84,6 +86,8 @@ export const ESTUDIO_NODO_H: DefinicionEstudioCodigo = {
       corta:
         '`public:` abre lo que se usa desde afuera. Lo primero es el constructor `Nodo(int valor)`, que corre al crear cada nodo.',
       mas: {
+        porque:
+          'Así ningún nodo nace con basura: desde que existe, tiene un dato válido y `sig` en `NULL`. Y como pide un `int`, no se puede crear un nodo sin decir qué guarda.',
         como: 'El constructor se llama como la clase y no devuelve nada. En `Nodo.cpp` copia `valor` en `dato` y deja `sig` en `NULL`.',
         memoria:
           '`new Nodo(12)` reserva en el heap el bloque de un `Nodo`, llama al constructor sobre ese bloque y devuelve su dirección.',
@@ -105,6 +109,8 @@ export const ESTUDIO_NODO_H: DefinicionEstudioCodigo = {
         porque:
           '`const` al final promete que el método no cambia el objeto, y el compilador lo comprueba. En `main.cpp`, `mostrarCadena` recibe un `const Nodo*` y llama a `getSig()`: sin ese `const`, no compilaría.',
         como: '`getDato()` devuelve una copia de `dato`; `getSig()`, la dirección guardada en `sig`. `setDato()` y `setSig()` reciben el valor nuevo y lo asignan.',
+        memoria:
+          'Los `get` devuelven copias (de un `int` o de una dirección): no crean nodos ni cambian nada en el heap. Los `set` escriben solo dentro del bloque de este nodo.',
         error:
           'Cambiar `sig` con `setSig()` sin guardar antes la dirección anterior deja el resto de la cadena sin ningún puntero que llegue a él: esos nodos ya no se pueden liberar (fuga de memoria).',
       },
