@@ -194,10 +194,11 @@ const LETRAS = ['a', 'b', 'c', 'd'] as const;
 </style>
 
 <script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
   // Carga perezosa: la isla de práctica se descarga cuando el quiz entra en pantalla.
   const quizzes = document.querySelectorAll<HTMLElement>('[data-quiz]');
   const montar = (el: HTMLElement): void => {
-    void import('../islands/practica.ts').then((m) => {
+    cargarIsla(import('../islands/practica.ts'), (m) => {
       m.montarQuiz(el);
     });
   };

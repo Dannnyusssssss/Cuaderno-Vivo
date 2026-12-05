@@ -52,28 +52,35 @@ describe('SimuladorMemoria (build)', () => {
     expect(velocidad?.atributos.get('name')).toBe('velocidad');
   });
 
-  it('pinta la versión estática de cada variante y la parte viva oculta', async () => {
+  it('pinta las dos caras: la estática de cada variante y la viva, sin hidden', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'nodo-cadena' },
     });
     const todas = etiquetas(html);
     const con = (atributo: string) => todas.filter((e) => e.atributos.has(atributo));
     expect(con('data-sim-panel')).toHaveLength(3);
-    // Sin JS se ven los tres paneles, con su versión estática.
+    // Sin JS se ven los tres paneles, con su versión estática (lo decide el CSS).
     expect(con('data-sim-panel').every((e) => !e.atributos.has('hidden'))).toBe(true);
     expect(con('data-sim-estatico').every((e) => !e.atributos.has('hidden'))).toBe(true);
-    for (const oculto of [
+    // Con JS, solo el primer panel antes de montar: los demás llevan la marca.
+    expect(con('data-sim-secundario')).toHaveLength(2);
+    // La cara viva ya existe en el build (sin hidden: el CSS la muestra con JS).
+    for (const viva of [
       'data-sim-vivo',
       'data-sim-controles',
       'data-sim-variantes',
       'data-sim-datos',
     ]) {
-      expect(con(oculto).length, oculto).toBeGreaterThan(0);
+      expect(con(viva).length, viva).toBeGreaterThan(0);
       expect(
-        con(oculto).every((e) => e.atributos.has('hidden')),
-        oculto,
+        con(viva).every((e) => !e.atributos.has('hidden')),
+        viva,
       ).toBe(true);
     }
+    // El dibujo del paso 1 ya está en la cara viva: la isla lo reemplaza sin cambiar el alto.
+    const vivo = html.slice(html.indexOf('data-sim-vivo'));
+    expect(vivo.slice(0, vivo.indexOf('</figure>'))).toContain('memoria');
+    expect(html).toMatch(/data-sim-contador[^>]*>\s*Paso 1 de \d+\s*</);
     // El aviso de direcciones de ejemplo, el momento del error y el código real.
     expect(html).toContain('Direcciones de ejemplo: las reales cambian en cada ejecución.');
     expect(html).toContain('El momento del error');
@@ -118,6 +125,177 @@ describe('SimuladorMemoria (build)', () => {
         props: { escenario: 'nodo-cadena', esencial: 1 },
       }),
     ).rejects.toThrow(/va sin valor/);
+  });
+});
+
+describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3.3 A1)', () => {
+  const COMPONENTE = readFileSync('src/components/SimuladorMemoria.astro', 'utf8');
+
+  it('controles arriba: pestañas, controles y después los paneles; lápiz y velocidad al pie', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const pos = (marca: string) => html.indexOf(marca);
+    expect(pos('data-sim-variantes')).toBeLessThan(pos('data-sim-controles'));
+    expect(pos('data-sim-controles')).toBeLessThan(pos('data-sim-panel'));
+    expect(pos('data-sim-panel')).toBeLessThan(pos('data-sim-lapiz'));
+    expect(pos('data-sim-panel')).toBeLessThan(pos('data-sim-velocidad'));
+    // «Siguiente» es el botón principal; «Reproducir» nace con su etiqueta (nunca arranca solo).
+    expect(html).toMatch(/sim__boton--principal[^>]*data-sim-accion="siguiente"/);
+    expect(html).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+  });
+
+  it('antes de montar, los controles dicen que están inactivos y la isla lo quita', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const controles = etiquetas(html).filter(
+      (e) =>
+        ['button', 'input', 'select'].includes(e.nombre) && !e.atributos.has('data-sim-ver-pista'),
+    );
+    expect(controles.length).toBeGreaterThan(10);
+    for (const c of controles) {
+      expect(c.atributos.get('aria-disabled'), c.nombre).toBe('true');
+      expect(c.atributos.has('data-sim-inactivo'), c.nombre).toBe(true);
+      // Fuera del orden de Tab hasta montar: no se escribe en «Tus datos» antes de tiempo.
+      expect(c.atributos.get('tabindex'), c.nombre).toBe('-1');
+    }
+    const isla = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+    expect(isla).toMatch(
+      /querySelectorAll\('\[data-sim-inactivo\]'\)\) \{\s*control\.removeAttribute\('aria-disabled'\);\s*control\.removeAttribute\('tabindex'\);/,
+    );
+    // Y el formulario no se envía antes de montar (Intro no recarga la página).
+    expect(COMPONENTE).toContain(
+      "if (s.dataset['montado'] === undefined) evento.preventDefault();",
+    );
+  });
+
+  it('caja del código: enfocable, con nombre, y la lista sin parada de Tab', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const todas = etiquetas(html);
+    const cajas = todas.filter((e) => e.atributos.has('data-sim-caja'));
+    expect(cajas).toHaveLength(2);
+    for (const c of cajas) {
+      expect(c.atributos.get('tabindex')).toBe('0');
+      expect(c.atributos.get('role')).toBe('region');
+      expect(c.atributos.get('aria-label')).toMatch(/^Código: /);
+    }
+    expect(todas.filter((e) => e.nombre === 'ol' && e.atributos.has('tabindex'))).toEqual([]);
+  });
+
+  it('vista enfocada: una línea resumen por tramo, antes de su primera línea', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const todas = etiquetas(html);
+    const resumenes = todas.filter((e) => e.atributos.has('data-sim-resumen'));
+    expect(resumenes.map((e) => e.atributos.get('data-sim-resumen'))).toEqual([
+      '27-36',
+      '42-46',
+      '56-65',
+      '67-70',
+    ]);
+    const relleno = todas.filter((e) => e.atributos.has('data-relleno'));
+    expect(relleno).toHaveLength(10 + 5 + 10 + 4);
+    expect(html).toContain('lee n hasta que esté entre 1 y 10 (líneas 27–36)');
+    // El resumen va justo antes de la línea 27 y las líneas del tramo siguen en el HTML.
+    expect(html.indexOf('data-sim-resumen="27-36"')).toBeLessThan(html.indexOf('data-linea="27"'));
+    const completo = todas.filter((e) => e.atributos.has('data-sim-completo'));
+    expect(completo).toHaveLength(1);
+    expect(completo[0]?.atributos.get('aria-pressed')).toBe('false');
+    // Las trampas no tienen relleno ni interruptor.
+    const trampa = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'intercambio' },
+    });
+    expect(trampa).not.toContain('data-sim-resumen');
+    expect(trampa).not.toContain('data-sim-completo');
+  });
+
+  it('el esqueleto vuelve a mostrar todo lo que la cara estática oculta por defecto', () => {
+    const lista = (texto: string): string[] =>
+      texto
+        .split(',')
+        .map((x) => x.trim())
+        .filter((x) => x !== '');
+    // Lo que la base oculta sin montar: la lista del :is() de `.sim:not([data-montado])`.
+    const base = /\.sim:not\(\[data-montado\]\)\s*:is\(([^)]*)\)\s*\{\s*display: none;/.exec(
+      COMPONENTE,
+    );
+    expect(base).not.toBeNull();
+    const ocultos = lista(base?.[1] ?? '');
+    expect(ocultos).toContain('[data-sim-vivo]');
+    expect(ocultos).toContain('.sim__controles');
+    // En el bloque `scripting: enabled`, cada uno vuelve a mostrarse antes de montar.
+    const inicio = COMPONENTE.indexOf('@media (scripting: enabled) {');
+    // El bloque termina en la primera llave de cierre sin sangría interior («\n  }\n»).
+    const bloque = COMPONENTE.slice(inicio, COMPONENTE.indexOf('\n  }\n', inicio));
+    const mostrados = [
+      ...bloque.matchAll(
+        /\.sim:not\(\[data-montado\], \[data-sin-isla\]\)\s*(:is\(([^)]*)\)|(\S+))\s*\{\s*display: (block|grid|flex|inline-block);/g,
+      ),
+    ].flatMap((m) => (m[2] !== undefined ? lista(m[2]) : [m[3] ?? '']));
+    for (const o of ocultos) expect(mostrados, o).toContain(o);
+  });
+
+  it('al imprimir salen todas las variantes, también con la isla montada', () => {
+    const impresion = COMPONENTE.slice(COMPONENTE.indexOf('@media print'));
+    expect(impresion).toMatch(
+      /\.sim \.sim__variante-panel\[hidden\] \{\s*display: block !important;/,
+    );
+  });
+
+  it('el «⋯» del resumen no se lee suelto', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'nodo-cadena' },
+    });
+    expect(html).toMatch(/<span class="sim__numero"[^>]*aria-hidden="true"[^>]*>⋯<\/span>/);
+  });
+
+  it('la isla no se queda callada: si no puede montar, lanza (y cargarIsla vuelve a lo estático)', () => {
+    const isla = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+    expect(isla).toContain('escenario fuera del registro');
+    expect(isla).toContain('falta un control del build');
+    expect(isla).toContain('no se pudo preparar la primera variante');
+    // Los guardas de montaje lanzan; solo el doble montaje (o la cara estática ya elegida) sale sin error.
+    expect(isla).not.toContain('if (!esIdEscenarioMemoria(id)) return;');
+    expect(isla).toMatch(/selectorVariantes === null\s*\) \{\s*throw new Error/);
+    expect(isla).toContain(
+      "if (raiz.dataset['montado'] !== undefined || raiz.dataset['sinIsla'] !== undefined) return;",
+    );
+    // El scroll de la caja sale de la función pura probada aparte.
+    expect(isla).toContain("from '../lib/seguir-linea.ts'");
+  });
+
+  it('el CSS decide la cara: estática por defecto, viva con JS antes de montar y al montar', () => {
+    expect(COMPONENTE).toContain('@media (scripting: enabled)');
+    expect(COMPONENTE).toContain('.sim:not([data-montado], [data-sin-isla])');
+    expect(COMPONENTE).toContain('.sim[data-montado] [data-sim-estatico]');
+    expect(COMPONENTE).toContain('.sim[data-montado]:not([data-completo]) [data-relleno]');
+    // Tope de alto: escritorio y celular (6 líneas, código encima del dibujo).
+    expect(COMPONENTE).toContain('max-block-size: min(60vh, 30rem);');
+    expect(COMPONENTE).toContain(
+      'max-block-size: calc(6 * 1.6 * 0.8125rem + 2 * var(--espacio-3));',
+    );
+    expect(COMPONENTE).toMatch(/\.sim__codigo \{\s*order: -1;/);
+    // Al imprimir, la cara estática con el código entero y sin tope.
+    const impresion = COMPONENTE.slice(COMPONENTE.indexOf('@media print'));
+    expect(impresion).toContain('[data-sim-estatico]');
+    expect(impresion).toContain('max-block-size: none;');
+  });
+
+  it('la isla sigue la línea dentro de la caja, nunca mueve la página', () => {
+    const isla = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+    expect(isla).toContain('caja.scrollTo(');
+    expect(isla).not.toContain('scrollIntoView');
+    expect(isla).not.toMatch(/window\.scroll|document\.documentElement\.scroll/);
+    expect(isla).toContain("behavior: movimientoReducido() ? 'instant' : 'smooth'");
+    // «Código completo» no se guarda; el resumen hace de línea activa con aria-current.
+    expect(isla).toContain("raiz.toggleAttribute('data-completo', completo);");
+    expect(isla).toContain('[data-sim-resumen]');
+    // data-montado se pone al final, ya con la variante elegida.
+    expect(isla.trimEnd().endsWith("raiz.dataset['montado'] = '';\n}")).toBe(true);
   });
 });
 
@@ -237,7 +415,7 @@ describe('isla del simulador', () => {
   });
 
   it('el escenario de la isla sale del registro cerrado (lista blanca)', () => {
-    expect(ISLA).toContain('if (!esIdEscenarioMemoria(id)) return;');
+    expect(ISLA).toMatch(/if \(!esIdEscenarioMemoria\(id\)\) \{\s*throw new Error/);
   });
 
   it('se descarga al entrar en pantalla (import dinámico)', () => {

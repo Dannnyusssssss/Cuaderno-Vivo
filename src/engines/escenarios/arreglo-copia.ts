@@ -16,6 +16,12 @@ export const CODIGO_ARREGLO_COPIA = {
   /** Tramo del archivo que se muestra (int main() … }). */
   desde: 25,
   hasta: 95,
+  relleno: [
+    { desde: 27, hasta: 36, resumen: 'lee n hasta que esté entre 1 y 10' },
+    { desde: 42, hasta: 46, resumen: 'lee valor (si no hay más datos, termina)' },
+    { desde: 56, hasta: 65, resumen: 'lee posicion hasta que sea válida en la copia' },
+    { desde: 67, hasta: 70, resumen: 'lee nuevo (si no hay más datos, termina)' },
+  ],
 } as const;
 
 /** «Tus datos»: los valores del arreglo (el tamaño es su cantidad). */

@@ -161,7 +161,7 @@ describe('piezas del papel de noche en los componentes', () => {
   const BLOQUES_SOBRE_INK = [
     ['src/components/Codigo.astro', '.codigo__bloque'],
     ['src/components/Estudio.astro', '.estudio__codigo'],
-    ['src/components/SimuladorMemoria.astro', '.sim__lineas'],
+    ['src/components/SimuladorMemoria.astro', '.sim__caja'],
     ['src/components/Traza.astro', '.traza__pre'],
     ['src/components/Huecos.astro', '.huecos__codigo'],
     ['src/components/PaginaUnidad.astro', '.teoria :global(pre)'],

@@ -14,6 +14,9 @@ export const CODIGO_NODO_CADENA = {
   /** Tramo del archivo que se muestra (int main() … }). */
   desde: 33,
   hasta: 68,
+  relleno: [
+    { desde: 37, hasta: 42, resumen: 'lee a, b y c (si faltan datos, termina sin crear nodos)' },
+  ],
 } as const;
 
 /** «Tus datos»: los tres enteros que se leen. */

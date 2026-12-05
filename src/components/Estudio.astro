@@ -170,10 +170,11 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
 </section>
 
 <script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
   // Carga perezosa: la isla se descarga cuando el Estudio se acerca a la pantalla.
   const estudios = document.querySelectorAll<HTMLElement>('[data-estudio]');
   const montar = (el: HTMLElement): void => {
-    void import('../islands/estudio.ts').then((m) => {
+    cargarIsla(import('../islands/estudio.ts'), (m) => {
       m.montarEstudio(el);
     });
   };

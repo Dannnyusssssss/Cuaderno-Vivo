@@ -316,10 +316,11 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
 </style>
 
 <script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
   // Carga perezosa: la isla de práctica se descarga cuando la traza entra en pantalla.
   const trazas = document.querySelectorAll<HTMLElement>('[data-traza]');
   const montar = (el: HTMLElement): void => {
-    void import('../islands/practica.ts').then((m) => {
+    cargarIsla(import('../islands/practica.ts'), (m) => {
       m.montarTraza(el);
     });
   };

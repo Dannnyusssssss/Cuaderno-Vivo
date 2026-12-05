@@ -1,9 +1,13 @@
 // Isla del simulador de memoria. Se descarga cuando el simulador entra en
-// pantalla (ver SimuladorMemoria.astro) y monta la parte viva sobre el HTML del
+// pantalla (ver SimuladorMemoria.astro) y da vida a la cara viva que ya pintó el
 // build: variantes, «tus datos», paso a paso con controles y atajos, mensaje en
-// aria-live, línea activa del código y dibujo con flechas. Modo «Lápiz / Sin
+// aria-live, línea activa del código y dibujo con flechas. Qué cara se ve lo
+// decide el CSS con data-montado (que pone esta isla). Modo «Lápiz / Sin
 // pista»: tapa el mensaje de cada paso hasta «Ver pista» y lo vuelve a tapar al
-// avanzar (no se guarda).
+// avanzar (no se guarda). Vista enfocada: si el paso cae en un tramo de relleno,
+// se marca su línea resumen; «Código completo» muestra el tramo (no se guarda).
+// La caja del código sigue la línea activa desplazándose por dentro, nunca la
+// página.
 //
 // Nunca arranca solo. Con «reducir movimiento» el cambio de paso es instantáneo
 // (no hay animación). Lo escrito en «tus datos» se valida con
@@ -19,6 +23,8 @@ import { ErrorEscenario, generarPasos, type Paso } from '../engines/memoria.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarListaEnteros } from '../lib/validation.ts';
 import { dibujarFlechas, dibujarPaso } from './dibujo-memoria.ts';
+import { movimientoReducido } from './movimiento.ts';
+import { desplazamientoParaLinea } from '../lib/seguir-linea.ts';
 
 /** Milisegundos por paso de cada velocidad (de muy lenta a muy rápida). */
 const ESPERAS = [2400, 1600, 1100, 700, 400] as const;
@@ -26,10 +32,18 @@ const ESPERAS = [2400, 1600, 1100, 700, 400] as const;
 const TEXTO_TAPADO =
   'Pista tapada: anota en tu papel qué cambia en este paso y pulsa «Ver pista» para comprobarlo.';
 
+/**
+ * Monta el simulador sobre su HTML del build. Si algo impide montarlo (escenario
+ * fuera del registro, falta un control, la primera variante no se puede
+ * generar), lanza un Error antes de tocar nada: cargarIsla lo avisa y el bloque
+ * vuelve a su cara estática (data-sin-isla). Nunca queda un esqueleto inerte.
+ */
 export function montarSimulador(raiz: HTMLElement): void {
-  if (raiz.dataset['montado'] !== undefined) return;
+  if (raiz.dataset['montado'] !== undefined || raiz.dataset['sinIsla'] !== undefined) return;
   const id = raiz.dataset['simulador'];
-  if (!esIdEscenarioMemoria(id)) return;
+  if (!esIdEscenarioMemoria(id)) {
+    throw new Error(`Simulador: escenario fuera del registro («${String(id)}»).`);
+  }
   const variantes: readonly Variante[] = ESCENARIOS_MEMORIA[id].variantes;
 
   const controles = raiz.querySelector<HTMLElement>('[data-sim-controles]');
@@ -54,9 +68,8 @@ export function montarSimulador(raiz: HTMLElement): void {
     botonReproducir === null ||
     selectorVariantes === null
   ) {
-    return;
+    throw new Error(`Simulador «${id}»: falta un control del build.`);
   }
-  raiz.dataset['montado'] = '';
 
   let variante: Variante | undefined;
   let panel: HTMLElement | null = null;
@@ -66,6 +79,8 @@ export function montarSimulador(raiz: HTMLElement): void {
   let temporizador: number | undefined;
   /** Modo «Lápiz / Sin pista»: el mensaje de cada paso se tapa hasta «Ver pista». No se guarda. */
   let lapiz = false;
+  /** «Código completo»: muestra los tramos de relleno. No se guarda. */
+  let completo = false;
   /** Últimos datos válidos de cada variante (si el texto nuevo no sirve, se conservan). */
   const datosValidos = new Map<string, readonly number[]>();
 
@@ -106,17 +121,17 @@ export function montarSimulador(raiz: HTMLElement): void {
     actual = Math.max(0, Math.min(pasos.length - 1, indice));
     const paso = pasos[actual];
     if (paso === undefined) return;
-    dibujarPaso(lienzo, paso);
-    dibujarFlechas(lienzo);
+    // Primero todas las escrituras del DOM y después las lecturas (la caja que
+    // sigue la línea y las flechas): así el navegador calcula el layout una vez.
+    let tramo: string | undefined;
     for (const linea of panel.querySelectorAll<HTMLElement>('[data-linea]')) {
       const activa = linea.dataset['linea'] === String(paso.linea);
-      if (activa) {
-        linea.dataset['activa'] = '';
-        linea.setAttribute('aria-current', 'step');
-      } else if (linea.dataset['activa'] !== undefined) {
-        delete linea.dataset['activa'];
-        linea.removeAttribute('aria-current');
-      }
+      marcarActiva(linea, activa);
+      if (activa) tramo = linea.dataset['relleno'];
+    }
+    // Vista enfocada: el resumen del tramo donde cae el paso hace de línea activa.
+    for (const resumen of panel.querySelectorAll<HTMLElement>('[data-sim-resumen]')) {
+      marcarActiva(resumen, tramo !== undefined && resumen.dataset['simResumen'] === tramo);
     }
     if (mensaje !== null) {
       // Con «Lápiz», cada paso nuevo llega tapado (también al avanzar).
@@ -151,6 +166,43 @@ export function montarSimulador(raiz: HTMLElement): void {
     inicio?.setAttribute('aria-disabled', String(alInicio));
     anterior?.setAttribute('aria-disabled', String(alInicio));
     siguiente?.setAttribute('aria-disabled', String(alFinal));
+    dibujarPaso(lienzo, paso);
+    seguirLinea();
+    dibujarFlechas(lienzo);
+  }
+
+  function marcarActiva(linea: HTMLElement, activa: boolean): void {
+    if (activa) {
+      linea.dataset['activa'] = '';
+      linea.setAttribute('aria-current', 'step');
+    } else if (linea.dataset['activa'] !== undefined) {
+      delete linea.dataset['activa'];
+      linea.removeAttribute('aria-current');
+    }
+  }
+
+  /**
+   * Desplaza la caja del código (solo la caja: nunca la página) para que la
+   * línea activa visible quede a la vista, a un tercio del borde superior. Sin
+   * animación con «reducir movimiento».
+   */
+  function seguirLinea(): void {
+    const caja = panel?.querySelector<HTMLElement>('[data-sim-caja]');
+    if (caja === null || caja === undefined) return;
+    const objetivo = [
+      ...caja.querySelectorAll<HTMLElement>(
+        '[data-linea][data-activa], [data-sim-resumen][data-activa]',
+      ),
+    ].find((l) => l.offsetParent !== null);
+    if (objetivo === undefined) return;
+    const top = desplazamientoParaLinea({
+      arriba: objetivo.offsetTop,
+      alto: objetivo.offsetHeight,
+      desplazada: caja.scrollTop,
+      altoCaja: caja.clientHeight,
+    });
+    if (top === null) return;
+    caja.scrollTo({ top, behavior: movimientoReducido() ? 'instant' : 'smooth' });
   }
 
   /**
@@ -172,16 +224,17 @@ export function montarSimulador(raiz: HTMLElement): void {
     else if (mensaje !== null) mensaje.textContent = texto;
   }
 
-  function elegirVariante(idVariante: string): void {
+  /** Elige una variante; devuelve false (sin tocar nada) si no existe o no se puede generar. */
+  function elegirVariante(idVariante: string): boolean {
     const nueva = variantes.find((v) => v.id === idVariante);
-    if (nueva === undefined) return;
+    if (nueva === undefined) return false;
     const datos =
       nueva.datos === undefined ? [] : (datosValidos.get(nueva.id) ?? nueva.datos.porDefecto);
     const generados = generar(nueva, datos);
     // Si la variante no se puede generar, todo queda como estaba.
     if (typeof generados === 'string') {
       mostrarError(generados);
-      return;
+      return false;
     }
     for (const p of raiz.querySelectorAll<HTMLElement>('[data-sim-panel]')) {
       const elegido = p.dataset['simPanel'] === nueva.id;
@@ -205,6 +258,7 @@ export function montarSimulador(raiz: HTMLElement): void {
     variante = nueva;
     pasos = generados;
     ir(0);
+    return true;
   }
 
   /** Valida «tus datos» del panel; devuelve null y muestra el aviso si no sirven. */
@@ -230,12 +284,8 @@ export function montarSimulador(raiz: HTMLElement): void {
     return resultado.valor;
   }
 
-  // --- Mostrar la parte viva y ocultar la estática ---
-  for (const estatico of raiz.querySelectorAll<HTMLElement>('[data-sim-estatico]'))
-    estatico.hidden = true;
-  for (const vivo of raiz.querySelectorAll<HTMLElement>('[data-sim-vivo]')) vivo.hidden = false;
+  // --- «Tus datos» ---
   for (const form of raiz.querySelectorAll<HTMLFormElement>('[data-sim-datos]')) {
-    form.hidden = false;
     form.addEventListener('submit', (evento) => {
       evento.preventDefault();
       const entrada = form.querySelector<HTMLInputElement>('.sim__entrada');
@@ -253,10 +303,19 @@ export function montarSimulador(raiz: HTMLElement): void {
       ir(0);
     });
   }
-  selectorVariantes.hidden = variantes.length < 2;
-  controles.hidden = false;
 
   // --- Controles ---
+  for (const boton of raiz.querySelectorAll<HTMLButtonElement>('[data-sim-completo]')) {
+    boton.addEventListener('click', () => {
+      completo = !completo;
+      raiz.toggleAttribute('data-completo', completo);
+      for (const b of raiz.querySelectorAll('[data-sim-completo]')) {
+        b.setAttribute('aria-pressed', String(completo));
+      }
+      seguirLinea();
+    });
+  }
+
   botonLapiz?.addEventListener('click', () => {
     lapiz = !lapiz;
     botonLapiz.setAttribute('aria-pressed', String(lapiz));
@@ -341,5 +400,17 @@ export function montarSimulador(raiz: HTMLElement): void {
     }).observe(raiz);
   }
 
-  elegirVariante(variantes[0]?.id ?? '');
+  if (!elegirVariante(variantes[0]?.id ?? '')) {
+    throw new Error(`Simulador «${id}»: no se pudo preparar la primera variante.`);
+  }
+  // Los controles nacen inactivos (aria-disabled y fuera del orden de Tab): ya
+  // funcionan. ir() vuelve a marcar los que no sirven en el primer paso.
+  for (const control of raiz.querySelectorAll('[data-sim-inactivo]')) {
+    control.removeAttribute('aria-disabled');
+    control.removeAttribute('tabindex');
+  }
+  ir(0);
+  // Al final, en la misma tarea: el CSS cambia a la cara viva ya con la variante
+  // elegida (sin pintar nada a medias). También evita montar dos veces.
+  raiz.dataset['montado'] = '';
 }

@@ -133,9 +133,16 @@ flowchart LR
   tienen dirección propia y se dibujan como «a es x». Es lógica pura y
   determinista, con topes: un escenario inválido se rechaza antes de generar nada. Los escenarios
   salen de un registro cerrado (`src/engines/escenarios/`). `SimuladorMemoria.astro` genera en el
-  build la versión que se lee sin JavaScript (estado inicial y final de cada variante, con
-  `DibujoMemoria.astro`); la isla `src/islands/simulador-memoria.ts` se descarga cuando el
-  simulador entra en pantalla, agrega los controles paso a paso y nunca arranca sola.
+  build las dos caras del bloque: la que se lee sin JavaScript (estado inicial, del error y final
+  de cada variante, con `DibujoMemoria.astro`, y el código entero) y la viva (controles arriba,
+  dibujo del paso 1 y código en una caja con tope de alto). El CSS elige la cara: con
+  `@media (scripting: enabled)` la viva se ve desde el principio, inactiva, así el bloque no
+  cambia de alto cuando llega la isla `src/islands/simulador-memoria.ts`. La isla se descarga
+  cuando el simulador entra en pantalla (`src/lib/cargar-isla.ts`: si no llega, vuelve la cara
+  estática), da vida a los controles, hace que la caja del código siga la línea activa sin mover
+  la página y nunca arranca sola. En la vista enfocada, los tramos de relleno de cada escenario
+  (lectura de datos con `leerEntero`, validados en el build por `src/lib/relleno.ts`) colapsan en
+  una línea resumen; «Código completo» los muestra.
 - **Estudio.** `Estudio.astro` muestra un archivo real de un ejercicio y, a su lado, la
   explicación de la parte elegida: una frase corta y «Más teoría» plegado (por qué, cómo
   funciona, memoria y error que evita). Las explicaciones van por tramos (una o varias líneas

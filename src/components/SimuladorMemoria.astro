@@ -1,16 +1,27 @@
 ---
-// Simulador de memoria (bloque vivo, DOMAIN.md §6). El build genera todo lo que
-// se ve sin JS: para cada variante (el programa y sus trampas), el código y el
-// dibujo del estado inicial y del final con su explicación. La parte viva
-// (controles, «tus datos», paso a paso) nace oculta y la monta una isla que se
-// descarga solo cuando el simulador entra en pantalla. Nunca arranca solo.
+// Simulador de memoria (bloque vivo, DOMAIN.md §6). El build genera las dos
+// caras del bloque:
+//  - Estática (sin JS, navegador sin `scripting`, isla que no cargó, impresión):
+//    para cada variante, el código entero y el dibujo del estado inicial, del
+//    error (si lo hay) y del final, con su explicación.
+//  - Viva: controles arriba, el dibujo del paso 1 y el código con tope de alto.
+//    Con JS (`@media (scripting: enabled)`) se ve desde el principio, inactiva
+//    hasta que la isla se monta, así el bloque no cambia de alto al montarse.
+// La isla se descarga solo cuando el simulador se acerca a la pantalla y nunca
+// arranca sola. En la vista enfocada, los tramos de relleno (lectura de datos,
+// validados en src/lib/relleno.ts) colapsan en una línea resumen.
 import DibujoMemoria from './DibujoMemoria.astro';
-import { ESCENARIOS_MEMORIA, esIdEscenarioMemoria } from '../engines/escenarios/index.ts';
+import {
+  ESCENARIOS_MEMORIA,
+  esIdEscenarioMemoria,
+  type Variante,
+} from '../engines/escenarios/index.ts';
 import { generarPasos } from '../engines/memoria.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
+import { validarRelleno } from '../lib/relleno.ts';
 import '../styles/codigo.css';
 import '../styles/memoria.css';
 
@@ -30,7 +41,9 @@ if (!esIdEscenarioMemoria(escenario)) {
 const definicion = ESCENARIOS_MEMORIA[escenario];
 const VELOCIDADES = ['Muy lenta', 'Lenta', 'Normal', 'Rápida', 'Muy rápida'] as const;
 
-const variantes = definicion.variantes.map((v) => {
+// Como Variante: el registro es `as const` y no todas las variantes traen relleno.
+const lista: readonly Variante[] = definicion.variantes;
+const variantes = lista.map((v) => {
   const texto =
     v.codigo.tipo === 'archivo'
       ? leerArchivo(v.codigo.ejercicio, v.codigo.archivo).replace(/\n$/, '')
@@ -41,7 +54,16 @@ const variantes = definicion.variantes.map((v) => {
   if (desde < 1 || hasta > todas.length || desde > hasta) {
     throw new Error(`SimuladorMemoria «${escenario}»: tramo de código fuera del archivo.`);
   }
-  const datos = 'datos' in v ? v.datos : undefined;
+  const relleno = v.codigo.tipo === 'archivo' ? v.codigo.relleno : undefined;
+  const textoDeLinea = (n: number): string => (todas[n - 1] ?? []).map((f) => f.texto).join('');
+  validarRelleno(
+    relleno,
+    { desde, hasta },
+    textoDeLinea,
+    `SimuladorMemoria «${escenario}» (${v.id})`,
+  );
+  const tramos = relleno ?? [];
+  const datos = v.datos;
   const pasos = generarPasos(v.construir(datos?.porDefecto ?? []));
   const inicial = pasos[0];
   const final = pasos.at(-1);
@@ -57,9 +79,19 @@ const variantes = definicion.variantes.map((v) => {
     trampa: v.codigo.tipo === 'trampa',
     archivo: v.codigo.tipo === 'archivo' ? v.codigo.archivo : undefined,
     datos,
-    lineas: todas
-      .slice(desde - 1, hasta)
-      .map((fragmentos, i) => ({ numero: desde + i, fragmentos })),
+    conRelleno: tramos.length > 0,
+    lineas: todas.slice(desde - 1, hasta).map((fragmentos, i) => {
+      const numero = desde + i;
+      const tramo = tramos.find((t) => numero >= t.desde && numero <= t.hasta);
+      return {
+        numero,
+        fragmentos,
+        relleno: tramo === undefined ? undefined : `${String(tramo.desde)}-${String(tramo.hasta)}`,
+        // La línea resumen va justo antes de la primera línea de su tramo.
+        resumen: tramo?.desde === numero ? tramo : undefined,
+      };
+    }),
+    inicial,
     // Sin JS: el estado inicial, el momento del error (si lo hay y no es el
     // último paso) y el final.
     momentos: [
@@ -77,6 +109,8 @@ const variantes = definicion.variantes.map((v) => {
     total: pasos.length,
   };
 });
+const primera = variantes[0];
+if (primera === undefined) throw new Error(`SimuladorMemoria «${escenario}»: sin variantes.`);
 const id = `sim-${escenario}`;
 ---
 
@@ -91,11 +125,20 @@ const id = `sim-${escenario}`;
   </h3>
   <p class="sim__nota-direcciones">Direcciones de ejemplo: las reales cambian en cada ejecución.</p>
 
-  <div class="sim__variantes" role="group" aria-label="Qué programa ver" data-sim-variantes hidden>
+  <div
+    class="sim__variantes"
+    role="group"
+    aria-label="Qué programa ver"
+    data-sim-variantes
+    hidden={variantes.length < 2}
+  >
     {variantes.map((v, i) => (
       <button
         class="sim__variante"
         type="button"
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
         data-sim-variante={v.id}
         aria-pressed={i === 0 ? 'true' : 'false'}
       >
@@ -104,8 +147,89 @@ const id = `sim-${escenario}`;
     ))}
   </div>
 
-  {variantes.map((v) => (
-    <div class="sim__variante-panel" data-sim-panel={v.id}>
+  <!-- Controles arriba, bajo las pestañas: paso a paso, barra, reproducción y mensaje.
+       Nacen con aria-disabled y fuera del orden de Tab (data-sim-inactivo): hasta que
+       la isla se monta no hacen nada, y así lo dicen; la isla lo quita al montarse. -->
+  <div class="sim__controles" data-sim-controles>
+    <div class="sim__pasos" role="group" aria-label="Paso a paso">
+      <button
+        class="sim__boton"
+        type="button"
+        data-sim-accion="anterior"
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      >
+        <span aria-hidden="true">←</span> Anterior
+      </button>
+      <button
+        class="sim__boton sim__boton--principal"
+        type="button"
+        data-sim-accion="siguiente"
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      >
+        Siguiente <span aria-hidden="true">→</span>
+      </button>
+    </div>
+    <div class="sim__barra">
+      <label class="sim__contador" for={`${id}-paso`} data-sim-contador>
+        {`Paso 1 de ${String(primera.total)}`}
+      </label>
+      <input
+        class="sim__rango"
+        id={`${id}-paso`}
+        type="range"
+        min="0"
+        max={String(primera.total - 1)}
+        step="1"
+        value="0"
+        data-sim-rango
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      />
+    </div>
+    <div class="sim__extra" role="group" aria-label="Reproducción">
+      <button
+        class="sim__boton"
+        type="button"
+        data-sim-accion="inicio"
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      >
+        Inicio
+      </button>
+      <button
+        class="sim__boton"
+        type="button"
+        data-sim-accion="reproducir"
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      >
+        Reproducir
+      </button>
+    </div>
+    <div class="sim__anuncio" aria-live="polite" data-sim-anuncio>
+      <p class="sim__mensaje" data-sim-mensaje>
+        {primera.inicial.mensaje}
+      </p>
+      <ul class="sim__avisos" data-sim-avisos></ul>
+      <button class="sim__boton" type="button" data-sim-ver-pista hidden>
+        Ver pista
+      </button>
+    </div>
+  </div>
+
+  {variantes.map((v, i) => (
+    <div
+      class="sim__variante-panel"
+      data-sim-panel={v.id}
+      data-sim-secundario={i > 0 ? '' : undefined}
+    >
       <div class="sim__escena">
         <div class="sim__dibujo">
           <div class="sim__estatico" data-sim-estatico>
@@ -125,32 +249,83 @@ const id = `sim-${escenario}`;
               </>
             ))}
           </div>
-          <div class="sim__vivo" data-sim-vivo hidden></div>
+          <!-- El dibujo del paso 1 ya en el build: la isla lo reemplaza sin cambiar el alto. -->
+          <div class="sim__vivo" data-sim-vivo>
+            <DibujoMemoria paso={v.inicial} />
+          </div>
         </div>
 
         <figure class="sim__codigo">
-          <figcaption class="sim__archivo">
-            {v.trampa ? 'Código con el error (no es parte del ejercicio)' : v.archivo}
+          <figcaption class="sim__cabecera">
+            <span class="sim__archivo">
+              {v.trampa ? 'Código con el error (no es parte del ejercicio)' : v.archivo}
+            </span>
+            {v.conRelleno && (
+              <button
+                class="sim__completo"
+                type="button"
+                aria-pressed="false"
+                data-sim-completo
+                aria-disabled="true"
+                data-sim-inactivo
+                tabindex="-1"
+              >
+                Código completo
+              </button>
+            )}
           </figcaption>
-          <ol class="sim__lineas" aria-label={`Código: ${v.titulo}`}>
-            {v.lineas.map((l) => (
-              <li class="sim__linea" data-linea={l.numero} value={l.numero}>
-                <span class="sim__numero">{l.numero}</span>
-                <code class="linea-partida" data-sangria={String(sangriaDe(l.fragmentos))}>
-                  {l.fragmentos.length === 0
-                    ? ' '
-                    : l.fragmentos.map((f) =>
-                        f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>,
-                      )}
-                </code>
-              </li>
-            ))}
-          </ol>
+          <!-- Tope de alto: la caja se desplaza por dentro y la isla la hace seguir el paso. -->
+          <div
+            class="sim__caja"
+            tabindex="0"
+            role="region"
+            aria-label={`Código: ${v.titulo}`}
+            data-sim-caja
+          >
+            <ol class="sim__lineas">
+              {v.lineas.map((l) => (
+                <>
+                  {l.resumen !== undefined && (
+                    <li
+                      class="sim__linea sim__resumen"
+                      data-sim-resumen={`${String(l.resumen.desde)}-${String(l.resumen.hasta)}`}
+                    >
+                      <span class="sim__numero" aria-hidden="true">
+                        ⋯
+                      </span>
+                      <span class="sim__resumen-texto">
+                        {`${l.resumen.resumen} (líneas ${String(l.resumen.desde)}–${String(l.resumen.hasta)})`}
+                      </span>
+                    </li>
+                  )}
+                  <li
+                    class="sim__linea"
+                    data-linea={l.numero}
+                    data-relleno={l.relleno}
+                    value={l.numero}
+                  >
+                    <span class="sim__numero">{l.numero}</span>
+                    <code class="linea-partida" data-sangria={String(sangriaDe(l.fragmentos))}>
+                      {l.fragmentos.length === 0
+                        ? ' '
+                        : l.fragmentos.map((f) =>
+                            f.clase === undefined ? (
+                              f.texto
+                            ) : (
+                              <span class={f.clase}>{f.texto}</span>
+                            ),
+                          )}
+                    </code>
+                  </li>
+                </>
+              ))}
+            </ol>
+          </div>
         </figure>
       </div>
 
       {v.datos !== undefined && (
-        <form class="sim__datos" data-sim-datos hidden novalidate>
+        <form class="sim__datos" data-sim-datos novalidate>
           <label class="sim__datos-etiqueta" for={`${id}-${v.id}-datos`}>
             {`Tus datos: ${String(v.datos.cantidad)} enteros de ${String(v.datos.min)} a ${String(v.datos.max)}`}
           </label>
@@ -164,8 +339,17 @@ const id = `sim-${escenario}`;
               spellcheck="false"
               maxlength="200"
               value={v.datos.porDefecto.join(', ')}
+              aria-disabled="true"
+              data-sim-inactivo
+              tabindex="-1"
             />
-            <button class="sim__boton" type="submit">
+            <button
+              class="sim__boton"
+              type="submit"
+              aria-disabled="true"
+              data-sim-inactivo
+              tabindex="-1"
+            >
               Usar mis datos
             </button>
           </div>
@@ -175,58 +359,36 @@ const id = `sim-${escenario}`;
     </div>
   ))}
 
-  <div class="sim__controles" data-sim-controles hidden>
-    <div class="sim__anuncio" aria-live="polite" data-sim-anuncio>
-      <p class="sim__mensaje" data-sim-mensaje></p>
-      <ul class="sim__avisos" data-sim-avisos></ul>
-    </div>
-    <div class="sim__lapiz">
-      <button class="sim__boton" type="button" data-sim-lapiz aria-pressed="false">
-        Lápiz / Sin pista
-      </button>
-      <button class="sim__boton" type="button" data-sim-ver-pista hidden>
-        Ver pista
-      </button>
-    </div>
-    <div class="sim__botones" role="group" aria-label="Controles del paso a paso">
-      <button class="sim__boton" type="button" data-sim-accion="inicio">
-        Inicio
-      </button>
-      <button class="sim__boton" type="button" data-sim-accion="anterior">
-        Anterior
-      </button>
-      <button class="sim__boton sim__boton--principal" type="button" data-sim-accion="reproducir">
-        Reproducir
-      </button>
-      <button class="sim__boton" type="button" data-sim-accion="siguiente">
-        Siguiente
-      </button>
-    </div>
-    <div class="sim__barra">
-      <label class="sim__contador" for={`${id}-paso`} data-sim-contador>
-        Paso 1
-      </label>
-      <input
-        class="sim__rango"
-        id={`${id}-paso`}
-        type="range"
-        min="0"
-        max="0"
-        step="1"
-        value="0"
-        data-sim-rango
-      />
-      <label class="sim__velocidad">
-        Velocidad
-        <select id={`${id}-velocidad`} name="velocidad" data-sim-velocidad>
-          {VELOCIDADES.map((nombre, i) => (
-            <option value={i} selected={i === 2 ? true : undefined}>
-              {nombre}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+  <!-- Pie: el modo «Lápiz» (se usa poco), la velocidad y los atajos. -->
+  <div class="sim__pie">
+    <button
+      class="sim__boton"
+      type="button"
+      data-sim-lapiz
+      aria-pressed="false"
+      aria-disabled="true"
+      data-sim-inactivo
+      tabindex="-1"
+    >
+      Lápiz / Sin pista
+    </button>
+    <label class="sim__velocidad">
+      Velocidad
+      <select
+        id={`${id}-velocidad`}
+        name="velocidad"
+        data-sim-velocidad
+        aria-disabled="true"
+        data-sim-inactivo
+        tabindex="-1"
+      >
+        {VELOCIDADES.map((nombre, i) => (
+          <option value={i} selected={i === 2 ? true : undefined}>
+            {nombre}
+          </option>
+        ))}
+      </select>
+    </label>
     <p class="sim__atajos">
       Con el foco en el simulador: ← y → cambian de paso; espacio reproduce o pausa.
     </p>
@@ -234,13 +396,27 @@ const id = `sim-${escenario}`;
 </section>
 
 <script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
   // Carga perezosa: el código del simulador se descarga cuando entra en pantalla.
+  // Si no llega, el bloque vuelve a su versión estática (data-sin-isla).
   const simuladores = document.querySelectorAll<HTMLElement>('[data-simulador]');
   const montar = (el: HTMLElement): void => {
-    void import('../islands/simulador-memoria.ts').then((m) => {
-      m.montarSimulador(el);
-    });
+    cargarIsla(
+      import('../islands/simulador-memoria.ts'),
+      (m) => {
+        m.montarSimulador(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
   };
+  // Antes de montar, «Usar mis datos» no hace nada: Intro en el campo no recarga la página.
+  simuladores.forEach((s) => {
+    s.addEventListener('submit', (evento) => {
+      if (s.dataset['montado'] === undefined) evento.preventDefault();
+    });
+  });
   if ('IntersectionObserver' in window) {
     const observador = new IntersectionObserver(
       (entradas) => {
@@ -279,6 +455,64 @@ const id = `sim-${escenario}`;
     display: none !important;
   }
 
+  /*
+   * Las dos caras del bloque. Por defecto (sin JS, navegador sin `scripting`,
+   * isla que no cargó): solo la estática, con el código entero. Montada la
+   * isla: solo la viva, con la vista enfocada salvo «Código completo».
+   */
+  .sim:not([data-montado])
+    :is(
+      [data-sim-vivo],
+      .sim__controles,
+      .sim__variantes,
+      .sim__datos,
+      .sim__pie,
+      .sim__completo,
+      .sim__resumen
+    ) {
+    display: none;
+  }
+
+  .sim[data-montado] [data-sim-estatico],
+  .sim[data-montado]:not([data-completo]) [data-relleno],
+  .sim[data-completo] .sim__resumen {
+    display: none;
+  }
+
+  /*
+   * Con JS, antes de montar (y mientras no falle la isla): la cara viva ya a la
+   * vista, con el alto que tendrá, y los controles inactivos. Sin salto al montar.
+   */
+  @media (scripting: enabled) {
+    .sim:not([data-montado], [data-sin-isla]) :is([data-sim-estatico], [data-sim-secundario]),
+    .sim:not([data-montado], [data-sin-isla]) [data-relleno] {
+      display: none;
+    }
+
+    .sim:not([data-montado], [data-sin-isla]) [data-sim-vivo] {
+      display: block;
+    }
+
+    .sim:not([data-montado], [data-sin-isla]) :is(.sim__controles, .sim__datos, .sim__resumen) {
+      display: grid;
+    }
+
+    .sim:not([data-montado], [data-sin-isla]) :is(.sim__variantes, .sim__pie) {
+      display: flex;
+    }
+
+    .sim:not([data-montado], [data-sin-isla]) .sim__completo {
+      display: inline-block;
+    }
+
+    .sim:not([data-montado]) :is(.sim__boton, .sim__variante, .sim__completo, select, input) {
+      border-color: var(--color-paper-line);
+      background: var(--color-paper-line);
+      color: var(--color-muted-paper);
+      pointer-events: none;
+    }
+  }
+
   .sim__titulo {
     font-family: var(--fuente-display);
     font-weight: var(--peso-texto);
@@ -293,23 +527,14 @@ const id = `sim-${escenario}`;
     font-size: 0.875rem;
   }
 
-  .sim__variantes,
-  .sim__botones,
-  .sim__lapiz {
+  .sim__variantes {
     display: flex;
     flex-wrap: wrap;
     gap: var(--espacio-2);
   }
 
-  .sim__lapiz {
-    margin-block-end: var(--espacio-3);
-  }
-
-  .sim__lapiz [hidden] {
-    display: none;
-  }
-
-  .sim__boton[aria-pressed='true'] {
+  .sim__boton[aria-pressed='true'],
+  .sim__completo[aria-pressed='true'] {
     border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
@@ -317,7 +542,8 @@ const id = `sim-${escenario}`;
   }
 
   .sim__variante,
-  .sim__boton {
+  .sim__boton,
+  .sim__completo {
     min-block-size: var(--zona-tactil);
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-paper-line);
@@ -330,7 +556,8 @@ const id = `sim-${escenario}`;
   }
 
   .sim__variante:hover,
-  .sim__boton:hover {
+  .sim__boton:hover,
+  .sim__completo:hover {
     border-color: var(--materia-texto);
   }
 
@@ -349,7 +576,83 @@ const id = `sim-${escenario}`;
     cursor: not-allowed;
   }
 
-  /* Dibujo y código lado a lado; en celular, el código debajo del dibujo. */
+  /* --- Controles: fila principal, barra del paso, reproducción y mensaje --- */
+  .sim__controles {
+    display: grid;
+    grid-template-areas:
+      'pasos'
+      'barra'
+      'extra'
+      'anuncio';
+    gap: var(--espacio-3);
+  }
+
+  .sim__pasos {
+    display: grid;
+    grid-area: pasos;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espacio-2);
+  }
+
+  .sim__barra {
+    display: flex;
+    grid-area: barra;
+    align-items: center;
+    gap: var(--espacio-3);
+  }
+
+  .sim__extra {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: extra;
+    align-items: center;
+    gap: var(--espacio-2);
+  }
+
+  .sim__anuncio {
+    display: grid;
+    grid-area: anuncio;
+    justify-items: start;
+    gap: var(--espacio-2);
+  }
+
+  .sim__contador {
+    flex: none;
+    min-inline-size: 7.5em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim__rango {
+    flex: 1 1 6rem;
+    min-inline-size: 0;
+    min-block-size: var(--zona-tactil);
+    accent-color: var(--materia-texto);
+  }
+
+  .sim__mensaje {
+    min-block-size: 3.3em;
+    margin: 0;
+    font-size: var(--texto-cuerpo);
+  }
+
+  /* Modo «Lápiz / Sin pista»: el texto de la pista tapada va atenuado. */
+  .sim__mensaje[data-tapado] {
+    color: var(--color-muted-paper);
+  }
+
+  .sim__avisos {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sim__avisos:empty {
+    display: none;
+  }
+
+  /* --- Dibujo y código lado a lado; en celular, el código encima del dibujo --- */
   .sim__escena {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -380,22 +683,43 @@ const id = `sim-${escenario}`;
     margin: var(--espacio-2) 0 var(--espacio-5);
   }
 
-  /* --- Código con la línea activa --- */
   .sim__codigo {
     margin: 0;
   }
 
+  .sim__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-2);
+  }
+
   /*
-   * Las líneas se parten (sin desplazamiento horizontal), así que la lista no es
-   * una parada de Tab: con el foco en el simulador, ← y → cambian de paso.
+   * Tope de alto: la caja se desplaza por dentro (la isla la hace seguir la
+   * línea activa, sin mover la página) y es enfocable para desplazarla con el
+   * teclado. Las líneas se parten: nunca hay desplazamiento horizontal.
    */
-  .sim__lineas {
-    margin: var(--espacio-2) 0 0;
-    padding: var(--espacio-3) 0;
+  .sim__caja {
+    position: relative;
+    max-block-size: min(60vh, 30rem);
+    margin-block-start: var(--espacio-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: var(--radio);
     background: var(--color-ink);
     /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
     box-shadow: 0 0 0 1px var(--filete-codigo);
+  }
+
+  .sim__caja:focus-visible {
+    outline: 3px solid var(--color-focus-paper);
+    outline-offset: 3px;
+  }
+
+  .sim__lineas {
+    margin: 0;
+    padding: var(--espacio-3) 0;
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.8125rem;
@@ -424,7 +748,7 @@ const id = `sim-${escenario}`;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Línea activa: banda más clara y filete amarillo (el resaltador sobre ink). */
+  /* Línea activa (o su resumen): banda más clara y filete amarillo (el resaltador sobre ink). */
   .sim__linea[data-activa] {
     border-inline-start-color: var(--color-focus-ink);
     background: var(--color-ink-soft);
@@ -433,6 +757,11 @@ const id = `sim-${escenario}`;
   /* El número de la línea activa sube a code-base (sin negrita: de la mono solo hay 400). */
   .sim__linea[data-activa] .sim__numero {
     color: var(--color-code-base);
+  }
+
+  /* Línea resumen del relleno: en color de comentario, sin cursiva (la mono no la trae). */
+  .sim__resumen-texto {
+    color: var(--color-code-comment);
   }
 
   /* --- «Tus datos» --- */
@@ -468,39 +797,16 @@ const id = `sim-${escenario}`;
     display: none;
   }
 
-  /* --- Controles --- */
-  .sim__controles {
-    display: grid;
-    gap: var(--espacio-3);
-  }
-
-  .sim__mensaje {
-    min-block-size: 3.3em;
-    margin: 0;
-    font-size: var(--texto-cuerpo);
-  }
-
-  /* Modo «Lápiz / Sin pista»: el texto de la pista tapada va atenuado. */
-  .sim__mensaje[data-tapado] {
-    color: var(--color-muted-paper);
-  }
-
-  .sim__barra {
+  /* --- Pie: lápiz, velocidad y atajos --- */
+  .sim__pie {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--espacio-3);
+    gap: var(--espacio-2) var(--espacio-4);
   }
 
-  .sim__contador {
-    min-inline-size: 8em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sim__rango {
-    flex: 1 1 10rem;
-    min-block-size: var(--zona-tactil);
-    accent-color: var(--materia-texto);
+  .sim__pie > p {
+    margin: 0;
   }
 
   .sim__velocidad {
@@ -519,16 +825,15 @@ const id = `sim-${escenario}`;
     font: inherit;
   }
 
-  .sim__avisos {
-    display: grid;
-    gap: var(--espacio-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .sim__avisos:empty {
-    display: none;
+  /* Desde 48rem, la fila principal y la de reproducción comparten fila. */
+  @media (min-width: 48.0625rem) {
+    .sim__controles {
+      grid-template-areas:
+        'pasos extra'
+        'barra barra'
+        'anuncio anuncio';
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
 
   @media (max-width: 48rem) {
@@ -538,6 +843,15 @@ const id = `sim-${escenario}`;
 
     .sim__escena {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Celular: el código (6 líneas a la vista) encima del dibujo, junto al mensaje. */
+    .sim__codigo {
+      order: -1;
+    }
+
+    .sim__caja {
+      max-block-size: calc(6 * 1.6 * 0.8125rem + 2 * var(--espacio-3));
     }
   }
 
@@ -569,16 +883,46 @@ const id = `sim-${escenario}`;
     fill: var(--color-error);
   }
 
+  /* Al imprimir: la cara estática, con el código entero y sin tope. */
   @media print {
-    .sim__vivo,
-    .sim__controles,
-    .sim__variantes,
-    .sim__datos {
+    .sim
+      :is(
+        [data-sim-vivo],
+        .sim__controles,
+        .sim__variantes,
+        .sim__datos,
+        .sim__pie,
+        .sim__completo,
+        .sim__resumen
+      ) {
       display: none !important;
     }
 
-    .sim__estatico {
+    .sim [data-sim-estatico] {
       display: block !important;
+    }
+
+    /* Todas las variantes, también con la isla montada (que oculta las no elegidas). */
+    .sim .sim__variante-panel[hidden] {
+      display: block !important;
+    }
+
+    .sim [data-relleno],
+    .sim .sim__linea {
+      display: grid !important;
+    }
+
+    .sim .sim__resumen {
+      display: none !important;
+    }
+
+    .sim__caja {
+      max-block-size: none;
+      overflow: visible;
+    }
+
+    .sim__codigo {
+      order: 0;
     }
   }
 </style>

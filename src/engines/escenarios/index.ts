@@ -34,6 +34,17 @@ import {
   escenarioCopiaSuperficial,
 } from './arreglo-copia.ts';
 
+/**
+ * Tramo de relleno de un código de archivo (lectura y validación de datos con
+ * leerEntero): en la vista enfocada colapsa en una línea con este resumen. Lo
+ * valida `validarRelleno` (src/lib/relleno.ts) en el build y en los tests.
+ */
+export interface TramoRelleno {
+  readonly desde: number;
+  readonly hasta: number;
+  readonly resumen: string;
+}
+
 /** Código de una variante: un tramo de un archivo de cpp/ o el código propio de una trampa. */
 export type CodigoVariante =
   | {
@@ -42,6 +53,8 @@ export type CodigoVariante =
       readonly archivo: string;
       readonly desde: number;
       readonly hasta: number;
+      /** Tramos de relleno (vista enfocada), en orden y sin solaparse. */
+      readonly relleno?: readonly TramoRelleno[];
     }
   | { readonly tipo: 'trampa'; readonly lineas: readonly string[] };
 

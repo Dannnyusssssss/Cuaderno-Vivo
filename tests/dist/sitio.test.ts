@@ -111,6 +111,10 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('a0-prototipo'))).toEqual([]);
+    for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
+      expect(leerTexto(DIST, archivo), archivo).not.toContain('data-maqueta-a0');
+    }
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -783,19 +787,46 @@ describe('simuladores de memoria', () => {
     }
   });
 
-  it.each(conSimulador)('%s: estática a la vista, controles ocultos, sin arranque', (p) => {
-    const todas = etiquetas(leerTexto(DIST, p));
+  // Hito 3.3 A1: las dos caras están en el HTML sin hidden; el CSS elige (estática
+  // sin JS, viva con JS desde el principio). Nada arranca solo.
+  it.each(conSimulador)('%s: las dos caras sin hidden, código con caja, sin arranque', (p) => {
+    const html = leerTexto(DIST, p);
+    const todas = etiquetas(html);
     const con = (atributo: string) => todas.filter((e) => e.atributos.has(atributo));
-    expect(con('data-sim-estatico').length).toBeGreaterThan(0);
-    expect(con('data-sim-estatico').every((e) => !e.atributos.has('hidden'))).toBe(true);
-    for (const oculto of ['data-sim-vivo', 'data-sim-controles', 'data-sim-variantes']) {
+    for (const cara of ['data-sim-estatico', 'data-sim-vivo', 'data-sim-controles']) {
+      expect(con(cara).length, cara).toBeGreaterThan(0);
       expect(
-        con(oculto).every((e) => e.atributos.has('hidden')),
-        oculto,
+        con(cara).every((e) => !e.atributos.has('hidden')),
+        cara,
       ).toBe(true);
     }
+    // Una caja enfocable por panel, con nombre.
+    expect(con('data-sim-caja').length).toBe(con('data-sim-panel').length);
+    expect(
+      con('data-sim-caja').every(
+        (e) => e.atributos.get('tabindex') === '0' && e.atributos.get('role') === 'region',
+      ),
+    ).toBe(true);
+    // Cada tramo de relleno tiene su resumen, y cada resumen, sus líneas.
+    const tramos = new Set(con('data-relleno').map((e) => e.atributos.get('data-relleno')));
+    const resumenes = new Set(
+      con('data-sim-resumen').map((e) => e.atributos.get('data-sim-resumen')),
+    );
+    expect([...tramos].sort()).toEqual([...resumenes].sort());
     // Nace con la etiqueta «Reproducir»: nunca arranca solo.
-    expect(leerTexto(DIST, p)).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+    expect(html).toMatch(/data-sim-accion="reproducir"[^>]*>\s*Reproducir\s*</);
+  });
+
+  it('la Unidad 0 tiene la vista enfocada en sus tres escenarios con relleno', () => {
+    const u0 = conSimulador.find(
+      (p) => normalizarRuta(p) === 'materias/estructura-de-datos/0/index.html',
+    );
+    expect(u0).toBeDefined();
+    const html = u0 === undefined ? '' : leerTexto(DIST, u0);
+    const resumenes = etiquetas(html)
+      .filter((e) => e.atributos.has('data-sim-resumen'))
+      .map((e) => e.atributos.get('data-sim-resumen'));
+    expect(resumenes).toEqual(['30-39', '37-42', '27-36', '42-46', '56-65', '67-70']);
   });
 
   // Líneas largas partidas con sangría colgante (Hito 3.1 B): cada línea de código

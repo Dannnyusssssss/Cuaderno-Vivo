@@ -18,6 +18,7 @@ export const CODIGO_MEMORIA_BASICA = {
   /** int main() … } */
   desde: 28,
   hasta: 62,
+  relleno: [{ desde: 30, hasta: 39, resumen: 'lee x hasta que esté entre -1000 y 1000' }],
 } as const;
 
 export const CODIGO_ARITMETICA = {
