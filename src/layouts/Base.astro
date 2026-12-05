@@ -27,8 +27,8 @@ const { ambiente, titulo, descripcion = SITE.description, materiaActual } = Astr
 const tituloCompleto = titulo === SITE.name ? SITE.name : `${titulo} · ${SITE.name}`;
 const tokens = variablesCss(tokensCss);
 const colorTema = tokens.get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
-// Papel de noche (DESIGN.md §2): el papel oscuro es ink-soft.
-const colorTemaNoche = tokens.get('--color-ink-soft');
+// Papel de noche (DESIGN.md §2): el papel oscuro es paper-noche.
+const colorTemaNoche = tokens.get('--color-paper-noche');
 ---
 
 <!doctype html>

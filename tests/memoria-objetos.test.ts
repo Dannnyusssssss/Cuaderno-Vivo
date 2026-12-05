@@ -20,7 +20,7 @@ import {
   type VariableSimple,
   textoDeValor,
 } from '../src/engines/memoria.ts';
-import { estadoVariable, textoDeReferencia } from '../src/lib/dibujo-memoria.ts';
+import { esPuntero, estadoVariable, textoDeReferencia } from '../src/lib/dibujo-memoria.ts';
 
 const ultimo = (pasos: readonly Paso[]): Paso => {
   const p = pasos.at(-1);
@@ -1257,5 +1257,30 @@ describe('dibujo del build con objetos y referencias', () => {
     expect(campoDatos).toContain('✗ colgante');
     const isla = readFileSync('src/islands/dibujo-memoria.ts', 'utf8');
     expect(isla).toContain('textoAviso(paso, c.id)');
+  });
+});
+
+// Color de los punteros (Hito 3.4 A): data-puntero solo en un puntero con
+// dirección y nunca dentro de un bloque liberado, igual en el build y en la isla.
+describe('data-puntero: build e isla con la misma condición', () => {
+  it('esPuntero: puntero con dirección sí; NULL y enteros no', () => {
+    expect(esPuntero({ tipo: 'puntero', dir: 0x1000 })).toBe(true);
+    expect(esPuntero({ tipo: 'puntero', dir: null })).toBe(false);
+    expect(esPuntero({ tipo: 'entero', n: 4096 })).toBe(false);
+  });
+
+  it('el build usa esPuntero en los tres sitios y salta los campos de un bloque liberado', () => {
+    const dibujo = readFileSync('src/components/DibujoMemoria.astro', 'utf8');
+    expect(dibujo.match(/data-puntero=\{esPuntero\(/g)).toHaveLength(2);
+    expect(dibujo).toContain("data-puntero={!b.liberado && esPuntero(c.valor) ? '' : undefined}");
+  });
+
+  it('la isla marca data-puntero con la misma condición y solo fuera de los bloques liberados', () => {
+    const isla = readFileSync('src/islands/dibujo-memoria.ts', 'utf8');
+    expect(isla).toMatch(
+      /if \(valor\.tipo === 'puntero' && valor\.dir !== null\) \{[^}]*dataset\['puntero'\] = '';/,
+    );
+    expect(isla.match(/apuntaA\(/g)).toHaveLength(4);
+    expect(isla).toContain('if (!b.liberado) apuntaA(valor, c.valor);');
   });
 });

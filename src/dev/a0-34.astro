@@ -1,0 +1,1469 @@
+---
+// Vista solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts con
+// `astro dev`; no existe en el build): la Parada A0 del Hito 3.4. Compara la
+// dirección visual actual con la propuesta («viva») en claro y en noche, el
+// layout de escritorio ancho, los tres modos de recorrido del simulador y el
+// encabezado de código con su rango real. Sin JavaScript: los interruptores son
+// radios y el CSS reacciona con :has(). El código es el main.cpp real del
+// ejercicio y la pregunta es la pausa real de la línea 43. Los colores nuevos
+// van aquí como valores de la propuesta; si se aprueban, pasan a tokens.css y
+// a DESIGN.md.
+import Abierto from '../layouts/Abierto.astro';
+import '../styles/codigo.css';
+import '../styles/fuente-mano.css';
+import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import { contraste } from '../lib/contraste.ts';
+import {
+  CODIGO_MEMORIA_BASICA,
+  EJERCICIO_MEMORIA_BASICA,
+} from '../engines/escenarios/memoria-basica.ts';
+import { PAUSAS_MEMORIA_BASICA } from '../engines/escenarios/pausas.ts';
+
+const texto = leerArchivo(EJERCICIO_MEMORIA_BASICA, CODIGO_MEMORIA_BASICA.archivo).replace(
+  /\n$/,
+  '',
+);
+const total = texto.split('\n').length;
+const { desde, hasta } = CODIGO_MEMORIA_BASICA;
+const relleno = CODIGO_MEMORIA_BASICA.relleno[0];
+// leerEntero(): de su comentario (12) al cierre (26).
+const LEER = { desde: 12, hasta: 26 } as const;
+const ACTIVA = 43;
+const lineas = lineasResaltadas(texto).map((fragmentos, i) => {
+  const n = i + 1;
+  return {
+    n,
+    fragmentos,
+    zonas: [
+      n < desde ? 'antes' : 'main',
+      n >= LEER.desde && n <= LEER.hasta ? 'leer' : '',
+      n >= relleno.desde && n <= relleno.hasta ? 'relleno' : '',
+      n === ACTIVA ? 'activa' : '',
+    ].filter((z) => z !== ''),
+  };
+});
+
+const pausa = PAUSAS_MEMORIA_BASICA[0];
+if (pausa === undefined) throw new Error('Maqueta A0: falta la pausa de la línea 43.');
+const correcta = pausa.opciones[pausa.correcta];
+
+const subtemas = [
+  '0.1 Cómo se compila C++',
+  '0.2 Variables y memoria',
+  '0.3 Punteros y referencias',
+  '0.4 Memoria dinámica',
+  '0.5 Clases y objetos',
+  '0.6 Cómo leer un diagrama de clases',
+  '0.7 Cómo estudiar con este cuaderno',
+];
+const ACTUAL = 3; // índice de 0.4 en la lista
+
+// Contraste medido de la propuesta (los textos piden 4,5:1; los bordes y superficies, nada).
+const pares: { modo: string; uso: string; texto: string; fondo: string }[] = [
+  { modo: 'Claro', uso: 'Texto en tarjeta', texto: '#1C1A17', fondo: '#FBF8F2' },
+  { modo: 'Claro', uso: 'Secundario en tarjeta', texto: '#716B60', fondo: '#FBF8F2' },
+  { modo: 'Claro', uso: 'Secundario en panel', texto: '#716B60', fondo: '#F2EDE3' },
+  { modo: 'Claro', uso: 'Cabecera de bloque vivo', texto: '#1F4E5F', fondo: '#E3EDF0' },
+  { modo: 'Claro', uso: 'Pila: acento', texto: '#1A726C', fondo: '#E6F1EF' },
+  { modo: 'Claro', uso: 'Pila: secundario', texto: '#716B60', fondo: '#E6F1EF' },
+  { modo: 'Claro', uso: 'Heap: acento', texto: '#866002', fondo: '#F7EFDD' },
+  { modo: 'Claro', uso: 'Heap: secundario', texto: '#716B60', fondo: '#F7EFDD' },
+  { modo: 'Claro', uso: 'Puntero / dirección', texto: '#5B3A5E', fondo: '#E6F1EF' },
+  { modo: 'Claro', uso: 'Botón principal', texto: '#ECE7DD', fondo: '#1F4E5F' },
+  { modo: 'Noche', uso: 'Texto en página', texto: '#ECE7DD', fondo: '#121110' },
+  { modo: 'Noche', uso: 'Secundario en página', texto: '#A19B8F', fondo: '#121110' },
+  { modo: 'Noche', uso: 'Materia en página', texto: '#378CAA', fondo: '#121110' },
+  { modo: 'Noche', uso: 'Materia en tarjeta', texto: '#378CAA', fondo: '#1A1916' },
+  { modo: 'Noche', uso: 'Secundario en panel', texto: '#A19B8F', fondo: '#24221E' },
+  { modo: 'Noche', uso: 'Cabecera de bloque vivo', texto: '#7FB8C9', fondo: '#182A31' },
+  { modo: 'Noche', uso: 'Pila: acento', texto: '#489992', fondo: '#172624' },
+  { modo: 'Noche', uso: 'Pila: secundario', texto: '#A19B8F', fondo: '#172624' },
+  { modo: 'Noche', uso: 'Heap: acento', texto: '#C8962E', fondo: '#29241A' },
+  { modo: 'Noche', uso: 'Heap: secundario', texto: '#A19B8F', fondo: '#29241A' },
+  { modo: 'Noche', uso: 'Puntero / dirección', texto: '#C9A2C2', fondo: '#172624' },
+  { modo: 'Noche', uso: 'Antes: secundario en panel #24221E', texto: '#8C867B', fondo: '#24221E' },
+];
+const medidos = pares.map((p) => ({ ...p, razon: contraste(p.texto, p.fondo) }));
+const fmt = (r: number): string => r.toFixed(2).replace('.', ',');
+---
+
+<Abierto titulo="Maqueta A0 · Hito 3.4">
+  <div class="m">
+    <div class="m-controles" role="group" aria-label="Controles de la maqueta">
+      <p class="m-controles__titulo">Maqueta A0 · Hito 3.4 (solo desarrollo)</p>
+      <fieldset class="m-segmento">
+        <legend>Dirección</legend>
+        <input type="radio" name="m-dir" id="m-dir-actual" />
+        <label for="m-dir-actual">Actual</label>
+        <input type="radio" name="m-dir" id="m-dir-viva" checked />
+        <label for="m-dir-viva">Viva (propuesta)</label>
+      </fieldset>
+      <fieldset class="m-segmento">
+        <legend>Tema</legend>
+        <input type="radio" name="m-tema" id="m-tema-sistema" checked />
+        <label for="m-tema-sistema">Sistema</label>
+        <input type="radio" name="m-tema" id="m-tema-claro" />
+        <label for="m-tema-claro">Claro</label>
+        <input type="radio" name="m-tema" id="m-tema-noche" />
+        <label for="m-tema-noche">Noche</label>
+      </fieldset>
+    </div>
+
+    <div class="m-lienzo">
+      <div class="m-pagina">
+        <nav class="m-indice" aria-label="Subtemas (maqueta)">
+          <p class="m-indice__titulo">Unidad 0 · Antes de empezar</p>
+          <div class="m-progreso solo-viva">
+            <p class="m-progreso__texto">Vas por 0.4 · 3 de 7 vistos en esta visita</p>
+            <div class="m-progreso__barra" aria-hidden="true">
+              <span></span>
+            </div>
+          </div>
+          <ol class="m-indice__lista">
+            {subtemas.map((s, i) => (
+              <li
+                class:list={[
+                  'm-indice__item',
+                  { 'is-visto': i < ACTUAL, 'is-actual': i === ACTUAL },
+                ]}
+              >
+                <a href="#m-subtema" aria-current={i === ACTUAL ? 'location' : undefined}>
+                  <span class="m-indice__marca solo-viva" aria-hidden="true">
+                    {i < ACTUAL ? '✓' : i === ACTUAL ? '●' : ''}
+                  </span>
+                  {s}
+                  {i < ACTUAL && <span class="visualmente-oculto"> (visto)</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div class="m-cuerpo">
+          <section class="m-seccion" aria-labelledby="m-subtema">
+            <h2 class="m-h2" id="m-subtema">
+              <span class="m-h2__num">0.4</span> Memoria dinámica
+            </h2>
+            <p class="m-teoria">
+              Hasta ahora cada variable vivía en la <strong>pila</strong>: nace al entrar a la
+              función y desaparece al salir. Con <code>new</code> pides memoria en el{' '}
+              <strong>heap</strong>, que dura hasta que la liberes con <code>delete</code>. Lo que
+              queda en la pila es un puntero con la dirección de esa memoria.
+            </p>
+            <p class="m-margen">Pila: automática. Heap: tú la pides y tú la devuelves.</p>
+            <p class="m-teoria">
+              (Párrafo de teoría de relleno: aquí se ve el ritmo de lectura sobre el papel, sin
+              tarjeta, para compararlo con el bloque vivo de abajo.)
+            </p>
+
+            <section class="m-vivo m-sim" aria-labelledby="m-sim-titulo">
+              <header class="m-vivo__cabecera">
+                <p class="m-vivo__etiqueta">
+                  <span aria-hidden="true" class="solo-viva">
+                    ▶{' '}
+                  </span>
+                  Experimenta · Simulador de memoria
+                </p>
+                <h3 class="m-vivo__titulo" id="m-sim-titulo">
+                  Un int en el heap
+                </h3>
+              </header>
+
+              <fieldset class="m-modos solo-viva">
+                <legend>Cómo recorrerlo</legend>
+                <div class="m-modos__opciones">
+                  <input type="radio" name="m-modo" id="m-modo-guiado" />
+                  <label for="m-modo-guiado">
+                    <span class="m-modos__nombre">Guiado</span>
+                    <span class="m-modos__ayuda">Preguntas con la respuesta abierta</span>
+                  </label>
+                  <input type="radio" name="m-modo" id="m-modo-practicar" checked />
+                  <label for="m-modo-practicar">
+                    <span class="m-modos__nombre">Practicar</span>
+                    <span class="m-modos__ayuda">Para y te pide predecir</span>
+                  </label>
+                  <input type="radio" name="m-modo" id="m-modo-continuo" />
+                  <label for="m-modo-continuo">
+                    <span class="m-modos__nombre">Continuo</span>
+                    <span class="m-modos__ayuda">Sin pausas, solo el mensaje</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="m-sim__controles">
+                <button class="m-boton" type="button">
+                  ← Anterior
+                </button>
+                <button class="m-boton m-boton--principal" type="button">
+                  Siguiente →
+                </button>
+                <p class="m-sim__contador">Paso 4 de 12</p>
+                <div class="m-sim__barra" aria-hidden="true">
+                  <span></span>
+                </div>
+              </div>
+
+              <div class="m-sim__mensaje">
+                <div class="m-paso m-paso--guiado">
+                  <p class="m-paso__etiqueta">Pregunta clave · Línea {ACTIVA}</p>
+                  <p class="m-paso__pregunta">{pausa.pregunta}</p>
+                  <p class="m-paso__respuesta">
+                    <span aria-hidden="true">✓ </span>
+                    <strong>{correcta.texto}.</strong>
+                    {` ${correcta.porque}`}
+                  </p>
+                </div>
+                <div class="m-paso m-paso--practicar">
+                  <p class="m-paso__etiqueta">Antes de avanzar · Paso 4 de 12</p>
+                  <p class="m-paso__pregunta">{pausa.pregunta}</p>
+                  <div class="m-paso__opciones">
+                    {pausa.opciones.map((o) => (
+                      <button class="m-opcion" type="button">
+                        {o.texto}
+                      </button>
+                    ))}
+                  </div>
+                  <button class="m-boton m-boton--discreto" type="button">
+                    Saltar
+                  </button>
+                </div>
+                <p class="m-paso m-paso--continuo">
+                  Línea {ACTIVA}: <code>new int(x)</code> reserva un int en el heap con una copia
+                  del valor de x; p, en la pila, guarda su dirección.
+                </p>
+              </div>
+
+              <div class="m-sim__escena">
+                <figure class="m-codigo">
+                  <figcaption class="m-codigo__cabecera">
+                    <span class="m-codigo__archivo">main.cpp</span>
+                    <span class="m-codigo__rango solo-viva">
+                      <span class="m-rango m-rango--main">{`main() · líneas ${String(desde)}–${String(hasta)} de ${String(total)}`}</span>
+                      <span class="m-rango m-rango--leer">{`leerEntero() · líneas ${String(LEER.desde)}–${String(LEER.hasta)} de ${String(total)}`}</span>
+                      <span class="m-rango m-rango--todo">{`Archivo entero · líneas 1–${String(total)}`}</span>
+                    </span>
+                    <button class="m-codigo__viejo solo-actual" type="button" aria-pressed="false">
+                      Código completo
+                    </button>
+                  </figcaption>
+                  <fieldset class="m-tramos solo-viva">
+                    <legend class="visualmente-oculto">Qué parte del archivo ver</legend>
+                    <input type="radio" name="m-tramo" id="m-tramo-main" checked />
+                    <label for="m-tramo-main">
+                      <code>main()</code>
+                    </label>
+                    <input type="radio" name="m-tramo" id="m-tramo-leer" />
+                    <label for="m-tramo-leer">
+                      <code>leerEntero()</code>
+                    </label>
+                    <input type="radio" name="m-tramo" id="m-tramo-todo" />
+                    <label for="m-tramo-todo">Archivo entero</label>
+                  </fieldset>
+                  <div
+                    class="m-codigo__caja"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Código de main.cpp (maqueta)"
+                  >
+                    <ol class="m-codigo__lineas">
+                      <li class="m-l m-l--aviso solo-viva">
+                        <span class="m-l__n">↑</span>
+                        <span class="m-l__t">{`Líneas 1–${String(desde - 1)}: #include, TAM, MAX_ABS y leerEntero(). Elige «Archivo entero» para verlas.`}</span>
+                      </li>
+                      {lineas.map((l) => (
+                        <>
+                          {l.n === relleno.desde && (
+                            <li class="m-l m-l--resumen">
+                              <span class="m-l__n">⋯</span>
+                              <span class="m-l__t">
+                                {`${String(relleno.desde)}–${String(relleno.hasta)} · ${relleno.resumen}`}
+                                <label class="m-desplegar solo-viva">
+                                  <input type="checkbox" id="m-desplegar" /> Desplegar
+                                </label>
+                              </span>
+                            </li>
+                          )}
+                          <li class:list={['m-l', ...l.zonas.map((z) => `m-l--${z}`)]}>
+                            <span class="m-l__n">{l.n}</span>
+                            <code class="m-l__t">
+                              {l.fragmentos.map((f) =>
+                                f.clase === undefined ? (
+                                  f.texto
+                                ) : (
+                                  <span class={f.clase}>{f.texto}</span>
+                                ),
+                              )}
+                            </code>
+                          </li>
+                        </>
+                      ))}
+                    </ol>
+                  </div>
+                </figure>
+
+                <div class="m-memoria">
+                  <section class="m-zona m-zona--pila" aria-label="Pila">
+                    <p class="m-zona__titulo">Pila</p>
+                    <div class="m-marco">
+                      <p class="m-marco__funcion">main()</p>
+                      <ul class="m-vars">
+                        <li class="m-var">
+                          <span class="m-var__nombre">x</span>
+                          <span class="m-var__tipo">int</span>
+                          <span class="m-var__valor">7</span>
+                        </li>
+                        <li class="m-var m-var--cambio">
+                          <span class="m-var__nombre">p</span>
+                          <span class="m-var__tipo">int*</span>
+                          <span class="m-var__valor m-dir">→ 0x55a0</span>
+                          <span class="m-var__nota">cambió</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </section>
+                  <section class="m-zona m-zona--heap" aria-label="Heap">
+                    <p class="m-zona__titulo">Heap</p>
+                    <ul class="m-vars">
+                      <li class="m-var m-var--cambio">
+                        <span class="m-var__nombre m-dir">0x55a0</span>
+                        <span class="m-var__tipo">int</span>
+                        <span class="m-var__valor">7</span>
+                        <span class="m-var__nota">nuevo</span>
+                      </li>
+                    </ul>
+                  </section>
+                </div>
+              </div>
+
+              <div class="m-sim__pie solo-actual">
+                <label class="m-interruptor">
+                  <input type="checkbox" checked /> Preguntarme antes de avanzar
+                </label>
+                <span>Lápiz / Sin pista</span>
+                <span>Velocidad: Normal</span>
+              </div>
+            </section>
+
+            <p class="m-teoria">
+              (Sigue la teoría. En la dirección viva, al hacer scroll se nota de golpe dónde termina
+              el bloque para experimentar y dónde vuelve la lectura.)
+            </p>
+          </section>
+
+          <section class="m-seccion m-practica" aria-labelledby="m-practica">
+            <h2 class="m-h2" id="m-practica">
+              <span class="m-h2__num">✎</span> Práctica
+            </h2>
+            <div class="m-practica__rejilla">
+              <article class="m-vivo m-tarjeta">
+                <header class="m-vivo__cabecera">
+                  <p class="m-vivo__etiqueta">Ordena el código · 6 líneas, 1 sobra</p>
+                  <h3 class="m-vivo__titulo">Reserva, usa y libera</h3>
+                </header>
+                <p>
+                  Pon en orden las líneas de <code>main()</code>. Una no va.
+                </p>
+                <div class="m-tarjeta__acciones">
+                  <button class="m-boton m-boton--principal" type="button">
+                    Comprobar
+                  </button>
+                  <button class="m-boton" type="button">
+                    Empezar de nuevo
+                  </button>
+                </div>
+              </article>
+              <article class="m-vivo m-tarjeta">
+                <header class="m-vivo__cabecera">
+                  <p class="m-vivo__etiqueta">Encuentra el bug · nodo-cadena</p>
+                  <h3 class="m-vivo__titulo">¿Qué línea lee memoria liberada?</h3>
+                </header>
+                <p>Elige la línea culpable con ↑ ↓ e Intro.</p>
+              </article>
+              <article class="m-vivo m-tarjeta m-tarjeta--ancha">
+                <header class="m-vivo__cabecera">
+                  <p class="m-vivo__etiqueta">Ejercicio propuesto 1 · Básico</p>
+                  <h3 class="m-vivo__titulo">Arreglo dinámico de notas</h3>
+                </header>
+                <div class="m-tarjeta__columnas">
+                  <div>
+                    <p>
+                      (Enunciado de relleno.) Pide n, reserva n enteros con <code>new[]</code>,
+                      léelos, muestra el promedio y libera con <code>delete[]</code>.
+                    </p>
+                  </div>
+                  <div class="m-tarjeta__lateral">
+                    <p class="m-vivo__etiqueta">Antes de tocar el teclado</p>
+                    <p>Entra n y n enteros. En la pila: n y v. En el heap: los n enteros.</p>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <section class="m-notas" aria-labelledby="m-notas-titulo">
+      <h2 id="m-notas-titulo">Contraste medido de la propuesta (WCAG 2.2, texto normal ≥ 4,5)</h2>
+      <table class="m-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Modo</th>
+            <th scope="col">Uso</th>
+            <th scope="col">Texto / fondo</th>
+            <th scope="col">Razón</th>
+          </tr>
+        </thead>
+        <tbody>
+          {medidos.map((p) => (
+            <tr>
+              <td>{p.modo}</td>
+              <td>{p.uso}</td>
+              <td>
+                <code>{`${p.texto} / ${p.fondo}`}</code>
+              </td>
+              <td>{`${p.razon >= 4.5 ? '✓' : '✗'} ${fmt(p.razon)}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</Abierto>
+
+<style>
+  /*
+   * --- Barra de la maqueta (fuera del lienzo: usa los tokens reales) ---
+   * La barra del sitio (Navegacion.astro) es absoluta arriba y no ocupa sitio: sin
+   * este margen tapa los interruptores y se queda con los clics. Después se queda
+   * fija arriba al bajar, para comparar sin volver al principio.
+   */
+  .m-controles {
+    z-index: 6;
+    margin-block-start: calc(var(--zona-tactil) + var(--espacio-4) * 2);
+    background: var(--color-paper);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--espacio-4) var(--espacio-6);
+    padding: var(--espacio-4) var(--espacio-5);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  /* En celular no se queda fija: ocuparía un tercio de la pantalla. */
+  @media (min-width: 48rem) {
+    .m-controles {
+      position: sticky;
+      inset-block-start: 0;
+    }
+  }
+
+  .m-controles__titulo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-segmento {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .m-segmento legend {
+    margin-block-end: var(--espacio-1);
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .m-segmento input,
+  .m-modos input,
+  .m-tramos input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .m-segmento label {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    cursor: pointer;
+  }
+
+  .m-segmento input:checked + label {
+    border-color: var(--color-text-dark);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-segmento input:checked + label::before {
+    content: '✓ ';
+    white-space: pre;
+  }
+
+  :is(.m-segmento, .m-modos, .m-tramos) input:focus-visible + label {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+
+  /* --- Tokens del lienzo: cuatro juegos (dirección × tema) --- */
+
+  /* Actual · claro (valores claros fijos: el papel real cambia con el sistema). */
+  .m-lienzo {
+    --m-fondo: var(--claro-paper);
+    --m-texto: var(--claro-text-dark);
+    --m-tenue: var(--claro-muted-paper);
+    --m-linea: var(--claro-paper-line);
+    --m-tarjeta: var(--claro-paper);
+    --m-tarjeta-sombra: none;
+    --m-cabecera: transparent;
+    --m-cabecera-texto: var(--tapa-petroleo-oscuro);
+    --m-panel: transparent;
+    --m-pila: transparent;
+    --m-pila-acento: var(--claro-muted-paper);
+    --m-heap: transparent;
+    --m-heap-acento: var(--claro-muted-paper);
+    --m-puntero: var(--claro-text-dark);
+    --m-cambio: transparent;
+    --m-materia: var(--tapa-petroleo-oscuro);
+    --m-foco: var(--claro-focus-paper);
+    --m-filete-codigo: transparent;
+    --m-ritmo: var(--espacio-7);
+  }
+
+  /* Viva · claro */
+  .m:has(#m-dir-viva:checked) .m-lienzo {
+    --m-tarjeta: #fbf8f2;
+    --m-tarjeta-sombra: 0 1px 2px rgb(14 13 11 / 10%), 0 8px 24px rgb(14 13 11 / 9%);
+    --m-cabecera: #e3edf0;
+    --m-panel: var(--claro-paper);
+    --m-pila: #e6f1ef;
+    --m-pila-acento: var(--tapa-jade-oscuro);
+    --m-heap: #f7efdd;
+    --m-heap-acento: var(--tapa-mostaza-oscuro);
+    --m-puntero: var(--tapa-ciruela-oscuro);
+    --m-cambio: var(--claro-highlight);
+    --m-ritmo: var(--espacio-9);
+  }
+
+  /* Actual · noche */
+  .m:has(#m-tema-noche:checked) .m-lienzo {
+    --m-fondo: var(--color-ink-soft);
+    --m-texto: var(--color-text-light);
+    --m-tenue: var(--color-muted);
+    --m-linea: var(--color-paper-line-noche);
+    --m-tarjeta: var(--color-ink-soft);
+    --m-cabecera-texto: var(--tapa-petroleo-sobre-ink);
+    --m-pila-acento: var(--color-muted);
+    --m-heap-acento: var(--color-muted);
+    --m-puntero: var(--color-text-light);
+    --m-materia: var(--tapa-petroleo-sobre-ink);
+    --m-foco: var(--color-focus-ink);
+    --m-filete-codigo: var(--color-paper-line-noche);
+
+    color-scheme: dark;
+  }
+
+  /* Viva · noche */
+  .m:has(#m-tema-noche:checked):has(#m-dir-viva:checked) .m-lienzo {
+    --m-fondo: #121110;
+    --m-tenue: #a19b8f;
+    --m-linea: var(--color-paper-line-noche);
+    --m-tarjeta: var(--color-ink-soft);
+    --m-tarjeta-sombra: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(0 0 0 / 45%);
+    --m-cabecera: #182a31;
+    --m-cabecera-texto: var(--color-code-type);
+    --m-panel: #24221e;
+    --m-pila: #172624;
+    --m-pila-acento: var(--tapa-jade-sobre-ink);
+    --m-heap: #29241a;
+    --m-heap-acento: var(--tapa-mostaza-sobre-ink);
+    --m-puntero: var(--color-code-preprocessor);
+    --m-cambio: var(--color-highlight-noche);
+  }
+
+  /* Con «Sistema», el modo oscuro del sistema pone los juegos de noche. */
+  @media screen and (prefers-color-scheme: dark) {
+    .m:has(#m-tema-sistema:checked) .m-lienzo {
+      --m-fondo: var(--color-ink-soft);
+      --m-texto: var(--color-text-light);
+      --m-tenue: var(--color-muted);
+      --m-linea: var(--color-paper-line-noche);
+      --m-tarjeta: var(--color-ink-soft);
+      --m-cabecera-texto: var(--tapa-petroleo-sobre-ink);
+      --m-pila-acento: var(--color-muted);
+      --m-heap-acento: var(--color-muted);
+      --m-puntero: var(--color-text-light);
+      --m-materia: var(--tapa-petroleo-sobre-ink);
+      --m-foco: var(--color-focus-ink);
+      --m-filete-codigo: var(--color-paper-line-noche);
+
+      color-scheme: dark;
+    }
+
+    .m:has(#m-tema-sistema:checked):has(#m-dir-viva:checked) .m-lienzo {
+      --m-fondo: #121110;
+      --m-tenue: #a19b8f;
+      --m-linea: var(--color-paper-line-noche);
+      --m-tarjeta: var(--color-ink-soft);
+      --m-tarjeta-sombra: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(0 0 0 / 45%);
+      --m-cabecera: #182a31;
+      --m-cabecera-texto: var(--color-code-type);
+      --m-panel: #24221e;
+      --m-pila: #172624;
+      --m-pila-acento: var(--tapa-jade-sobre-ink);
+      --m-heap: #29241a;
+      --m-heap-acento: var(--tapa-mostaza-sobre-ink);
+      --m-puntero: var(--color-code-preprocessor);
+      --m-cambio: var(--color-highlight-noche);
+    }
+  }
+
+  .m-lienzo {
+    --color-foco: var(--m-foco);
+    color-scheme: light;
+    background: var(--m-fondo);
+    color: var(--m-texto);
+  }
+
+  .m:has(#m-dir-viva:checked) .solo-actual,
+  .m:has(#m-dir-actual:checked) .solo-viva {
+    display: none;
+  }
+
+  /* --- Layout --- */
+  .m-pagina {
+    --ancho-margen: 15rem;
+    max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6) * 3);
+    margin-inline: auto;
+    padding: var(--espacio-8) var(--espacio-5);
+  }
+
+  .m-cuerpo {
+    min-inline-size: 0;
+  }
+
+  .m-teoria,
+  .m-h2,
+  .m-practica__rejilla {
+    max-inline-size: var(--ancho-lectura);
+  }
+
+  .m-margen {
+    margin: var(--espacio-4) 0;
+    padding: var(--espacio-2) var(--espacio-3);
+    border-inline-start: 2px solid var(--m-linea);
+    color: var(--m-tenue);
+    font-family: var(--fuente-mano);
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .m-indice__titulo {
+    margin: 0 0 var(--espacio-3);
+    color: var(--m-tenue);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-indice__lista {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0 0 var(--espacio-6);
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .m-indice__lista a {
+    display: flex;
+    gap: var(--espacio-2);
+    padding: var(--espacio-2) var(--espacio-3);
+    border-radius: calc(var(--radio) / 2);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .m-indice__marca {
+    flex: 0 0 1ch;
+    color: var(--m-materia);
+  }
+
+  /* Viva: el subtema actual con filete, fondo de panel y negrita (no solo color). */
+  .m:has(#m-dir-viva:checked) .is-actual a {
+    border-inline-start: 3px solid var(--m-materia);
+    background: var(--m-cabecera);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m:has(#m-dir-viva:checked) .is-visto a {
+    color: var(--m-tenue);
+  }
+
+  .m-progreso__texto {
+    margin: 0 0 var(--espacio-2);
+    font-size: 0.875rem;
+  }
+
+  .m-progreso__barra {
+    block-size: 4px;
+    margin-block-end: var(--espacio-4);
+    border-radius: var(--radio-total);
+    background: var(--m-linea);
+  }
+
+  .m-progreso__barra span {
+    display: block;
+    inline-size: calc(3 / 7 * 100%);
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--m-materia);
+  }
+
+  /* Escritorio medio: el margen a la derecha de la lectura. */
+  @media (min-width: 64rem) {
+    .m-seccion {
+      display: grid;
+      grid-template-columns: minmax(0, var(--ancho-lectura)) var(--ancho-margen);
+      column-gap: var(--espacio-6);
+    }
+
+    .m-seccion > * {
+      grid-column: 1;
+    }
+
+    .m-seccion > .m-margen {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      align-self: start;
+    }
+
+    .m-seccion > .m-vivo {
+      grid-column: 1 / -1;
+    }
+
+    .m-indice {
+      display: none;
+    }
+  }
+
+  /*
+   * Escritorio ancho, ACTUAL: índice fijo y el contenido en una columna de 72rem a
+   * su lado; la práctica mide 68ch y lo de la derecha queda vacío.
+   */
+  @media (min-width: 80rem) {
+    .m-pagina {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr);
+      column-gap: var(--espacio-7);
+      max-inline-size: calc(13rem + var(--espacio-7) + 72rem + var(--espacio-5) * 2);
+    }
+
+    .m-indice {
+      display: block;
+      position: sticky;
+      /* Bajo la barra fija de la maqueta (en la página real: espacio-5). */
+      inset-block-start: calc(var(--zona-tactil) + var(--espacio-4) * 2 + var(--espacio-6));
+      align-self: start;
+    }
+
+    .m-seccion > .m-vivo {
+      grid-column: 1 / -1;
+    }
+
+    /*
+     * VIVA: cinco columnas. La lectura va en el eje de la pantalla, con el índice
+     * a la izquierda y el margen a la derecha; los bloques vivos y la práctica
+     * ocupan lectura + margen. El sobrante se reparte a los dos lados.
+     */
+    .m:has(#m-dir-viva:checked) .m-pagina {
+      grid-template-columns:
+        minmax(0, 1fr) 14rem minmax(0, var(--ancho-lectura)) var(--ancho-margen)
+        minmax(0, 1fr);
+      column-gap: var(--espacio-7);
+      max-inline-size: none;
+    }
+
+    .m:has(#m-dir-viva:checked) .m-indice {
+      grid-column: 2;
+    }
+
+    .m:has(#m-dir-viva:checked) .m-cuerpo {
+      grid-column: 3 / 5;
+    }
+
+    .m:has(#m-dir-viva:checked) .m-seccion {
+      column-gap: var(--espacio-7);
+    }
+
+    .m:has(#m-dir-viva:checked) .m-practica__rejilla {
+      max-inline-size: none;
+    }
+  }
+
+  /* --- Ritmo: secciones y títulos --- */
+  .m-seccion + .m-seccion {
+    margin-block-start: var(--m-ritmo);
+  }
+
+  .m-h2 {
+    margin: 0 0 var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-size: var(--texto-unidad);
+    font-weight: var(--peso-texto);
+    line-height: 1.1;
+  }
+
+  .m-h2__num {
+    color: var(--m-materia);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-h2 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--espacio-3);
+    padding-block-end: var(--espacio-3);
+    border-block-end: 1px solid var(--m-linea);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-h2__num {
+    font-family: var(--fuente-codigo);
+    font-size: 1rem;
+    padding: var(--espacio-1) var(--espacio-2);
+    border: 1px solid var(--m-materia);
+    border-radius: var(--radio-total);
+  }
+
+  .m-teoria {
+    margin: 0 0 var(--espacio-4);
+  }
+
+  /* --- Bloque vivo (leer frente a interactuar) --- */
+  .m-vivo {
+    margin-block: var(--espacio-6);
+    padding: var(--espacio-4);
+    border: 1px solid var(--m-linea);
+    border-radius: var(--radio);
+    background: var(--m-tarjeta);
+    box-shadow: var(--m-tarjeta-sombra);
+  }
+
+  .m-vivo__etiqueta {
+    margin: 0;
+    color: var(--m-cabecera-texto);
+    font-size: 0.8125rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .m-vivo__titulo {
+    margin: var(--espacio-1) 0 0;
+    font-family: var(--fuente-display);
+    font-size: 1.75rem;
+    font-weight: var(--peso-texto);
+    line-height: 1.15;
+  }
+
+  .m-vivo__cabecera {
+    margin-block-end: var(--espacio-4);
+  }
+
+  /* Viva: cabecera en banda de color que llega a los bordes de la tarjeta. */
+  .m:has(#m-dir-viva:checked) .m-vivo {
+    margin-block: var(--espacio-7);
+    padding: 0 var(--espacio-5) var(--espacio-5);
+    overflow: clip;
+  }
+
+  .m:has(#m-dir-viva:checked) .m-vivo__cabecera {
+    margin: 0 calc(var(--espacio-5) * -1) var(--espacio-4);
+    padding: var(--espacio-4) var(--espacio-5);
+    border-block-end: 1px solid var(--m-linea);
+    background: var(--m-cabecera);
+  }
+
+  /* --- Botones --- */
+  .m-boton {
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-4);
+    border: 1px solid var(--m-linea);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--boton-texto);
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: var(--boton-espaciado);
+    cursor: pointer;
+  }
+
+  .m-boton--principal {
+    border-color: var(--tapa-petroleo-oscuro);
+    background: var(--tapa-petroleo-oscuro);
+    color: var(--color-text-light);
+  }
+
+  .m-boton--discreto {
+    border-color: transparent;
+    color: var(--m-tenue);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-boton {
+    background: var(--m-panel);
+    transition: transform var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-boton:hover {
+    transform: translateY(calc(var(--boton-desplazamiento) * -1));
+  }
+
+  .m:has(#m-dir-viva:checked) .m-boton--principal {
+    padding-inline: var(--espacio-5);
+    background: var(--tapa-petroleo-oscuro);
+    box-shadow: 0 2px 0 var(--color-ink);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-boton--discreto {
+    background: transparent;
+  }
+
+  /* --- Modos del simulador --- */
+  .m-modos {
+    margin: 0 0 var(--espacio-4);
+    padding: 0;
+    border: 0;
+  }
+
+  .m-modos legend {
+    margin-block-end: var(--espacio-2);
+    color: var(--m-tenue);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-modos__opciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--espacio-2);
+  }
+
+  .m-modos label {
+    display: grid;
+    gap: 0;
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--m-linea);
+    border-radius: calc(var(--radio) / 1.5);
+    background: var(--m-panel);
+    cursor: pointer;
+    line-height: 1.3;
+  }
+
+  .m-modos__nombre {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-modos__ayuda {
+    color: var(--m-tenue);
+    font-size: 0.875rem;
+  }
+
+  .m-modos input:checked + label {
+    border: 2px solid var(--m-materia);
+    background: var(--m-cabecera);
+  }
+
+  .m-modos input:checked + label .m-modos__nombre::before {
+    content: '✓ ';
+  }
+
+  /* --- Controles y mensaje --- */
+  .m-sim__controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-3);
+  }
+
+  .m-sim__contador {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .m-sim__barra {
+    flex: 1 1 8rem;
+    block-size: 6px;
+    border-radius: var(--radio-total);
+    background: var(--m-linea);
+  }
+
+  .m-sim__barra span {
+    display: block;
+    inline-size: calc(4 / 12 * 100%);
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--m-materia);
+  }
+
+  .m-sim__mensaje {
+    margin-block: var(--espacio-4);
+  }
+
+  .m-paso {
+    margin: 0;
+    padding: var(--espacio-3) var(--espacio-4);
+    border-inline-start: 2px solid var(--m-materia);
+    background: var(--m-panel);
+  }
+
+  .m-paso__etiqueta {
+    margin: 0 0 var(--espacio-1);
+    color: var(--m-cabecera-texto);
+    font-size: 0.8125rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .m-paso__pregunta {
+    margin: 0 0 var(--espacio-2);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-paso__respuesta {
+    margin: 0;
+  }
+
+  .m-paso__opciones {
+    display: grid;
+    gap: var(--espacio-2);
+    margin-block-end: var(--espacio-2);
+  }
+
+  .m-opcion {
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--m-linea);
+    border-radius: var(--radio);
+    background: var(--m-tarjeta);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* Qué cara del mensaje se ve: «actual» siempre es Practicar. */
+  .m-paso--guiado,
+  .m-paso--continuo {
+    display: none;
+  }
+
+  .m:has(#m-dir-viva:checked):has(#m-modo-guiado:checked) .m-paso--guiado,
+  .m:has(#m-dir-viva:checked):has(#m-modo-continuo:checked) .m-paso--continuo {
+    display: block;
+  }
+
+  .m:has(#m-dir-viva:checked):has(#m-modo-guiado:checked) .m-paso--practicar,
+  .m:has(#m-dir-viva:checked):has(#m-modo-continuo:checked) .m-paso--practicar {
+    display: none;
+  }
+
+  .m-sim__pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-5);
+    margin-block-start: var(--espacio-4);
+    color: var(--m-tenue);
+    font-size: 0.875rem;
+  }
+
+  .m-interruptor {
+    display: inline-flex;
+    gap: var(--espacio-2);
+    align-items: center;
+  }
+
+  /* --- Escena: código y memoria --- */
+  .m-sim__escena {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+
+  @media (min-width: 48rem) {
+    .m-sim__escena {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .m-codigo {
+    margin: 0;
+    border: 1px solid var(--m-filete-codigo);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    color: var(--color-code-base);
+    overflow: clip;
+  }
+
+  .m-codigo__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-3);
+    padding: var(--espacio-2) var(--espacio-3);
+    border-block-end: 1px solid var(--color-ink-soft);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+  }
+
+  .m-codigo__archivo {
+    color: var(--color-text-light);
+  }
+
+  .m-codigo__rango {
+    color: var(--color-muted);
+  }
+
+  .m-codigo__viejo {
+    margin-inline-start: auto;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-light);
+    font: inherit;
+  }
+
+  .m-tramos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 0;
+    border-block-end: 1px solid var(--color-ink-soft);
+  }
+
+  .m-tramos label {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    color: var(--color-text-light);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .m-tramos input:checked + label {
+    border-color: var(--color-focus-ink);
+    background: var(--color-focus-ink);
+    color: var(--color-ink);
+  }
+
+  .m-tramos code {
+    font-family: var(--fuente-codigo);
+  }
+
+  .m-codigo__caja {
+    max-block-size: min(60vh, 30rem);
+    overflow: auto;
+    padding-block: var(--espacio-2);
+  }
+
+  @media (max-width: 47.99rem) {
+    .m-codigo__caja {
+      max-block-size: calc(6 * 1.6em + var(--espacio-4));
+    }
+  }
+
+  .m-codigo__lineas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .m-l {
+    display: grid;
+    grid-template-columns: 3.5ch minmax(0, 1fr);
+    gap: var(--espacio-3);
+    padding-inline: var(--espacio-2) var(--espacio-3);
+    border-inline-start: 3px solid transparent;
+  }
+
+  .m-l__n {
+    color: var(--color-muted);
+    text-align: end;
+    user-select: none;
+  }
+
+  .m-l__t {
+    font-family: inherit;
+    white-space: pre;
+  }
+
+  .m-l--activa {
+    border-inline-start-color: var(--color-focus-ink);
+    background: var(--color-ink-soft);
+  }
+
+  .m-l--aviso,
+  .m-l--resumen {
+    color: var(--color-muted);
+    font-family: var(--fuente-texto);
+    font-style: normal;
+  }
+
+  .m-l--aviso .m-l__t,
+  .m-l--resumen .m-l__t {
+    white-space: normal;
+  }
+
+  .m-desplegar {
+    margin-inline-start: var(--espacio-2);
+    color: var(--color-text-light);
+    white-space: nowrap;
+  }
+
+  /*
+   * Tramos. Actual: main() con el ciclo de lectura resumido. Viva: el tramo
+   * elegido; en main(), aviso de lo que hay arriba y «Desplegar» del ciclo.
+   */
+  .m-l--antes,
+  .m-l--relleno {
+    display: none;
+  }
+
+  .m-rango {
+    display: none;
+  }
+
+  .m:has(#m-tramo-main:checked) .m-rango--main,
+  .m:has(#m-tramo-leer:checked) .m-rango--leer,
+  .m:has(#m-tramo-todo:checked) .m-rango--todo {
+    display: inline;
+  }
+
+  .m:has(#m-desplegar:checked) .m-l--relleno {
+    display: grid;
+  }
+
+  .m:has(#m-dir-viva:checked):has(#m-tramo-leer:checked) .m-l:not(.m-l--leer),
+  .m:has(#m-dir-viva:checked):has(#m-tramo-todo:checked) :is(.m-l--aviso, .m-l--resumen) {
+    display: none;
+  }
+
+  .m:has(#m-dir-viva:checked):has(#m-tramo-leer:checked) .m-l--leer,
+  .m:has(#m-dir-viva:checked):has(#m-tramo-todo:checked) .m-l:not(.m-l--aviso, .m-l--resumen) {
+    display: grid;
+  }
+
+  /* --- Memoria: Pila y Heap --- */
+  .m-memoria {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--espacio-3);
+    align-items: start;
+  }
+
+  .m-zona {
+    display: grid;
+    gap: var(--espacio-2);
+    padding: var(--espacio-3);
+    border-radius: var(--radio);
+  }
+
+  .m-zona--pila {
+    background: var(--m-pila);
+  }
+
+  .m-zona--heap {
+    background: var(--m-heap);
+  }
+
+  .m-zona__titulo {
+    margin: 0;
+    color: var(--m-tenue);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Viva: la zona se nombra con su acento, filete superior y su color. */
+  .m:has(#m-dir-viva:checked) .m-zona {
+    border-block-start: 3px solid var(--m-pila-acento);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-zona--heap {
+    border-block-start-color: var(--m-heap-acento);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-zona--pila .m-zona__titulo {
+    color: var(--m-pila-acento);
+  }
+
+  .m:has(#m-dir-viva:checked) .m-zona--heap .m-zona__titulo {
+    color: var(--m-heap-acento);
+  }
+
+  .m-marco {
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--m-linea);
+    border-radius: var(--radio);
+  }
+
+  .m-marco__funcion {
+    margin: 0 0 var(--espacio-1);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-vars {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .m-var {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0 var(--espacio-2);
+    padding: var(--espacio-1) var(--espacio-2);
+    border: 2px solid transparent;
+    border-radius: calc(var(--radio) / 2);
+    font-family: var(--fuente-codigo);
+    font-size: 0.8125rem;
+  }
+
+  .m-var__nombre {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m-var__tipo {
+    color: var(--m-tenue);
+  }
+
+  .m-var__nota {
+    grid-column: 1 / -1;
+    color: var(--m-tenue);
+    font-family: var(--fuente-texto);
+    font-size: 0.75rem;
+  }
+
+  .m-dir {
+    color: var(--m-puntero);
+  }
+
+  /* Cambió en este paso: borde de la materia y negrita (hoy); viva añade el resaltador. */
+  .m-var--cambio {
+    border-color: var(--m-materia);
+    background: var(--m-cambio);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .m:has(#m-dir-actual:checked) .m-var__nota {
+    display: none;
+  }
+
+  /* --- Práctica --- */
+  .m-practica__rejilla {
+    display: grid;
+    gap: var(--espacio-5);
+  }
+
+  .m-practica__rejilla .m-vivo,
+  .m:has(#m-dir-viva:checked) .m-practica__rejilla .m-vivo {
+    margin: 0;
+  }
+
+  /* Viva, desde 64rem: la práctica ocupa lectura + margen (no hay notas al margen). */
+  @media (min-width: 64rem) {
+    .m:has(#m-dir-viva:checked) .m-seccion > .m-practica__rejilla {
+      grid-column: 1 / -1;
+      max-inline-size: none;
+    }
+  }
+
+  .m-tarjeta p {
+    margin: 0 0 var(--espacio-3);
+  }
+
+  .m-tarjeta__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+
+  .m-tarjeta__columnas {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+
+  .m-tarjeta__lateral {
+    padding: var(--espacio-3);
+    border-radius: var(--radio);
+    background: var(--m-panel);
+  }
+
+  @media (min-width: 80rem) {
+    .m:has(#m-dir-viva:checked) .m-practica__rejilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .m:has(#m-dir-viva:checked) .m-tarjeta--ancha {
+      grid-column: 1 / -1;
+    }
+
+    .m:has(#m-dir-viva:checked) .m-tarjeta__columnas {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+
+  /* --- Tabla de contraste (fuera del lienzo) --- */
+  .m-notas {
+    max-inline-size: 60rem;
+    margin-inline: auto;
+    padding: var(--espacio-7) var(--espacio-5);
+  }
+
+  .m-notas h2 {
+    font-size: 1.25rem;
+  }
+
+  .m-tabla {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .m-tabla :is(th, td) {
+    padding: var(--espacio-2);
+    border-block-end: 1px solid var(--color-paper-line);
+    text-align: start;
+  }
+
+  @media (max-width: 47.99rem) {
+    .m-tabla {
+      display: block;
+      overflow-x: auto;
+    }
+  }
+</style>

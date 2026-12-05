@@ -142,9 +142,15 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso): void {
   contenedor.replaceChildren(memoria, crearSvg());
 }
 
-/** Marca un valor que es una dirección (para dibujarle la flecha). */
+/**
+ * Un puntero con dirección: data-apunta para su flecha y data-puntero para su
+ * color (la misma condición que esPuntero, que usa el dibujo del build).
+ */
 function apuntaA(nodo: HTMLElement, valor: Valor): void {
-  if (valor.tipo === 'puntero' && valor.dir !== null) nodo.dataset['apunta'] = String(valor.dir);
+  if (valor.tipo === 'puntero' && valor.dir !== null) {
+    nodo.dataset['apunta'] = String(valor.dir);
+    nodo.dataset['puntero'] = '';
+  }
 }
 
 function crearSvg(): SVGSVGElement {

@@ -1,0 +1,52 @@
+/*
+ * Bloque vivo (DESIGN.md §5): la tarjeta de lo que se experimenta (simulador,
+ * Primera victoria, Parsons, «Encuentra el bug» y cada propuesto), distinta de
+ * la teoría, que va sobre el papel. Nivel 1 de superficie (surface) con sombra
+ * ligera, y una banda de cabecera con el tinte de la tapa (materias.css) que
+ * llega a los bordes de la tarjeta.
+ *
+ * Cada componente pone .vivo en su raíz y .vivo__cabecera en el <header> con su
+ * etiqueta y su título. El relleno, el filete y el radio siguen en el
+ * componente, que declara cuánto mide su relleno para que la banda lo cubra:
+ * --vivo-relleno (a los lados) y --vivo-relleno-arriba (si es distinto), y
+ * --vivo-tras-cabecera (aire bajo la banda; 0 si el bloque ya separa con gap).
+ * Aquí solo se leen, con su valor por defecto: así no compiten con las reglas
+ * con ámbito del componente. Los selectores van doblados (.vivo.vivo) para
+ * ganar a los márgenes genéricos del componente y de la teoría.
+ */
+.vivo.vivo {
+  background: var(--color-surface);
+  box-shadow: var(--sombra-ligera);
+}
+
+.vivo.vivo > .vivo__cabecera {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: calc(var(--vivo-relleno-arriba, var(--vivo-relleno, var(--espacio-5))) * -1)
+    calc(var(--vivo-relleno, var(--espacio-5)) * -1) var(--vivo-tras-cabecera, var(--espacio-4));
+  padding: var(--espacio-4) var(--vivo-relleno, var(--espacio-5));
+  border-block-end: 1px solid var(--color-paper-line);
+  border-start-start-radius: calc(var(--radio) - 1px);
+  border-start-end-radius: calc(var(--radio) - 1px);
+  background: var(--materia-cabecera);
+}
+
+.vivo.vivo > .vivo__cabecera > * {
+  margin: 0;
+}
+
+/* La etiqueta en mayúsculas pequeñas de cada bloque toma el color de la cabecera. */
+.vivo.vivo .vivo__etiqueta {
+  color: var(--materia-cabecera-texto);
+}
+
+@media print {
+  .vivo.vivo {
+    background: none;
+    box-shadow: none;
+  }
+
+  .vivo.vivo > .vivo__cabecera {
+    background: none;
+  }
+}

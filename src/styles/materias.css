@@ -96,3 +96,16 @@
     --materia-texto: var(--materia-sobre-ink);
   }
 }
+
+/*
+ * Cabecera del bloque vivo (DESIGN.md §2, «Superficies y memoria»): la banda es
+ * la tapa sobre ink al 14 % sobre la tarjeta, y su etiqueta, el texto de la
+ * materia al 70 % con el texto. Salen de la tapa de cada materia y valen en los
+ * dos modos (surface, materia-texto y text-dark ya cambian en el papel de noche).
+ * Se declaran en el mismo [data-tapa] para resolverse con sus valores.
+ */
+[data-tapa],
+.ambiente-papel [data-tapa] {
+  --materia-cabecera: color-mix(in srgb, var(--materia-sobre-ink) 14%, var(--color-surface));
+  --materia-cabecera-texto: color-mix(in srgb, var(--materia-texto) 70%, var(--color-text-dark));
+}

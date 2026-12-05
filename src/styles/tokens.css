@@ -59,12 +59,33 @@
   --tapa-malva-sobre-ink: #8c7aae;
 
   /*
-   * Papel de noche (modo oscuro automático, DESIGN.md §2): solo los dos valores
+   * Superficies y memoria (DESIGN.md §2): la tarjeta del bloque vivo (nivel 1),
+   * los paneles dentro de ella (nivel 2) y los colores fijos de la memoria (Pila,
+   * Heap y punteros), iguales en todas las materias.
+   */
+  --color-surface: #fbf8f2;
+  --color-panel: #f2ede3;
+  --color-stack: #e6f1ef;
+  --color-stack-accent: #1a726c;
+  --color-stack-accent-ink: #489992;
+  --color-heap: #f7efdd;
+  --color-heap-accent: #866002;
+  --color-heap-accent-ink: #c8962e;
+  --color-pointer: #5b3a5e;
+  --color-pointer-ink: #c9a2c2;
+
+  /*
+   * Papel de noche (modo oscuro automático, DESIGN.md §2): solo los valores
    * nuevos; el resto del papel de noche reutiliza los tokens sobre ink. El cambio
    * lo hace base.css en las páginas de papel.
    */
+  --color-paper-noche: #121110;
   --color-paper-line-noche: #35322b;
+  --color-muted-noche: #a19b8f;
   --color-highlight-noche: rgb(244 211 94 / 30%);
+  --color-panel-noche: #24221e;
+  --color-stack-noche: #172624;
+  --color-heap-noche: #29241a;
 
   /* Colores de apoyo (acierto y error siempre con icono y texto) */
   --color-success: #2f6b3a;

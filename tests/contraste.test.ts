@@ -79,7 +79,7 @@ describe('pares sobre papel con el grano en el peor caso', () => {
 // Papel de noche (DESIGN.md §2): los tokens que cambia base.css en modo oscuro.
 describe('pares del papel de noche (WCAG 2.1 AA)', () => {
   it('el papel de noche cambia el papel de verdad (no se mide el modo claro)', () => {
-    expect(noche.get('--color-paper')).toBe(variables.get('--color-ink-soft'));
+    expect(noche.get('--color-paper')).toBe(variables.get('--color-paper-noche'));
     expect(noche.get('--color-text-dark')).toBe(variables.get('--color-text-light'));
   });
 

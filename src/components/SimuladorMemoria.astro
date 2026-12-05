@@ -27,6 +27,7 @@ import { validarRelleno } from '../lib/relleno.ts';
 import { validarPausas } from '../lib/pausas.ts';
 import '../styles/codigo.css';
 import '../styles/memoria.css';
+import '../styles/vivo.css';
 
 interface Props {
   escenario: string;
@@ -125,14 +126,17 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 ---
 
 <section
-  class="sim"
+  class="sim vivo"
   data-simulador={escenario}
   data-esencial={esencial}
   aria-labelledby={`${id}-titulo`}
 >
-  <h3 class="sim__titulo" id={`${id}-titulo`}>
-    {definicion.titulo}
-  </h3>
+  <header class="vivo__cabecera">
+    <p class="sim__etiqueta vivo__etiqueta">Experimenta · Simulador de memoria</p>
+    <h3 class="sim__titulo" id={`${id}-titulo`}>
+      {definicion.titulo}
+    </h3>
+  </header>
   <p class="sim__nota-direcciones">Direcciones de ejemplo: las reales cambian en cada ejecución.</p>
 
   <div
@@ -515,17 +519,28 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 </script>
 
 <style>
+  /* Bloque vivo (vivo.css): su relleno para la banda; el gap ya separa la cabecera. */
   .sim {
+    --vivo-relleno: var(--espacio-5);
+    --vivo-tras-cabecera: 0;
     display: grid;
     gap: var(--espacio-4);
-    margin-block: var(--espacio-6);
-    padding: var(--espacio-5);
+    margin-block: var(--espacio-7);
+    padding: var(--vivo-relleno);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
   }
 
-  .sim > * {
+  /* La cabecera no: sus márgenes negativos la llevan a los bordes (vivo.css). */
+  .sim > :not(.vivo__cabecera) {
     margin: 0;
+  }
+
+  .sim__etiqueta {
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .sim [hidden] {
@@ -625,7 +640,8 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio-total);
-    background: transparent;
+    /* Sobre la tarjeta, los secundarios toman el panel (nivel 2). */
+    background: var(--color-panel);
     color: var(--color-text-dark);
     font: inherit;
     font-size: 0.9375rem;
@@ -644,6 +660,12 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* El principal, con más presencia: más ancho y un canto de 2 px en ink. */
+  .sim__boton--principal {
+    padding-inline: var(--espacio-5);
+    box-shadow: 0 2px 0 var(--color-ink);
   }
 
   .sim__boton:is(:disabled, [aria-disabled='true']) {
@@ -882,16 +904,18 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     display: grid;
     justify-self: stretch;
     gap: var(--espacio-3);
-    padding: var(--espacio-1) 0 var(--espacio-1) var(--espacio-4);
+    padding: var(--espacio-3) var(--espacio-4);
     border-inline-start: 2px solid var(--materia-texto);
+    background: var(--color-panel);
   }
 
   .sim__pausa > p {
     margin: 0;
   }
 
+  /* Sobre el panel, el texto de la materia en su versión de cabecera (AA en noche). */
   .sim__pausa-etiqueta {
-    color: var(--materia-texto);
+    color: var(--materia-cabecera-texto);
     font-size: 0.875rem;
     font-weight: var(--peso-texto-fuerte);
     letter-spacing: 0.06em;
@@ -912,7 +936,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     padding: var(--espacio-2) var(--espacio-4);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
-    background: transparent;
+    background: var(--color-surface);
     color: var(--color-text-dark);
     font: inherit;
     text-align: start;
@@ -1051,7 +1075,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 
   @media (max-width: 48rem) {
     .sim {
-      padding: var(--espacio-4);
+      --vivo-relleno: var(--espacio-4);
     }
 
     .sim__escena {

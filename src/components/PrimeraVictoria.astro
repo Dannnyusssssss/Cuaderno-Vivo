@@ -8,6 +8,7 @@
 // El código es un tramo del ejercicio «ejemplo» de cpp/ que compila y prueba
 // check-cpp (lo mostrado es lo que se compila).
 import DibujoMemoria from './DibujoMemoria.astro';
+import '../styles/vivo.css';
 import { generarPasos } from '../engines/memoria.ts';
 import {
   PRIMERAS_VICTORIAS,
@@ -49,11 +50,13 @@ const titulo = `victoria-${id}`;
 const soloPila = pasos.every((p) => p.heap.length === 0);
 ---
 
-<section class="victoria" aria-labelledby={titulo} data-esencial>
-  <p class="victoria__etiqueta">Primera victoria · 60 segundos</p>
-  <h3 class="victoria__titulo" id={titulo}>
-    {victoria.titulo}
-  </h3>
+<section class="victoria vivo" aria-labelledby={titulo} data-esencial>
+  <header class="vivo__cabecera">
+    <p class="victoria__etiqueta vivo__etiqueta">Primera victoria · 60 segundos</p>
+    <h3 class="victoria__titulo" id={titulo}>
+      {victoria.titulo}
+    </h3>
+  </header>
   <p class="victoria__guia">
     {`${String(filas.length)} líneas. En cada una, contesta la pregunta antes de abrir la respuesta.`}
   </p>
@@ -78,16 +81,18 @@ const soloPila = pasos.every((p) => p.heap.length === 0);
 <style>
   /* Selectores con la raíz delante: así no pierden frente a los márgenes y al
      <pre> genéricos de la teoría (.teoria :is(p, …) y .teoria pre). */
+  /* Bloque vivo (vivo.css): su relleno, para que la banda de cabecera lo cubra. */
   .victoria {
-    margin-block: var(--espacio-6);
-    padding: var(--espacio-5);
+    --vivo-relleno: var(--espacio-5);
+    margin-block: var(--espacio-7);
+    padding: var(--vivo-relleno);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
   }
 
   .victoria .victoria__etiqueta {
     margin: 0;
-    color: var(--materia-texto);
+    color: var(--materia-cabecera-texto);
     font-size: 0.875rem;
     font-weight: var(--peso-texto-fuerte);
     letter-spacing: 0.06em;
@@ -95,7 +100,7 @@ const soloPila = pasos.every((p) => p.heap.length === 0);
   }
 
   .victoria .victoria__titulo {
-    margin: var(--espacio-1) 0 var(--espacio-2);
+    margin: 0;
     font-family: var(--fuente-display);
     font-weight: var(--peso-texto);
     font-size: calc(var(--texto-unidad) * 0.75);
@@ -174,7 +179,7 @@ const soloPila = pasos.every((p) => p.heap.length === 0);
 
   @media (max-width: 30rem) {
     .victoria {
-      padding: var(--espacio-4);
+      --vivo-relleno: var(--espacio-4);
     }
   }
 

@@ -11,6 +11,7 @@ import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { aCorchetes } from '../lib/notacion-cpp.ts';
 import { construirParsons, type DatosParsons } from '../lib/parsons.ts';
 import '../styles/codigo.css';
+import '../styles/vivo.css';
 
 interface Props {
   datos: DatosParsons;
@@ -54,13 +55,15 @@ const ordenEnLetras = parsons.solucion.map((b) => letraDe.get(b) ?? '').join(', 
 const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join(' y ');
 ---
 
-<section class="parsons" data-parsons aria-labelledby={`${id}-titulo`}>
-  <p class="parsons__etiqueta">
-    {`Ordena el código · ${String(n)} líneas, ${String(sobran)} ${sobran === 1 ? 'sobra' : 'sobran'}`}
-  </p>
-  <h3 class="parsons__titulo" id={`${id}-titulo`}>
-    {datos.titulo}
-  </h3>
+<section class="parsons vivo" data-parsons aria-labelledby={`${id}-titulo`}>
+  <header class="vivo__cabecera">
+    <p class="parsons__etiqueta vivo__etiqueta">
+      {`Ordena el código · ${String(n)} líneas, ${String(sobran)} ${sobran === 1 ? 'sobra' : 'sobran'}`}
+    </p>
+    <h3 class="parsons__titulo" id={`${id}-titulo`}>
+      {datos.titulo}
+    </h3>
+  </header>
   <p class="parsons__consigna">{datos.consigna}</p>
 
   <div class="parsons__estatico" data-parsons-estatico>
@@ -282,16 +285,18 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
 </section>
 
 <style>
+  /* Bloque vivo (vivo.css): su relleno, para que la banda de cabecera lo cubra. */
   .parsons {
+    --vivo-relleno: var(--espacio-5);
     margin-block: var(--espacio-6);
-    padding: var(--espacio-5);
+    padding: var(--vivo-relleno);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
   }
 
   .parsons__etiqueta {
     margin: 0;
-    color: var(--materia-texto);
+    color: var(--materia-cabecera-texto);
     font-size: var(--boton-texto);
     font-weight: 600;
     letter-spacing: var(--boton-espaciado);
@@ -299,7 +304,7 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
   }
 
   .parsons__titulo {
-    margin: var(--espacio-1) 0 0;
+    margin: 0;
     font-family: var(--fuente-display);
   }
 
@@ -456,6 +461,8 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
 
   @media (max-width: 39.99rem) {
     .parsons {
+      --vivo-relleno: var(--espacio-3);
+      --vivo-relleno-arriba: var(--espacio-4);
       padding: var(--espacio-4) var(--espacio-3);
     }
 
@@ -556,7 +563,8 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio-total);
-    background: transparent;
+    /* Sobre la tarjeta, el secundario toma el panel (nivel 2). */
+    background: var(--color-panel);
     color: var(--color-text-dark);
     font: inherit;
     font-size: 0.9375rem;
@@ -569,8 +577,10 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
   }
 
   .parsons__accion--principal {
+    padding-inline: var(--espacio-5);
     border-color: var(--materia-texto);
     background: var(--materia-oscuro);
+    box-shadow: 0 2px 0 var(--color-ink);
     color: var(--color-text-light);
     font-size: var(--boton-texto);
     font-weight: 600;

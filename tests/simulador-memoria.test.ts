@@ -112,7 +112,7 @@ describe('SimuladorMemoria (build)', () => {
 
   it('«esencial» marca el bloque vivo para el modo Esencial y va sin valor', async () => {
     const raiz = async (props: Record<string, unknown>) =>
-      /<section class="sim"[^>]*>/.exec(
+      /<section class="sim[ "][^>]*>/.exec(
         await contenedor.renderToString(SimuladorMemoria, { props }),
       )?.[0] ?? '';
     expect(await raiz({ escenario: 'nodo-cadena', esencial: true })).toContain('data-esencial');

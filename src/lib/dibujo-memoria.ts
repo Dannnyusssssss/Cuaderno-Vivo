@@ -14,6 +14,14 @@ import type {
 export type EstadoValor = 'nulo' | 'colgante' | 'normal';
 export type EstadoBloque = 'vivo' | 'liberado' | 'fuga';
 
+/**
+ * ¿Es un puntero con dirección (no NULL)? Su valor se pinta en el color de los
+ * punteros (data-puntero); el dibujo del build y el de la isla lo marcan igual.
+ */
+export function esPuntero(valor: Valor): boolean {
+  return valor.tipo === 'puntero' && valor.dir !== null;
+}
+
 /** Estado de una variable o campo: NULL, puntero colgante o normal. */
 export function estadoValor(paso: Paso, id: string, valor: Valor): EstadoValor {
   if (paso.avisos.some((a) => a.tipo === 'colgante' && a.objetivo === id)) return 'colgante';

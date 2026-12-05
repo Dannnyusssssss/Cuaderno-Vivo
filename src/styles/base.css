@@ -21,6 +21,13 @@
   --claro-success: var(--color-success);
   --claro-error: var(--color-error);
   --claro-focus-paper: var(--color-focus-paper);
+  --claro-surface: var(--color-surface);
+  --claro-panel: var(--color-panel);
+  --claro-stack: var(--color-stack);
+  --claro-stack-accent: var(--color-stack-accent);
+  --claro-heap: var(--color-heap);
+  --claro-heap-accent: var(--color-heap-accent);
+  --claro-pointer: var(--color-pointer);
 }
 *,
 *::before,
@@ -146,10 +153,17 @@ p {
  */
 @media screen and (prefers-color-scheme: dark) {
   .ambiente-papel {
-    --color-paper: var(--color-ink-soft);
+    --color-paper: var(--color-paper-noche);
     --color-paper-line: var(--color-paper-line-noche);
     --color-text-dark: var(--color-text-light);
-    --color-muted-paper: var(--color-muted);
+    --color-muted-paper: var(--color-muted-noche);
+    --color-surface: var(--color-ink-soft);
+    --color-panel: var(--color-panel-noche);
+    --color-stack: var(--color-stack-noche);
+    --color-stack-accent: var(--color-stack-accent-ink);
+    --color-heap: var(--color-heap-noche);
+    --color-heap-accent: var(--color-heap-accent-ink);
+    --color-pointer: var(--color-pointer-ink);
     --color-highlight: var(--color-highlight-noche);
     --color-success: var(--color-success-ink);
     --color-error: var(--color-error-ink);
@@ -181,6 +195,13 @@ p {
     --color-success: var(--claro-success);
     --color-error: var(--claro-error);
     --color-focus-paper: var(--claro-focus-paper);
+    --color-surface: var(--claro-surface);
+    --color-panel: var(--claro-panel);
+    --color-stack: var(--claro-stack);
+    --color-stack-accent: var(--claro-stack-accent);
+    --color-heap: var(--claro-heap);
+    --color-heap-accent: var(--claro-heap-accent);
+    --color-pointer: var(--claro-pointer);
     --materia-texto: var(--materia-oscuro);
 
     color-scheme: light;

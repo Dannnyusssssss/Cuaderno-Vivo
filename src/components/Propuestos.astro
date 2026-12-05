@@ -11,6 +11,7 @@ import Solucion from './Solucion.astro';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
 import { leerMeta } from '../lib/ejercicios-cpp.ts';
 import { NOMBRE_NIVEL, ordenarPorNivel } from '../lib/propuestos.ts';
+import '../styles/vivo.css';
 
 interface Props {
   propuestos: Unidad['propuestos'];
@@ -47,11 +48,13 @@ const ejercicios = ordenarPorNivel(
     solución al final.
   </p>
   {ejercicios.map((e) => (
-    <article class="propuesto" aria-labelledby={e.id}>
-      <p class="propuesto__nivel">{`Nivel: ${NOMBRE_NIVEL[e.nivel]}`}</p>
-      <h4 class="propuesto__titulo" id={e.id}>
-        {e.titulo}
-      </h4>
+    <article class="propuesto vivo" aria-labelledby={e.id}>
+      <header class="vivo__cabecera">
+        <p class="propuesto__nivel vivo__etiqueta">{`Nivel: ${NOMBRE_NIVEL[e.nivel]}`}</p>
+        <h4 class="propuesto__titulo" id={e.id}>
+          {e.titulo}
+        </h4>
+      </header>
       <p class="propuesto__enunciado">{e.enunciado}</p>
       <p class="propuesto__casos">
         {`La solución pasa ${String(e.casos)} casos de prueba, incluidos los de borde.`}
@@ -80,22 +83,25 @@ const ejercicios = ordenarPorNivel(
     color: var(--color-muted-paper);
   }
 
+  /* Bloque vivo (vivo.css): su relleno, para que la banda de cabecera lo cubra. */
   .propuesto {
+    --vivo-relleno: var(--espacio-4);
+    --vivo-tras-cabecera: var(--espacio-3);
     margin-block-end: var(--espacio-5);
-    padding: var(--espacio-4);
+    padding: var(--vivo-relleno);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
   }
 
   .propuesto__nivel {
     margin: 0;
-    color: var(--materia-texto);
+    color: var(--materia-cabecera-texto);
     font-size: 0.875rem;
     font-weight: var(--peso-texto-fuerte);
   }
 
   .propuesto__titulo {
-    margin: var(--espacio-1) 0 var(--espacio-2);
+    margin: 0;
   }
 
   .propuesto__enunciado,
@@ -110,6 +116,38 @@ const ejercicios = ordenarPorNivel(
 
   .propuesto__solucion {
     margin-block-start: var(--espacio-3);
+  }
+
+  /*
+   * Con el ancho de lectura + margen (el cuerpo de la unidad es contenedor desde
+   * 64rem): «Antes de tocar el teclado» pasa a la derecha del enunciado, las
+   * pistas y la solución a lo ancho. Sin esa ficha, el texto sigue en 68ch.
+   */
+  @container (min-width: 56rem) {
+    .propuesto:has(> :global(.antes)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+      column-gap: var(--espacio-6);
+      align-items: start;
+    }
+
+    .propuesto:has(> :global(.antes)) > * {
+      grid-column: 1;
+    }
+
+    .propuesto:has(> :global(.antes)) > :is(.vivo__cabecera, .propuesto__solucion) {
+      grid-column: 1 / -1;
+    }
+
+    .propuesto:has(> :global(.antes)) > :global(.antes) {
+      grid-column: 2;
+      grid-row: 2 / span 3;
+      margin-block-start: 0;
+    }
+
+    .propuesto:not(:has(> :global(.antes))) > :not(.vivo__cabecera, .propuesto__solucion) {
+      max-inline-size: var(--ancho-lectura);
+    }
   }
 
   /* Sin display: flex, para no perder el triángulo de desplegar. */

@@ -211,6 +211,6 @@ describe('piezas del papel de noche en los componentes', () => {
     expect(base).toContain(`content={ambiente === 'ink' ? 'dark' : 'light dark'}`);
     expect(base).toContain('media="(prefers-color-scheme: light)"');
     expect(base).toContain('media="(prefers-color-scheme: dark)"');
-    expect(base).toContain("tokens.get('--color-ink-soft')");
+    expect(base).toContain("tokens.get('--color-paper-noche')");
   });
 });

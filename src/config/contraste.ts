@@ -42,7 +42,57 @@ function paresDeTapa(tapa: Tapa): ParContraste[] {
   ];
 }
 
+/**
+ * Superficies y memoria (DESIGN.md §2): el texto sobre la tarjeta y los paneles,
+ * y el de Pila, Heap y punteros sobre sus fondos, también con el resaltador de
+ * «cambió en este paso». Los mismos tokens valen en los dos modos: en el papel
+ * de noche, base.css los cambia por sus versiones de noche.
+ */
+function paresDeSuperficies(modo: string): ParContraste[] {
+  const par = (uso: string, texto: string, fondo: ParContraste['fondo']): ParContraste => ({
+    uso: `${modo}${uso}`,
+    texto,
+    fondo,
+    minimo: 4.5,
+  });
+  return [
+    par('texto sobre la tarjeta', '--color-text-dark', '--color-surface'),
+    par('secundario sobre la tarjeta', '--color-muted-paper', '--color-surface'),
+    par('texto sobre el panel', '--color-text-dark', '--color-panel'),
+    par('secundario sobre el panel', '--color-muted-paper', '--color-panel'),
+    par('título de la Pila', '--color-stack-accent', '--color-stack'),
+    par('texto en la Pila', '--color-text-dark', '--color-stack'),
+    par('secundario en la Pila', '--color-muted-paper', '--color-stack'),
+    par('error en la Pila', '--color-error', '--color-stack'),
+    par('puntero en la Pila', '--color-pointer', '--color-stack'),
+    par('título del Heap', '--color-heap-accent', '--color-heap'),
+    par('secundario en el Heap', '--color-muted-paper', '--color-heap'),
+    par('error en el Heap', '--color-error', '--color-heap'),
+    par('puntero en un bloque o marco', '--color-pointer', '--color-surface'),
+    par('secundario en un bloque o marco', '--color-muted-paper', '--color-surface'),
+    par('cambió, en la Pila', '--color-text-dark', {
+      color: '--color-highlight',
+      sobre: '--color-stack',
+    }),
+    par('cambió, en el Heap', '--color-text-dark', {
+      color: '--color-highlight',
+      sobre: '--color-heap',
+    }),
+    par('cambió, en un marco', '--color-text-dark', {
+      color: '--color-highlight',
+      sobre: '--color-surface',
+    }),
+  ];
+}
+
 export const PARES_CONTRASTE: readonly ParContraste[] = [
+  ...paresDeSuperficies(''),
+  ...TAPAS.map((tapa): ParContraste => ({
+    uso: `Tapa ${NOMBRE_TAPA[tapa]}: texto sobre la tarjeta`,
+    texto: `--tapa-${tapa}-oscuro`,
+    fondo: '--color-surface',
+    minimo: 4.5,
+  })),
   // DESIGN.md
   {
     uso: 'Texto sobre papel',
@@ -208,6 +258,7 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
  * pasa de 4,6:1 (el par «texto y bordes sobre papel» de cada tapa).
  */
 export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
+  ...paresDeSuperficies('Noche: '),
   {
     uso: 'Noche: texto sobre papel',
     texto: '--color-text-dark',

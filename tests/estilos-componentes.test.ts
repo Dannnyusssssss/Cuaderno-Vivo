@@ -36,9 +36,10 @@ const leer = (ruta: string): string => HOJAS.find((h) => h.ruta === ruta)?.texto
 
 /**
  * Propiedades que escribe el JavaScript de una isla con `style.setProperty` (no
- * tienen declaración en CSS): el alza y el giro de la ola del estante.
+ * tienen declaración en CSS): el alza y el giro de la ola del estante, y el
+ * avance de la visita en el índice de subtemas.
  */
-const DEFINIDAS_POR_JS: readonly string[] = ['--alza', '--giro'];
+const DEFINIDAS_POR_JS: readonly string[] = ['--alza', '--giro', '--progreso'];
 
 describe('roles de color en los componentes', () => {
   it('el botón pinta su fondo con la versión oscura de la tapa (la que mide el contraste)', () => {
@@ -91,7 +92,7 @@ describe('variables CSS', () => {
 });
 
 describe('pares de contraste de la paleta', () => {
-  it('cada tapa tiene sus cinco usos medidos', () => {
+  it('cada tapa tiene sus seis usos medidos', () => {
     for (const tapa of TAPAS) {
       const oscuro = `--tapa-${tapa}-oscuro`;
       const sobreInk = `--tapa-${tapa}-sobre-ink`;
@@ -108,6 +109,7 @@ describe('pares de contraste de la paleta', () => {
       expect(firmas.sort(), tapa).toEqual(
         [
           `${oscuro} / --color-paper`,
+          `${oscuro} / --color-surface`,
           `${sobreInk} / --color-ink`,
           `${sobreInk} / --color-ink-soft`,
           `--color-text-light / ${oscuro}`,
@@ -279,7 +281,7 @@ describe('página de unidad: ancho y navegación (Hito 3.1 B)', () => {
     // La sangría que resta la regla es la de la tarjeta del propuesto.
     const propuestos = leer('components/Propuestos.astro');
     expect(propuestos).toMatch(
-      /\.propuesto \{[^}]*padding: var\(--espacio-4\);[^}]*border: 1px solid/,
+      /\.propuesto \{[^}]*--vivo-relleno: var\(--espacio-4\);[^}]*padding: var\(--vivo-relleno\);[^}]*border: 1px solid/,
     );
   });
 });

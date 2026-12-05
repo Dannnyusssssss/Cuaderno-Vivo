@@ -157,6 +157,22 @@ const chips = (unidad.chips ?? []).map((c) => {
       aria-label="Subtemas de la unidad"
       data-modos="completo esencial"
     >
+      {/*
+       * Avance de esta visita (DESIGN.md §4.4): lo llena la isla del índice y no se
+       * guarda. Va en el HTML desde el principio, con sus dos líneas, para no mover
+       * el índice al montarse; sin JS se oculta (no tendría quién lo llene).
+       */}
+      <div class="unidad__progreso" data-progreso>
+        <p class="unidad__progreso-donde" data-progreso-donde>
+          Aún sin empezar
+        </p>
+        <p class="unidad__progreso-cuenta" data-progreso-cuenta>
+          {`0 de ${String(delSilabo.subtemas.length)} vistos en esta visita`}
+        </p>
+        <div class="unidad__progreso-barra" aria-hidden="true">
+          <span data-progreso-barra></span>
+        </div>
+      </div>
       <ol>
         {delSilabo.subtemas.map((s) => (
           <li>
@@ -347,6 +363,11 @@ const chips = (unidad.chips ?? []).map((c) => {
     <a class="unidad__ir-subtemas" href="#subtemas" data-modos="completo esencial">
       Subtemas ↑
     </a>
+
+    {/* El índice marca el subtema actual y los vistos en esta visita (al final: no retrasa nada). */}
+    <script>
+      import '../islands/avance-indice.ts';
+    </script>
   </article>
 </Abierto>
 
@@ -357,11 +378,17 @@ const chips = (unidad.chips ?? []).map((c) => {
    */
   .unidad {
     --ancho-margen: 15rem;
-    /* Columna del índice fijo (≥ 80rem) y ancho máximo del contenido a su lado. */
+    /* Columna del índice fijo (≥ 80rem). */
     --ancho-indice: 13rem;
-    --ancho-contenido: 72rem;
+    /*
+     * Ancho de lectura sin ch para centrar la página: el ch de la fuente de
+     * reserva es más estrecho y, al cargar IBM Plex Sans, la página entera se
+     * recentraba (CLS). 68 veces el ancho del «0» de IBM Plex Sans (0,6 em) al
+     * tamaño del cuerpo: los mismos 68 caracteres, fijos desde el primer pintado.
+     */
+    --ancho-lectura-fijo: calc(68 * 0.6 * var(--texto-cuerpo));
     box-sizing: border-box;
-    max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6) * 3);
+    max-inline-size: calc(var(--ancho-lectura-fijo) + var(--ancho-margen) + var(--espacio-6) * 3);
     margin-inline: auto;
     /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
     padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
@@ -377,11 +404,11 @@ const chips = (unidad.chips ?? []).map((c) => {
   .unidad__encabezado,
   .unidad__subtemas,
   .unidad__cuerpo > :not(.teoria) {
-    max-inline-size: var(--ancho-lectura);
+    max-inline-size: var(--ancho-lectura-fijo);
   }
 
   .teoria {
-    max-inline-size: var(--ancho-lectura);
+    max-inline-size: var(--ancho-lectura-fijo);
   }
 
   /* --- Encabezado --- */
@@ -436,14 +463,94 @@ const chips = (unidad.chips ?? []).map((c) => {
     list-style: none;
   }
 
+  /*
+   * Cada subtema reserva desde el principio su marca (● actual, ✓ visto) y su
+   * filete de 3 px, para que la isla no mueva nada al marcarlos.
+   */
   .unidad__subtemas a {
     display: inline-flex;
     gap: var(--espacio-2);
     align-items: baseline;
     min-block-size: var(--zona-tactil);
     align-content: center;
+    padding-inline: var(--espacio-2);
+    border-inline-start: 3px solid transparent;
+    border-radius: calc(var(--radio) / 2);
     color: var(--materia-texto);
     text-underline-offset: 0.2em;
+  }
+
+  .unidad__subtemas ol a::before {
+    content: '';
+    flex: none;
+    inline-size: 1ch;
+  }
+
+  /*
+   * Actual: filete, fondo de cabecera y negrita, además del ● (nunca solo color).
+   * La negrita es un trazo sobre las letras y no otro peso: con font-weight, un
+   * título largo pasaba de una línea a dos al marcarse y movía el índice.
+   */
+  .unidad__subtemas a[aria-current='location'] {
+    border-inline-start-color: var(--materia-texto);
+    background: var(--materia-cabecera);
+    color: var(--materia-cabecera-texto);
+    -webkit-text-stroke: 0.035em currentcolor;
+  }
+
+  .unidad__subtemas ol a[aria-current='location']::before {
+    content: '●' / '';
+  }
+
+  .unidad__subtemas ol li[data-visto] a:not([aria-current])::before {
+    content: '✓' / '';
+  }
+
+  /* Avance de la visita: dos líneas fijas y una barra de 4 px. */
+  .unidad__progreso {
+    margin-block-end: var(--espacio-3);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  /* Una línea cada una, siempre: si el texto cambiara de alto, el índice se movería. */
+  .unidad__progreso p {
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .unidad__progreso-donde {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .unidad__progreso-cuenta {
+    color: var(--color-muted-paper);
+  }
+
+  .unidad__progreso-barra {
+    block-size: 4px;
+    margin-block-start: var(--espacio-2);
+    border-radius: var(--radio-total);
+    background: var(--color-paper-line);
+    overflow: hidden;
+  }
+
+  /* --progreso (0 a 1) lo escribe la isla del índice con style.setProperty. */
+  .unidad__progreso-barra span {
+    display: block;
+    /* Un trazo en materia-texto (nunca un fondo): el borde llena los 4 px. */
+    border-block-start: 4px solid var(--materia-texto);
+    transform: scaleX(var(--progreso, 0));
+    transform-origin: left;
+    transition: transform var(--duracion-feedback) var(--curva-salida);
+  }
+
+  @media (scripting: none) {
+    .unidad__progreso {
+      display: none;
+    }
   }
 
   /*
@@ -707,12 +814,28 @@ const chips = (unidad.chips ?? []).map((c) => {
     margin-block: var(--espacio-7);
   }
 
+  /*
+   * Ritmo entre subtemas (DESIGN.md §4.4): más aire antes de cada uno, una marca
+   * corta en el color de la materia encima y un filete debajo; así se nota al
+   * bajar dónde empieza el siguiente.
+   */
   .teoria > :global(h2) {
-    margin: var(--espacio-7) 0 var(--espacio-4);
+    margin: var(--espacio-9) 0 var(--espacio-5);
+    padding-block-end: var(--espacio-3);
+    border-block-end: 1px solid var(--color-paper-line);
     font-family: var(--fuente-display);
     font-weight: var(--peso-texto);
     font-size: var(--texto-unidad);
     line-height: 1.1;
+  }
+
+  .teoria > :global(h2)::before {
+    content: '';
+    display: block;
+    inline-size: var(--espacio-7);
+    margin-block-end: var(--espacio-3);
+    border-block-start: 3px solid var(--materia-texto);
+    border-radius: var(--radio-total);
   }
 
   .teoria > :global(h3) {
@@ -919,53 +1042,70 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     /*
-     * La solución de un ejercicio propuesto (en la práctica, que mide 68ch y no
-     * la lectura de la teoría) llega justo al borde del cuerpo: 100cqi menos la
-     * sangría de la tarjeta (borde de 1 px + espacio-4 de Propuestos.astro). Con
-     * fondo de papel: sale de la tarjeta por la derecha y tapa su borde donde lo
-     * cruza (si no, la línea atraviesa las pestañas de los archivos).
+     * Práctica (DESIGN.md §4.4): no hay notas al margen, así que los bloques
+     * vivos (Parsons, «Encuentra el bug» y las tarjetas de los propuestos) usan
+     * lectura + margen; el texto suelto (título, quiz, huecos, trazas y la guía
+     * de los propuestos) sigue en 68 caracteres.
+     */
+    .unidad__cuerpo > #practica {
+      max-inline-size: none;
+    }
+
+    /* :global entero: los hijos son de otros componentes y no llevan el ámbito de esta página. */
+    #practica > :global(:not(.parsons, .bug, .propuestos)),
+    #practica :global(.propuestos > :not(.propuesto)) {
+      max-inline-size: var(--ancho-lectura-fijo);
+    }
+
+    /*
+     * La solución de un ejercicio propuesto llega justo al borde del cuerpo:
+     * 100cqi menos la sangría de la tarjeta (borde de 1 px + espacio-4 de
+     * Propuestos.astro). Con el fondo de la tarjeta: tapa su borde derecho donde
+     * lo cruza (si no, la línea atraviesa las pestañas de los archivos).
      */
     .unidad__cuerpo :global(.propuesto__solucion :is(.sim, .bloque-codigo, .estudio)) {
       inline-size: calc(100cqi - var(--espacio-4) - 1px);
       max-inline-size: none;
-      background: var(--color-paper);
+      background: var(--color-surface);
     }
 
     .teoria {
       padding-inline-end: calc(var(--ancho-margen) + var(--espacio-6));
-      max-inline-size: calc(var(--ancho-lectura) + var(--ancho-margen) + var(--espacio-6));
+      max-inline-size: calc(var(--ancho-lectura-fijo) + var(--ancho-margen) + var(--espacio-6));
     }
   }
 
   /*
-   * --- Escritorio ancho: índice fijo a la izquierda ---
-   * Dos columnas: el índice (sticky) y el contenido. La lectura conserva su
-   * ancho; los bloques anchos llegan hasta el borde del contenido (100cqi del
-   * cuerpo, que es contenedor). El enlace fijo «Subtemas ↑» sobra.
+   * --- Escritorio ancho: índice fijo a la izquierda, lectura en el eje ---
+   * Columnas: sobrante | índice | aire | lectura (68 caracteres) | aire | margen |
+   * sobrante. La lectura queda en el eje de la pantalla, con el índice a su
+   * izquierda y el margen a su derecha; lo que sobra se reparte a los dos lados.
+   * El cuerpo ocupa lectura + margen: los bloques anchos llegan a su borde
+   * (100cqi del cuerpo, que es contenedor). El enlace fijo «Subtemas ↑» sobra.
    */
   @media (min-width: 80rem) {
+    /* La columna de lectura usa el ancho fijo (sin ch) de la regla base. */
     .unidad {
       display: grid;
-      grid-template-columns: var(--ancho-indice) minmax(0, 1fr);
-      column-gap: var(--espacio-7);
+      grid-template-columns:
+        minmax(0, 1fr) var(--ancho-indice) var(--espacio-7) minmax(0, var(--ancho-lectura-fijo))
+        var(--espacio-6) var(--ancho-margen) minmax(0, 1fr);
       align-items: start;
-      max-inline-size: calc(
-        var(--ancho-indice) + var(--espacio-7) + var(--ancho-contenido) + var(--espacio-5) * 2
-      );
+      max-inline-size: none;
     }
 
     .unidad__encabezado {
-      grid-column: 2;
+      grid-column: 4 / 7;
       grid-row: 1;
     }
 
     .unidad__cuerpo {
-      grid-column: 2;
+      grid-column: 4 / 7;
       grid-row: 2;
     }
 
     .unidad__subtemas {
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 1 / span 2;
       position: sticky;
       inset-block-start: var(--espacio-5);
@@ -978,7 +1118,9 @@ const chips = (unidad.chips ?? []).map((c) => {
       line-height: 1.35;
     }
 
-    .unidad__subtemas a {
+    /* En la columna, la banda del subtema actual ocupa todo su ancho. */
+    .unidad__subtemas ol a {
+      display: flex;
       padding-block: var(--espacio-1);
     }
 

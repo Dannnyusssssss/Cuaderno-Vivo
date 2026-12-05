@@ -11,6 +11,7 @@
 import { hex, textoDeValor, type Paso } from '../engines/memoria.ts';
 import {
   errorDeBloque,
+  esPuntero,
   estadoBloque,
   estadoValor,
   estadoVariable,
@@ -54,7 +55,11 @@ const rol = regiones ? undefined : 'group';
               >
                 <span class="var__nombre">{v.nombre}</span>
                 <span class="var__tipo">{v.tipo}</span>
-                {v.forma === 'simple' && <span class="var__valor">{textoDeValor(v.valor)}</span>}
+                {v.forma === 'simple' && (
+                  <span class="var__valor" data-puntero={esPuntero(v.valor) ? '' : undefined}>
+                    {textoDeValor(v.valor)}
+                  </span>
+                )}
                 {v.forma === 'referencia' && (
                   <span class="var__valor">{textoDeReferencia(v, marco)}</span>
                 )}
@@ -75,7 +80,9 @@ const rol = regiones ? undefined : 'group';
                         <dt>
                           {c.nombre} <span class="var__tipo">{c.tipo}</span>
                         </dt>
-                        <dd>{textoDeValor(c.valor)}</dd>
+                        <dd data-puntero={esPuntero(c.valor) ? '' : undefined}>
+                          {textoDeValor(c.valor)}
+                        </dd>
                         {textoAviso(paso, c.id) !== undefined && (
                           <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
                         )}
@@ -121,7 +128,10 @@ const rol = regiones ? undefined : 'group';
                   data-estado={estadoValor(paso, c.id, c.valor)}
                 >
                   <dt>{c.nombre}</dt>
-                  <dd>{textoDeValor(c.valor)}</dd>
+                  {/* Los punteros de un bloque liberado ya no cuentan (como la flecha). */}
+                  <dd data-puntero={!b.liberado && esPuntero(c.valor) ? '' : undefined}>
+                    {textoDeValor(c.valor)}
+                  </dd>
                 </div>
               ))}
             </dl>

@@ -11,6 +11,7 @@ import { construirBug, lineasDe, type DatosBug } from '../lib/encuentra-bug.ts';
 import { lineasResaltadas, sangriaDe, type Fragmento } from '../lib/lineas-cpp.ts';
 import { aCorchetes } from '../lib/notacion-cpp.ts';
 import '../styles/codigo.css';
+import '../styles/vivo.css';
 
 interface Props {
   datos: DatosBug;
@@ -85,11 +86,18 @@ const correcta = diff(bug.correcta);
 const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(datos.hasta)}`;
 ---
 
-<section class="bug" data-bug data-culpable={String(bug.linea)} aria-labelledby={`${id}-titulo`}>
-  <p class="bug__etiqueta">Encuentra el bug · un fallo de memoria</p>
-  <h3 class="bug__titulo" id={`${id}-titulo`}>
-    {datos.titulo}
-  </h3>
+<section
+  class="bug vivo"
+  data-bug
+  data-culpable={String(bug.linea)}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="bug__etiqueta vivo__etiqueta">Encuentra el bug · un fallo de memoria</p>
+    <h3 class="bug__titulo" id={`${id}-titulo`}>
+      {datos.titulo}
+    </h3>
+  </header>
   <p class="bug__consigna">{datos.pregunta}</p>
 
   <div class="bug__estatico" data-bug-estatico>
@@ -204,16 +212,18 @@ const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(dat
 </section>
 
 <style>
+  /* Bloque vivo (vivo.css): su relleno, para que la banda de cabecera lo cubra. */
   .bug {
+    --vivo-relleno: var(--espacio-5);
     margin-block: var(--espacio-6);
-    padding: var(--espacio-5);
+    padding: var(--vivo-relleno);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio);
   }
 
   .bug__etiqueta {
     margin: 0;
-    color: var(--materia-texto);
+    color: var(--materia-cabecera-texto);
     font-size: var(--boton-texto);
     font-weight: 600;
     letter-spacing: var(--boton-espaciado);
@@ -221,7 +231,7 @@ const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(dat
   }
 
   .bug__titulo {
-    margin: var(--espacio-1) 0 0;
+    margin: 0;
     font-family: var(--fuente-display);
   }
 
@@ -461,7 +471,8 @@ const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(dat
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-paper-line);
     border-radius: var(--radio-total);
-    background: transparent;
+    /* Sobre la tarjeta, el secundario toma el panel (nivel 2). */
+    background: var(--color-panel);
     color: var(--color-text-dark);
     font: inherit;
     font-size: 0.9375rem;
@@ -494,6 +505,8 @@ const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(dat
 
   @media (max-width: 39.99rem) {
     .bug {
+      --vivo-relleno: var(--espacio-3);
+      --vivo-relleno-arriba: var(--espacio-4);
       padding: var(--espacio-4) var(--espacio-3);
     }
 

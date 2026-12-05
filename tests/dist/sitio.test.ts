@@ -111,6 +111,7 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('a0-34-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -318,9 +319,9 @@ describe.each(paginas)('%s', (pagina) => {
       expect(consultas.length, 'sin bloque del papel de noche').toBeGreaterThan(0);
       // La regla oscura va dentro del @media (fuera de él, el papel sería oscuro siempre).
       expect(css).toMatch(
-        /@media screen and \(prefers-color-scheme: ?dark\)\{\.ambiente-papel\{[^}]*--color-paper:var\(--color-ink-soft\)/,
+        /@media screen and \(prefers-color-scheme: ?dark\)\{\.ambiente-papel\{[^}]*--color-paper:var\(--color-paper-noche\)/,
       );
-      expect(css).not.toMatch(/\}\.ambiente-papel\{[^}]*--color-paper:var\(--color-ink-soft\)/);
+      expect(css).not.toMatch(/\}\.ambiente-papel\{[^}]*--color-paper:var\(--color-paper-noche\)/);
     } else {
       expect(meta('color-scheme')[0]?.atributos.get('content')).toBe('dark');
       expect(meta('theme-color')).toHaveLength(1);
@@ -582,6 +583,29 @@ describe('páginas de unidad', () => {
       const seccion = todas.find((e) => e.atributos.get('id') === id);
       expect(seccion?.atributos.get('data-modos'), id).toMatch(/\bcompleto\b/);
     }
+  });
+
+  // Avance de la visita (Hito 3.4 A, DESIGN.md §4.4): nace en «0 de N», sin
+  // subtema actual (lo marca la isla) y con la isla cargada.
+  it.each(unidades)('%s: avance de la visita en el índice', (p) => {
+    const html = leerTexto(DIST, p);
+    const todas = etiquetas(html);
+    const indice = html.slice(
+      html.indexOf('class="unidad__subtemas'),
+      html.indexOf('</nav>', html.indexOf('class="unidad__subtemas')),
+    );
+    const subtemas = [...indice.matchAll(/<a [^>]*href="#[0-9]+(-[0-9]+){1,2}"/g)].length;
+    expect(subtemas).toBeGreaterThan(0);
+    for (const atributo of ['data-progreso-donde', 'data-progreso-cuenta', 'data-progreso-barra']) {
+      expect(
+        todas.filter((e) => e.atributos.has(atributo)),
+        atributo,
+      ).toHaveLength(1);
+    }
+    expect(indice).toContain('Aún sin empezar');
+    expect(indice).toContain(`0 de ${String(subtemas)} vistos en esta visita`);
+    expect(todas.filter((e) => e.atributos.has('aria-current'))).toEqual([]);
+    expect(todas.filter((e) => e.atributos.has('data-visto'))).toEqual([]);
   });
 
   // «Resaltar claves» (Hito 3.1 E, DESIGN.md §5): el interruptor nace oculto y se
@@ -899,7 +923,7 @@ describe('Primera victoria, Antes de tocar el teclado y pistas por nivel', () =>
     expect(fichas.some((f) => f.atributos.has('data-esencial'))).toBe(false);
     expect(teoria.match(/data-antes-del-teclado/g)).toHaveLength(2);
     const practica = html.slice(html.indexOf('id="practica"'));
-    const tarjetas = practica.split('<article class="propuesto"').slice(1);
+    const tarjetas = practica.split(/<article class="propuesto[ "]/).slice(1);
     expect(tarjetas).toHaveLength(3);
     for (const t of tarjetas) {
       const ficha = t.indexOf('data-antes-del-teclado');

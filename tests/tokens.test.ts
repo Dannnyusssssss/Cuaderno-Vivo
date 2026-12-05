@@ -13,6 +13,7 @@ const tokens = variablesCss(readFileSync('src/styles/tokens.css', 'utf8'));
 const TABLAS_DE_COLOR = [
   '### Paleta base',
   '### Colores de apoyo',
+  '### Superficies y memoria',
   '### Resaltado de código',
 ] as const;
 
@@ -261,6 +262,13 @@ describe('tokens.css refleja DESIGN.md', () => {
         'success',
         'error',
         'focus-paper',
+        'surface',
+        'panel',
+        'stack',
+        'stack-accent',
+        'heap',
+        'heap-accent',
+        'pointer',
       ]);
     });
 
