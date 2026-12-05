@@ -1,0 +1,677 @@
+---
+// Problema de Parsons (DESIGN.md §5): ordenar los bloques del cuerpo de una
+// función real de cpp/ (src/lib/parsons.ts los saca del archivo, valida que el
+// orden sea único y fija el desorden). Dos caras en el HTML, como el simulador:
+// la estática (sin JS, si la isla no carga y al imprimir: bloques con letras y
+// guía para ordenarlos en papel) y la viva, que el CSS muestra con JS desde el
+// principio con los controles inactivos, para que al montarse no cambie de alto.
+// La isla (src/islands/parsons.ts) se descarga cuando el bloque se acerca.
+import { leerArchivo } from '../lib/ejercicios-cpp.ts';
+import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
+import { aCorchetes } from '../lib/notacion-cpp.ts';
+import { construirParsons, type DatosParsons } from '../lib/parsons.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  datos: DatosParsons;
+}
+
+const { datos } = Astro.props;
+// Valida la ruta y el archivo (lista blanca); un error detiene el build.
+const punteros = leerArchivo(datos.ejercicio, datos.archivo);
+const parsons = construirParsons(datos, punteros, aCorchetes(punteros), aCorchetes);
+const id = `parsons-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}`;
+const LETRAS = 'ABCDEFGHIJKL';
+const letraDe = new Map(parsons.desorden.map((b, i) => [b, LETRAS.charAt(i)]));
+
+/** Líneas resaltadas con su sangría colgante (como en Estudio). */
+const resaltar = (lineas: readonly string[]) =>
+  lineasResaltadas(lineas.join('\n')).map((frags) => ({
+    sangria: String(sangriaDe(frags)),
+    frags,
+  }));
+/** Una vista por notación; una sola si no cambia. */
+const vistas = (p: readonly string[], c: readonly string[]) =>
+  p.join('\n') === c.join('\n')
+    ? [{ vista: 'unica', lineas: resaltar(p) }]
+    : [
+        { vista: 'punteros', lineas: resaltar(p) },
+        { vista: 'corchetes', lineas: resaltar(c) },
+      ];
+const cabecera = vistas([parsons.cabecera.punteros], [parsons.cabecera.corchetes]);
+const cierre = vistas([parsons.cierre], [parsons.cierre]);
+const desorden = parsons.desorden.map((b, i) => ({
+  ...b,
+  letra: letraDe.get(b) ?? '',
+  numero: String(i + 1),
+  vistas: vistas(b.punteros, b.corchetes),
+  aviso: b.punteros.length > 1 ? `${b.nombre} …` : b.nombre,
+}));
+const solucion = parsons.solucion.map((b) => ({ ...b, vistas: vistas(b.punteros, b.corchetes) }));
+const n = parsons.desorden.length;
+const sobran = parsons.distractores.length;
+const ordenEnLetras = parsons.solucion.map((b) => letraDe.get(b) ?? '').join(', ');
+const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join(' y ');
+---
+
+<section class="parsons" data-parsons aria-labelledby={`${id}-titulo`}>
+  <p class="parsons__etiqueta">
+    {`Ordena el código · ${String(n)} líneas, ${String(sobran)} ${sobran === 1 ? 'sobra' : 'sobran'}`}
+  </p>
+  <h3 class="parsons__titulo" id={`${id}-titulo`}>
+    {datos.titulo}
+  </h3>
+  <p class="parsons__consigna">{datos.consigna}</p>
+
+  <div class="parsons__estatico" data-parsons-estatico>
+    <p class="parsons__guia">
+      Escribe en papel el orden con las letras (por ejemplo, «C, A, …») y tacha{' '}
+      {sobran === 1 ? 'la que no va' : 'las dos que no van'}.
+    </p>
+    <div class="parsons__codigo">
+      {cabecera.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+      <ol class="parsons__bloques" role="list">
+        {desorden.map((b) => (
+          <li class="parsons__bloque">
+            <span class="parsons__lugar" aria-hidden="true">
+              {b.letra}
+            </span>
+            <span class="visualmente-oculto">Bloque {b.letra}:</span>
+            {b.vistas.map((v) => (
+              <code class="parsons__lineas" data-vista={v.vista}>
+                {v.lineas.map((l) => (
+                  <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+                    {l.frags.map((t) =>
+                      t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                    )}
+                  </span>
+                ))}
+              </code>
+            ))}
+          </li>
+        ))}
+      </ol>
+      {cierre.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+    </div>
+  </div>
+
+  <div class="parsons__vivo" data-parsons-vivo>
+    <div class="parsons__codigo">
+      {cabecera.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+      <ol class="parsons__bloques" role="list" aria-label="Bloques por ordenar" data-parsons-lista>
+        {desorden.map((b) => (
+          <li
+            class="parsons__bloque"
+            data-bloque
+            data-lugar={b.lugar === null ? 'no-va' : String(b.lugar)}
+            data-nombre={b.aviso}
+            data-porque={b.porque}
+          >
+            <span class="parsons__lugar" aria-hidden="true" data-parsons-numero>
+              {b.numero}
+            </span>
+            {b.vistas.map((v) => (
+              <code class="parsons__lineas" data-vista={v.vista}>
+                {v.lineas.map((l) => (
+                  <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+                    {l.frags.map((t) =>
+                      t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                    )}
+                  </span>
+                ))}
+              </code>
+            ))}
+            <div class="parsons__botones">
+              <button
+                class="parsons__boton"
+                type="button"
+                data-mover="arriba"
+                aria-disabled="true"
+                tabindex="-1"
+                data-parsons-inactivo
+              >
+                <span aria-hidden="true">↑</span>
+                <span class="visualmente-oculto">Subir «{b.aviso}»</span>
+              </button>
+              <button
+                class="parsons__boton"
+                type="button"
+                data-mover="abajo"
+                aria-disabled="true"
+                tabindex="-1"
+                data-parsons-inactivo
+              >
+                <span aria-hidden="true">↓</span>
+                <span class="visualmente-oculto">Bajar «{b.aviso}»</span>
+              </button>
+              <button
+                class="parsons__boton parsons__boton--no-va"
+                type="button"
+                data-descartar
+                aria-pressed="false"
+                aria-disabled="true"
+                tabindex="-1"
+                data-parsons-inactivo
+              >
+                No va<span class="visualmente-oculto">: «{b.aviso}»</span>
+              </button>
+            </div>
+            <p class="parsons__veredicto" data-veredicto></p>
+          </li>
+        ))}
+      </ol>
+      {cierre.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+    </div>
+    <div class="parsons__acciones">
+      <button
+        class="parsons__accion parsons__accion--principal"
+        type="button"
+        data-accion="comprobar"
+        aria-disabled="true"
+        tabindex="-1"
+        data-parsons-inactivo
+      >
+        Comprobar
+      </button>
+      <button
+        class="parsons__accion"
+        type="button"
+        data-accion="reiniciar"
+        aria-disabled="true"
+        tabindex="-1"
+        data-parsons-inactivo
+      >
+        Empezar de nuevo
+      </button>
+    </div>
+    <p class="parsons__resultado" role="status" data-resultado></p>
+    <p class="visualmente-oculto" aria-live="polite" data-anuncio></p>
+  </div>
+
+  <details class="parsons__solucion">
+    <summary>Ver la solución</summary>
+    <p class="parsons__en-letras">
+      Orden: {ordenEnLetras}. No {sobran === 1 ? 'va' : 'van'}: {noVanEnLetras}.
+    </p>
+    <div class="parsons__codigo">
+      {cabecera.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+      {solucion.map((b) =>
+        b.vistas.map((v) => (
+          <code class="parsons__lineas parsons__marco parsons__marco--cuerpo" data-vista={v.vista}>
+            {v.lineas.map((l) => (
+              <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+                {l.frags.map((t) =>
+                  t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                )}
+              </span>
+            ))}
+          </code>
+        )),
+      )}
+      {cierre.map((v) => (
+        <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
+          {v.lineas.map((l) => (
+            <span class="linea-partida parsons__linea" data-sangria={l.sangria}>
+              {l.frags.map((t) =>
+                t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+              )}
+            </span>
+          ))}
+        </code>
+      ))}
+    </div>
+    <p>{datos.explicacion}</p>
+    <ul class="parsons__porques">
+      {parsons.distractores.map((d) => (
+        <li>
+          <code>{d.nombre}</code> no va. {d.porque}
+        </li>
+      ))}
+    </ul>
+  </details>
+</section>
+
+<style>
+  .parsons {
+    margin-block: var(--espacio-6);
+    padding: var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .parsons__etiqueta {
+    margin: 0;
+    color: var(--materia-texto);
+    font-size: var(--boton-texto);
+    font-weight: 600;
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+  }
+
+  .parsons__titulo {
+    margin: var(--espacio-1) 0 0;
+    font-family: var(--fuente-display);
+  }
+
+  .parsons__consigna,
+  .parsons__guia {
+    margin-block: var(--espacio-2) var(--espacio-4);
+  }
+
+  .parsons__guia {
+    color: var(--color-muted-paper);
+  }
+
+  /*
+   * Qué cara se ve (como el simulador, Hito 3.3 A1). Base: la estática. Con JS,
+   * la viva desde el principio (inactiva hasta montar). Si la isla no carga
+   * (data-sin-isla) y al imprimir, otra vez la estática. Las letras de la
+   * solución solo sirven a la cara estática.
+   */
+  .parsons__vivo {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .parsons:not([data-sin-isla]) .parsons__vivo {
+      display: block;
+    }
+
+    .parsons:not([data-sin-isla]) .parsons__estatico,
+    .parsons:not([data-sin-isla]) .parsons__en-letras {
+      display: none;
+    }
+  }
+
+  @media print {
+    .parsons:not([data-sin-isla]) .parsons__vivo {
+      display: none;
+    }
+
+    .parsons:not([data-sin-isla]) .parsons__estatico,
+    .parsons:not([data-sin-isla]) .parsons__en-letras {
+      display: block;
+    }
+  }
+
+  /* --- El código: sobre ink, como los demás bloques de código --- */
+  .parsons__codigo {
+    --color-foco: var(--color-focus-ink);
+    padding-block: var(--espacio-3);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  /* `font: inherit` reactivaría las ligaduras (== o ->): se apagan aquí. */
+  .parsons__codigo,
+  .parsons__codigo * {
+    font-variant-ligatures: none;
+  }
+
+  .parsons .parsons__lineas {
+    display: block;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .parsons__linea {
+    display: block;
+  }
+
+  .parsons .parsons__marco {
+    padding-inline: var(--espacio-4);
+  }
+
+  .parsons .parsons__marco.parsons__marco--cuerpo {
+    padding-inline-start: calc(var(--espacio-4) + 4ch);
+  }
+
+  /* Notación: sin JavaScript (o con «punteros») se ve *(a + i). */
+  .parsons .parsons__lineas[data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .parsons .parsons__lineas[data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .parsons .parsons__lineas[data-vista='corchetes'] {
+    display: block;
+  }
+
+  .parsons__bloques {
+    margin: var(--espacio-2) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .parsons__bloque {
+    display: grid;
+    grid-template-columns: 2.5ch minmax(0, 1fr);
+    column-gap: 1.5ch;
+    align-items: center;
+    padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-3);
+    border-inline-start: 3px solid transparent;
+  }
+
+  .parsons__bloque + .parsons__bloque {
+    border-block-start: 1px solid var(--color-ink-soft);
+  }
+
+  .parsons__lugar {
+    align-self: start;
+    color: var(--color-muted);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Botones debajo del código en celular; a la derecha desde 40rem. */
+  .parsons__botones {
+    display: flex;
+    grid-column: 2;
+    gap: var(--espacio-2);
+    margin-block-start: var(--espacio-2);
+  }
+
+  .parsons__veredicto {
+    grid-column: 2;
+    margin: var(--espacio-2) 0 0;
+    font-family: var(--fuente-texto);
+    font-size: 0.9375rem;
+  }
+
+  .parsons__veredicto:empty {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    .parsons__bloque {
+      grid-template-columns: 2.5ch minmax(0, 1fr) auto;
+    }
+
+    .parsons__botones {
+      grid-row: 1;
+      grid-column: 3;
+      margin-block-start: 0;
+    }
+  }
+
+  @media (max-width: 39.99rem) {
+    .parsons {
+      padding: var(--espacio-4) var(--espacio-3);
+    }
+
+    .parsons__bloque {
+      padding-inline: var(--espacio-2) var(--espacio-3);
+    }
+
+    .parsons .parsons__codigo .parsons__marco {
+      padding-inline: var(--espacio-3);
+    }
+  }
+
+  .parsons__boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--zona-tactil);
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-code-base);
+    font-family: var(--fuente-texto);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .parsons__boton:hover {
+    background: var(--color-ink-soft);
+  }
+
+  .parsons__boton[aria-disabled='true'] {
+    border-color: var(--color-ink-soft);
+    background: var(--color-ink-soft);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+
+  .parsons__boton--no-va[aria-pressed='true'] {
+    border-color: var(--color-focus-ink);
+    background: var(--color-focus-ink);
+    color: var(--color-ink);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* «No va»: tachado, en muted y con filete discontinuo (nunca solo color ni opacidad). */
+  .parsons__bloque[data-descartado] {
+    border-inline-start-style: dashed;
+    border-inline-start-color: var(--color-muted);
+  }
+
+  .parsons__bloque[data-descartado] .parsons__lineas {
+    color: var(--color-muted);
+    text-decoration: line-through;
+  }
+
+  .parsons__bloque[data-descartado] .parsons__lineas :global(span) {
+    color: inherit;
+  }
+
+  .parsons__bloque[data-movido] {
+    background: var(--color-ink-soft);
+  }
+
+  /* Tras «Comprobar»: ✓ o ✗ en el lugar del número, filete y la razón escrita. */
+  .parsons__bloque[data-estado='bien'] {
+    border-inline-start-color: var(--color-success-ink);
+  }
+
+  .parsons__bloque[data-estado='mal'] {
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--color-error-ink);
+  }
+
+  .parsons__bloque[data-estado='bien'] .parsons__lugar,
+  .parsons__bloque[data-estado='bien'] .parsons__veredicto {
+    color: var(--color-success-ink);
+  }
+
+  .parsons__bloque[data-estado='mal'] .parsons__lugar,
+  .parsons__bloque[data-estado='mal'] .parsons__veredicto {
+    color: var(--color-error-ink);
+  }
+
+  .parsons__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin-block: var(--espacio-4) var(--espacio-2);
+  }
+
+  .parsons__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .parsons__accion:hover {
+    border-color: var(--materia-texto);
+  }
+
+  .parsons__accion--principal {
+    border-color: var(--materia-texto);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font-size: var(--boton-texto);
+    font-weight: 600;
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+  }
+
+  .parsons__accion[aria-disabled='true'] {
+    border-color: var(--color-paper-line);
+    background: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    cursor: not-allowed;
+  }
+
+  .parsons__resultado {
+    min-block-size: 1lh;
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .parsons__resultado[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .parsons__resultado[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  .parsons__solucion {
+    margin-block-start: var(--espacio-3);
+  }
+
+  .parsons__solucion summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-texto);
+    cursor: pointer;
+  }
+
+  .parsons__porques {
+    padding-inline-start: var(--espacio-5);
+  }
+
+  /*
+   * Impresión: el código en tinta sobre papel (el navegador no imprime fondos),
+   * como el Estudio. Va al final para ganar a las reglas de pantalla.
+   */
+  @media print {
+    .parsons__codigo {
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      box-shadow: none;
+      color: var(--color-text-dark);
+    }
+
+    .parsons__codigo :global(span) {
+      color: inherit;
+    }
+
+    .parsons__lugar {
+      color: var(--color-muted-paper);
+    }
+
+    .parsons__bloque + .parsons__bloque {
+      border-block-start-color: var(--color-paper-line);
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-parsons]');
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/parsons.ts'),
+      (m) => {
+        m.montarParsons(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

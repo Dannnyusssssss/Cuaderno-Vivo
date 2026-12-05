@@ -176,6 +176,16 @@ flowchart LR
 - **Práctica** (solo en el modo Completo). El campo `practica` de la unidad nombra los códigos con
   huecos y las trazas; el quiz sale del campo `quiz`. Cada parte se lee sin JavaScript y la isla
   `src/islands/practica.ts`, que se descarga al entrar en pantalla, agrega la corrección:
+  - **Problemas de Parsons** (`Parsons.astro`, van primero): ordenar el cuerpo de una función real
+    de `cpp/`. `src/lib/parsons.ts` lo construye en el build a partir de la cabecera que nombra la
+    unidad: cada sentencia es un bloque (sin los comentarios de línea entera), las que se juntan
+    van en uno, y los distractores no pueden estar en el código. Exige un solo orden válido: dos
+    bloques contiguos que, por los nombres que leen y escriben, podrían conmutarse deben ir juntos
+    o tener su orden fijado y explicado en la solución. El desorden es fijo (semilla a partir del
+    ejercicio). Como el simulador, el HTML trae la cara estática (bloques con letras) y la viva con
+    los controles inactivos; su isla propia, `src/islands/parsons.ts`, activa «↑», «↓», «No va» y
+    «Comprobar», que corrige con `src/lib/parsons-evaluar.ts` (fuera de orden = fuera de la
+    subsecuencia ordenada más larga).
   - **Huecos** (`Huecos.astro`): se marcan con `⟦…⟧` (nivel 1) y `⟪…⟫` (nivel 2) en
     `<archivo>.huecos`, junto al archivo real de `cpp/`; sin las marcas debe ser idéntico al real
     (lo exigen el build y `check:cpp`), así que se practica lo que se compila. Nivel 3: el archivo
@@ -360,7 +370,8 @@ anterior en cada push y pull request.
 
 - **Un ejercicio de C++:** crear su carpeta en `cpp/` con los archivos, los casos y el `meta.json`.
   `check:cpp` y los tests lo encuentran solos. Para practicarlo con huecos, agregar
-  `<archivo>.huecos` y nombrarlo en el campo `practica` de la unidad.
+  `<archivo>.huecos` y nombrarlo en el campo `practica` de la unidad; para ordenarlo, nombrar la
+  cabecera de una función en `practica.parsons`, con sus distractores y la explicación del orden.
 - **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente, con su guía
   de papel y sus pistas; las respuestas las calcula el motor.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`

@@ -1012,6 +1012,51 @@ describe('práctica', () => {
     expect(todas.some((e) => e.atributos.has('data-huecos-estatico'))).toBe(true);
     expect(todas.filter((e) => e.atributos.has('data-quiz-respuesta')).length).toBeGreaterThan(4);
   });
+
+  // Hito 3.3 B: Problema de Parsons en la Unidad 0, antes de los huecos.
+  it('la Unidad 0 tiene su Parsons: dos caras sin hidden, controles inactivos y solución', () => {
+    const u0 = paginasDeUnidad.find((p) => p === 'materias/estructura-de-datos/0/index.html');
+    expect(u0).toBeDefined();
+    const html = u0 === undefined ? '' : leerTexto(DIST, u0);
+    const todas = etiquetas(html);
+    const con = (atributo: string) => todas.filter((e) => e.atributos.has(atributo));
+    expect(con('data-parsons')).toHaveLength(1);
+    for (const cara of ['data-parsons-estatico', 'data-parsons-vivo']) {
+      expect(con(cara), cara).toHaveLength(1);
+      expect(
+        con(cara).every((e) => !e.atributos.has('hidden')),
+        cara,
+      ).toBe(true);
+    }
+    // Antes de los huecos, dentro de la Práctica.
+    const posicion = (atributo: string) => con(atributo)[0]?.posicion ?? -1;
+    const practica = todas.find((e) => e.atributos.get('id') === 'practica')?.posicion ?? -1;
+    expect(practica).toBeGreaterThan(-1);
+    expect(posicion('data-parsons')).toBeGreaterThan(practica);
+    expect(posicion('data-parsons')).toBeLessThan(posicion('data-huecos'));
+    // Seis bloques con su lugar y dos que no van, en un orden que no es el de la solución.
+    const lugares = con('data-bloque').map((e) => e.atributos.get('data-lugar'));
+    expect([...lugares].sort()).toEqual(['0', '1', '2', '3', '4', '5', 'no-va', 'no-va']);
+    expect(lugares.filter((l) => l !== 'no-va')).not.toEqual(['0', '1', '2', '3', '4', '5']);
+    // Hasta montar, todos los controles inactivos y fuera del orden de Tab.
+    const inactivos = con('data-parsons-inactivo');
+    expect(inactivos).toHaveLength(8 * 3 + 2);
+    expect(
+      inactivos.every(
+        (e) => e.atributos.get('aria-disabled') === 'true' && e.atributos.get('tabindex') === '-1',
+      ),
+    ).toBe(true);
+    // Los distractores llevan su porqué; los bloques reales, no.
+    expect(con('data-porque').map((e) => e.atributos.get('data-lugar'))).toEqual([
+      'no-va',
+      'no-va',
+    ]);
+    // La solución, plegada, con el porqué del orden.
+    expect(html).toMatch(/<summary[^>]*>Ver la solución<\/summary>/);
+    expect(html).toContain('En este curso copio siempre antes de liberar');
+    // La etiqueta, con sus espacios (sin «2sobran» por un salto de línea en el componente).
+    expect(html).toMatch(/>\s*Ordena el código · 8 líneas, 2 sobran\s*</);
+  });
 });
 
 describe('archivos de descarga del código', () => {

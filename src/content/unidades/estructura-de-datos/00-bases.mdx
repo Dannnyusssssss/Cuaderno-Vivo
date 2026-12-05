@@ -38,6 +38,22 @@ papel:
   - 'Comprobación rápida 1: cuenta los new y los delete del código; al terminar, debe haber tantas cajas tachadas como cajas creadas. Si sobra una sin tachar, es una fuga.'
   - 'Comprobación rápida 2: sigue cada flecha que quede y verifica que no llegue a una caja tachada; si llega, ese puntero está colgante y no se puede usar.'
 practica:
+  parsons:
+    - ejercicio: estructura-de-datos/00-bases/arreglo-copia
+      archivo: Arreglo.cpp
+      funcion: 'Arreglo& Arreglo::operator=(const Arreglo& otro) {'
+      titulo: 'El operator= de Arreglo'
+      consigna: 'Ordena el cuerpo de operator= para que a = b deje en a una copia con su propia memoria, sin fugas. Dos líneas no van: márcalas con «No va».'
+      juntar:
+        - ['datos = nuevo;', 'tam = otro.tam;']
+      ordenDelCurso:
+        - { antes: 'for (int i = 0; i < otro.tam; i++) {', despues: 'delete[] datos;' }
+      distractores:
+        - codigo: 'delete datos;'
+          porque: 'La memoria se pidió con new[]: se libera con delete[]. Con delete a secas, el resultado es comportamiento indefinido.'
+        - codigo: 'datos = otro.datos;'
+          porque: 'Copia solo la dirección: a y b quedarían apuntando a la misma memoria, que al final se liberaría dos veces.'
+      explicacion: 'Empiezo con el if: si es a = a, no hay nada que copiar y devuelvo *this. Después pido memoria nueva, copio en ella los valores de otro y solo entonces libero la vieja con delete[]. En este curso copio siempre antes de liberar: con el if, liberar primero también funcionaría para a = b, pero copiar primero no depende del if (sin él, liberando primero, a = a borraría sus propios datos antes de copiarlos). datos = nuevo va después del delete[]: si fuera antes, el delete[] liberaría la memoria nueva y la vieja quedaría perdida. tam = otro.tam puede ir antes o después de datos = nuevo; por eso van juntas. Al final, return *this devuelve el propio objeto a, y así funciona a = b = c.'
   huecos:
     - { ejercicio: estructura-de-datos/00-bases/intercambio, archivo: Intercambio.cpp }
     - { ejercicio: estructura-de-datos/00-bases/nodo-cadena, archivo: Nodo.cpp }
@@ -70,7 +86,7 @@ propuestos:
     antes:
       entra: 'Entran el tamaño (1 a 10), los valores, y la posición y el valor nuevo de la copia. Sale el original, igual tras cambiar la copia; después, con su primero y su último intercambiados, y al final las asignaciones a otro arreglo y a sí mismo.'
       memoria: 'En la pila, cada objeto Arreglo: su puntero datos y tam. En el heap, un bloque de enteros por objeto, pedido con new[] y devuelto con delete[] en su destructor.'
-      trampa: 'Copiar solo el puntero: dos objetos con un mismo bloque, que se libera dos veces al salir. Usar delete en vez de delete[]. Y en operator=, liberar antes de copiar: así, a = a borra sus propios datos.'
+      trampa: 'Copiar solo el puntero: dos objetos con un mismo bloque, que se libera dos veces al salir. Usar delete en vez de delete[]. Y en operator=, liberar antes de copiar: si falta el if, a = a borra sus propios datos.'
       dibujo: 'original y copia en la pila, cada uno con tam = 3 y su puntero datos; cada puntero lleva a su propio bloque del heap con 4, 7 y 1. Dos bloques, no uno compartido.'
       figura: arreglo-copia
     pistas:
@@ -650,7 +666,7 @@ liberación.
 <AntesDelTeclado
   entra="Entra el tamaño n, en el constructor. Sale un objeto que guarda n enteros: los pide al heap al nacer y los devuelve al morir."
   memoria="En la pila, el objeto: su puntero datos y tam. En el heap, los tam enteros, pedidos con new[]; el destructor los libera con delete[]."
-  trampa="Copiar solo el puntero: dos objetos con el mismo bloque, que se libera dos veces (doble liberación). En operator=, liberar antes de copiar: así, a = a borra sus propios datos."
+  trampa="Copiar solo el puntero: dos objetos con el mismo bloque, que se libera dos veces (doble liberación). En operator=, liberar antes de copiar: si falta el if, a = a borra sus propios datos."
   dibujo="El objeto a en la pila, con tam = 3 y datos con una dirección; en esa dirección del heap, un bloque de 3 enteros que el constructor dejó en 0."
   figura="arreglo"
 />

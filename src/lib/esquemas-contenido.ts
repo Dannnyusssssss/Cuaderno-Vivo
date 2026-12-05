@@ -462,6 +462,55 @@ const camposUnidad = z.strictObject(
      */
     practica: z.strictObject(
       {
+        /**
+         * Problemas de Parsons (Hito 3.3 B): el cuerpo de una función real, por
+         * bloques. Que la función exista, que el orden sea único y que los
+         * distractores no estén en el código lo comprueba el build
+         * (src/lib/parsons.ts).
+         */
+        parsons: z
+          .array(
+            z.strictObject(
+              {
+                ejercicio: z
+                  .string(tipo('un texto'))
+                  .regex(
+                    RUTA_EJERCICIO,
+                    'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+                  ),
+                archivo: z
+                  .string(tipo('un texto'))
+                  .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
+                funcion: texto(120),
+                titulo: texto(80),
+                consigna: texto(300),
+                juntar: z
+                  .array(z.array(texto(120), LISTA).min(2).max(4), LISTA)
+                  .max(4)
+                  .optional(),
+                ordenDelCurso: z
+                  .array(z.strictObject({ antes: texto(120), despues: texto(120) }, OBJETO), LISTA)
+                  .max(3)
+                  .optional(),
+                distractores: z
+                  .array(z.strictObject({ codigo: texto(80), porque: texto(240) }, OBJETO), LISTA)
+                  .min(1, 'Hace falta al menos un distractor.')
+                  .max(2, 'Como mucho 2 distractores.'),
+                explicacion: texto(700),
+              },
+              OBJETO,
+            ),
+            LISTA,
+          )
+          .max(2)
+          .superRefine(
+            sinRepetidos(
+              // Uno por archivo: el id del bloque sale del ejercicio y el archivo.
+              (p: { ejercicio: string; archivo: string }) => `${p.ejercicio}/${p.archivo}`,
+              'Parsons repetido (va uno por archivo).',
+            ),
+          )
+          .optional(),
         huecos: z
           .array(
             z.strictObject(

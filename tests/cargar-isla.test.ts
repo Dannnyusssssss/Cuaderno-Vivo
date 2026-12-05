@@ -74,10 +74,11 @@ describe('cada bloque vivo carga su isla con cargarIsla', () => {
     .map((a) => ({ archivo: a, texto: readFileSync(`src/components/${a}`, 'utf8') }));
   const conIsla = componentes.filter((c) => c.texto.includes("import('../islands/"));
 
-  it('hay cinco cargas perezosas (simulador, Estudio, huecos, quiz y trazas)', () => {
+  it('hay seis cargas perezosas (simulador, Estudio, Parsons, huecos, quiz y trazas)', () => {
     expect(conIsla.map((c) => c.archivo).sort()).toEqual([
       'Estudio.astro',
       'Huecos.astro',
+      'Parsons.astro',
       'Quiz.astro',
       'SimuladorMemoria.astro',
       'Traza.astro',

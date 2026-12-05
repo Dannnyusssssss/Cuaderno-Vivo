@@ -14,6 +14,7 @@
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
 import Abierto from '../layouts/Abierto.astro';
 import Huecos from './Huecos.astro';
+import Parsons from './Parsons.astro';
 import Propuestos from './Propuestos.astro';
 import Quiz from './Quiz.astro';
 import Sello from './Sello.astro';
@@ -263,6 +264,9 @@ const chips = (unidad.chips ?? []).map((c) => {
         <h2 class="bloque__titulo" id="practica-titulo">
           Práctica
         </h2>
+        {(unidad.practica.parsons ?? []).map((p) => (
+          <Parsons datos={p} />
+        ))}
         {unidad.practica.huecos.map((h) => (
           <Huecos ejercicio={h.ejercicio} archivo={h.archivo} />
         ))}
