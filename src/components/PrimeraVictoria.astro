@@ -16,7 +16,7 @@ import {
 } from '../engines/escenarios/primera-victoria.ts';
 import { sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo, leerMeta } from '../lib/ejercicios-cpp.ts';
-import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import { filasDeVictoria } from '../lib/primera-victoria.ts';
 import '../styles/codigo.css';
 
 interface Props {
@@ -30,47 +30,19 @@ if (!esIdPrimeraVictoria(id)) throw new Error(`PrimeraVictoria: id desconocido �
 // Con su tipo general (no el literal del registro): las comprobaciones de abajo valen para cualquiera.
 const victoria: DefinicionVictoria = PRIMERAS_VICTORIAS[id];
 const { ejercicio, archivo, desde, hasta } = victoria.codigo;
-if (leerMeta(ejercicio).ejemplo !== true) {
-  throw new Error(`PrimeraVictoria «${id}»: ${ejercicio} no es un ejercicio «ejemplo».`);
-}
-const todas = lineasResaltadas(leerArchivo(ejercicio, archivo).replace(/\n$/, ''));
-if (desde < 1 || hasta > todas.length || desde > hasta) {
-  throw new Error(`PrimeraVictoria «${id}»: tramo de código fuera del archivo.`);
-}
 const pasos = generarPasos(victoria.escenario);
-const tramo = todas.slice(desde - 1, hasta);
-// Un paso del motor y un texto por línea mostrada; si sobra o falta alguno, se detiene el build.
-if (pasos.length !== tramo.length || victoria.pasos.length !== tramo.length) {
-  throw new Error(
-    `PrimeraVictoria «${id}»: ${String(tramo.length)} líneas, ${String(pasos.length)} pasos del motor y ${String(victoria.pasos.length)} textos; hace falta uno de cada por línea.`,
-  );
-}
-// El tramo va dentro de main: se le quita la sangría común (cada línea se ve suelta).
-const textoDe = (l: (typeof tramo)[number]) => l.map((f) => f.texto).join('');
-if (tramo.some((l) => textoDe(l).trim() === '')) {
-  throw new Error(
-    `PrimeraVictoria «${id}»: el tramo tiene una línea en blanco (cada línea es un paso).`,
-  );
-}
-const comun = Math.min(...tramo.map((l) => /^ */.exec(textoDe(l))?.[0].length ?? 0));
-const lineas = tramo.map((l) => {
-  let quitar = comun;
-  return l
-    .map((f) => {
-      const corte = Math.min(quitar, f.texto.length - f.texto.trimStart().length);
-      quitar -= corte;
-      return { ...f, texto: f.texto.slice(corte) };
-    })
-    .filter((f) => f.texto !== '');
-});
-const filas = lineas.map((fragmentos, i) => {
-  const paso = pasos[i];
-  const texto = victoria.pasos[i];
-  // Las longitudes ya se comprobaron: esto solo estrecha el tipo.
-  if (paso === undefined || texto === undefined) {
-    throw new Error(`PrimeraVictoria «${id}»: falta el paso ${String(i + 1)}.`);
-  }
-  return { numero: i + 1, fragmentos, paso, texto };
+// Como antes: si no es un «ejemplo», el error es ese y el archivo ni se lee.
+const esEjemplo = leerMeta(ejercicio).ejemplo === true;
+// Validación y tramo en src/lib/primera-victoria.ts (cada rama de error tiene su test).
+const filas = filasDeVictoria({
+  id,
+  ejercicio,
+  esEjemplo,
+  texto: esEjemplo ? leerArchivo(ejercicio, archivo) : '',
+  desde,
+  hasta,
+  pasos,
+  textos: victoria.pasos,
 });
 const titulo = `victoria-${id}`;
 // Si ningún paso toca el heap, el dibujo muestra solo la pila (sin «Vacío» en cada paso).

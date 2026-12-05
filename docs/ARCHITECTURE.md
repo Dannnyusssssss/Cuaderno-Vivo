@@ -215,7 +215,9 @@ flowchart LR
     `AntesDelTeclado.astro`): bloques estáticos que pinta el build con el motor del simulador.
     «Primera victoria» muestra un ejemplo corto línea por línea, con una pregunta y la respuesta
     plegada (la frase del motor y el dibujo de la memoria); su registro está en
-    `src/engines/escenarios/primera-victoria.ts` y su código es un ejercicio «ejemplo» de `cpp/`.
+    `src/engines/escenarios/primera-victoria.ts` y su código es un ejercicio «ejemplo» de `cpp/`;
+    `src/lib/primera-victoria.ts` comprueba en el build que el tramo exista, no tenga líneas en
+    blanco y tenga un paso del motor y un texto por línea.
     La ficha trae cuatro preguntas fijas con su respuesta plegada y una figura de la memoria de la
     lista cerrada de `src/engines/escenarios/figuras.ts`. El dibujo de la memoria (pila y heap)
     tiene su hoja compartida, `src/styles/memoria.css`.

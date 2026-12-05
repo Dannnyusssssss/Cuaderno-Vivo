@@ -42,7 +42,20 @@ export function montarParsons(raiz: HTMLElement): void {
   const parte = (b: HTMLElement, selector: string): HTMLElement | null =>
     b.querySelector<HTMLElement>(selector);
 
+  /** Lo que espera al cuadro siguiente (resumen y aviso); se cancela si algo cambia antes. */
+  let resumenPendiente = 0;
+  let avisoPendiente = 0;
+  /** Vacía el aviso y lo escribe en el cuadro siguiente: el mismo texto se vuelve a anunciar. */
+  const avisar = (texto: string): void => {
+    anuncio.textContent = '';
+    cancelAnimationFrame(avisoPendiente);
+    avisoPendiente = requestAnimationFrame(() => {
+      anuncio.textContent = texto;
+    });
+  };
+
   const limpiar = (): void => {
+    cancelAnimationFrame(resumenPendiente);
     resultado.textContent = '';
     delete resultado.dataset['estado'];
     bloques().forEach((b, i) => {
@@ -70,7 +83,7 @@ export function montarParsons(raiz: HTMLElement): void {
     // Se mueve el vecino, no el bloque que tiene el foco: así el foco no se pierde.
     const vecino = hacia === 'arriba' ? bloque.previousElementSibling : bloque.nextElementSibling;
     if (vecino === null) {
-      anuncio.textContent = `«${nombre(bloque)}» ya está ${hacia} del todo.`;
+      avisar(`«${nombre(bloque)}» ya está ${hacia} del todo.`);
       return;
     }
     if (hacia === 'arriba') bloque.after(vecino);
@@ -80,7 +93,9 @@ export function montarParsons(raiz: HTMLElement): void {
     });
     actualizar();
     const todos = bloques();
-    anuncio.textContent = `«${nombre(bloque)}» pasa al lugar ${String(todos.indexOf(bloque) + 1)} de ${String(todos.length)}.`;
+    avisar(
+      `«${nombre(bloque)}» pasa al lugar ${String(todos.indexOf(bloque) + 1)} de ${String(todos.length)}.`,
+    );
   };
 
   const comprobar = (): void => {
@@ -103,7 +118,7 @@ export function montarParsons(raiz: HTMLElement): void {
     resultado.dataset['estado'] = correccion.completo ? 'bien' : 'mal';
     // En el cuadro siguiente: si el resumen es el mismo de antes, se vuelve a anunciar.
     const resumen = resumenParsons(correccion);
-    requestAnimationFrame(() => {
+    resumenPendiente = requestAnimationFrame(() => {
       resultado.textContent = resumen;
     });
   };
@@ -116,7 +131,7 @@ export function montarParsons(raiz: HTMLElement): void {
       parte(b, '[data-descartar]')?.setAttribute('aria-pressed', 'false');
     }
     actualizar();
-    anuncio.textContent = 'Los bloques vuelven al orden del principio.';
+    avisar('Los bloques vuelven al orden del principio.');
   };
 
   raiz.addEventListener('click', (e) => {
@@ -136,9 +151,9 @@ export function montarParsons(raiz: HTMLElement): void {
       bloque.toggleAttribute('data-descartado', ahora);
       boton.setAttribute('aria-pressed', String(ahora));
       limpiar();
-      anuncio.textContent = ahora
-        ? `«${nombre(bloque)}» marcada: no va.`
-        : `«${nombre(bloque)}» vuelve al código.`;
+      avisar(
+        ahora ? `«${nombre(bloque)}» marcada: no va.` : `«${nombre(bloque)}» vuelve al código.`,
+      );
     } else if (boton.dataset['accion'] === 'comprobar') {
       comprobar();
     } else if (boton.dataset['accion'] === 'reiniciar') {

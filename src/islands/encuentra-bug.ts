@@ -45,6 +45,9 @@ export function montarEncuentraBug(raiz: HTMLElement): void {
     destino.focus();
   };
 
+  /** El veredicto que espera al cuadro siguiente; se cancela si se reinicia antes. */
+  let pendiente = 0;
+
   const decir = (estado: 'bien' | 'mal' | 'neutro', fuerte: string, texto: string): void => {
     const negrita = document.createElement('strong');
     negrita.textContent = fuerte;
@@ -53,7 +56,8 @@ export function montarEncuentraBug(raiz: HTMLElement): void {
     // Se vacía y se escribe en el cuadro siguiente: si el texto es el mismo de
     // antes (la misma línea otra vez), el lector lo vuelve a anunciar.
     veredicto.replaceChildren();
-    requestAnimationFrame(() => {
+    cancelAnimationFrame(pendiente);
+    pendiente = requestAnimationFrame(() => {
       veredicto.replaceChildren(negrita, document.createTextNode(` ${texto}`));
     });
   };
@@ -105,6 +109,7 @@ export function montarEncuentraBug(raiz: HTMLElement): void {
   });
 
   reiniciar.addEventListener('click', () => {
+    cancelAnimationFrame(pendiente);
     resuelto = false;
     for (const l of lineas) {
       delete l.dataset['estado'];

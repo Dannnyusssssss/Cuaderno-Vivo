@@ -3,7 +3,7 @@ materia: estructura-de-datos
 unidad: '0'
 titulo: Antes de empezar
 subtemas: ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7']
-revisado: 2026-12-03
+revisado: 2026-12-05
 prerrequisitos: []
 frase: 'Cada variable es una caja con dirección: un puntero guarda la dirección de otra caja, y lo que pides con new lo devuelves con delete.'
 idea:
@@ -17,15 +17,15 @@ trampas:
   - error: 'Liberar con delete lo que se pidió con new[] (o con delete[] lo que se pidió con new).'
     explicacion: 'Síntoma: el programa a veces funciona y a veces se cae al terminar; es comportamiento indefinido, y el compilador no siempre avisa. Corrección: lo que se pide con new se libera con delete, y lo que se pide con new[], con delete[]. Antes de escribir el delete, mira cómo se escribió el new.'
   - error: 'Usar un puntero después de su delete (puntero colgante).'
-    explicacion: 'Síntoma: lees valores raros o el programa se cae lejos de la línea culpable, porque el puntero sigue guardando la dirección de un bloque ya liberado. Corrección: después de delete p; escribe p = NULL; y compara con NULL antes de usar un puntero. En la traza de la cadena (Práctica) el puntero queda marcado «colgante».'
+    explicacion: 'Síntoma: lees valores raros o el programa se cae lejos de la línea culpable, porque el puntero sigue guardando la dirección de un bloque ya liberado. Corrección: después de delete p; escribe p = NULL; y compara con NULL antes de usar un puntero. En el simulador de 0.2, justo después de delete p;, p aparece marcado como puntero colgante hasta que se pone en NULL.'
   - error: 'Liberar dos veces el mismo bloque (doble liberación).'
-    explicacion: 'Síntoma: el programa se cae al final o la memoria se corrompe; pasa cuando dos punteros, o dos objetos, guardan la misma dirección y cada uno hace su delete. Corrección: cada bloque tiene un solo dueño que lo libera una vez, y una clase con un puntero al heap copia en profundidad. Míralo en «¿Y si libero dos veces?» (0.4) y en «¿Y si no escribo el constructor de copia?» (0.5).'
+    explicacion: 'Síntoma: el programa se cae al final o la memoria se corrompe; pasa cuando dos punteros, o dos objetos, guardan la misma dirección y cada uno hace su delete. Corrección: cada bloque tiene un solo dueño que lo libera una vez, y una clase con un puntero al heap copia en profundidad. Míralo en «¿Y si libero dos veces?» (0.4, en el modo Completo) y en «¿Y si no escribo el constructor de copia?» (0.5).'
   - error: 'Olvidar el delete (fuga de memoria).'
-    explicacion: 'Síntoma: el programa no falla, pero cada bloque que se pide y no se devuelve queda perdido; en un programa que corre mucho tiempo, la memoria usada crece sin parar. Corrección: cada new tiene su delete en todos los caminos de salida; para liberar una cadena, guarda el siguiente antes del delete. Míralo en «¿Y si olvido el delete?» (0.4).'
+    explicacion: 'Síntoma: el programa no falla, pero cada bloque que se pide y no se devuelve queda perdido; en un programa que corre mucho tiempo, la memoria usada crece sin parar. Corrección: cada new tiene su delete en todos los caminos de salida; para liberar una cadena, guarda el siguiente antes del delete. Míralo en «¿Y si olvido el delete?» (0.4, en el modo Completo).'
   - error: 'Escribir *p + 1 cuando querías el elemento siguiente, *(p + 1).'
     explicacion: 'Síntoma: obtienes el primer valor más 1 en lugar del segundo elemento, porque el * se aplica antes que la suma. Corrección: con aritmética de punteros, primero los paréntesis y después el *: *(p + i) es lo mismo que p[i].'
   - error: 'Pasar por valor cuando la función debe cambiar la variable del que llama.'
-    explicacion: 'Síntoma: dentro de la función el cambio ocurre, pero al volver la variable original sigue igual, porque la función trabajó sobre una copia. Corrección: recibe int& (referencia) o int* (puntero, y llama con &x). Míralo con la variante «Por valor» del simulador de 0.3.'
+    explicacion: 'Síntoma: dentro de la función el cambio ocurre, pero al volver la variable original sigue igual, porque la función trabajó sobre una copia. Corrección: recibe int& (referencia) o int* (puntero, y llama con &x). Míralo con la variante «Por valor» del simulador de 0.3 (en el modo Completo).'
   - error: 'Escribir el cuerpo de una función en un .h que incluyen dos .cpp.'
     explicacion: 'Síntoma: cada .cpp compila bien, pero el enlazador falla con «multiple definition» (definición múltiple), porque la misma función quedó definida en los dos archivos objeto. Corrección: en el .h van las declaraciones, terminadas en punto y coma, y en el .cpp las definiciones con su cuerpo. Las guardas no lo evitan: solo impiden pegar el .h dos veces en el mismo .cpp.'
   - error: 'Leer una variable o un bloque de new[] antes de darle un valor.'
@@ -115,7 +115,7 @@ propuestos:
     pistas:
       papel: 'Una copia de verdad tiene sus propias hojas: copia cada valor, no la dirección del original. Si dos objetos comparten el bloque, cambiar uno cambia el otro y al final el bloque se libera dos veces.'
       memoria: 'Cada objeto guarda en la pila datos y tam; sus enteros viven en un bloque del heap pedido con new[] y que el destructor libera con delete[]. El constructor llena el bloque con ceros, porque new[] no lo limpia.'
-      estructura: 'Arreglo.h: int* datos, int tam y la regla de tres. En operator=: si this == &otro, devuelve *this; si no, copia en un bloque nuevo, libera el viejo con delete[], haz que datos apunte al nuevo, actualiza tam y devuelve *this.'
+      estructura: 'Arreglo.h: int* datos, int tam, Arreglo(int n) y la regla de tres. La condición clave de operator= es this == &otro. Después hay cuatro tareas, aquí en desorden: liberar la vieja, actualizar datos y tam, copiar los valores y pedir memoria nueva. Ordénalas: ¿qué pasa si liberas antes de copiar?'
 quiz:
   - pregunta: Con int* datos, ¿cómo se escribe datos[j + 1] con aritmética de punteros?
     opciones: ['*(datos + j + 1)', '*datos + j + 1', 'datos + j + 1', '&(datos + j + 1)']
@@ -158,16 +158,16 @@ quiz:
     opciones: ['delete datos;', 'datos = NULL;', 'delete[] *datos;', 'delete[] datos;']
     correcta: 3
     explicacion: Lo que se pide con new[] se libera con delete[], y lo que se pide con new, con delete; mezclarlos es comportamiento indefinido. datos = NULL sin liberar pierde la dirección del bloque (una fuga), y *datos es un int, no un puntero, así que delete[] *datos no compila.
-  - pregunta: p apunta a un int del heap y se ejecuta delete p;. ¿Qué guarda p justo después?
+  - pregunta: p apunta a un int del heap. Se ejecuta delete p; y, justo después, *p = 3;. ¿Qué pasa?
     opciones:
       [
-        'NULL, porque delete lo limpia',
-        'El valor 0',
-        'La misma dirección, de un bloque ya liberado: p queda colgante',
-        'Nada: delete borra también la variable p',
+        'Se guarda 3 en un bloque nuevo que pide el propio *p',
+        'Se escribe en un bloque ya liberado: es comportamiento indefinido',
+        'El compilador da un error y no deja compilar',
+        'Nada: delete dejó p en NULL y la línea se ignora',
       ]
-    correcta: 2
-    explicacion: delete libera el bloque al que apunta p, pero no cambia p, que sigue guardando la dirección vieja. Usarla es comportamiento indefinido; por eso después se escribe p = NULL. La variable p sigue existiendo hasta que termina su ámbito.
+    correcta: 1
+    explicacion: 'delete libera el bloque, pero p sigue guardando su dirección (queda colgante). Escribir ahí es comportamiento indefinido: puede no notarse o corromper otra cosa, y el compilador no lo detecta. Por eso, después de delete p; se escribe p = NULL; y se compara con NULL antes de usar un puntero.'
 recordar:
   - 'El preprocesador pega los #include, el compilador traduce cada .cpp por separado y el enlazador une los archivos objeto en el ejecutable.'
   - 'En el .h van las declaraciones, protegidas con guardas #ifndef; en el .cpp, las definiciones con su cuerpo.'
@@ -669,18 +669,19 @@ El constructor de copia y `operator=` se escriben distinto y corren en momentos 
 
 <Esencial>
 
-Con `otro` ya creado, `otro = copia;` corre `operator=`, que libera el bloque viejo de la
-izquierda. Dentro de `operator=`, `this` apunta al objeto de la izquierda y el parámetro `otro`
-es el de la derecha (en `otro = copia;`, es `copia`). Si liberara antes de copiar, `a = a`
-borraría sus propios datos: por eso se revisa si es el mismo objeto (`this == &otro`). `Arreglo` copia primero y libera después, así que ese `if` solo
+En `main`, con `otro` ya creado, `otro = copia;` corre `operator=`, que libera el bloque viejo de
+la izquierda. Ojo con los nombres: dentro de `operator=`, `this` apunta al `otro` de `main` (el de
+la izquierda) y el parámetro, que también se llama `otro`, es `copia` (el de la derecha). Si se
+liberara antes de copiar y no hubiera el `if`, una autoasignación como `copia = copia` borraría
+sus propios datos antes de copiarlos: por eso se revisa si es el mismo objeto (`this == &otro`). `Arreglo` copia primero y libera después, así que ese `if` solo
 le ahorra trabajo inútil; escríbelo siempre.
 
 </Esencial>
 
-El simulador sigue `main.cpp` del ejercicio `Arreglo`: el original con sus valores, la copia con
-su propio bloque, `operator=` y los tres destructores en orden inverso al de creación. La variante
-«¿Y si no escribo el constructor de copia?» muestra la copia superficial que termina en doble
-liberación.
+El simulador sigue `main.cpp` del ejercicio `Arreglo` línea por línea: el original, la copia,
+`operator=` y los destructores. Antes de avanzar en los pasos clave, te pregunta qué crees que
+pasará. La variante «¿Y si no escribo el constructor de copia?» muestra qué pasa con una copia
+superficial.
 
 <SimuladorMemoria escenario="arreglo-copia" esencial />
 
@@ -767,8 +768,9 @@ Cada unidad sigue el mismo método de cinco pasos. Hazlos en orden:
    Completo) con tus propios datos, sin el simulador.
 4. **Lee el código completo.** Ubica en el código cada paso del dibujo; el <Clave significa="La parte del código (la clase o las funciones) que en el examen escrito te piden escribir de memoria; el resto es el programa que la rodea.">núcleo de examen</Clave> es lo
    que debes poder escribir de memoria.
-5. **Practica** (en el modo Completo). Huecos de nivel 1, después 2 y después 3 (de memoria); el
-   quiz, las trazas a mano y los ejercicios propuestos, con las pistas de a una.
+5. **Practica** (en el modo Completo). Ordena el código (Parsons); haz los huecos de nivel 1,
+   después 2 y después 3 (de memoria); el quiz, las trazas a mano, «Encuentra el bug» y los
+   ejercicios propuestos, con las pistas de a una.
 
 </Esencial>
 
@@ -781,9 +783,9 @@ Cada unidad sigue el mismo método de cinco pasos. Hazlos en orden:
   la noche antes del examen.
 
 <NotaAdhesiva esencial>
-  Prueba sin ayudas: el modo «Lápiz / Sin pista» tapa la explicación. En las trazas se destapa al
-  comprobar tu respuesta; en los simuladores, cuando pides «Ver pista». Primero el papel, después
-  compruebas.
+  Prueba sin ayudas: el modo «Lápiz / Sin pista» tapa la explicación. En las trazas (Práctica, en el
+  modo Completo) se destapa al comprobar tu respuesta; en los simuladores, cuando pides «Ver pista».
+  Primero el papel, después compruebas.
 </NotaAdhesiva>
 
 **Consejos para la hoja del examen.** Escribe primero el <Clave significa="Lo primero que se escribe en la hoja: el encabezado de la función, las llaves y los ciclos, sin el cuerpo; después se llena.">esqueleto</Clave> (encabezado de la función,

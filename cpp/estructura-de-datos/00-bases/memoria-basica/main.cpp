@@ -45,7 +45,7 @@ int main() {
     // Se escribe a traves de p: cambia el int del heap, x sigue igual.
     *p = *p * 2;
     cout << "x = " << x << ", *p = " << *p << endl;
-    // Cada new tiene su delete. Despues, p queda en NULL para no usarlo colgante.
+    // Cada new tiene su delete. Despues se limpia p.
     delete p;
     p = NULL;
 

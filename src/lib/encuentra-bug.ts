@@ -11,6 +11,8 @@ export const TRAMO_MIN = 6;
 export const TRAMO_MAX = 10;
 /** Tope del archivo `.bug` (los del curso pesan pocos KB). */
 const TOPE_CARACTERES = 200_000;
+/** El mismo tope en bytes, para comprobarlo antes de leer (UTF-8: hasta 4 bytes por carácter). */
+export const TOPE_BUG_BYTES = TOPE_CARACTERES * 4;
 
 export class ErrorBug extends Error {}
 

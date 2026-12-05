@@ -46,6 +46,13 @@ describe('bugDe: el .bug contra el archivo real', () => {
     );
   });
 
+  it('falla si el archivo es demasiado grande, o si falta el .bug del archivo', () => {
+    expect(() => bugDe('x'.repeat(200_001), real)).toThrow(/demasiado grande/);
+    expect(tieneBug(RUTA, 'Nodo.cpp')).toBe(false);
+    expect(() => leerBugDe(RUTA, 'Nodo.cpp')).toThrow(/falta «Nodo\.cpp\.bug»/);
+    expect(() => leerBugDe(RUTA, 'NoListado.cpp')).toThrow(/no está en la lista de archivos/);
+  });
+
   it('falla si cambia la cantidad de líneas', () => {
     expect(() => bugDe(`${conLinea(61, `x; ${MARCA_CULPABLE}`)}\nextra`, real)).toThrow(
       /líneas y el archivo real/,

@@ -7,7 +7,7 @@
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { bugDe, ErrorBug, type ArchivoBug } from './encuentra-bug.ts';
+import { bugDe, ErrorBug, TOPE_BUG_BYTES, type ArchivoBug } from './encuentra-bug.ts';
 import { ErrorHuecos, huecosDe, type ArchivoHuecos } from './huecos.ts';
 import { esquemaMetaEjercicio, type MetaEjercicio } from './meta-ejercicio.ts';
 import { RUTA_EJERCICIO } from './nombres-cpp.ts';
@@ -181,8 +181,13 @@ export function leerBugDe(ruta: string, archivo: string, raiz?: string): Archivo
   if (!existsSync(ubicacion)) {
     throw new Error(`cpp/${ruta}: falta «${archivoBug(archivo)}».`);
   }
-  if (lstatSync(ubicacion).isSymbolicLink()) {
+  const info = lstatSync(ubicacion);
+  if (info.isSymbolicLink()) {
     throw new Error(`cpp/${ruta}/${archivoBug(archivo)} es un enlace simbólico.`);
+  }
+  // El tope antes de leer: un archivo enorme no llega a cargarse en memoria.
+  if (info.size > TOPE_BUG_BYTES) {
+    throw new Error(`cpp/${ruta}/${archivoBug(archivo)}: el archivo es demasiado grande.`);
   }
   const texto = readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
   try {
