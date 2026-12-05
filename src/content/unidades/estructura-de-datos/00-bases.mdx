@@ -45,23 +45,38 @@ practica:
   trazas: [intercambio, nodo-cadena, arreglo-copia]
 propuestos:
   - ejercicio: estructura-de-datos/00-bases/intercambio
+    antes:
+      entra: 'Entran x e y, dos int que lee main. No sale nada (las tres funciones son void): main copia x e y en un par para cada versión, y solo cambian los pares de la versión por referencia y de la de punteros.'
+      memoria: 'Todo en la pila: en main, x, y y las copias de cada versión. En cada llamada por valor o por puntero, un marco con a, b y aux; por referencia, a y b son otros nombres de las variables de main.'
+      trampa: 'Por valor, la función intercambia sus copias y el par de main queda igual. Con punteros, que a o b valgan NULL.'
+      dibujo: 'xp e yp en el marco de main; en el de intercambiarPuntero, a y b, con una flecha de a hasta xp y otra de b hasta yp. En el dibujo de abajo, cada flecha es la dirección que guarda el puntero: a guarda la de xp y b, la de yp.'
+      figura: intercambio
     pistas:
-      - 'Empieza por Intercambio.h: son tres declaraciones que solo cambian en cómo reciben los dos enteros (int, int& e int*).'
-      - 'Las tres funciones usan una variable aux: guarda el primero antes de pisarlo con el segundo.'
-      - 'En la versión con punteros, intercambia lo apuntado (*a y *b), no los punteros; y si alguno vale NULL, sal sin hacer nada.'
-      - 'En main, la versión con punteros se llama con &x y &y; las otras dos, con x e y.'
+      papel: 'Para intercambiar el contenido de dos vasos hace falta un tercero: guarda el primero antes de pisarlo con el segundo. Las tres versiones lo hacen igual.'
+      memoria: 'Por valor, a y b son copias en el marco de la función: cambiarlas no toca x ni y. Con punteros, a y b guardan dónde están x e y: intercambia lo apuntado (*a y *b), no los punteros, y si alguno vale NULL, sal sin hacer nada.'
+      estructura: 'Empieza por Intercambio.h: tres declaraciones que solo cambian el parámetro, (int a, int b), (int& a, int& b) e (int* a, int* b). En main, la de punteros se llama con las direcciones de las dos variables (&xp y &yp); las otras dos, con las variables.'
   - ejercicio: estructura-de-datos/00-bases/nodo-cadena
+    antes:
+      entra: 'Entran tres enteros, uno por nodo. Sale la cadena en pantalla, del primero al tercero; al terminar no queda ningún nodo en el heap.'
+      memoria: 'En la pila de main, los punteros primero, segundo, tercero y aux. En el heap, los tres nodos (dato y sig), creados con new y liberados con delete uno por uno.'
+      trampa: 'Leer aux->getSig() después de delete aux: ese nodo ya no existe. Y olvidar un delete: el nodo queda en el heap sin nadie que lo libere (fuga).'
+      dibujo: 'primero, segundo y tercero en la pila, cada uno con una flecha a su nodo del heap. Del sig del primer nodo sale una flecha al segundo y del segundo, al tercero; el sig del tercero es NULL. En el dibujo de abajo, cada flecha es la dirección que guarda el puntero.'
+      figura: nodo-cadena
     pistas:
-      - 'Nodo tiene dos campos privados: int dato y Nodo* sig. El constructor guarda el dato y deja sig en NULL.'
-      - 'En main, crea los tres nodos con new y enlázalos con setSig: el primero con el segundo y el segundo con el tercero.'
-      - 'Para mostrar la cadena, recorre con un puntero aux desde el primero hasta que valga NULL, avanzando con getSig.'
-      - 'Para liberar, guarda aux->getSig() en otra variable antes de delete aux: después del delete ya no puedes leerlo.'
+      papel: 'Dibuja tres cajas en fila, cada una con su dato y una flecha a la siguiente; la última apunta a NULL. Mostrar es seguir las flechas hasta NULL; liberar es borrar una caja solo después de anotar cuál es la siguiente.'
+      memoria: 'Los nodos viven en el heap (new) y los punteros, en la pila de main. Al liberar, guarda aux->getSig() en otra variable antes de delete aux: después del delete ese nodo ya no existe y leerlo es comportamiento indefinido.'
+      estructura: 'Nodo: dos campos privados, int dato y Nodo* sig, y un constructor que deja sig en NULL. En main: tres new Nodo y dos setSig para enlazar. Dos recorridos con while (aux != NULL) que avanzan con getSig: uno en la función que muestra y otro en main, que libera.'
   - ejercicio: estructura-de-datos/00-bases/arreglo-copia
+    antes:
+      entra: 'Entran el tamaño (1 a 10), los valores, y la posición y el valor nuevo que se escriben en la copia. Sale el original, que no cambia, y después las asignaciones a otro arreglo y a sí mismo.'
+      memoria: 'En la pila, cada objeto Arreglo: su puntero datos y tam. En el heap, un bloque de enteros por objeto, pedido con new[] y devuelto con delete[] en su destructor.'
+      trampa: 'Copiar solo el puntero: dos objetos con un mismo bloque, que se libera dos veces al salir. Usar delete en vez de delete[]. Y en operator=, liberar antes de copiar: así, a = a borra sus propios datos.'
+      dibujo: 'original y copia en la pila, cada uno con tam = 3 y su puntero datos; cada puntero lleva a su propio bloque del heap con 4, 7 y 1. Dos bloques, no uno compartido.'
+      figura: arreglo-copia
     pistas:
-      - 'Escribe primero Arreglo.h: los dos campos privados (int* datos e int tam) y las firmas de la regla de tres.'
-      - 'El constructor pide new int[tam] y lo llena con ceros, porque new[] no limpia el bloque.'
-      - 'Copia profunda: el constructor de copia pide un bloque propio y copia cada valor con un ciclo; nunca copies solo el puntero.'
-      - 'En operator=, si this == &otro devuelve *this; si no, copia en un bloque nuevo, libera el viejo con delete[] y devuelve *this.'
+      papel: 'Una copia de verdad tiene sus propias hojas: copia cada valor, no la dirección del original. Si dos objetos comparten el bloque, cambiar uno cambia el otro y al final el bloque se libera dos veces.'
+      memoria: 'Cada objeto guarda en la pila datos y tam; sus enteros viven en un bloque del heap pedido con new[] y que el destructor libera con delete[]. El constructor llena el bloque con ceros, porque new[] no lo limpia.'
+      estructura: 'Arreglo.h: int* datos, int tam y la regla de tres. En operator=: si this == &otro, devuelve *this; si no, copia en un bloque nuevo, libera el viejo con delete[], haz que datos apunte al nuevo, actualiza tam y devuelve *this.'
 quiz:
   - pregunta: Con int* datos, ¿cómo se escribe datos[j + 1] con aritmética de punteros?
     opciones: ['*(datos + j + 1)', '*datos + j + 1', 'datos + j + 1', '&(datos + j + 1)']
@@ -332,6 +347,8 @@ importa es qué apunta a qué. Prueba con tus datos y avanza con «Siguiente».
 
 ## 0.3 Punteros y referencias
 
+<PrimeraVictoria id="punteros" />
+
 <Definicion termino="Puntero" esencial>
 
 Una variable que guarda una dirección. `int* p` guarda la dirección de un `int`. Con `*p` se llega
@@ -554,6 +571,14 @@ guarda enteros en el heap; la verás más abajo):
 
 `Nodo` es la pieza de las listas, pilas y colas enlazadas: un dato y un puntero al siguiente.
 
+<AntesDelTeclado
+  entra="Entra un int, el dato. Sale un nodo con ese dato y todavía sin siguiente."
+  memoria="En la pila, el puntero que guarda dónde está el nodo. En el heap, el nodo (dato y sig), creado con new: vive hasta su delete."
+  trampa="Dejar sig sin inicializar: apuntaría a cualquier parte. El constructor lo deja en NULL, y el último nodo de una cadena siempre apunta a NULL."
+  dibujo="p en la pila guarda una dirección; en esa dirección del heap, una caja con dos compartimentos: dato con 5 y sig con NULL."
+  figura="nodo"
+/>
+
 <Estudio estudio="nodo-h" esencial />
 
 <Estudio estudio="nodo-cpp" esencial />
@@ -620,6 +645,14 @@ liberación.
 <SimuladorMemoria escenario="arreglo-copia" esencial />
 
 ### La clase Arreglo, línea por línea
+
+<AntesDelTeclado
+  entra="Entra el tamaño n, en el constructor. Sale un objeto que guarda n enteros: los pide al heap al nacer y los devuelve al morir."
+  memoria="En la pila, el objeto: su puntero datos y tam. En el heap, los tam enteros, pedidos con new[]; el destructor los libera con delete[]."
+  trampa="Copiar solo el puntero: dos objetos con el mismo bloque, que se libera dos veces (doble liberación). En operator=, liberar antes de copiar: así, a = a borra sus propios datos."
+  dibujo="El objeto a en la pila, con tam = 3 y datos con una dirección; en esa dirección del heap, un bloque de 3 enteros que el constructor dejó en 0."
+  figura="arreglo"
+/>
 
 <Estudio estudio="arreglo-h" />
 

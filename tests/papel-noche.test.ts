@@ -165,6 +165,7 @@ describe('piezas del papel de noche en los componentes', () => {
     ['src/components/Traza.astro', '.traza__pre'],
     ['src/components/Huecos.astro', '.huecos__codigo'],
     ['src/components/PaginaUnidad.astro', '.teoria :global(pre)'],
+    ['src/components/PrimeraVictoria.astro', '.victoria .victoria__codigo'],
   ] as const;
 
   it.each(BLOQUES_SOBRE_INK)('%s %s lleva el filete del papel de noche', (archivo, selector) => {

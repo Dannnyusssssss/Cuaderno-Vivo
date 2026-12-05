@@ -326,6 +326,36 @@ export function construirTemarios(
 // Unidades (src/content/unidades/<materia>/<archivo>.mdx): la anatomía completa
 // de una unidad en el frontmatter.
 
+/**
+ * Dibujos de la memoria que puede traer «Antes de tocar el teclado» (lista
+ * blanca): cada uno es un escenario de src/engines/escenarios/figuras.ts.
+ */
+export const FIGURAS_MEMORIA = [
+  'nodo',
+  'arreglo',
+  'intercambio',
+  'nodo-cadena',
+  'arreglo-copia',
+] as const;
+export type FiguraMemoria = (typeof FIGURAS_MEMORIA)[number];
+
+/**
+ * «Antes de tocar el teclado» (DESIGN.md §5): la respuesta corta a cada una de
+ * las cuatro preguntas fijas y el dibujo de la cuarta. Lo usan el frontmatter de
+ * un propuesto y el componente en la teoría (que valida sus props con esto).
+ */
+export const esquemaAntesDelTeclado = z.strictObject(
+  {
+    entra: texto(240),
+    memoria: texto(240),
+    trampa: texto(240),
+    dibujo: texto(300),
+    figura: z.enum(FIGURAS_MEMORIA, 'Figura de memoria desconocida.'),
+  },
+  OBJETO,
+);
+export type AntesDelTeclado = z.infer<typeof esquemaAntesDelTeclado>;
+
 export const MINIMOS_UNIDAD = {
   idea: [3, 5],
   trampas: 3,
@@ -487,10 +517,16 @@ const camposUnidad = z.strictObject(
                 RUTA_EJERCICIO,
                 'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
               ),
-            pistas: z
-              .array(texto(300), LISTA)
-              .min(1, 'Cada ejercicio propuesto lleva al menos una pista.')
-              .max(4, 'Como mucho 4 pistas por ejercicio.'),
+            /**
+             * Escalera de pistas (DOMAIN.md §9): tres niveles fijos y en este orden;
+             * cada resumen dice qué ayuda da antes de abrirla.
+             */
+            pistas: z.strictObject(
+              { papel: texto(300), memoria: texto(300), estructura: texto(300) },
+              OBJETO,
+            ),
+            /** «Antes de tocar el teclado»: entre el enunciado y las pistas. */
+            antes: esquemaAntesDelTeclado.optional(),
           },
           OBJETO,
         ),

@@ -116,8 +116,8 @@ flowchart LR
   simulador, las líneas largas se parten con sangría colgante (`data-sangria`, `codigo.css`). Todo
   con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
-  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave` y `Critico`, en el
-  registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
+  `PrimeraVictoria` y `AntesDelTeclado`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -175,9 +175,20 @@ flowchart LR
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
   - **Ejercicios propuestos** (`Propuestos.astro`, campo `propuestos`): cada uno es un ejercicio de
-    `cpp/`; su nivel, título y enunciado salen de su `meta.json`. Las pistas se abren de a una
-    (cada una dentro de la anterior, con `<details>`, sin JavaScript) y la solución es su código
-    completo (`BloqueCodigo` con `uso="solucion"`, que cambia el título y los ids).
+    `cpp/`; su nivel, título y enunciado salen de su `meta.json`. Puede traer la ficha «Antes de
+    tocar el teclado» (campo `antes`) entre el enunciado y las pistas. Las pistas son tres, con
+    nivel fijo y en orden (`papel`, `memoria`, `estructura`), y cada resumen dice qué ayuda da
+    antes de abrirla; se abren de a una (cada una dentro de la anterior, con `<details>`, sin
+    JavaScript). La solución es su código completo (`BloqueCodigo` con `uso="solucion"`, que
+    cambia el título y los ids).
+  - **Primera victoria y Antes de tocar el teclado** (`PrimeraVictoria.astro`,
+    `AntesDelTeclado.astro`): bloques estáticos que pinta el build con el motor del simulador.
+    «Primera victoria» muestra un ejemplo corto línea por línea, con una pregunta y la respuesta
+    plegada (la frase del motor y el dibujo de la memoria); su registro está en
+    `src/engines/escenarios/primera-victoria.ts` y su código es un ejercicio «ejemplo» de `cpp/`.
+    La ficha trae cuatro preguntas fijas con su respuesta plegada y una figura de la memoria de la
+    lista cerrada de `src/engines/escenarios/figuras.ts`. El dibujo de la memoria (pila y heap)
+    tiene su hoja compartida, `src/styles/memoria.css`.
 
   La corrección (`src/lib/practica.ts`) recorre lo que escribe el lector carácter por carácter, sin
   expresiones regulares y con topes, y lo compara con respuestas que el build ya dejó normalizadas
@@ -252,7 +263,9 @@ flowchart LR
 
 Cada ejercicio vive en `cpp/<materia>/<unidad>/<ejercicio>/`. Su `meta.json` lista los archivos,
 los casos de prueba, el núcleo de examen (una clase, un método `Clase::metodo` o una función
-libre) y el diagrama de clases, que falta solo si ningún `.h` declara una clase. `npm run check:cpp` (`scripts/check-cpp.ts`):
+libre) y el diagrama de clases, que falta solo si ningún `.h` declara una clase. Un ejercicio
+marcado `"ejemplo": true` es un ejemplo corto de la teoría: solo `main.cpp`, sin núcleo ni
+diagrama y con un caso; no puede ser un ejercicio propuesto. `npm run check:cpp` (`scripts/check-cpp.ts`):
 
 - compila solo los archivos que declara el `meta.json`, con todas las advertencias activadas y
   tratadas como errores (g++ o MSVC);

@@ -15,6 +15,8 @@ import Estudio from './Estudio.astro';
 import Uml from './Uml.astro';
 import Clave from './Clave.astro';
 import Critico from './Critico.astro';
+import PrimeraVictoria from './PrimeraVictoria.astro';
+import AntesDelTeclado from './AntesDelTeclado.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -30,4 +32,6 @@ export const componentesMdx = {
   Uml,
   Clave,
   Critico,
+  PrimeraVictoria,
+  AntesDelTeclado,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

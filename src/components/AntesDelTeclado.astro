@@ -1,0 +1,141 @@
+---
+// «Antes de tocar el teclado» (DESIGN.md §5): ficha para pensar en papel antes
+// de escribir código, con las cuatro preguntas fijas y, plegada en cada una, una
+// respuesta corta para comparar. La cuarta trae un dibujo de la memoria que
+// calcula el motor del simulador en el build. Sin JS. Va en la teoría (solo en
+// Completo: no lleva `esencial`) y en un propuesto, entre el enunciado y las
+// pistas (desde su frontmatter). Al imprimir salen solo las preguntas.
+import DibujoMemoria from './DibujoMemoria.astro';
+import { FIGURAS } from '../engines/escenarios/figuras.ts';
+import { generarPasos } from '../engines/memoria.ts';
+import { esquemaAntesDelTeclado } from '../lib/esquemas-contenido.ts';
+
+type Props = Record<string, unknown>;
+
+// En MDX no hay comprobación de tipos: lista blanca de props, textos con tope y figura conocida.
+// Lo único que se descarta antes es el atributo de alcance que Astro añade cuando la
+// ficha se pinta dentro de un componente con estilos propios (Propuestos).
+const props = Object.fromEntries(
+  Object.entries(Astro.props).filter(([clave]) => !/^data-astro-cid-[a-z0-9]+$/.test(clave)),
+);
+const resultado = esquemaAntesDelTeclado.safeParse(props);
+if (!resultado.success) {
+  const motivos = resultado.error.issues
+    .map((i) => `${i.path.map(String).join('.') || 'props'}: ${i.message}`)
+    .join('; ');
+  throw new Error(`AntesDelTeclado: ${motivos}`);
+}
+const { entra, memoria, trampa, dibujo, figura } = resultado.data;
+const ultimo = generarPasos(FIGURAS[figura]).at(-1);
+if (ultimo === undefined) throw new Error(`AntesDelTeclado: la figura «${figura}» no tiene pasos.`);
+// Una figura fija: sin el acento de «cambió en este paso».
+const paso = { ...ultimo, cambios: [] };
+
+const preguntas = [
+  { pregunta: '¿Qué entra y qué sale?', respuesta: entra },
+  { pregunta: '¿Qué vive en la pila y qué en el heap?', respuesta: memoria },
+  { pregunta: '¿Cuál es el caso trampa?', respuesta: trampa },
+  { pregunta: 'Dibújalo en cajas y flechas.', respuesta: dibujo },
+];
+---
+
+<div class="antes" data-antes-del-teclado>
+  <p class="antes__etiqueta">Antes de tocar el teclado</p>
+  <p class="antes__guia">Contesta en papel. Después abre cada respuesta y compara.</p>
+  <ol class="antes__preguntas">
+    {preguntas.map((p, i) => (
+      <li class="antes__pregunta">
+        <details>
+          <summary class="antes__resumen">
+            <span class="antes__num">{`${String(i + 1)}.`}</span> {p.pregunta}
+          </summary>
+          <p class="antes__respuesta">{p.respuesta}</p>
+          {i === preguntas.length - 1 && (
+            <div class="antes__dibujo">
+              <DibujoMemoria paso={paso} regiones={false} />
+            </div>
+          )}
+        </details>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  /* Una ficha suelta sobre la hoja: la Tarjeta (paper, sombra suave, radio 14 px).
+     Selectores con la raíz delante: no pierden frente a los márgenes de la teoría. */
+  .antes {
+    margin-block: var(--espacio-5);
+    padding: var(--espacio-4) var(--espacio-5);
+    border: 1px solid transparent;
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    box-shadow: var(--sombra-suave);
+  }
+
+  /* Papel de noche: la sombra no se ve sobre el papel oscuro; un filete marca la ficha. */
+  @media screen and (prefers-color-scheme: dark) {
+    :global(.ambiente-papel) .antes {
+      border-color: var(--color-paper-line);
+    }
+  }
+
+  .antes .antes__etiqueta {
+    margin: 0;
+    color: var(--materia-texto);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .antes .antes__guia {
+    margin: var(--espacio-1) 0 var(--espacio-2);
+    color: var(--color-muted-paper);
+  }
+
+  .antes .antes__preguntas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .antes .antes__pregunta + .antes__pregunta {
+    border-block-start: 1px solid var(--color-paper-line);
+  }
+
+  /* Sin display: flex, para no perder el triángulo de desplegar. */
+  .antes .antes__resumen {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .antes .antes__num {
+    font-family: var(--fuente-codigo);
+    color: var(--materia-texto);
+  }
+
+  .antes .antes__respuesta {
+    margin: 0 0 var(--espacio-3);
+  }
+
+  .antes .antes__dibujo {
+    margin-block-end: var(--espacio-3);
+  }
+
+  @media (max-width: 30rem) {
+    .antes {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  /* Impreso: sin sombra ni filete de pantalla; las respuestas quedan plegadas. */
+  @media print {
+    .antes {
+      box-shadow: none;
+      border-color: var(--color-paper-line);
+    }
+  }
+</style>

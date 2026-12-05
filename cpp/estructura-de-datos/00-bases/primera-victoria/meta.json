@@ -1,0 +1,9 @@
+{
+  "titulo": "Primera victoria: cambiar x a través de p",
+  "nivel": "basico",
+  "ejemplo": true,
+  "enunciado": "Ejemplo de la teoría de 0.3: x vale 5, p guarda la dirección de x y *p = 9 cambia x sin escribir su nombre. Imprime 9.",
+  "archivos": ["main.cpp"],
+  "nucleo": [],
+  "casos": [{ "id": "1", "descripcion": "Sin entrada: imprime 9." }]
+}

@@ -1,9 +1,11 @@
 ---
 // Ejercicios propuestos de una unidad (DOMAIN.md §9, dentro de «Práctica»): por
-// nivel (básico, intermedio, examen, reto), cada uno con su enunciado, las pistas
-// que se abren de a una y la solución completa: el mismo ejercicio de cpp/ que
-// compila y prueba check-cpp, con sus pestañas y descargas. El nivel, el título
-// y el enunciado salen de su meta.json (una sola fuente). Sin JS propio.
+// nivel (básico, intermedio, examen, reto), cada uno con su enunciado, la ficha
+// «Antes de tocar el teclado» (si la tiene), las tres pistas por nivel que se
+// abren de a una y la solución completa: el mismo ejercicio de cpp/ que compila
+// y prueba check-cpp, con sus pestañas y descargas. El nivel, el título y el
+// enunciado salen de su meta.json (una sola fuente). Sin JS propio.
+import AntesDelTeclado from './AntesDelTeclado.astro';
 import Pistas from './Pistas.astro';
 import Solucion from './Solucion.astro';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
@@ -18,9 +20,13 @@ interface Props {
 const ejercicios = ordenarPorNivel(
   Astro.props.propuestos.map((p) => {
     const meta = leerMeta(p.ejercicio);
+    if (meta.ejemplo === true) {
+      throw new Error(`Propuestos: ${p.ejercicio} es un ejemplo de la teoría, no un ejercicio.`);
+    }
     return {
       ejercicio: p.ejercicio,
       pistas: p.pistas,
+      antes: p.antes,
       titulo: meta.titulo,
       enunciado: meta.enunciado,
       nivel: meta.nivel,
@@ -50,9 +56,10 @@ const ejercicios = ordenarPorNivel(
       <p class="propuesto__casos">
         {`La solución pasa ${String(e.casos)} casos de prueba, incluidos los de borde.`}
       </p>
+      {e.antes !== undefined && <AntesDelTeclado {...e.antes} />}
       <Pistas pistas={e.pistas} />
       <details class="propuesto__solucion">
-        <summary class="propuesto__ver">Ver la solución</summary>
+        <summary class="propuesto__ver">Solución · código completo</summary>
         <Solucion ejercicio={e.ejercicio} />
       </details>
     </article>

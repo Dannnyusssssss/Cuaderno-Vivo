@@ -12,17 +12,17 @@ import { ordenarPorNivel } from '../src/lib/propuestos.ts';
 import { etiquetas } from '../scripts/lib/dist.ts';
 
 const BASE = 'estructura-de-datos/00-bases';
+/** Pistas por nivel de prueba (el texto de cada nivel lleva su nombre). */
+const pistas = (sufijo: string) => ({
+  papel: `papel ${sufijo}`,
+  memoria: `memoria ${sufijo}`,
+  estructura: `estructura ${sufijo}`,
+});
 /** Los 3 ejercicios básicos de la Unidad 0 (opción a). */
 const UNIDAD0 = [
-  {
-    ejercicio: `${BASE}/intercambio`,
-    pistas: ['Por valor recibe copias.', 'Por puntero, usa *a.'],
-  },
-  { ejercicio: `${BASE}/arreglo-copia`, pistas: ['El constructor de copia pide su bloque.'] },
-  {
-    ejercicio: `${BASE}/nodo-cadena`,
-    pistas: ['Empieza por el constructor.', 'Enlaza con setSig.', 'Libera con un auxiliar.'],
-  },
+  { ejercicio: `${BASE}/intercambio`, pistas: pistas('intercambio') },
+  { ejercicio: `${BASE}/arreglo-copia`, pistas: pistas('arreglo') },
+  { ejercicio: `${BASE}/nodo-cadena`, pistas: pistas('nodo') },
 ] as const;
 
 let contenedor: AstroContainer;
@@ -39,7 +39,7 @@ describe('Propuestos (build)', () => {
       expect(html).toContain(meta.enunciado.replaceAll('"', '&quot;').slice(0, 60));
     }
     expect(html.match(/Nivel: Básico/g)).toHaveLength(3);
-    expect(html.match(/Ver la solución/g)).toHaveLength(3);
+    expect(html.match(/Solución · código completo/g)).toHaveLength(3);
     expect(html.match(/Solución: /g)).toHaveLength(3);
     // Sin estilos en línea; la única isla es la del bloque de código.
     expect(etiquetas(html).some((e) => e.atributos.has('style'))).toBe(false);
@@ -47,7 +47,7 @@ describe('Propuestos (build)', () => {
 
   it('las pistas van anidadas: la siguiente solo está dentro de la anterior', async () => {
     const html = await contenedor.renderToString(Pistas, {
-      props: { pistas: ['uno', 'dos', 'tres'] },
+      props: { pistas: { papel: 'uno', memoria: 'dos', estructura: 'tres' } },
     });
     // <details> abre tres veces antes de cerrar ninguna.
     const orden = [...html.matchAll(/<\/?details/g)].map((m) => m[0]);
@@ -70,16 +70,69 @@ describe('Propuestos (build)', () => {
     expect([profundidad('uno'), profundidad('dos'), profundidad('tres')]).toEqual([1, 2, 3]);
   });
 
-  it('una sola pista: un <details>; ninguna o números inválidos detienen el build', async () => {
-    const una = await contenedor.renderToString(Pistas, { props: { pistas: ['sola'] } });
-    expect(una.match(/<details/g)).toHaveLength(1);
-    expect(una).toContain('Pista 1 de 1');
-    await expect(contenedor.renderToString(Pistas, { props: { pistas: [] } })).rejects.toThrow(
-      /al menos una pista/,
+  it('cada resumen dice, antes de abrir, el nivel y qué ayuda da (orden fijo)', async () => {
+    const html = await contenedor.renderToString(Pistas, {
+      props: { pistas: { estructura: 'tres', papel: 'uno', memoria: 'dos' } },
+    });
+    const resumenes = [...html.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) =>
+      (m[1] ?? '').replace(/<[^>]+>/g, ''),
     );
+    expect(resumenes).toEqual([
+      'Pista 1 de 3 · En papel (la idea, sin código)',
+      'Pista 2 de 3 · En memoria (punteros y quién libera)',
+      'Pista 3 de 3 · Estructura (esqueleto o condición clave)',
+    ]);
+    // El orden lo fija el componente, no el del objeto.
+    expect(html.indexOf('uno')).toBeLessThan(html.indexOf('dos'));
+    expect(html.indexOf('dos')).toBeLessThan(html.indexOf('tres'));
+    expect([...html.matchAll(/data-nivel="([a-z]+)"/g)].map((m) => m[1])).toEqual([
+      'papel',
+      'memoria',
+      'estructura',
+    ]);
+  });
+
+  it('una pista vacía o que falta, o un «desde» fuera de rango, detienen el build', async () => {
+    const pintar = (props: Record<string, unknown>) => contenedor.renderToString(Pistas, { props });
+    await expect(pintar({ pistas: { papel: 'a', memoria: 'b' } })).rejects.toThrow(
+      /falta la pista «estructura»/,
+    );
+    await expect(pintar({ pistas: { papel: ' ', memoria: 'b', estructura: 'c' } })).rejects.toThrow(
+      /falta la pista «papel»/,
+    );
+    await expect(pintar({ pistas: pistas('x'), desde: 3 })).rejects.toThrow(/desde/);
+    await expect(pintar({ pistas: pistas('x'), desde: 0.5 })).rejects.toThrow(/desde/);
+  });
+
+  it('la ficha «Antes de tocar el teclado» va entre el enunciado y las pistas', async () => {
+    const antes = {
+      entra: 'Entran x e y.',
+      memoria: 'Todo en la pila.',
+      trampa: 'Por valor no cambia nada.',
+      dibujo: 'Dos cajas y dos flechas.',
+      figura: 'intercambio',
+    } as const;
+    const [primero] = UNIDAD0;
+    const html = await contenedor.renderToString(Propuestos, {
+      props: { propuestos: [{ ...primero, antes }] },
+    });
+    const ficha = html.indexOf('Antes de tocar el teclado');
+    expect(ficha).toBeGreaterThan(html.indexOf(leerMeta(primero.ejercicio).titulo));
+    expect(ficha).toBeLessThan(html.indexOf('Pista 1 de 3'));
+    for (const texto of Object.values(antes).slice(0, 4)) expect(html).toContain(texto);
+    // Sin ficha en el frontmatter, no hay ficha.
+    const sin = await contenedor.renderToString(Propuestos, { props: { propuestos: [primero] } });
+    expect(sin).not.toContain('Antes de tocar el teclado');
+  });
+
+  it('un ejercicio «ejemplo» de la teoría no puede ser un propuesto', async () => {
     await expect(
-      contenedor.renderToString(Pistas, { props: { pistas: ['a'], numero: 3, total: 2 } }),
-    ).rejects.toThrow(/numero/);
+      contenedor.renderToString(Propuestos, {
+        props: {
+          propuestos: [{ ejercicio: `${BASE}/primera-victoria`, pistas: pistas('x') }],
+        },
+      }),
+    ).rejects.toThrow(/es un ejemplo de la teoría/);
   });
 
   it('ordena por nivel (básico → reto) y, dentro de un nivel, deja el orden escrito', () => {
@@ -123,7 +176,7 @@ describe('Propuestos (build)', () => {
   it('un ejercicio que no existe o un «uso» desconocido detienen el build', async () => {
     await expect(
       contenedor.renderToString(Propuestos, {
-        props: { propuestos: [{ ejercicio: `${BASE}/no-existe`, pistas: ['x'] }] },
+        props: { propuestos: [{ ejercicio: `${BASE}/no-existe`, pistas: pistas('x') }] },
       }),
     ).rejects.toThrow(/meta\.json/);
     await expect(

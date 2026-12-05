@@ -179,10 +179,16 @@ export const esquemaMetaEjercicio = z
     titulo: texto(100),
     nivel: z.enum(['basico', 'intermedio', 'examen', 'reto']),
     enunciado: texto(1000),
+    /**
+     * Ejemplo de la teoría (como «Primera victoria»): un main.cpp de pocas líneas
+     * sin entrada, que se muestra y se compila pero no se pide escribir. Solo él
+     * puede tener un único archivo, ningún núcleo y un solo caso.
+     */
+    ejemplo: z.literal(true).optional(),
     /** Archivos en el orden de las pestañas; se compilan todos los .cpp. */
     archivos: z
       .array(z.string().regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.h»).'))
-      .min(2)
+      .min(1)
       .max(16),
     /**
      * Lo que suelen pedir escribir en el examen: una clase («Nodo»), un método
@@ -190,9 +196,8 @@ export const esquemaMetaEjercicio = z
      */
     nucleo: z
       .array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)?$/))
-      .min(1)
       .max(20),
-    casos: z.array(caso).min(2, 'Hacen falta al menos 2 casos.').max(20),
+    casos: z.array(caso).min(1).max(20),
     /** Diagrama de clases; falta solo si ningún .h declara una clase (ejercicios-cpp.ts). */
     uml: esquemaUml.optional(),
   })
@@ -205,6 +210,43 @@ export const esquemaMetaEjercicio = z
     }
     if (new Set(meta.casos.map((c) => c.id)).size !== meta.casos.length) {
       ctx.addIssue({ code: 'custom', path: ['casos'], message: 'Caso repetido.' });
+    }
+    if (meta.ejemplo === true) {
+      // Un ejemplo es solo main.cpp, sin núcleo de examen, sin diagrama y con un caso.
+      if (meta.archivos.length !== 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['archivos'],
+          message: 'Un ejemplo es solo main.cpp.',
+        });
+      }
+      if (meta.nucleo.length > 0) {
+        ctx.addIssue({ code: 'custom', path: ['nucleo'], message: 'Un ejemplo no tiene núcleo.' });
+      }
+      if (meta.casos.length !== 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['casos'],
+          message: 'Un ejemplo tiene un solo caso.',
+        });
+      }
+      if (meta.uml !== undefined) {
+        ctx.addIssue({ code: 'custom', path: ['uml'], message: 'Un ejemplo no tiene diagrama.' });
+      }
+      return;
+    }
+    if (meta.archivos.length < 2) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['archivos'],
+        message: 'Hacen falta al menos 2 archivos (solo un ejemplo es un main.cpp suelto).',
+      });
+    }
+    if (meta.nucleo.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['nucleo'], message: 'Falta el núcleo de examen.' });
+    }
+    if (meta.casos.length < 2) {
+      ctx.addIssue({ code: 'custom', path: ['casos'], message: 'Hacen falta al menos 2 casos.' });
     }
     if (!meta.casos.some((c) => c.borde === true)) {
       ctx.addIssue({

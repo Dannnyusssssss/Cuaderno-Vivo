@@ -1,0 +1,216 @@
+---
+// «Primera victoria en 60 segundos» (DESIGN.md §5): un ejemplo de pocas líneas al
+// inicio de un subtema, para hacerlo antes de ponerle nombre. Cada línea trae
+// una pregunta para predecir y la respuesta plegada: la frase del motor del
+// simulador, la idea del paso y el dibujo de la memoria. Todo sale del build:
+// sin JS, sin saltos de diseño. Se ve también en Esencial.
+//
+// El código es un tramo del ejercicio «ejemplo» de cpp/ que compila y prueba
+// check-cpp (lo mostrado es lo que se compila).
+import DibujoMemoria from './DibujoMemoria.astro';
+import { generarPasos } from '../engines/memoria.ts';
+import {
+  PRIMERAS_VICTORIAS,
+  esIdPrimeraVictoria,
+  type PrimeraVictoria as DefinicionVictoria,
+} from '../engines/escenarios/primera-victoria.ts';
+import { sinPropsDesconocidas } from '../lib/bloques.ts';
+import { leerArchivo, leerMeta } from '../lib/ejercicios-cpp.ts';
+import { lineasResaltadas } from '../lib/lineas-cpp.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  id: string;
+}
+
+sinPropsDesconocidas(Astro.props, ['id'], 'PrimeraVictoria');
+const { id } = Astro.props;
+// Lista blanca también en tiempo de build: en MDX no hay comprobación de tipos.
+if (!esIdPrimeraVictoria(id)) throw new Error(`PrimeraVictoria: id desconocido «${id}».`);
+// Con su tipo general (no el literal del registro): las comprobaciones de abajo valen para cualquiera.
+const victoria: DefinicionVictoria = PRIMERAS_VICTORIAS[id];
+const { ejercicio, archivo, desde, hasta } = victoria.codigo;
+if (leerMeta(ejercicio).ejemplo !== true) {
+  throw new Error(`PrimeraVictoria «${id}»: ${ejercicio} no es un ejercicio «ejemplo».`);
+}
+const todas = lineasResaltadas(leerArchivo(ejercicio, archivo).replace(/\n$/, ''));
+if (desde < 1 || hasta > todas.length || desde > hasta) {
+  throw new Error(`PrimeraVictoria «${id}»: tramo de código fuera del archivo.`);
+}
+const pasos = generarPasos(victoria.escenario);
+const tramo = todas.slice(desde - 1, hasta);
+// Un paso del motor y un texto por línea mostrada; si sobra o falta alguno, se detiene el build.
+if (pasos.length !== tramo.length || victoria.pasos.length !== tramo.length) {
+  throw new Error(
+    `PrimeraVictoria «${id}»: ${String(tramo.length)} líneas, ${String(pasos.length)} pasos del motor y ${String(victoria.pasos.length)} textos; hace falta uno de cada por línea.`,
+  );
+}
+// El tramo va dentro de main: se le quita la sangría común (cada línea se ve suelta).
+const textoDe = (l: (typeof tramo)[number]) => l.map((f) => f.texto).join('');
+if (tramo.some((l) => textoDe(l).trim() === '')) {
+  throw new Error(
+    `PrimeraVictoria «${id}»: el tramo tiene una línea en blanco (cada línea es un paso).`,
+  );
+}
+const comun = Math.min(...tramo.map((l) => /^ */.exec(textoDe(l))?.[0].length ?? 0));
+const lineas = tramo.map((l) => {
+  let quitar = comun;
+  return l
+    .map((f) => {
+      const corte = Math.min(quitar, f.texto.length - f.texto.trimStart().length);
+      quitar -= corte;
+      return { ...f, texto: f.texto.slice(corte) };
+    })
+    .filter((f) => f.texto !== '');
+});
+const filas = lineas.map((fragmentos, i) => {
+  const paso = pasos[i];
+  const texto = victoria.pasos[i];
+  // Las longitudes ya se comprobaron: esto solo estrecha el tipo.
+  if (paso === undefined || texto === undefined) {
+    throw new Error(`PrimeraVictoria «${id}»: falta el paso ${String(i + 1)}.`);
+  }
+  return { numero: i + 1, fragmentos, paso, texto };
+});
+const titulo = `victoria-${id}`;
+// Si ningún paso toca el heap, el dibujo muestra solo la pila (sin «Vacío» en cada paso).
+const soloPila = pasos.every((p) => p.heap.length === 0);
+---
+
+<section class="victoria" aria-labelledby={titulo} data-esencial>
+  <p class="victoria__etiqueta">Primera victoria · 60 segundos</p>
+  <h3 class="victoria__titulo" id={titulo}>
+    {victoria.titulo}
+  </h3>
+  <p class="victoria__guia">
+    {`${String(filas.length)} líneas. En cada una, contesta la pregunta antes de abrir la respuesta.`}
+  </p>
+  <ol class="victoria__pasos">
+    {filas.map((f) => (
+      <li class="victoria__paso">
+        <pre class="victoria__codigo"><code><span class="victoria__num" aria-hidden="true">{String(f.numero)}</span><span class="visualmente-oculto">{`Línea ${String(f.numero)}: `}</span>{f.fragmentos.map((t) => <span class={t.clase}>{t.texto}</span>)}</code></pre>
+        <p class="victoria__pregunta">{f.texto.pregunta}</p>
+        <details class="victoria__respuesta">
+          <summary class="victoria__ver">Ver la respuesta</summary>
+          <p class="victoria__texto">{`${f.paso.mensaje} ${f.texto.idea}`}</p>
+          <div class="victoria__dibujo" data-solo-pila={soloPila ? '' : undefined}>
+            <DibujoMemoria paso={f.paso} regiones={false} />
+          </div>
+        </details>
+      </li>
+    ))}
+  </ol>
+  <p class="victoria__nota">Direcciones de ejemplo: las reales cambian en cada ejecución.</p>
+</section>
+
+<style>
+  /* Selectores con la raíz delante: así no pierden frente a los márgenes y al
+     <pre> genéricos de la teoría (.teoria :is(p, …) y .teoria pre). */
+  .victoria {
+    margin-block: var(--espacio-6);
+    padding: var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .victoria .victoria__etiqueta {
+    margin: 0;
+    color: var(--materia-texto);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .victoria .victoria__titulo {
+    margin: var(--espacio-1) 0 var(--espacio-2);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: calc(var(--texto-unidad) * 0.75);
+    line-height: 1.15;
+  }
+
+  .victoria .victoria__guia {
+    margin: 0 0 var(--espacio-4);
+    color: var(--color-muted-paper);
+  }
+
+  .victoria .victoria__nota {
+    margin: var(--espacio-4) 0 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .victoria .victoria__pasos {
+    display: grid;
+    gap: var(--espacio-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .victoria .victoria__paso + .victoria__paso {
+    padding-block-start: var(--espacio-4);
+    border-block-start: 1px solid var(--color-paper-line);
+  }
+
+  .victoria .victoria__codigo {
+    margin: 0;
+    padding: var(--espacio-2) var(--espacio-3);
+    border-radius: calc(var(--radio) / 2);
+    background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    white-space: pre-wrap;
+  }
+
+  .victoria .victoria__num {
+    display: inline-block;
+    min-inline-size: 2ch;
+    margin-inline-end: var(--espacio-3);
+    color: var(--color-muted);
+  }
+
+  .victoria .victoria__pregunta {
+    margin: var(--espacio-2) 0 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* Sin display: flex, para no perder el triángulo de desplegar. */
+  .victoria .victoria__ver {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    color: var(--materia-texto);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .victoria .victoria__texto {
+    margin: 0 0 var(--espacio-3);
+  }
+
+  /* Si todo vive en la pila: sin el heap vacío, que solo alargaría cada paso. */
+  .victoria .victoria__dibujo[data-solo-pila] :global(.memoria) {
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: 24rem;
+  }
+
+  .victoria .victoria__dibujo[data-solo-pila] :global(.memoria__heap) {
+    display: none;
+  }
+
+  @media (max-width: 30rem) {
+    .victoria {
+      padding: var(--espacio-4);
+    }
+  }
+
+  /* Impreso: es un ejemplo guiado, no un ejercicio; las respuestas salen abiertas. */
+  @media print {
+    .victoria .victoria__respuesta::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>

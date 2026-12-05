@@ -1,30 +1,48 @@
 ---
-// Pistas de un ejercicio propuesto que se abren de a una (DOMAIN.md §9), sin JS:
-// cada pista va dentro de la anterior, así que la 2 solo aparece al abrir la 1.
+// Escalera de pistas de un ejercicio propuesto (DOMAIN.md §9, DESIGN.md §5):
+// tres niveles fijos y en orden (en papel, en memoria, estructura), y cada
+// resumen dice qué ayuda da antes de abrirla. Se abren de a una, sin JS: cada
+// pista va dentro de la anterior, así que la 2 solo aparece al abrir la 1. El
+// nivel va escrito, nunca solo con color.
+import type { Unidad } from '../lib/esquemas-contenido.ts';
+
+type PistasPorNivel = Unidad['propuestos'][number]['pistas'];
+
 interface Props {
-  pistas: readonly string[];
-  /** Número de la primera pista de esta lista (1 al empezar). */
-  numero?: number;
-  /** Total de pistas del ejercicio. */
-  total?: number;
+  pistas: PistasPorNivel;
+  /** Uso interno de la recursión: índice del nivel que pinta esta llamada. */
+  desde?: number;
 }
 
-const { pistas, numero = 1, total = pistas.length } = Astro.props;
-// El esquema ya exige de 1 a 4 pistas; aquí se comprueba igual para no fallar en silencio.
-if (pistas.length === 0) throw new Error('Pistas: hace falta al menos una pista.');
-if (!Number.isSafeInteger(numero) || !Number.isSafeInteger(total) || numero < 1 || total < numero) {
-  throw new Error('Pistas: «numero» y «total» deben ser enteros con 1 ≤ numero ≤ total.');
+/** Orden fijo de la escalera y qué ayuda da cada nivel. */
+const NIVELES = [
+  { nivel: 'papel', nombre: 'En papel', ayuda: 'la idea, sin código' },
+  { nivel: 'memoria', nombre: 'En memoria', ayuda: 'punteros y quién libera' },
+  { nivel: 'estructura', nombre: 'Estructura', ayuda: 'esqueleto o condición clave' },
+] as const satisfies readonly { nivel: keyof PistasPorNivel; nombre: string; ayuda: string }[];
+
+const { pistas, desde = 0 } = Astro.props;
+const nivel = NIVELES[desde];
+const total = NIVELES.length;
+// El esquema ya exige las tres; se comprueba igual para no pintar una pista vacía en silencio.
+if (!Number.isSafeInteger(desde) || nivel === undefined) {
+  throw new Error(`Pistas: «desde» debe ser un entero de 0 a ${String(total - 1)}.`);
 }
-const [primera, ...resto] = pistas;
+const texto: unknown = pistas[nivel.nivel];
+if (typeof texto !== 'string' || texto.trim() === '') {
+  throw new Error(`Pistas: falta la pista «${nivel.nivel}» (hacen falta las tres).`);
+}
 ---
 
-{primera !== undefined && (
-  <details class="pista">
-    <summary class="pista__resumen">{`Pista ${String(numero)} de ${String(total)}`}</summary>
-    <p class="pista__texto">{primera}</p>
-    {resto.length > 0 && <Astro.self pistas={resto} numero={numero + 1} total={total} />}
-  </details>
-)}
+<details class="pista" data-nivel={nivel.nivel}>
+  <summary class="pista__resumen">
+    <span class="pista__numero">{`Pista ${String(desde + 1)} de ${String(total)}`}</span>
+    <span class="pista__nivel">{` · ${nivel.nombre}`}</span>
+    <span class="pista__ayuda">{` (${nivel.ayuda})`}</span>
+  </summary>
+  <p class="pista__texto">{texto}</p>
+  {desde + 1 < total && <Astro.self pistas={pistas} desde={desde + 1} />}
+</details>
 
 <style>
   .pista {
@@ -39,6 +57,15 @@ const [primera, ...resto] = pistas;
     padding-block: var(--espacio-2);
     cursor: pointer;
     font-weight: var(--peso-texto-fuerte);
+  }
+
+  .pista__nivel {
+    color: var(--materia-texto);
+  }
+
+  .pista__ayuda {
+    color: var(--color-muted-paper);
+    font-weight: var(--peso-texto);
   }
 
   .pista__texto {

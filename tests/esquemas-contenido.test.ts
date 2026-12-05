@@ -324,40 +324,58 @@ describe('unidades', () => {
     expect(problemas(esquema, valida)).toEqual([]);
   });
 
-  it('propuestos: obligatorios, con ruta válida, de 1 a 4 pistas y sin repetir', () => {
+  it('propuestos: obligatorios, con ruta válida, tres pistas por nivel y sin repetir', () => {
     const ejercicio = 'estructura-de-datos/00-bases/intercambio';
+    const pistas = { papel: 'a', memoria: 'b', estructura: 'c' };
     const conPropuestos = (propuestos: unknown) => problemas(esquema, con({ propuestos }));
     expect(problemas(esquema, sin('propuestos'))).toEqual([
       { campo: 'propuestos', mensaje: 'Falta este campo (es obligatorio).' },
     ]);
     expect(conPropuestos([])[0]?.mensaje).toBe('Hace falta al menos un ejercicio propuesto.');
-    expect(conPropuestos([{ ejercicio, pistas: [] }])[0]?.mensaje).toBe(
-      'Cada ejercicio propuesto lleva al menos una pista.',
+    // Las tres, con su nivel: ni lista suelta, ni una de menos, ni un nivel inventado.
+    expect(conPropuestos([{ ejercicio, pistas: ['a', 'b', 'c'] }])[0]?.campo).toBe(
+      'propuestos.0.pistas',
     );
-    expect(conPropuestos([{ ejercicio, pistas: ['a', 'b', 'c', 'd', 'e'] }])[0]?.mensaje).toBe(
-      'Como mucho 4 pistas por ejercicio.',
+    expect(conPropuestos([{ ejercicio, pistas: { papel: 'a', memoria: 'b' } }])[0]?.campo).toBe(
+      'propuestos.0.pistas.estructura',
     );
-    expect(conPropuestos([{ ejercicio: '../secreto', pistas: ['a'] }])[0]?.campo).toBe(
+    expect(conPropuestos([{ ejercicio, pistas: { ...pistas, solucion: 'd' } }])[0]?.campo).toBe(
+      'propuestos.0.pistas',
+    );
+    expect(conPropuestos([{ ejercicio: '../secreto', pistas }])[0]?.campo).toBe(
       'propuestos.0.ejercicio',
     );
     expect(
       conPropuestos([
-        { ejercicio, pistas: ['a'] },
-        { ejercicio, pistas: ['b'] },
+        { ejercicio, pistas },
+        { ejercicio, pistas },
       ])[0]?.mensaje,
     ).toBe('Ejercicio propuesto repetido.');
-    expect(conPropuestos([{ ejercicio, pistas: ['a'], nivel: 'reto' }])[0]?.campo).toBe(
-      'propuestos.0',
-    );
+    expect(conPropuestos([{ ejercicio, pistas, nivel: 'reto' }])[0]?.campo).toBe('propuestos.0');
     const nueve = Array.from({ length: 9 }, (_, i) => ({
       ejercicio: `estructura-de-datos/00-bases/ejercicio-${String(i)}`,
-      pistas: ['a'],
+      pistas,
     }));
     expect(conPropuestos(nueve)[0]?.mensaje).toBe('Como mucho 8 ejercicios propuestos.');
-    expect(conPropuestos([{ ejercicio, pistas: ['x'.repeat(301)] }])[0]?.campo).toBe(
-      'propuestos.0.pistas.0',
+    expect(
+      conPropuestos([{ ejercicio, pistas: { ...pistas, memoria: 'x'.repeat(301) } }])[0]?.campo,
+    ).toBe('propuestos.0.pistas.memoria');
+    expect(conPropuestos([{ ejercicio, pistas }])).toEqual([]);
+  });
+
+  it('propuestos: «antes» opcional, con sus cuatro respuestas y una figura conocida', () => {
+    const ejercicio = 'estructura-de-datos/00-bases/intercambio';
+    const pistas = { papel: 'a', memoria: 'b', estructura: 'c' };
+    const antes = { entra: 'e', memoria: 'm', trampa: 't', dibujo: 'd', figura: 'intercambio' };
+    const conAntes = (a: unknown) =>
+      problemas(esquema, con({ propuestos: [{ ejercicio, pistas, antes: a }] }));
+    expect(conAntes(antes)).toEqual([]);
+    expect(conAntes({ ...antes, figura: 'otra' })[0]?.campo).toBe('propuestos.0.antes.figura');
+    expect(conAntes({ ...antes, trampa: '' })[0]?.campo).toBe('propuestos.0.antes.trampa');
+    expect(conAntes({ ...antes, entra: 'x'.repeat(241) })[0]?.campo).toBe(
+      'propuestos.0.antes.entra',
     );
-    expect(conPropuestos([{ ejercicio, pistas: ['a'] }])).toEqual([]);
+    expect(conAntes({ ...antes, extra: 'x' })[0]?.campo).toBe('propuestos.0.antes');
   });
 
   it('practica: obligatoria, con huecos (ruta y archivo válidos) y trazas del registro', () => {

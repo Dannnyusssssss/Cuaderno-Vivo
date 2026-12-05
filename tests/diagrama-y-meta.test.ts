@@ -337,6 +337,31 @@ describe('meta.json', () => {
     ).toEqual(['casos']);
   });
 
+  it('un ejercicio normal sigue pidiendo 2 archivos y un núcleo (solo el ejemplo se libra)', () => {
+    expect(campos({ ...valido(), archivos: ['main.cpp'] })).toEqual(['archivos']);
+    expect(campos({ ...valido(), nucleo: [] })).toEqual(['nucleo']);
+  });
+
+  it('un ejemplo es solo main.cpp, sin núcleo ni diagrama y con un caso', () => {
+    const ejemplo = {
+      titulo: 'Ejemplo',
+      nivel: 'basico',
+      ejemplo: true,
+      enunciado: 'Un ejemplo de la teoría.',
+      archivos: ['main.cpp'],
+      nucleo: [],
+      casos: [{ id: '1', descripcion: 'Sin entrada.' }],
+    };
+    expect(campos(ejemplo)).toEqual([]);
+    expect(campos({ ...ejemplo, archivos: ['Nodo.h', 'main.cpp'] })).toEqual(['archivos']);
+    expect(campos({ ...ejemplo, nucleo: ['Nodo'] })).toEqual(['nucleo']);
+    expect(
+      campos({ ...ejemplo, casos: [...ejemplo.casos, { id: '2', descripcion: 'Otro.' }] }),
+    ).toEqual(['casos']);
+    expect(campos({ ...ejemplo, uml: umlDe(RUTA) })).toEqual(['uml']);
+    expect(campos({ ...ejemplo, ejemplo: false })).toEqual(['ejemplo']);
+  });
+
   it('rechaza un núcleo o una relación que no están en el diagrama', () => {
     expect(campos({ ...valido(), nucleo: ['Nodo::borrar'] })).toEqual(['nucleo.0']);
     const m = valido();

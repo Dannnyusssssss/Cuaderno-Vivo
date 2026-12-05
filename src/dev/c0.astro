@@ -1,0 +1,51 @@
+---
+// Vista solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts con
+// `astro dev`; no existe en el build): los bloques de la Parada C0 del Hito 3.2
+// dentro de la página de unidad real, fuera de la Unidad 0: «Primera victoria»,
+// «Antes de tocar el teclado» en la teoría y en un propuesto, y las pistas por
+// nivel. Usa los componentes reales; el propuesto es el primero de la Unidad 0.
+import { getCollection } from 'astro:content';
+import AntesDelTeclado from '../components/AntesDelTeclado.astro';
+import PaginaUnidad from '../components/PaginaUnidad.astro';
+import PrimeraVictoria from '../components/PrimeraVictoria.astro';
+import Propuestos from '../components/Propuestos.astro';
+import { construirTemarios, crearEsquemaUnidad } from '../lib/esquemas-contenido.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import { frontmatter } from '../../tests/fixtures/contenido/unidad-completa.mdx';
+
+const esquema = crearEsquemaUnidad(
+  construirTemarios(
+    import.meta.glob<unknown>('../content/materias/*.json', { eager: true, import: 'default' }),
+  ),
+);
+const unidad = esquema.parse(frontmatter);
+const materia = listaDeMaterias(await getCollection('materias')).find(
+  (m) => m.slug === unidad.materia,
+);
+if (materia === undefined) throw new Error('Maqueta C0: materia no encontrada.');
+const unidad0 = (await getCollection('unidades')).find((u) => u.id.endsWith('00-bases'));
+if (unidad0 === undefined) throw new Error('Maqueta C0: no se encontró la Unidad 0 (00-bases).');
+const propuestos = unidad0.data.propuestos.slice(0, 1);
+---
+
+<PaginaUnidad materia={materia} unidad={unidad} publicadas={[unidad.unidad]}>
+  <h2>0.3 Punteros y referencias</h2>
+  <PrimeraVictoria id="punteros" />
+  <p>(Aquí sigue la teoría: la definición de puntero, con nombre para lo que ya hiciste.)</p>
+
+  <h2>0.5 Clases y objetos</h2>
+  <h3>La clase Nodo, línea por línea</h3>
+  <AntesDelTeclado
+    entra="Entra un int, el dato. Sale un nodo con ese dato y todavía sin siguiente."
+    memoria="En la pila, el puntero que guarda dónde está el nodo. En el heap, el nodo (dato y sig), creado con new: vive hasta su delete."
+    trampa="Dejar sig sin inicializar: apuntaría a cualquier parte. El constructor lo deja en NULL."
+    dibujo="p en la pila guarda una dirección; en esa dirección del heap, una caja con dato 5 y sig NULL."
+    figura="nodo"
+  />
+  <p>
+    (Aquí sigue el Estudio de <code>Nodo.h</code>.)
+  </p>
+
+  <h2>Práctica</h2>
+  <Propuestos propuestos={propuestos} />
+</PaginaUnidad>

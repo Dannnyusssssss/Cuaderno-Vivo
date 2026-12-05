@@ -7,7 +7,7 @@
 // Estados sin depender del color (UI.md §7): cada uno lleva además texto, borde
 // o patrón: «liberado», «fuga», «colgante», «NULL», y lo que cambió en el paso.
 // En la pila: variables simples, objetos (con sus campos) y referencias («a es xr»,
-// sin dirección propia).
+// sin dirección propia). Sus estilos, en styles/memoria.css (también los usa la isla).
 import { hex, textoDeValor, type Paso } from '../engines/memoria.ts';
 import {
   errorDeBloque,
@@ -17,17 +17,26 @@ import {
   textoAviso,
   textoDeReferencia,
 } from '../lib/dibujo-memoria.ts';
+import '../styles/memoria.css';
 
 interface Props {
   paso: Paso;
+  /**
+   * false: pila y heap como grupos con nombre, no como regiones. Para los dibujos
+   * que se repiten dentro de un bloque (Primera victoria, Antes de tocar el
+   * teclado): así no se llenan los puntos de referencia de «Pila» y «Heap».
+   */
+  regiones?: boolean;
 }
 
-const { paso } = Astro.props;
+const { paso, regiones = true } = Astro.props;
 const cambios = new Set(paso.cambios);
+const Zona = regiones ? 'section' : 'div';
+const rol = regiones ? undefined : 'group';
 ---
 
 <div class="memoria">
-  <section class="memoria__zona memoria__pila" aria-label="Pila">
+  <Zona class="memoria__zona memoria__pila" role={rol} aria-label="Pila">
     <h4 class="memoria__titulo">Pila</h4>
     {paso.pila.map((marco) => (
       <div class="marco">
@@ -83,9 +92,9 @@ const cambios = new Set(paso.cambios);
         )}
       </div>
     ))}
-  </section>
+  </Zona>
 
-  <section class="memoria__zona memoria__heap" aria-label="Heap">
+  <Zona class="memoria__zona memoria__heap" role={rol} aria-label="Heap">
     <h4 class="memoria__titulo">Heap</h4>
     {paso.heap.length === 0 ? (
       <p class="memoria__vacio">Vacío: todavía no se usó new.</p>
@@ -130,5 +139,5 @@ const cambios = new Set(paso.cambios);
         ))}
       </ul>
     )}
-  </section>
+  </Zona>
 </div>

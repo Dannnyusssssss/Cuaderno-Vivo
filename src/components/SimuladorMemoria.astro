@@ -12,6 +12,7 @@ import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import '../styles/codigo.css';
+import '../styles/memoria.css';
 
 interface Props {
   escenario: string;
@@ -540,189 +541,8 @@ const id = `sim-${escenario}`;
     }
   }
 
-  /* --- Dibujo de la memoria (lo pinta el build y la isla) --- */
-  .sim :global(.memoria) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--espacio-4);
-  }
-
-  .sim :global(.memoria__zona) {
-    display: grid;
-    align-content: start;
-    gap: var(--espacio-2);
-    min-inline-size: 0;
-  }
-
-  .sim :global(.memoria__titulo) {
-    margin: 0;
-    color: var(--color-muted-paper);
-    font-size: 0.875rem;
-    font-weight: var(--peso-texto-fuerte);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .sim :global(.memoria__vacio) {
-    margin: 0;
-    color: var(--color-muted-paper);
-    font-size: 0.875rem;
-  }
-
-  .sim :global(.marco) {
-    padding: var(--espacio-2) var(--espacio-3);
-    border: 1px solid var(--color-paper-line);
-    border-radius: var(--radio);
-  }
-
-  .sim :global(.marco__funcion) {
-    margin: 0 0 var(--espacio-1);
-    font-family: var(--fuente-codigo);
-    font-size: 0.8125rem;
-    font-weight: var(--peso-texto-fuerte);
-  }
-
-  .sim :global(:is(.marco__variables, .memoria__bloques)) {
-    display: grid;
-    gap: var(--espacio-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .sim :global(.var) {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: baseline;
-    gap: 0 var(--espacio-2);
-    padding: var(--espacio-1) var(--espacio-2);
-    border: 2px solid transparent;
-    border-radius: calc(var(--radio) / 2);
-    font-family: var(--fuente-codigo);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sim :global(.var__nombre) {
-    font-weight: var(--peso-texto-fuerte);
-  }
-
-  .sim :global(:is(.var__tipo, .var__dir)) {
-    color: var(--color-muted-paper);
-  }
-
-  .sim :global(.var__dir) {
-    grid-column: 1 / -1;
-  }
-
-  .sim :global(.bloque) {
-    padding: var(--espacio-2) var(--espacio-3);
-    border: 2px solid var(--color-text-dark);
-    border-radius: calc(var(--radio) / 2);
-    background: var(--color-paper);
-    font-family: var(--fuente-codigo);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sim :global(.bloque__cabecera) {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--espacio-2);
-    margin: 0 0 var(--espacio-1);
-    font-weight: var(--peso-texto-fuerte);
-  }
-
-  .sim :global(.bloque__campos) {
-    display: grid;
-    gap: var(--espacio-1);
-    margin: 0;
-  }
-
-  .sim :global(.campo) {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--espacio-3);
-    padding: 0 var(--espacio-1);
-    border: 2px solid transparent;
-    border-radius: calc(var(--radio) / 3);
-  }
-
-  .sim :global(.campo dd) {
-    margin: 0;
-  }
-
-  /* Lo que cambió en este paso: el acento de la materia (borde y texto en negrita). */
-  .sim :global(:is(.var, .campo, .bloque)[data-cambio]) {
-    border-color: var(--materia-texto);
-    font-weight: var(--peso-texto-fuerte);
-  }
-
-  /* NULL: texto atenuado, sin flecha. */
-  .sim :global([data-estado='nulo'] :is(.var__valor, dd)) {
-    color: var(--color-muted-paper);
-  }
-
-  /* Liberado: borde discontinuo, rayado de papel y la etiqueta escrita. */
-  .sim :global(.bloque[data-estado='liberado']) {
-    border-style: dashed;
-    border-color: var(--color-muted-paper);
-    background: repeating-linear-gradient(
-      135deg,
-      var(--color-paper) 0 6px,
-      var(--color-paper-line) 6px 8px
-    );
-    color: var(--color-muted-paper);
-  }
-
-  /* Fuga y colgante: color de error, con ✗ y texto (nunca solo color). */
-  .sim :global(.bloque[data-error]) {
-    border-color: var(--color-error);
-    border-width: 3px;
-  }
-
-  .sim :global(.bloque[data-estado='fuga']) {
-    border-color: var(--color-error);
-    border-width: 3px;
-  }
-
-  .sim :global([data-estado='colgante'] :is(.var__valor, dd)) {
-    color: var(--color-error);
-    font-weight: var(--peso-texto-fuerte);
-  }
-
-  .sim :global(.etiqueta) {
-    display: inline-block;
-    margin: var(--espacio-1) 0 0;
-    font-family: var(--fuente-texto);
-    font-size: 0.8125rem;
-    font-weight: var(--peso-texto-fuerte);
-    color: var(--color-muted-paper);
-  }
-
-  .sim :global(.etiqueta--error) {
-    color: var(--color-error);
-  }
-
-  .sim :global(.var .etiqueta) {
-    grid-column: 1 / -1;
-  }
-
-  /* Objeto en la pila: sus campos debajo, en toda la fila. */
-  .sim :global(.var__campos) {
-    display: grid;
-    grid-column: 1 / -1;
-    gap: var(--espacio-1);
-    margin: var(--espacio-1) 0 0;
-  }
-
-  /* Referencia: otro nombre, sin lugar propio (borde discontinuo y el texto «es …»). */
-  .sim :global(.var--referencia) {
-    border-style: dashed;
-    border-color: var(--color-paper-line);
-  }
-
-  /* Flechas de los punteros (las pinta la isla en un SVG encima del dibujo). */
+  /* Flechas de los punteros (las pinta la isla en un SVG encima del dibujo). El
+     dibujo en sí está en styles/memoria.css, que comparten otros bloques. */
   .sim :global(.memoria__flechas) {
     position: absolute;
     inset: 0;
@@ -747,12 +567,6 @@ const id = `sim-${escenario}`;
 
   .sim :global(.flecha__punta--colgante) {
     fill: var(--color-error);
-  }
-
-  @media (max-width: 30rem) {
-    .sim :global(.memoria) {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   @media print {

@@ -913,11 +913,14 @@ const chips = (unidad.chips ?? []).map((c) => {
     /*
      * La solución de un ejercicio propuesto (en la práctica, que mide 68ch y no
      * la lectura de la teoría) llega justo al borde del cuerpo: 100cqi menos la
-     * sangría de la tarjeta (borde de 1 px + espacio-4 de Propuestos.astro).
+     * sangría de la tarjeta (borde de 1 px + espacio-4 de Propuestos.astro). Con
+     * fondo de papel: sale de la tarjeta por la derecha y tapa su borde donde lo
+     * cruza (si no, la línea atraviesa las pestañas de los archivos).
      */
     .unidad__cuerpo :global(.propuesto__solucion :is(.sim, .bloque-codigo, .estudio)) {
       inline-size: calc(100cqi - var(--espacio-4) - 1px);
       max-inline-size: none;
+      background: var(--color-paper);
     }
 
     .teoria {

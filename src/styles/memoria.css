@@ -1,0 +1,197 @@
+/*
+ * Dibujo de la memoria (DESIGN.md §5, «Estados del simulador de memoria»): la
+ * pila y el heap que pintan DibujoMemoria.astro en el build y la isla del
+ * simulador en el navegador, con las mismas clases. Lo comparten el simulador,
+ * «Primera victoria» y «Antes de tocar el teclado». Las flechas no están aquí:
+ * las pinta solo la isla, en una capa del simulador.
+ *
+ * Las reglas cuelgan de .memoria.memoria para no perder frente a los márgenes
+ * genéricos de la teoría (.teoria :is(p, ul, …)), como cuando vivían dentro del
+ * componente del simulador.
+ */
+.memoria.memoria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--espacio-4);
+}
+
+.memoria.memoria .memoria__zona {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-2);
+  min-inline-size: 0;
+}
+
+.memoria.memoria .memoria__titulo {
+  margin: 0;
+  color: var(--color-muted-paper);
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.memoria.memoria .memoria__vacio {
+  margin: 0;
+  color: var(--color-muted-paper);
+  font-size: 0.875rem;
+}
+
+.memoria.memoria .marco {
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+.memoria.memoria .marco__funcion {
+  margin: 0 0 var(--espacio-1);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.memoria.memoria :is(.marco__variables, .memoria__bloques) {
+  display: grid;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memoria.memoria .var {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0 var(--espacio-2);
+  padding: var(--espacio-1) var(--espacio-2);
+  border: 2px solid transparent;
+  border-radius: calc(var(--radio) / 2);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.memoria.memoria .var__nombre {
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.memoria.memoria :is(.var__tipo, .var__dir) {
+  color: var(--color-muted-paper);
+}
+
+.memoria.memoria .var__dir {
+  grid-column: 1 / -1;
+}
+
+.memoria.memoria .bloque {
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 2px solid var(--color-text-dark);
+  border-radius: calc(var(--radio) / 2);
+  background: var(--color-paper);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.memoria.memoria .bloque__cabecera {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin: 0 0 var(--espacio-1);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.memoria.memoria .bloque__campos {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: 0;
+}
+
+.memoria.memoria .campo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: 0 var(--espacio-1);
+  border: 2px solid transparent;
+  border-radius: calc(var(--radio) / 3);
+}
+
+.memoria.memoria .campo dd {
+  margin: 0;
+}
+
+/* Lo que cambió en este paso: el acento de la materia (borde y texto en negrita). */
+.memoria.memoria :is(.var, .campo, .bloque)[data-cambio] {
+  border-color: var(--materia-texto);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+/* NULL: texto atenuado, sin flecha. */
+.memoria.memoria [data-estado='nulo'] :is(.var__valor, dd) {
+  color: var(--color-muted-paper);
+}
+
+/* Liberado: borde discontinuo, rayado de papel y la etiqueta escrita. */
+.memoria.memoria .bloque[data-estado='liberado'] {
+  border-style: dashed;
+  border-color: var(--color-muted-paper);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-paper) 0 6px,
+    var(--color-paper-line) 6px 8px
+  );
+  color: var(--color-muted-paper);
+}
+
+/* Fuga y colgante: color de error, con ✗ y texto (nunca solo color). */
+.memoria.memoria .bloque[data-error] {
+  border-color: var(--color-error);
+  border-width: 3px;
+}
+
+.memoria.memoria .bloque[data-estado='fuga'] {
+  border-color: var(--color-error);
+  border-width: 3px;
+}
+
+.memoria.memoria [data-estado='colgante'] :is(.var__valor, dd) {
+  color: var(--color-error);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.memoria.memoria .etiqueta {
+  display: inline-block;
+  margin: var(--espacio-1) 0 0;
+  font-family: var(--fuente-texto);
+  font-size: 0.8125rem;
+  font-weight: var(--peso-texto-fuerte);
+  color: var(--color-muted-paper);
+}
+
+.memoria.memoria .etiqueta--error {
+  color: var(--color-error);
+}
+
+.memoria.memoria .var .etiqueta {
+  grid-column: 1 / -1;
+}
+
+/* Objeto en la pila: sus campos debajo, en toda la fila. */
+.memoria.memoria .var__campos {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--espacio-1);
+  margin: var(--espacio-1) 0 0;
+}
+
+/* Referencia: otro nombre, sin lugar propio (borde discontinuo y el texto «es …»). */
+.memoria.memoria .var--referencia {
+  border-style: dashed;
+  border-color: var(--color-paper-line);
+}
+
+@media (max-width: 30rem) {
+  .memoria.memoria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

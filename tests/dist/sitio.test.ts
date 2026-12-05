@@ -110,6 +110,7 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('unidad-de-prueba'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
+    expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -794,6 +795,59 @@ describe('simuladores de memoria', () => {
     );
     expect(listas.length).toBeGreaterThan(0);
     expect(listas.filter((e) => e.atributos.has('tabindex'))).toEqual([]);
+  });
+});
+
+// Andamiaje de la Unidad 0 (Hito 3.2 C): «Primera victoria» al inicio de 0.3,
+// cinco fichas «Antes de tocar el teclado» (dos en la teoría, solo en Completo;
+// una por propuesto) y las pistas por nivel. Todo estático, sin nada abierto.
+describe('Primera victoria, Antes de tocar el teclado y pistas por nivel', () => {
+  const u0 = paginas.find((p) => normalizarRuta(p) === 'materias/estructura-de-datos/0/index.html');
+  const html = u0 === undefined ? '' : leerTexto(DIST, u0);
+  const teoria = html.slice(html.indexOf('id="teoria"'), html.indexOf('id="practica"'));
+
+  it('la Unidad 0 existe y tiene teoría y práctica', () => {
+    expect(u0).toBeDefined();
+    expect(teoria.length).toBeGreaterThan(0);
+  });
+
+  it('una Primera victoria, al inicio de 0.3 (antes de la definición de puntero) y visible en Esencial', () => {
+    const victorias = etiquetas(html).filter(
+      (e) => e.nombre === 'section' && (e.atributos.get('class') ?? '').startsWith('victoria'),
+    );
+    expect(victorias).toHaveLength(1);
+    expect(victorias[0]?.atributos.has('data-esencial')).toBe(true);
+    const inicio03 = teoria.indexOf('0.3 Punteros y referencias');
+    const victoria = teoria.indexOf('Primera victoria · 60 segundos');
+    expect(inicio03).toBeGreaterThan(0);
+    expect(victoria).toBeGreaterThan(inicio03);
+    expect(victoria).toBeLessThan(teoria.indexOf('definicion__termino', inicio03));
+  });
+
+  it('cinco fichas: Nodo y Arreglo en la teoría (sin esencial) y una en cada propuesto', () => {
+    const fichas = etiquetas(html).filter((e) => e.atributos.has('data-antes-del-teclado'));
+    expect(fichas).toHaveLength(5);
+    expect(fichas.some((f) => f.atributos.has('data-esencial'))).toBe(false);
+    expect(teoria.match(/data-antes-del-teclado/g)).toHaveLength(2);
+    const practica = html.slice(html.indexOf('id="practica"'));
+    const tarjetas = practica.split('<article class="propuesto"').slice(1);
+    expect(tarjetas).toHaveLength(3);
+    for (const t of tarjetas) {
+      const ficha = t.indexOf('data-antes-del-teclado');
+      expect(ficha).toBeGreaterThan(t.indexOf('propuesto__enunciado'));
+      expect(ficha).toBeLessThan(t.indexOf('Pista 1 de 3'));
+    }
+  });
+
+  it('cada propuesto tiene sus tres pistas por nivel y la solución, todo cerrado', () => {
+    const practica = html.slice(html.indexOf('id="practica"'));
+    for (const n of ['En papel', 'En memoria', 'Estructura']) {
+      expect(practica.match(new RegExp(` · ${n}`, 'g')), n).toHaveLength(3);
+    }
+    expect(practica.match(/Solución · código completo/g)).toHaveLength(3);
+    expect(etiquetas(html).some((e) => e.nombre === 'details' && e.atributos.has('open'))).toBe(
+      false,
+    );
   });
 });
 

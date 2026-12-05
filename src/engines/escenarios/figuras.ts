@@ -1,0 +1,75 @@
+// Figuras de la memoria de «Antes de tocar el teclado» (DESIGN.md §5): un dibujo
+// fijo por ficha, el último paso de un escenario corto del motor. Las pinta
+// DibujoMemoria en el build, sin JS. El id está en la lista blanca de
+// FIGURAS_MEMORIA (esquemas-contenido.ts) y el tipo exige un escenario por id.
+
+import type { FiguraMemoria } from '../../lib/esquemas-contenido.ts';
+import type { Escenario } from '../memoria.ts';
+
+const nodo = (nombre: string, dato: number) =>
+  ({
+    op: 'nuevo',
+    linea: 1,
+    nombre,
+    tipo: 'Nodo',
+    campos: [
+      { nombre: 'dato', valor: { entero: dato } },
+      { nombre: 'sig', valor: { nulo: true } },
+    ],
+  }) as const;
+
+const arreglo = (nombre: string, valores: readonly number[]) =>
+  ({
+    op: 'objeto',
+    linea: 1,
+    nombre,
+    tipo: 'Arreglo',
+    campos: [
+      { nombre: 'datos', tipo: 'int*', nuevoArreglo: valores },
+      { nombre: 'tam', tipo: 'int', valor: { entero: valores.length } },
+    ],
+    destructor: { libera: 'datos', arreglo: true },
+  }) as const;
+
+export const FIGURAS: Readonly<Record<FiguraMemoria, Escenario>> = {
+  /** Nodo* p = new Nodo(5); */
+  nodo: { lineas: 1, funcion: 'main', operaciones: [nodo('p', 5)] },
+  /** Arreglo a(3); */
+  arreglo: { lineas: 1, funcion: 'main', operaciones: [arreglo('a', [0, 0, 0])] },
+  /** intercambiarPuntero(&xp, &yp), recién llamada (el par de la versión con punteros). */
+  intercambio: {
+    lineas: 2,
+    funcion: 'main',
+    operaciones: [
+      { op: 'declarar', linea: 1, nombre: 'xp', tipo: 'int', valor: { entero: 3 } },
+      { op: 'declarar', linea: 1, nombre: 'yp', tipo: 'int', valor: { entero: 8 } },
+      {
+        op: 'llamar',
+        linea: 2,
+        funcion: 'intercambiarPuntero',
+        parametros: [
+          { nombre: 'a', tipo: 'int*', valor: { direccionDe: 'xp' } },
+          { nombre: 'b', tipo: 'int*', valor: { direccionDe: 'yp' } },
+        ],
+      },
+    ],
+  },
+  /** primero -> segundo -> tercero -> NULL, como en nodo-cadena antes de liberar. */
+  'nodo-cadena': {
+    lineas: 1,
+    funcion: 'main',
+    operaciones: [
+      nodo('primero', 1),
+      nodo('segundo', 2),
+      nodo('tercero', 3),
+      { op: 'campo', linea: 1, puntero: 'primero', campo: 'sig', valor: { variable: 'segundo' } },
+      { op: 'campo', linea: 1, puntero: 'segundo', campo: 'sig', valor: { variable: 'tercero' } },
+    ],
+  },
+  /** Arreglo copia = original; con copia profunda: un bloque propio para cada uno. */
+  'arreglo-copia': {
+    lineas: 1,
+    funcion: 'main',
+    operaciones: [arreglo('original', [4, 7, 1]), arreglo('copia', [4, 7, 1])],
+  },
+};
