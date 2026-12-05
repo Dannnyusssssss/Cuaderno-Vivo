@@ -316,8 +316,8 @@ describe('memoria-basica y aritmetica', () => {
       'utf8',
     ).replace(/\r\n/g, '\n');
     const pasosB = generarPasos(escenarioMemoriaBasica([x]));
-    // La línea 43 imprime «*p = …»: el valor lo lee el motor.
-    const lectura = pasosB.find((p) => p.linea === 43);
+    // La línea 44 imprime «*p = …»: el valor lo lee el motor.
+    const lectura = pasosB.find((p) => p.linea === 44);
     const leido = /vale (-?\d+)\.$/.exec(lectura?.mensaje ?? '')?.[1];
     const textos = [
       `*p = ${leido ?? '?'}`,
@@ -333,13 +333,13 @@ describe('memoria-basica y aritmetica', () => {
   });
 
   it('memoria-basica: basura hasta llenar, colgantes solo tras cada delete y nada pendiente', () => {
-    const trasNew = basica.find((p) => p.linea === 52);
+    const trasNew = basica.find((p) => p.linea === 53);
     expect(trasNew?.mensaje).toContain('basura (?)');
     expect(
       trasNew?.heap[1]?.campos.every((c) => c.valor.tipo === 'entero' && c.valor.sinIniciar),
     ).toBe(true);
     const colgantes = basica.filter((p) => p.avisos.length > 0);
-    expect(colgantes.map((p) => p.linea)).toEqual([48, 58]);
+    expect(colgantes.map((p) => p.linea)).toEqual([49, 59]);
     const fin = ultimo(basica);
     expect(fin.heap.every((b) => b.liberado)).toBe(true);
     expect(fin.avisos).toEqual([]);

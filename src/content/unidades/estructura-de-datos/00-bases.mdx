@@ -47,7 +47,7 @@ propuestos:
   - ejercicio: estructura-de-datos/00-bases/intercambio
     antes:
       entra: 'Entran x e y, dos int que lee main. No sale nada (las tres funciones son void): main copia x e y en un par para cada versión, y solo cambian los pares de la versión por referencia y de la de punteros.'
-      memoria: 'Todo en la pila: en main, x, y y las copias de cada versión. En cada llamada por valor o por puntero, un marco con a, b y aux; por referencia, a y b son otros nombres de las variables de main.'
+      memoria: 'Todo en la pila: en main, x, y y las copias de cada versión. En cada llamada por valor o por puntero, un marco con a, b y aux; por referencia, a y b son otros nombres de las variables de main, y aux sigue siendo local.'
       trampa: 'Por valor, la función intercambia sus copias y el par de main queda igual. Con punteros, que a o b valgan NULL.'
       dibujo: 'xp e yp en el marco de main; en el de intercambiarPuntero, a y b, con una flecha de a hasta xp y otra de b hasta yp. En el dibujo de abajo, cada flecha es la dirección que guarda el puntero: a guarda la de xp y b, la de yp.'
       figura: intercambio
@@ -68,7 +68,7 @@ propuestos:
       estructura: 'Nodo: dos campos privados, int dato y Nodo* sig, y un constructor que deja sig en NULL. En main: tres new Nodo y dos setSig para enlazar. Dos recorridos con while (aux != NULL) que avanzan con getSig: uno en la función que muestra y otro en main, que libera.'
   - ejercicio: estructura-de-datos/00-bases/arreglo-copia
     antes:
-      entra: 'Entran el tamaño (1 a 10), los valores, y la posición y el valor nuevo que se escriben en la copia. Sale el original, que no cambia, y después las asignaciones a otro arreglo y a sí mismo.'
+      entra: 'Entran el tamaño (1 a 10), los valores, y la posición y el valor nuevo de la copia. Sale el original, igual tras cambiar la copia; después, con su primero y su último intercambiados, y al final las asignaciones a otro arreglo y a sí mismo.'
       memoria: 'En la pila, cada objeto Arreglo: su puntero datos y tam. En el heap, un bloque de enteros por objeto, pedido con new[] y devuelto con delete[] en su destructor.'
       trampa: 'Copiar solo el puntero: dos objetos con un mismo bloque, que se libera dos veces al salir. Usar delete en vez de delete[]. Y en operator=, liberar antes de copiar: así, a = a borra sus propios datos.'
       dibujo: 'original y copia en la pila, cada uno con tam = 3 y su puntero datos; cada puntero lleva a su propio bloque del heap con 4, 7 y 1. Dos bloques, no uno compartido.'
@@ -207,8 +207,8 @@ abajo) no lo evitan.
 
 1. **Preprocesador**
    - Recibe: `main.cpp` y `Nodo.cpp`, cada uno por separado.
-   - Hace: reemplaza cada `#include` por el texto del archivo nombrado: `Nodo.h` y los de la
-     biblioteca que pide cada uno (`<iostream>`, `<cstddef>`).
+   - Hace: reemplaza cada `#include` por el texto del archivo nombrado: `Nodo.h` y las cabeceras
+     de la biblioteca que pide cada `.cpp` (`<iostream>`, `<cstddef>`).
    - Entrega: dos unidades de traducción, cada `.cpp` con sus cabeceras pegadas.
 2. **Compilación**
    - Recibe: cada unidad de traducción, una por una.
@@ -631,8 +631,9 @@ El constructor de copia y `operator=` se escriben distinto y corren en momentos 
 <Esencial>
 
 Con `otro` ya creado, `otro = copia;` corre `operator=`, que libera el bloque viejo de la
-izquierda. Si liberara antes de copiar, `a = a` borraría sus propios datos: por eso se revisa si es
-el mismo objeto (`this == &otro`). `Arreglo` copia primero y libera después, así que ese `if` solo
+izquierda. Dentro de `operator=`, `this` apunta al objeto de la izquierda y el parámetro `otro`
+es el de la derecha (en `otro = copia;`, es `copia`). Si liberara antes de copiar, `a = a`
+borraría sus propios datos: por eso se revisa si es el mismo objeto (`this == &otro`). `Arreglo` copia primero y libera después, así que ese `if` solo
 le ahorra trabajo inútil; escríbelo siempre.
 
 </Esencial>
@@ -656,7 +657,7 @@ liberación.
 
 <Estudio estudio="arreglo-h" />
 
-<Estudio estudio="arreglo-cpp" />
+<Estudio estudio="arreglo-cpp" esencial />
 
 ## 0.6 Cómo leer un diagrama de clases
 

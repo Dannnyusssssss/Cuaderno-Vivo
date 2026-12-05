@@ -16,8 +16,8 @@ export const CODIGO_MEMORIA_BASICA = {
   ejercicio: EJERCICIO_MEMORIA_BASICA,
   archivo: 'main.cpp',
   /** int main() … } */
-  desde: 27,
-  hasta: 61,
+  desde: 28,
+  hasta: 62,
 } as const;
 
 export const CODIGO_ARITMETICA = {
@@ -40,24 +40,24 @@ export const DATOS_MEMORIA_BASICA = {
 export const TAM = 4;
 
 export const LINEAS_MEMORIA_BASICA: Readonly<Record<number, string>> = {
-  27: 'int main() {',
-  28: 'int x = 0;',
-  30: 'leerEntero("Valor de x (-1000 a 1000): ", x)',
-  34: 'if (x >= -MAX_ABS && x <= MAX_ABS) {',
-  42: 'int* p = new int(x);',
-  43: 'cout << "*p = " << *p << endl;',
-  45: '*p = *p * 2;',
-  46: 'cout << "x = " << x << ", *p = " << *p << endl;',
-  48: 'delete p;',
-  49: 'p = NULL;',
-  52: 'int* v = new int[TAM];',
-  53: 'for (int i = 0; i < TAM; i++) {',
-  54: '*(v + i) = x + i;',
-  56: 'mostrarArreglo(v, TAM);',
-  58: 'delete[] v;',
-  59: 'v = NULL;',
-  60: 'return 0;',
-  61: '}',
+  28: 'int main() {',
+  29: 'int x = 0;',
+  31: 'leerEntero("Valor de x (-1000 a 1000): ", x)',
+  35: 'if (x >= -MAX_ABS && x <= MAX_ABS) {',
+  43: 'int* p = new int(x);',
+  44: 'cout << "*p = " << *p << endl;',
+  46: '*p = *p * 2;',
+  47: 'cout << "x = " << x << ", *p = " << *p << endl;',
+  49: 'delete p;',
+  50: 'p = NULL;',
+  53: 'int* v = new int[TAM];',
+  54: 'for (int i = 0; i < TAM; i++) {',
+  55: '*(v + i) = x + i;',
+  57: 'mostrarArreglo(v, TAM);',
+  59: 'delete[] v;',
+  60: 'v = NULL;',
+  61: 'return 0;',
+  62: '}',
 };
 
 export const LINEAS_ARITMETICA: Readonly<Record<number, string>> = {
@@ -70,10 +70,10 @@ export const LINEAS_ARITMETICA: Readonly<Record<number, string>> = {
 
 /** Lo que debe contener cada línea de main.cpp que cita la nota de «aritmetica». */
 export const LINEAS_MAIN_ARITMETICA: Readonly<Record<number, string>> = {
-  52: 'int* v = new int[TAM];',
-  55: '}',
-  56: 'mostrarArreglo(v, TAM);',
-  58: 'delete[] v;',
+  53: 'int* v = new int[TAM];',
+  56: '}',
+  57: 'mostrarArreglo(v, TAM);',
+  59: 'delete[] v;',
 };
 
 const leerX = (datos: readonly number[], quien: string): number => {
@@ -124,54 +124,54 @@ const enumerar = (valores: readonly number[]): string => {
 export function escenarioMemoriaBasica(datos: readonly number[]): Escenario {
   const x = leerX(datos, 'escenarioMemoriaBasica');
   const ops: Operacion[] = [
-    { op: 'declarar', linea: 28, nombre: 'x', tipo: 'int', valor: { entero: 0 } },
-    { op: 'asignar', linea: 30, nombre: 'x', valor: { entero: x } },
+    { op: 'declarar', linea: 29, nombre: 'x', tipo: 'int', valor: { entero: 0 } },
+    { op: 'asignar', linea: 31, nombre: 'x', valor: { entero: x } },
     {
       op: 'nota',
-      linea: 34,
+      linea: 35,
       mensaje: `¿${String(x)} está entre ${String(DATOS_MEMORIA_BASICA.min)} y ${String(DATOS_MEMORIA_BASICA.max)}? Sí: sale del ciclo con x = ${String(x)}.`,
     },
-    { op: 'nuevoEntero', linea: 42, nombre: 'p', valor: { variable: 'x' } },
-    { op: 'leer', linea: 43, puntero: 'p' },
-    { op: 'escribir', linea: 45, puntero: 'p', valor: x * 2 },
+    { op: 'nuevoEntero', linea: 43, nombre: 'p', valor: { variable: 'x' } },
+    { op: 'leer', linea: 44, puntero: 'p' },
+    { op: 'escribir', linea: 46, puntero: 'p', valor: x * 2 },
     {
       op: 'nota',
-      linea: 46,
+      linea: 47,
       mensaje: `Imprime «x = ${String(x)}, *p = ${String(x * 2)}»: x sigue igual; solo cambió el int del heap.`,
     },
-    { op: 'liberar', linea: 48, puntero: 'p', arreglo: false },
-    { op: 'asignar', linea: 49, nombre: 'p', valor: { nulo: true } },
+    { op: 'liberar', linea: 49, puntero: 'p', arreglo: false },
+    { op: 'asignar', linea: 50, nombre: 'p', valor: { nulo: true } },
     {
       op: 'nuevoArreglo',
-      linea: 52,
+      linea: 53,
       nombre: 'v',
       valores: Array.from({ length: TAM }, () => null),
       agrupar: true,
     },
     {
       op: 'nota',
-      linea: 52,
+      linea: 53,
       mensaje: `new[] reserva ${String(TAM)} int seguidos en el heap y v guarda la dirección del primero. new[] no los limpia: tienen basura (?) hasta que el ciclo los llena.`,
     },
     ...vueltas(
-      53,
-      (i) => [{ op: 'escribir', linea: 54, puntero: 'v', indice: i, valor: x + i }],
+      54,
+      (i) => [{ op: 'escribir', linea: 55, puntero: 'v', indice: i, valor: x + i }],
       'El ciclo termina e i deja de existir.',
     ),
     {
       op: 'nota',
-      linea: 56,
+      linea: 57,
       mensaje: `mostrarArreglo(v, TAM) recorre v + 0 … v + ${String(TAM - 1)} e imprime ${enumerar(valoresDe(x))}, cada uno con sus bytes desde v.`,
     },
-    { op: 'liberar', linea: 58, puntero: 'v', arreglo: true },
-    { op: 'asignar', linea: 59, nombre: 'v', valor: { nulo: true } },
+    { op: 'liberar', linea: 59, puntero: 'v', arreglo: true },
+    { op: 'asignar', linea: 60, nombre: 'v', valor: { nulo: true } },
     {
       op: 'nota',
-      linea: 60,
+      linea: 61,
       mensaje:
         'return 0: cada new tuvo su delete y cada new[] su delete[]; no queda memoria pendiente.',
     },
-    { op: 'volver', linea: 61 },
+    { op: 'volver', linea: 62 },
   ];
   return { lineas: CODIGO_MEMORIA_BASICA.hasta, funcion: 'main', operaciones: ops };
 }
@@ -186,7 +186,7 @@ export function escenarioAritmetica(datos: readonly number[]): Escenario {
     {
       op: 'nota',
       linea: 6,
-      mensaje: `main ya tiene v, que apunta a ${String(TAM)} int seguidos en el heap con ${enumerar(valores)} (main.cpp, líneas 52 a 55), y en la línea 56 llama a mostrarArreglo(v, TAM).`,
+      mensaje: `main ya tiene v, que apunta a ${String(TAM)} int seguidos en el heap con ${enumerar(valores)} (main.cpp, líneas 53 a 56), y en la línea 57 llama a mostrarArreglo(v, TAM).`,
     },
     {
       op: 'llamar',
@@ -214,7 +214,7 @@ export function escenarioAritmetica(datos: readonly number[]): Escenario {
       op: 'nota',
       linea: 12,
       mensaje:
-        'De vuelta en main: v sigue apuntando al arreglo; main lo libera con delete[] en la línea 58.',
+        'De vuelta en main: v sigue apuntando al arreglo; main lo libera con delete[] en la línea 59.',
     },
   ];
   return { lineas: CODIGO_ARITMETICA.hasta, funcion: 'main', operaciones: ops };

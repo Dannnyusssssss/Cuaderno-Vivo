@@ -747,6 +747,29 @@ describe('páginas de unidad', () => {
       ).toBeGreaterThan(0);
     });
   });
+
+  // Lo mismo para cada apartado (h3) de la teoría, hasta el siguiente título. La lista
+  // «Claves de este subtema» no cuenta: es esencial siempre y taparía un apartado vacío.
+  it.each(unidades)('%s: cada apartado (h3) de la teoría tiene un bloque esencial', (p) => {
+    const html = leerTexto(DIST, p);
+    const teoria = etiquetas(html).find((e) => e.atributos.get('id') === 'teoria');
+    if (teoria === undefined) throw new Error('falta la sección de teoría');
+    const hijos = hijosDirectos(html, teoria);
+    const esTitulo = (e: Etiqueta) => e.nombre === 'h2' || e.nombre === 'h3';
+    const apartados = hijos.flatMap((e, i) => (e.nombre === 'h3' ? [{ e, i }] : []));
+    expect(apartados.length).toBeGreaterThan(0);
+    for (const { e, i } of apartados) {
+      const fin = hijos.findIndex((x, j) => j > i && esTitulo(x));
+      const tramo = hijos.slice(i + 1, fin === -1 ? hijos.length : fin);
+      const esenciales = tramo.filter(
+        (x) => x.atributos.has('data-esencial') && !x.atributos.has('data-claves-subtema'),
+      );
+      expect(
+        esenciales.length,
+        `apartado #${e.atributos.get('id') ?? ''} sin bloque esencial`,
+      ).toBeGreaterThan(0);
+    }
+  });
 });
 
 // Simuladores (Hito 3 D): versión estática visible sin JS y parte viva nacida oculta.
