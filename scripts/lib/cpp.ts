@@ -26,11 +26,14 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  archivoBug,
   archivoHuecos,
   carpetaEjercicio,
   comprobarDeclaraciones,
+  leerBugDe,
   leerHuecosDe,
   leerMeta,
+  tieneBug,
   tieneHuecos,
 } from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes, ErrorNotacion } from '../../src/lib/notacion-cpp.ts';
@@ -317,8 +320,15 @@ function revisarArchivos(
   casos: readonly string[],
 ): string[] {
   const errores: string[] = [];
-  // Cada archivo puede tener su archivo de huecos (<archivo>.huecos), que no se compila.
-  const esperados = new Set([...archivos, ...archivos.map(archivoHuecos), 'meta.json', 'casos']);
+  // Cada archivo puede tener su archivo de huecos (<archivo>.huecos) y su versión con
+  // un fallo para «Encuentra el bug» (<archivo>.bug); ninguno de los dos se compila.
+  const esperados = new Set([
+    ...archivos,
+    ...archivos.map(archivoHuecos),
+    ...archivos.map(archivoBug),
+    'meta.json',
+    'casos',
+  ]);
   const presentes = readdirSync(carpeta);
   for (const nombre of presentes) {
     if (!esperados.has(nombre)) {
@@ -427,6 +437,14 @@ export function verificarEjercicio(
       for (const archivo of meta.archivos.filter((a) => tieneHuecos(ruta, a, raiz))) {
         try {
           leerHuecosDe(ruta, archivo, raiz);
+        } catch (error) {
+          errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
+        }
+      }
+      // El .bug es el archivo real con una sola línea cambiada y marcada.
+      for (const archivo of meta.archivos.filter((a) => tieneBug(ruta, a, raiz))) {
+        try {
+          leerBugDe(ruta, archivo, raiz);
         } catch (error) {
           errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
         }

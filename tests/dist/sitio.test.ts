@@ -992,8 +992,10 @@ describe('Estudio', () => {
 
 describe('práctica', () => {
   // Corre siempre (la suite nunca queda vacía): los archivos de huecos no se publican.
-  it('ningún archivo .huecos llega a dist/', () => {
-    expect(listarArchivos(DIST).filter((a) => a.endsWith('.huecos'))).toEqual([]);
+  it('ningún archivo .huecos ni .bug llega a dist/, ni la marca de la culpable', () => {
+    const archivos = listarArchivos(DIST);
+    expect(archivos.filter((a) => a.endsWith('.huecos') || a.endsWith('.bug'))).toEqual([]);
+    for (const p of paginas) expect(leerTexto(DIST, p), p).not.toContain('⟦culpable⟧');
   });
 
   it.each(paginasDeUnidad)('%s: práctica solo en Completo, con su parte viva oculta', (p) => {
@@ -1056,6 +1058,61 @@ describe('práctica', () => {
     expect(html).toContain('En este curso copio siempre antes de liberar');
     // La etiqueta, con sus espacios (sin «2sobran» por un salto de línea en el componente).
     expect(html).toMatch(/>\s*Ordena el código · 8 líneas, 2 sobran\s*</);
+  });
+
+  // Hito 3.3 C: «Encuentra el bug» en la Unidad 0, tras las trazas y antes de los propuestos.
+  it('la Unidad 0 tiene su «Encuentra el bug»: dos caras, líneas inactivas y una parada', () => {
+    const u0 = paginasDeUnidad.find((p) => p === 'materias/estructura-de-datos/0/index.html');
+    expect(u0).toBeDefined();
+    const html = u0 === undefined ? '' : leerTexto(DIST, u0);
+    const todas = etiquetas(html);
+    const con = (atributo: string) => todas.filter((e) => e.atributos.has(atributo));
+    const bloque = con('data-bug');
+    expect(bloque).toHaveLength(1);
+    expect(bloque[0]?.atributos.get('data-culpable')).toBe('61');
+    for (const cara of ['data-bug-estatico', 'data-bug-vivo']) {
+      expect(con(cara), cara).toHaveLength(1);
+      expect(
+        con(cara).every((e) => !e.atributos.has('hidden')),
+        cara,
+      ).toBe(true);
+    }
+    // Después de la última traza y antes de los propuestos.
+    const posicion = (e: Etiqueta | undefined) => e?.posicion ?? -1;
+    const trazas = con('data-traza');
+    expect(posicion(bloque[0])).toBeGreaterThan(posicion(trazas.at(-1)));
+    const propuestos = todas.find((e) => e.atributos.get('id')?.startsWith('propuestos') === true);
+    expect(propuestos).toBeDefined();
+    expect(posicion(bloque[0])).toBeLessThan(posicion(propuestos));
+    // Ocho líneas elegibles (la llave de la 62 no), cada una con su explicación;
+    // una sola marcada como primera parada de Tab; todo inactivo hasta montar.
+    // data-linea también lo usan Estudio y el simulador: solo las del bloque.
+    const elegibles = con('data-linea').filter(
+      (e) => e.atributos.get('class')?.includes('bug__linea--elegible') === true,
+    );
+    expect(elegibles.map((e) => e.atributos.get('data-linea'))).toEqual([
+      '57',
+      '58',
+      '59',
+      '60',
+      '61',
+      '63',
+      '64',
+      '65',
+    ]);
+    expect(elegibles.every((e) => (e.atributos.get('data-explicacion') ?? '').length > 10)).toBe(
+      true,
+    );
+    expect(con('data-primera').map((e) => e.atributos.get('data-linea'))).toEqual(['57']);
+    expect(
+      con('data-bug-inactivo').every(
+        (e) => e.atributos.get('aria-disabled') === 'true' && e.atributos.get('tabindex') === '-1',
+      ),
+    ).toBe(true);
+    expect(con('data-bug-inactivo')).toHaveLength(9);
+    // La respuesta plegada, con la línea, la causa y la corrección.
+    expect(html).toMatch(/<summary[^>]*>Ver la línea culpable<\/summary>/);
+    expect(html).toContain('aux-&gt;getSig() lee memoria liberada');
   });
 });
 

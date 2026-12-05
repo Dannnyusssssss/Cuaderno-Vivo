@@ -547,6 +547,58 @@ const camposUnidad = z.strictObject(
           .min(1, 'Hace falta al menos una traza a mano.')
           .max(4)
           .superRefine(sinRepetidos((t: string) => t, 'Traza repetida.')),
+        /**
+         * «Encuentra el bug» (Hito 3.3 C): un tramo de 6 a 10 líneas de
+         * `<archivo>.bug` (el real con una línea cambiada y marcada). Que el
+         * `.bug` coincida con el real, que la culpable caiga en el tramo y que
+         * se expliquen justo las líneas elegibles lo comprueba el build
+         * (src/lib/encuentra-bug.ts).
+         */
+        bugs: z
+          .array(
+            z.strictObject(
+              {
+                ejercicio: z
+                  .string(tipo('un texto'))
+                  .regex(
+                    RUTA_EJERCICIO,
+                    'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+                  ),
+                archivo: z
+                  .string(tipo('un texto'))
+                  .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
+                desde: z.number(tipo('un número')).int().min(1).max(5000),
+                hasta: z.number(tipo('un número')).int().min(1).max(5000),
+                titulo: texto(80),
+                pregunta: texto(240),
+                causa: texto(400),
+                lineas: z
+                  .array(
+                    z.strictObject(
+                      {
+                        linea: z.number(tipo('un número')).int().min(1).max(5000),
+                        que: texto(240),
+                      },
+                      OBJETO,
+                    ),
+                    LISTA,
+                  )
+                  .min(1)
+                  .max(9),
+              },
+              OBJETO,
+            ),
+            LISTA,
+          )
+          .max(2)
+          .superRefine(
+            sinRepetidos(
+              // Uno por archivo: el id del bloque sale del ejercicio y el archivo.
+              (b: { ejercicio: string; archivo: string }) => `${b.ejercicio}/${b.archivo}`,
+              '«Encuentra el bug» repetido (va uno por archivo).',
+            ),
+          )
+          .optional(),
       },
       OBJETO,
     ),

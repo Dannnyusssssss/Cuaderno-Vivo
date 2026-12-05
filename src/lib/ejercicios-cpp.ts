@@ -7,6 +7,7 @@
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { bugDe, ErrorBug, type ArchivoBug } from './encuentra-bug.ts';
 import { ErrorHuecos, huecosDe, type ArchivoHuecos } from './huecos.ts';
 import { esquemaMetaEjercicio, type MetaEjercicio } from './meta-ejercicio.ts';
 import { RUTA_EJERCICIO } from './nombres-cpp.ts';
@@ -157,6 +158,38 @@ export function leerHuecosDe(ruta: string, archivo: string, raiz?: string): Arch
   } catch (e) {
     const motivo = e instanceof ErrorHuecos ? e.message : String(e);
     throw new Error(`cpp/${ruta}/${archivoHuecos(archivo)}: ${motivo}`);
+  }
+}
+
+/** Nombre del archivo con el fallo de «Encuentra el bug» de un archivo del ejercicio. */
+export const archivoBug = (archivo: string): string => `${archivo}.bug`;
+
+/** ¿El ejercicio tiene archivo `.bug` para ese archivo (listado en meta.json)? */
+export function tieneBug(ruta: string, archivo: string, raiz?: string): boolean {
+  if (!leerMeta(ruta, raiz).archivos.includes(archivo)) return false;
+  return existsSync(join(carpetaEjercicio(ruta, raiz), archivoBug(archivo)));
+}
+
+/**
+ * El fallo de un archivo del ejercicio (`<archivo>.bug`), comprobado contra el
+ * archivo real: solo cambia la línea marcada. Lanza si el archivo no está en
+ * meta.json, si falta el `.bug` o si no coincide (detiene el build con el motivo).
+ */
+export function leerBugDe(ruta: string, archivo: string, raiz?: string): ArchivoBug {
+  const real = leerArchivo(ruta, archivo, raiz);
+  const ubicacion = join(carpetaEjercicio(ruta, raiz), archivoBug(archivo));
+  if (!existsSync(ubicacion)) {
+    throw new Error(`cpp/${ruta}: falta «${archivoBug(archivo)}».`);
+  }
+  if (lstatSync(ubicacion).isSymbolicLink()) {
+    throw new Error(`cpp/${ruta}/${archivoBug(archivo)} es un enlace simbólico.`);
+  }
+  const texto = readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
+  try {
+    return bugDe(texto, real);
+  } catch (e) {
+    const motivo = e instanceof ErrorBug ? e.message : String(e);
+    throw new Error(`cpp/${ruta}/${archivoBug(archivo)}: ${motivo}`);
   }
 }
 

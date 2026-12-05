@@ -195,6 +195,15 @@ flowchart LR
     de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Cada
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
+  - **Encuentra el bug** (`EncuentraBug.astro`, campo `practica.bugs`, después de las trazas): un
+    tramo de 6 a 10 líneas de `<archivo>.bug`, una copia del archivo real con una sola línea
+    cambiada y marcada al final con `⟦culpable⟧`. `src/lib/encuentra-bug.ts` (en el build) y
+    `check:cpp` exigen que, sin la marca, todo lo demás sea idéntico al real; el build exige además
+    que la culpable caiga en el tramo y que la unidad explique justo las líneas elegibles (las que
+    no son llaves, comentarios ni líneas en blanco). Dos caras como Parsons; su isla,
+    `src/islands/encuentra-bug.ts`, recorre las líneas con una sola parada de Tab (la lógica de
+    teclado de Estudio) y, al elegir, dice qué hace de verdad la línea o, en la culpable, la causa
+    y la corrección.
   - **Ejercicios propuestos** (`Propuestos.astro`, campo `propuestos`): cada uno es un ejercicio de
     `cpp/`; su nivel, título y enunciado salen de su `meta.json`. Puede traer la ficha «Antes de
     tocar el teclado» (campo `antes`) entre el enunciado y las pistas. Las pistas son tres, con
@@ -363,7 +372,7 @@ comprueban además la política de seguridad, la ausencia de estilos en línea, 
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
 cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
-se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
+ni `.bug` se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende
@@ -371,7 +380,9 @@ anterior en cada push y pull request.
 - **Un ejercicio de C++:** crear su carpeta en `cpp/` con los archivos, los casos y el `meta.json`.
   `check:cpp` y los tests lo encuentran solos. Para practicarlo con huecos, agregar
   `<archivo>.huecos` y nombrarlo en el campo `practica` de la unidad; para ordenarlo, nombrar la
-  cabecera de una función en `practica.parsons`, con sus distractores y la explicación del orden.
+  cabecera de una función en `practica.parsons`, con sus distractores y la explicación del orden;
+  para «Encuentra el bug», agregar `<archivo>.bug` (el real con una línea cambiada y marcada con
+  `⟦culpable⟧`) y nombrarlo en `practica.bugs` con el tramo y qué hace cada línea elegible.
 - **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente, con su guía
   de papel y sus pistas; las respuestas las calcula el motor.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`

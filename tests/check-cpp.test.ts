@@ -165,6 +165,8 @@ describe.runIf(compilador !== undefined)(
       raiz = mkdtempSync(join(tmpdir(), 'cuaderno-cpp-test-'));
       carpeta = join(raiz, 'cpp', ...RUTA.split('/'));
       cpSync(join('cpp', ...RUTA.split('/')), carpeta, { recursive: true });
+      // Sin el .bug: estos tests cambian main.cpp y el .bug dejaría de coincidir.
+      rmSync(join(carpeta, 'main.cpp.bug'));
       original = {
         main: readFileSync(join(carpeta, 'main.cpp'), 'utf8'),
         salida: readFileSync(join(carpeta, 'casos', '2.salida.txt'), 'utf8'),
@@ -239,6 +241,24 @@ describe.runIf(compilador !== undefined)(
       const suelto = verificar().errores;
       rmSync(join(carpeta, 'Otro.cpp.huecos'));
       expect(suelto).toEqual(['«Otro.cpp.huecos» no está en la lista de archivos de meta.json.']);
+    });
+
+    it('un .bug que cambia otra línea, o de un archivo no listado, lo hace fallar', () => {
+      // La copia de trabajo no trae el .bug (otros tests cambian main.cpp): se trae aquí.
+      const bug = join(carpeta, 'main.cpp.bug');
+      const textoBug = readFileSync(join('cpp', ...RUTA.split('/'), 'main.cpp.bug'), 'utf8');
+      writeFileSync(bug, textoBug);
+      const bien = verificar().errores;
+      writeFileSync(bug, textoBug.replace('Nodo* aux = primero;', 'Nodo* aux = segundo;'));
+      const distinto = verificar().errores;
+      rmSync(bug);
+      expect(bien).toEqual([]);
+      expect(distinto).toHaveLength(1);
+      expect(distinto[0]).toMatch(/^main\.cpp\.bug: solo puede cambiar la línea marcada/);
+      writeFileSync(join(carpeta, 'Otro.cpp.bug'), 'x\n');
+      const suelto = verificar().errores;
+      rmSync(join(carpeta, 'Otro.cpp.bug'));
+      expect(suelto).toEqual(['«Otro.cpp.bug» no está en la lista de archivos de meta.json.']);
     });
 
     it('un warning lo hace fallar (sin mostrar rutas personales)', () => {

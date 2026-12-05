@@ -1,0 +1,563 @@
+---
+// «Encuentra el bug» (DESIGN.md §5): un tramo de 6 a 10 líneas de
+// `<archivo>.bug`, el archivo real de cpp/ con una sola línea cambiada (lo
+// valida src/lib/encuentra-bug.ts en el build). Dos caras en el HTML, como el
+// simulador y Parsons: la estática (sin JS, si la isla no carga y al imprimir:
+// el tramo y la respuesta plegada) y la viva, que el CSS muestra con JS desde el
+// principio con las líneas inactivas, para que al montarse no cambie de alto.
+// La isla (src/islands/encuentra-bug.ts) se descarga cuando el bloque se acerca.
+import { leerBugDe } from '../lib/ejercicios-cpp.ts';
+import { construirBug, lineasDe, type DatosBug } from '../lib/encuentra-bug.ts';
+import { lineasResaltadas, sangriaDe, type Fragmento } from '../lib/lineas-cpp.ts';
+import { aCorchetes } from '../lib/notacion-cpp.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  datos: DatosBug;
+}
+
+const { datos } = Astro.props;
+// Valida la ruta, el archivo y el .bug contra el real; un error detiene el build.
+const bug = leerBugDe(datos.ejercicio, datos.archivo);
+const tramo = construirBug(datos, bug);
+const id = `bug-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}`;
+
+/** Sin la sangría común del tramo: el fragmento empieza a la izquierda. */
+const comun = Math.min(
+  ...tramo
+    .filter((l) => l.texto.trim() !== '')
+    .map((l) => l.texto.length - l.texto.trimStart().length),
+);
+/** Quita hasta `n` espacios del principio de una línea ya resaltada. */
+const sinSangria = (frags: readonly Fragmento[], n: number): Fragmento[] => {
+  let quedan = n;
+  return frags.flatMap((f) => {
+    if (quedan === 0) return [f];
+    const espacios = f.texto.length - f.texto.trimStart().length;
+    const quitar = Math.min(quedan, espacios);
+    quedan = quitar === f.texto.length ? quedan - quitar : 0;
+    const texto = f.texto.slice(quitar);
+    return texto === '' ? [] : [{ ...f, texto }];
+  });
+};
+/**
+ * Las líneas del tramo resaltadas en una notación: se resalta el archivo entero
+ * (un tramo puede empezar dentro de un comentario largo) y después se corta.
+ */
+const resaltarTramo = (texto: string): Fragmento[][] => {
+  const todas = lineasResaltadas(texto);
+  if (todas.length < lineasDe(texto).length) {
+    throw new Error(`«Encuentra el bug» de ${datos.ejercicio}: el resaltado perdió líneas.`);
+  }
+  return todas.slice(datos.desde - 1, datos.hasta).map((frags) => sinSangria(frags, comun));
+};
+const punteros = resaltarTramo(bug.texto);
+const corchetesTexto = aCorchetes(bug.texto);
+if (lineasDe(corchetesTexto).length !== lineasDe(bug.texto).length) {
+  throw new Error(
+    `«Encuentra el bug» de ${datos.ejercicio}: la vista con corchetes cambió las líneas.`,
+  );
+}
+const corchetes = corchetesTexto === bug.texto ? null : resaltarTramo(corchetesTexto);
+/** Vistas de una línea: una sola si no cambia con la notación. */
+const vistasDe = (i: number) =>
+  [
+    { vista: corchetes === null ? 'unica' : 'punteros', frags: punteros[i] ?? [] },
+    ...(corchetes === null ? [] : [{ vista: 'corchetes', frags: corchetes[i] ?? [] }]),
+  ].map((v) => ({ ...v, sangria: String(sangriaDe(v.frags)) }));
+const lineas = tramo.map((l, i) => ({ ...l, vistas: vistasDe(i) }));
+const primeraElegible = lineas.find((l) => l.elegible)?.numero;
+
+/** La corrección: la línea con el fallo y la buena, sin sangría, en las dos notaciones. */
+const diff = (codigo: string) => {
+  const p = lineasResaltadas(codigo.trim())[0] ?? [];
+  const cTexto = aCorchetes(codigo.trim());
+  const c = cTexto === codigo.trim() ? null : (lineasResaltadas(cTexto)[0] ?? []);
+  return c === null
+    ? [{ vista: 'unica', frags: p }]
+    : [
+        { vista: 'punteros', frags: p },
+        { vista: 'corchetes', frags: c },
+      ];
+};
+const conFallo = diff(bug.conFallo);
+const correcta = diff(bug.correcta);
+const rango = `${datos.archivo} · líneas ${String(datos.desde)}–${String(datos.hasta)}`;
+---
+
+<section class="bug" data-bug data-culpable={String(bug.linea)} aria-labelledby={`${id}-titulo`}>
+  <p class="bug__etiqueta">Encuentra el bug · un fallo de memoria</p>
+  <h3 class="bug__titulo" id={`${id}-titulo`}>
+    {datos.titulo}
+  </h3>
+  <p class="bug__consigna">{datos.pregunta}</p>
+
+  <div class="bug__estatico" data-bug-estatico>
+    <div class="bug__codigo">
+      <p class="bug__archivo">{rango}</p>
+      <ol class="bug__lineas" role="list">
+        {lineas.map((l) => (
+          <li class="bug__linea">
+            <span class="bug__numero">{l.numero}</span>
+            {l.vistas.map((v) => (
+              <code class="bug__texto linea-partida" data-vista={v.vista} data-sangria={v.sangria}>
+                {v.frags.map((t) =>
+                  t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                )}
+              </code>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+
+  <div class="bug__vivo" data-bug-vivo>
+    <div class="bug__codigo">
+      <p class="bug__archivo" id={`${id}-archivo`}>
+        {rango}
+      </p>
+      <ol class="bug__lineas" role="list" aria-labelledby={`${id}-archivo`} data-bug-lista>
+        {lineas.map((l) => (
+          <li class="bug__fila">
+            {l.elegible ? (
+              <button
+                class="bug__linea bug__linea--elegible"
+                type="button"
+                data-linea={String(l.numero)}
+                data-explicacion={l.explicacion}
+                data-primera={l.numero === primeraElegible ? '' : undefined}
+                aria-disabled="true"
+                tabindex="-1"
+                data-bug-inactivo
+              >
+                <span class="bug__numero">
+                  <span class="visualmente-oculto">Línea </span>
+                  {l.numero}
+                  <span class="bug__marca" aria-hidden="true" data-marca />
+                </span>
+                {l.vistas.map((v) => (
+                  <code
+                    class="bug__texto linea-partida"
+                    data-vista={v.vista}
+                    data-sangria={v.sangria}
+                  >
+                    {v.frags.map((t) =>
+                      t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                    )}
+                  </code>
+                ))}
+                <span class="visualmente-oculto" data-estado-texto />
+              </button>
+            ) : (
+              <span class="bug__linea">
+                <span class="bug__numero">{l.numero}</span>
+                {l.vistas.map((v) => (
+                  <code
+                    class="bug__texto linea-partida"
+                    data-vista={v.vista}
+                    data-sangria={v.sangria}
+                  >
+                    {v.frags.map((t) =>
+                      t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>,
+                    )}
+                  </code>
+                ))}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+    <p class="bug__ayuda">Toca una línea o recórrelas con ↑ ↓ y elige con Intro.</p>
+    <!-- Solo el veredicto se anuncia; la corrección aparece debajo sin leerse entera. -->
+    <div class="bug__respuesta">
+      <p class="bug__veredicto" role="status" data-veredicto></p>
+      <div class="bug__arreglo" data-arreglo hidden>
+        <p class="bug__arreglo-titulo">Corrección</p>
+        <pre class="bug__diff"><code><span class="bug__quita" aria-hidden="true">− </span><span class="visualmente-oculto">Antes: </span>{conFallo.map((v) => <span class="bug__diff-vista" data-vista={v.vista}>{v.frags.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</span>)}
+<span class="bug__pone" aria-hidden="true">+ </span><span class="visualmente-oculto">Después: </span>{correcta.map((v) => <span class="bug__diff-vista" data-vista={v.vista}>{v.frags.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</span>)}</code></pre>
+      </div>
+    </div>
+    <div class="bug__acciones">
+      <button
+        class="bug__accion"
+        type="button"
+        data-accion="reiniciar"
+        aria-disabled="true"
+        tabindex="-1"
+        data-bug-inactivo
+      >
+        Empezar de nuevo
+      </button>
+    </div>
+  </div>
+
+  <details class="bug__solucion">
+    <summary>Ver la línea culpable</summary>
+    <p>
+      <strong>La {bug.linea}.</strong> {datos.causa}
+    </p>
+    <pre class="bug__diff"><code><span class="bug__quita" aria-hidden="true">− </span><span class="visualmente-oculto">Antes: </span>{conFallo.map((v) => <span class="bug__diff-vista" data-vista={v.vista}>{v.frags.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</span>)}
+<span class="bug__pone" aria-hidden="true">+ </span><span class="visualmente-oculto">Después: </span>{correcta.map((v) => <span class="bug__diff-vista" data-vista={v.vista}>{v.frags.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</span>)}</code></pre>
+  </details>
+</section>
+
+<style>
+  .bug {
+    margin-block: var(--espacio-6);
+    padding: var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .bug__etiqueta {
+    margin: 0;
+    color: var(--materia-texto);
+    font-size: var(--boton-texto);
+    font-weight: 600;
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+  }
+
+  .bug__titulo {
+    margin: var(--espacio-1) 0 0;
+    font-family: var(--fuente-display);
+  }
+
+  .bug__consigna {
+    margin-block: var(--espacio-2) var(--espacio-4);
+  }
+
+  /*
+   * Qué cara se ve (como el simulador y Parsons). Base: la estática. Con JS, la
+   * viva desde el principio (inactiva hasta montar). Si la isla no carga
+   * (data-sin-isla) y al imprimir, otra vez la estática.
+   */
+  .bug__vivo {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .bug:not([data-sin-isla]) .bug__vivo {
+      display: block;
+    }
+
+    .bug:not([data-sin-isla]) .bug__estatico {
+      display: none;
+    }
+  }
+
+  @media print {
+    .bug:not([data-sin-isla]) .bug__vivo {
+      display: none;
+    }
+
+    .bug:not([data-sin-isla]) .bug__estatico {
+      display: block;
+    }
+  }
+
+  /* --- El código: sobre ink --- */
+  .bug__codigo {
+    --color-foco: var(--color-focus-ink);
+    padding-block: var(--espacio-2) var(--espacio-3);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  /* `font: inherit` reactivaría las ligaduras (== o ->): se apagan aquí. */
+  .bug__codigo,
+  .bug__codigo *,
+  .bug__diff,
+  .bug__diff * {
+    font-variant-ligatures: none;
+  }
+
+  .bug__archivo {
+    margin: 0 0 var(--espacio-2);
+    padding-inline: var(--espacio-4);
+    color: var(--color-muted);
+    font-family: var(--fuente-texto);
+    font-size: 0.875rem;
+  }
+
+  .bug__lineas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bug__linea {
+    display: grid;
+    grid-template-columns: 4.5ch minmax(0, 1fr);
+    column-gap: 1.5ch;
+    align-items: start;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-inline: var(--espacio-3);
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+
+  .bug__linea--elegible {
+    align-items: center;
+    min-block-size: 2.25rem;
+  }
+
+  .bug[data-montado] .bug__linea--elegible {
+    cursor: pointer;
+  }
+
+  .bug[data-montado] .bug__linea--elegible:hover {
+    background: var(--color-ink-soft);
+  }
+
+  .bug__linea--elegible:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .bug__numero {
+    color: var(--color-code-comment);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Sin tocar el relleno de inicio: es la sangría colgante de .linea-partida. */
+  .bug .bug__texto {
+    padding-block: 0;
+    padding-inline-end: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .bug__marca:empty {
+    display: none;
+  }
+
+  .bug__marca {
+    margin-inline-start: 0.5ch;
+  }
+
+  /* Notación: sin JavaScript (o con «punteros») se ve *(a + i). */
+  .bug [data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .bug [data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .bug .bug__texto[data-vista='corchetes'] {
+    display: block;
+  }
+
+  :global(:root[data-notacion='corchetes']) .bug .bug__diff-vista[data-vista='corchetes'] {
+    display: inline;
+  }
+
+  /* Elegida y no era: banda, filete y ✗ en error sobre ink; queda marcada. */
+  .bug__linea[data-estado='mal'] {
+    border-inline-start-color: var(--color-error-ink);
+    background: var(--color-ink-soft);
+  }
+
+  .bug__linea[data-estado='mal'] .bug__numero {
+    color: var(--color-error-ink);
+  }
+
+  /* La culpable: filete y ✓ en acierto sobre ink. */
+  .bug__linea[data-estado='bien'] {
+    border-inline-start-color: var(--color-success-ink);
+    background: var(--color-ink-soft);
+  }
+
+  .bug__linea[data-estado='bien'] .bug__numero {
+    color: var(--color-success-ink);
+  }
+
+  .bug__ayuda {
+    margin-block: var(--espacio-2) 0;
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .bug__respuesta {
+    margin-block-start: var(--espacio-3);
+  }
+
+  .bug__veredicto {
+    margin: 0;
+  }
+
+  .bug__veredicto:not(:empty) {
+    padding-inline-start: var(--espacio-3);
+    border-inline-start: 2px solid var(--materia-texto);
+  }
+
+  .bug__veredicto[data-estado='bien'] :global(strong) {
+    color: var(--color-success);
+  }
+
+  .bug__veredicto[data-estado='mal'] :global(strong) {
+    color: var(--color-error);
+  }
+
+  .bug__arreglo[hidden] {
+    display: none;
+  }
+
+  .bug__arreglo-titulo {
+    margin: var(--espacio-3) 0 var(--espacio-1);
+    color: var(--materia-texto);
+    font-size: var(--boton-texto);
+    font-weight: 600;
+    letter-spacing: var(--boton-espaciado);
+    text-transform: uppercase;
+  }
+
+  .bug pre.bug__diff {
+    margin: var(--espacio-2) 0 0;
+    padding: var(--espacio-3) var(--espacio-4);
+    overflow-x: auto;
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+    line-height: 1.8;
+    white-space: pre-wrap;
+  }
+
+  .bug__quita {
+    color: var(--color-error-ink);
+  }
+
+  .bug__pone {
+    color: var(--color-success-ink);
+  }
+
+  .bug__acciones {
+    margin-block-start: var(--espacio-3);
+  }
+
+  .bug__accion {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .bug__accion:hover {
+    border-color: var(--materia-texto);
+  }
+
+  .bug__accion[aria-disabled='true'] {
+    border-color: var(--color-paper-line);
+    background: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    cursor: not-allowed;
+  }
+
+  .bug__solucion {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .bug__solucion summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-texto);
+    cursor: pointer;
+  }
+
+  @media (max-width: 39.99rem) {
+    .bug {
+      padding: var(--espacio-4) var(--espacio-3);
+    }
+
+    .bug__linea {
+      padding-inline: var(--espacio-2);
+    }
+  }
+
+  /*
+   * Impresión: el código en tinta sobre papel (el navegador no imprime fondos),
+   * como el Estudio y Parsons. Va al final para ganar a las reglas de pantalla.
+   */
+  @media print {
+    .bug__codigo,
+    .bug pre.bug__diff {
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      box-shadow: none;
+      color: var(--color-text-dark);
+    }
+
+    .bug__codigo :global(span),
+    .bug pre.bug__diff :global(span) {
+      color: inherit;
+    }
+
+    .bug__numero,
+    .bug__archivo {
+      color: var(--color-muted-paper);
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-bug]');
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/encuentra-bug.ts'),
+      (m) => {
+        m.montarEncuentraBug(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

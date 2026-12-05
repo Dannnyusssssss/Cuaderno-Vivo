@@ -59,6 +59,29 @@ practica:
     - { ejercicio: estructura-de-datos/00-bases/nodo-cadena, archivo: Nodo.cpp }
     - { ejercicio: estructura-de-datos/00-bases/arreglo-copia, archivo: Arreglo.cpp }
   trazas: [intercambio, nodo-cadena, arreglo-copia]
+  bugs:
+    - ejercicio: estructura-de-datos/00-bases/nodo-cadena
+      archivo: main.cpp
+      desde: 57
+      hasta: 65
+      titulo: 'Liberar la cadena'
+      pregunta: 'Este trozo de main.cpp debería liberar los tres nodos. Compila, pero tiene un fallo de memoria en una línea. ¿Cuál es?'
+      causa: 'Después de delete aux, ese nodo ya no existe y aux queda colgante: aux->getSig() lee memoria liberada, y eso es comportamiento indefinido. Puede parecer que funciona o romper el programa, y el compilador no avisa de esa lectura. Hay que avanzar con siguiente, que se guardó antes del delete.'
+      lineas:
+        - linea: 57
+          que: 'Copia en aux la dirección del primer nodo para empezar el recorrido. Todavía no libera ni lee ningún nodo.'
+        - linea: 58
+          que: 'Repite mientras aux apunte a un nodo. La condición es la correcta para este recorrido: debe parar cuando aux vale NULL, que es lo que guarda el sig del tercero. No es la línea que falla.'
+        - linea: 59
+          que: 'Lee el sig del nodo mientras todavía existe y lo guarda en siguiente. La línea en sí es correcta: lee antes del delete.'
+        - linea: 60
+          que: 'Libera el nodo al que apunta aux. Hace falta: sin ella habría una fuga. La línea en sí está bien; mira qué pasa con aux a partir de aquí.'
+        - linea: 63
+          que: 'Deja primero en NULL para no volver a usar la dirección vieja. No lee memoria: es correcta.'
+        - linea: 64
+          que: 'Lo mismo con segundo: borra la dirección vieja sin leer el nodo.'
+        - linea: 65
+          que: 'Lo mismo con tercero: su nodo ya se liberó y la dirección vieja no debe quedar a mano.'
 propuestos:
   - ejercicio: estructura-de-datos/00-bases/intercambio
     antes:
