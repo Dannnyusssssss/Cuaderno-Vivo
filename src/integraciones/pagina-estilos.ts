@@ -19,7 +19,6 @@ export function paginaDeEstilos(): AstroIntegration {
           injectRoute({ pattern: '/estudio-prototipo', entrypoint: './src/dev/estudio.astro' });
           injectRoute({ pattern: '/claves-prototipo', entrypoint: './src/dev/claves.astro' });
           injectRoute({ pattern: '/c0-prototipo', entrypoint: './src/dev/c0.astro' });
-          injectRoute({ pattern: '/a0-prototipo', entrypoint: './src/dev/a0.astro' });
         }
       },
     },

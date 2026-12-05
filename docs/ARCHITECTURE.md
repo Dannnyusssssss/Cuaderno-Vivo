@@ -142,7 +142,11 @@ flowchart LR
   estática), da vida a los controles, hace que la caja del código siga la línea activa sin mover
   la página y nunca arranca sola. En la vista enfocada, los tramos de relleno de cada escenario
   (lectura de datos con `leerEntero`, validados en el build por `src/lib/relleno.ts`) colapsan en
-  una línea resumen; «Código completo» los muestra.
+  una línea resumen; «Código completo» los muestra. Algunos escenarios traen pausas de predicción
+  (`src/engines/escenarios/pausas.ts`, validadas en el build por `src/lib/pausas.ts`): al avanzar
+  de a un paso hacia la línea de una pausa, la isla pregunta qué pasará en la memoria, con tres
+  opciones y su porqué, antes de mostrar el paso; se puede responder, saltar o apagar las pausas
+  (nada se guarda). Sin JavaScript, las preguntas se leen con sus opciones y la respuesta plegada.
 - **Estudio.** `Estudio.astro` muestra un archivo real de un ejercicio y, a su lado, la
   explicación de la parte elegida: una frase corta y «Más teoría» plegado (por qué, cómo
   funciona, memoria y error que evita). Las explicaciones van por tramos (una o varias líneas

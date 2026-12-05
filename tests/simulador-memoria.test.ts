@@ -151,7 +151,14 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     });
     const controles = etiquetas(html).filter(
       (e) =>
-        ['button', 'input', 'select'].includes(e.nombre) && !e.atributos.has('data-sim-ver-pista'),
+        ['button', 'input', 'select'].includes(e.nombre) &&
+        // Los botones que nacen ocultos (pista y pausa) no se ven antes de montar.
+        ![
+          'data-sim-ver-pista',
+          'data-sim-pausa-opcion',
+          'data-sim-pausa-seguir',
+          'data-sim-pausa-saltar',
+        ].some((a) => e.atributos.has(a)),
     );
     expect(controles.length).toBeGreaterThan(10);
     for (const c of controles) {
@@ -296,6 +303,106 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     expect(isla).toContain('[data-sim-resumen]');
     // data-montado se pone al final, ya con la variante elegida.
     expect(isla.trimEnd().endsWith("raiz.dataset['montado'] = '';\n}")).toBe(true);
+  });
+});
+
+describe('SimuladorMemoria: pausas de predicción (Hito 3.3 A2)', () => {
+  const ISLA = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+
+  it('con pausas: la tarjeta nace oculta en el sitio del mensaje, con tres opciones', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'memoria-basica' },
+    });
+    const todas = etiquetas(html);
+    const caja = todas.filter((e) => e.atributos.has('data-sim-pausa'));
+    expect(caja).toHaveLength(1);
+    expect(caja[0]?.atributos.has('hidden')).toBe(true);
+    expect(caja[0]?.atributos.get('role')).toBe('group');
+    expect(caja[0]?.atributos.get('aria-labelledby')).toBe('sim-memoria-basica-pausa-pregunta');
+    expect(todas.filter((e) => e.atributos.has('data-sim-pausa-opcion'))).toHaveLength(3);
+    // Al marcar ✓ o ✗ las opciones no se releen: dentro de la zona viva, van con aria-live="off".
+    expect(html).toMatch(/class="sim__pausa-opciones"[^>]*aria-live="off"/);
+    // Dentro de la zona que se anuncia (aria-live) y después del mensaje.
+    const anuncio = html.slice(html.indexOf('data-sim-anuncio'), html.indexOf('data-sim-panel'));
+    expect(anuncio).toContain('data-sim-pausa');
+    expect(anuncio.indexOf('data-sim-mensaje')).toBeLessThan(anuncio.indexOf('data-sim-pausa'));
+    const seguir = todas.find((e) => e.atributos.has('data-sim-pausa-seguir'));
+    expect(seguir?.atributos.has('hidden')).toBe(true);
+  });
+
+  it('el interruptor «Preguntarme antes de avanzar» va al pie, activo e inactivo hasta montar', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const interruptor = etiquetas(html).find((e) => e.atributos.has('data-sim-preguntar'));
+    expect(interruptor?.atributos.get('type')).toBe('checkbox');
+    expect(interruptor?.atributos.has('checked')).toBe(true);
+    expect(interruptor?.atributos.get('id')).toBe('sim-arreglo-copia-preguntar');
+    expect(interruptor?.atributos.get('aria-disabled')).toBe('true');
+    expect(html.indexOf('data-sim-preguntar')).toBeGreaterThan(html.indexOf('data-sim-lapiz'));
+    expect(html).toContain('Preguntarme antes de avanzar');
+    expect(html).toContain('(en una pausa, → la salta)');
+  });
+
+  it('sin JS: cada pregunta con sus opciones a la vista y la respuesta plegada', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'nodo-cadena' },
+    });
+    const estatico = html.slice(html.indexOf('data-sim-estatico'), html.indexOf('data-sim-vivo'));
+    expect((estatico.match(/class="sim__predice-item"/g) ?? []).length).toBe(3);
+    expect((estatico.match(/<details class="sim__predice-respuesta"/g) ?? []).length).toBe(3);
+    expect(estatico).not.toMatch(/<details[^>]*\sopen/);
+    expect(estatico).toContain('Línea 50.');
+    expect(estatico).toContain('¿Qué cambia al ejecutar primero-&gt;setSig(segundo)?');
+    // La respuesta va dentro del <details>, no a la vista.
+    const respuesta = estatico.slice(estatico.indexOf('<details'));
+    expect(respuesta).toContain(
+      'El sig del primer nodo apunta al segundo nodo. Con -&gt; se llega al nodo',
+    );
+  });
+
+  it('sin pausas (aritmética, intercambio): ni tarjeta, ni interruptor, ni preguntas', async () => {
+    for (const escenario of ['aritmetica', 'intercambio']) {
+      const html = await contenedor.renderToString(SimuladorMemoria, { props: { escenario } });
+      expect(html, escenario).not.toContain('data-sim-pausa');
+      expect(html, escenario).not.toContain('data-sim-preguntar');
+      expect(html, escenario).not.toContain('sim__predice');
+      expect(html, escenario).not.toContain('en una pausa');
+    }
+  });
+
+  it('la isla: textContent, Reproducir se detiene, Inicio reinicia y nada se guarda', () => {
+    expect(ISLA).toContain("from '../lib/pausas.ts'");
+    expect(ISLA).toContain(
+      'pausaAntesDe(lineasDePasos, actual, destino, variante?.pausas, pausasVistas)',
+    );
+    // Reproducir se detiene en cada pausa.
+    expect(ISLA).toMatch(
+      /if \(!avanzar\(actual \+ 1\) \|\| actual >= pasos\.length - 1\) pausar\(\);/,
+    );
+    // Siguiente y → pasan por la misma función (con la pausa a la vista, la saltan).
+    expect(ISLA).toContain("accion('siguiente')?.addEventListener('click', siguiente);");
+    expect(ISLA).toMatch(
+      /evento\.key === 'ArrowRight'\) \{\s*evento\.preventDefault\(\);\s*siguiente\(\);/,
+    );
+    // Inicio es otra pasada: las pausas vuelven a preguntar.
+    expect(ISLA).toMatch(/accion\('inicio'\)[\s\S]{0,160}pausasVistas\.clear\(\);/);
+    // El resultado se escribe con ✓ o ✗ (nunca solo color).
+    expect(ISLA).toContain('`✓ Sí. ${porque}`');
+    expect(ISLA).toContain('`✗ No. ${porque} La correcta: ${correcta.texto}.`');
+    expect(ISLA).not.toMatch(/innerHTML|localStorage|sessionStorage/);
+    // Si el build no trae los controles de las pausas, la isla lanza (vuelve lo estático).
+    expect(ISLA).toContain('faltan los controles de las pausas');
+    // El foco no se pierde al cerrar la tarjeta: pasa a «Siguiente».
+    expect(ISLA).toMatch(
+      /const focoEnTarjeta = cajaPausa\?\.contains\(document\.activeElement\) === true;[\s\S]{0,120}if \(focoEnTarjeta\) accion\('siguiente'\)\?\.focus\(\{ preventScroll: true \}\);/,
+    );
+    // La casilla y el estado coinciden al montar (aunque el navegador restaure el formulario).
+    expect(ISLA).toContain('interruptorPreguntar.checked = true;');
+    // El lápiz no hace desaparecer una pausa a la vista.
+    expect(ISLA).toContain('if (pausaActiva === null) ir(actual);');
+    // Saltar una pausa del último paso con Reproducir no vuelve a empezar.
+    expect(ISLA).toMatch(/seguirTrasPausa\(\);\s*if \(actual >= pasos\.length - 1\) return;/);
   });
 });
 

@@ -33,6 +33,7 @@ import {
   escenarioArregloCopia,
   escenarioCopiaSuperficial,
 } from './arreglo-copia.ts';
+import { PAUSAS_ARREGLO_COPIA, PAUSAS_MEMORIA_BASICA, PAUSAS_NODO_CADENA } from './pausas.ts';
 
 /**
  * Tramo de relleno de un código de archivo (lectura y validación de datos con
@@ -43,6 +44,25 @@ export interface TramoRelleno {
   readonly desde: number;
   readonly hasta: number;
   readonly resumen: string;
+}
+
+/** Una opción de una pausa de predicción, con el porqué que se muestra al elegirla. */
+export interface OpcionPausa {
+  readonly texto: string;
+  readonly porque: string;
+}
+
+/**
+ * Pausa de predicción (PRIMM, Hito 3.3 A2): antes de mostrar el primer paso de
+ * `linea`, el simulador pregunta qué pasará en la memoria, con tres opciones y
+ * una correcta. La valida `validarPausas` (src/lib/pausas.ts) en el build y en
+ * los tests. El texto no depende de «tus datos».
+ */
+export interface PausaPrediccion {
+  readonly linea: number;
+  readonly pregunta: string;
+  readonly opciones: readonly [OpcionPausa, OpcionPausa, OpcionPausa];
+  readonly correcta: 0 | 1 | 2;
 }
 
 /** Código de una variante: un tramo de un archivo de cpp/ o el código propio de una trampa. */
@@ -71,6 +91,8 @@ export interface Variante {
   readonly codigo: CodigoVariante;
   /** Solo si la variante acepta «tus datos». */
   readonly datos?: DatosVariante;
+  /** Pausas de predicción (2 o 3), en orden de línea. */
+  readonly pausas?: readonly PausaPrediccion[];
   readonly construir: (datos: readonly number[]) => Escenario;
 }
 
@@ -112,6 +134,7 @@ export const ESCENARIOS_MEMORIA = {
         titulo: 'El programa',
         codigo: { tipo: 'archivo', ...CODIGO_NODO_CADENA },
         datos: DATOS_NODO_CADENA,
+        pausas: PAUSAS_NODO_CADENA,
         construir: escenarioNodoCadena,
       },
       {
@@ -136,6 +159,7 @@ export const ESCENARIOS_MEMORIA = {
         titulo: 'El programa',
         codigo: { tipo: 'archivo', ...CODIGO_MEMORIA_BASICA },
         datos: DATOS_MEMORIA_BASICA,
+        pausas: PAUSAS_MEMORIA_BASICA,
         construir: escenarioMemoriaBasica,
       },
     ],
@@ -166,6 +190,7 @@ export const ESCENARIOS_MEMORIA = {
         titulo: 'El programa',
         codigo: { tipo: 'archivo', ...CODIGO_ARREGLO_COPIA },
         datos: DATOS_ARREGLO_COPIA,
+        pausas: PAUSAS_ARREGLO_COPIA,
         construir: escenarioArregloCopia,
       },
       {

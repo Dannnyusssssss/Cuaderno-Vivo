@@ -9,7 +9,9 @@
 //    hasta que la isla se monta, así el bloque no cambia de alto al montarse.
 // La isla se descarga solo cuando el simulador se acerca a la pantalla y nunca
 // arranca sola. En la vista enfocada, los tramos de relleno (lectura de datos,
-// validados en src/lib/relleno.ts) colapsan en una línea resumen.
+// validados en src/lib/relleno.ts) colapsan en una línea resumen. Pausas de
+// predicción (PRIMM, validadas en src/lib/pausas.ts): con JS, la isla pregunta
+// antes del paso; sin JS, van como preguntas con la respuesta plegada.
 import DibujoMemoria from './DibujoMemoria.astro';
 import {
   ESCENARIOS_MEMORIA,
@@ -22,6 +24,7 @@ import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarRelleno } from '../lib/relleno.ts';
+import { validarPausas } from '../lib/pausas.ts';
 import '../styles/codigo.css';
 import '../styles/memoria.css';
 
@@ -65,6 +68,11 @@ const variantes = lista.map((v) => {
   const tramos = relleno ?? [];
   const datos = v.datos;
   const pasos = generarPasos(v.construir(datos?.porDefecto ?? []));
+  validarPausas(
+    v.pausas,
+    { desde, hasta, relleno, lineasDePasos: pasos.map((p) => p.linea) },
+    `SimuladorMemoria «${escenario}» (${v.id})`,
+  );
   const inicial = pasos[0];
   const final = pasos.at(-1);
   const error = pasos.findLast((p) =>
@@ -80,6 +88,7 @@ const variantes = lista.map((v) => {
     archivo: v.codigo.tipo === 'archivo' ? v.codigo.archivo : undefined,
     datos,
     conRelleno: tramos.length > 0,
+    pausas: v.pausas ?? [],
     lineas: todas.slice(desde - 1, hasta).map((fragmentos, i) => {
       const numero = desde + i;
       const tramo = tramos.find((t) => numero >= t.desde && numero <= t.hasta);
@@ -112,6 +121,7 @@ const variantes = lista.map((v) => {
 const primera = variantes[0];
 if (primera === undefined) throw new Error(`SimuladorMemoria «${escenario}»: sin variantes.`);
 const id = `sim-${escenario}`;
+const conPausas = variantes.some((v) => v.pausas.length > 0);
 ---
 
 <section
@@ -221,6 +231,33 @@ const id = `sim-${escenario}`;
       <button class="sim__boton" type="button" data-sim-ver-pista hidden>
         Ver pista
       </button>
+      {conPausas && (
+        <div
+          class="sim__pausa"
+          role="group"
+          aria-labelledby={`${id}-pausa-pregunta`}
+          data-sim-pausa
+          hidden
+        >
+          <p class="sim__pausa-etiqueta" data-sim-pausa-etiqueta />
+          <p class="sim__pausa-pregunta" id={`${id}-pausa-pregunta`} data-sim-pausa-pregunta />
+          <!-- aria-live="off": al marcar ✓ o ✗ no se releen las opciones; se anuncia el resultado. -->
+          <div class="sim__pausa-opciones" aria-live="off">
+            {[0, 1, 2].map((i) => (
+              <button class="sim__pausa-opcion" type="button" data-sim-pausa-opcion={i} />
+            ))}
+          </div>
+          <p class="sim__pausa-resultado" data-sim-pausa-resultado hidden />
+          <div class="sim__pausa-pie">
+            <button class="sim__boton" type="button" data-sim-pausa-seguir hidden>
+              Ver el paso
+            </button>
+            <button class="sim__boton" type="button" data-sim-pausa-saltar>
+              Saltar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   </div>
 
@@ -248,6 +285,30 @@ const id = `sim-${escenario}`;
                 )}
               </>
             ))}
+            {v.pausas.length > 0 && (
+              <div class="sim__predice">
+                <p class="sim__estado-titulo">Antes de avanzar: predice</p>
+                <ol class="sim__predice-lista">
+                  {v.pausas.map((p) => (
+                    <li class="sim__predice-item">
+                      <p class="sim__predice-pregunta">
+                        <span class="sim__predice-linea">{`Línea ${String(p.linea)}.`}</span>{' '}
+                        {p.pregunta}
+                      </p>
+                      <ol class="sim__predice-opciones" type="a">
+                        {p.opciones.map((o) => (
+                          <li>{o.texto}</li>
+                        ))}
+                      </ol>
+                      <details class="sim__predice-respuesta">
+                        <summary>Ver la respuesta</summary>
+                        <p>{`${p.opciones[p.correcta].texto}. ${p.opciones[p.correcta].porque}`}</p>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
           <!-- El dibujo del paso 1 ya en el build: la isla lo reemplaza sin cambiar el alto. -->
           <div class="sim__vivo" data-sim-vivo>
@@ -372,6 +433,20 @@ const id = `sim-${escenario}`;
     >
       Lápiz / Sin pista
     </button>
+    {conPausas && (
+      <label class="sim__preguntar" for={`${id}-preguntar`}>
+        <input
+          type="checkbox"
+          id={`${id}-preguntar`}
+          checked
+          data-sim-preguntar
+          aria-disabled="true"
+          data-sim-inactivo
+          tabindex="-1"
+        />
+        Preguntarme antes de avanzar
+      </label>
+    )}
     <label class="sim__velocidad">
       Velocidad
       <select
@@ -390,7 +465,9 @@ const id = `sim-${escenario}`;
       </select>
     </label>
     <p class="sim__atajos">
-      Con el foco en el simulador: ← y → cambian de paso; espacio reproduce o pausa.
+      {conPausas
+        ? 'Con el foco en el simulador: ← y → cambian de paso (en una pausa, → la salta); espacio reproduce o pausa.'
+        : 'Con el foco en el simulador: ← y → cambian de paso; espacio reproduce o pausa.'}
     </p>
   </div>
 </section>
@@ -795,6 +872,142 @@ const id = `sim-${escenario}`;
 
   .sim__error:empty {
     display: none;
+  }
+
+  /*
+   * --- Pausa de predicción (PRIMM): ocupa el sitio del mensaje del paso ---
+   * Filete izquierdo de 2 px en materia-texto (como las pistas, no el foco).
+   */
+  .sim__pausa {
+    display: grid;
+    justify-self: stretch;
+    gap: var(--espacio-3);
+    padding: var(--espacio-1) 0 var(--espacio-1) var(--espacio-4);
+    border-inline-start: 2px solid var(--materia-texto);
+  }
+
+  .sim__pausa > p {
+    margin: 0;
+  }
+
+  .sim__pausa-etiqueta {
+    color: var(--materia-texto);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .sim__pausa-pregunta {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__pausa-opciones {
+    display: grid;
+    gap: var(--espacio-2);
+  }
+
+  .sim__pausa-opcion {
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-2) var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sim__pausa-opcion:hover {
+    border-color: var(--materia-texto);
+  }
+
+  .sim__pausa-opcion[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .sim__pausa-opcion[aria-disabled='true']:hover {
+    border-color: var(--color-paper-line);
+  }
+
+  /* Acierto y error: color de apoyo, borde de 2 px y el ✓ o ✗ escrito en el texto. */
+  .sim__pausa-opcion[data-estado='correcta'] {
+    border: 2px solid var(--color-success);
+  }
+
+  .sim__pausa-opcion[data-estado='incorrecta'] {
+    border: 2px solid var(--color-error);
+  }
+
+  .sim__pausa-resultado[data-estado='acierto'] {
+    color: var(--color-success);
+  }
+
+  .sim__pausa-resultado[data-estado='error'] {
+    color: var(--color-error);
+  }
+
+  .sim__pausa-pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+
+  /* Sin JS: las preguntas con sus opciones a la vista y la respuesta plegada. */
+  .sim__predice-lista,
+  .sim__predice-opciones {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+  }
+
+  .sim__predice-lista {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  .sim__predice-item {
+    display: grid;
+    gap: var(--espacio-2);
+    padding-inline-start: var(--espacio-4);
+    border-inline-start: 2px solid var(--materia-texto);
+  }
+
+  .sim__predice-pregunta {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__predice-linea {
+    color: var(--materia-texto);
+    font-family: var(--fuente-codigo);
+    font-weight: var(--peso-texto);
+  }
+
+  .sim__predice-respuesta summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-texto);
+    cursor: pointer;
+  }
+
+  .sim__predice-respuesta p {
+    margin: 0;
+  }
+
+  .sim__preguntar {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    min-block-size: var(--zona-tactil);
+  }
+
+  .sim__preguntar input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    accent-color: var(--materia-texto);
   }
 
   /* --- Pie: lápiz, velocidad y atajos --- */

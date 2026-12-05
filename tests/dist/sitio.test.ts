@@ -111,10 +111,6 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
-    expect(archivos.filter((a) => a.startsWith('a0-prototipo'))).toEqual([]);
-    for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
-      expect(leerTexto(DIST, archivo), archivo).not.toContain('data-maqueta-a0');
-    }
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }
@@ -827,6 +823,25 @@ describe('simuladores de memoria', () => {
       .filter((e) => e.atributos.has('data-sim-resumen'))
       .map((e) => e.atributos.get('data-sim-resumen'));
     expect(resumenes).toEqual(['30-39', '37-42', '27-36', '42-46', '56-65', '67-70']);
+  });
+
+  // Hito 3.3 A2: pausas de predicción en tres simuladores (tarjeta oculta para la
+  // isla; sin JS, preguntas con la respuesta plegada).
+  it('la Unidad 0 tiene nueve pausas de predicción, ninguna abierta', () => {
+    const u0 = conSimulador.find(
+      (p) => normalizarRuta(p) === 'materias/estructura-de-datos/0/index.html',
+    );
+    const html = u0 === undefined ? '' : leerTexto(DIST, u0);
+    const todas = etiquetas(html);
+    const cajas = todas.filter((e) => e.atributos.has('data-sim-pausa'));
+    expect(cajas).toHaveLength(3);
+    expect(cajas.every((e) => e.atributos.has('hidden'))).toBe(true);
+    expect(todas.filter((e) => e.atributos.get('class') === 'sim__predice-item')).toHaveLength(9);
+    const respuestas = todas.filter(
+      (e) => e.nombre === 'details' && e.atributos.get('class') === 'sim__predice-respuesta',
+    );
+    expect(respuestas).toHaveLength(9);
+    expect(respuestas.some((e) => e.atributos.has('open'))).toBe(false);
   });
 
   // Líneas largas partidas con sangría colgante (Hito 3.1 B): cada línea de código
