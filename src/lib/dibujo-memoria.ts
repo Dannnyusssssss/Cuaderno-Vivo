@@ -73,3 +73,10 @@ export function errorDeBloque(paso: Paso, id: string): string | undefined {
 export function textosDeAvisos(paso: Paso): string[] {
   return paso.avisos.map((a) => a.texto);
 }
+
+/**
+ * Lo que dice el mensaje del simulador con el modo «Lápiz / Sin pista» hasta
+ * pulsar «Ver pista». Aquí y no en la isla: el build reserva su alto.
+ */
+export const TEXTO_TAPADO =
+  'Pista tapada: anota en tu papel qué cambia en este paso y pulsa «Ver pista» para comprobarlo.';

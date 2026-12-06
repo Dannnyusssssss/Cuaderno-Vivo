@@ -106,3 +106,59 @@ export function pausaAntesDe(
   if (yaVistas.has(linea)) return undefined;
   return pausas.find((p) => p.linea === linea);
 }
+
+/** Modos de recorrido del simulador (DESIGN.md §5, «Cómo recorrerlo»). */
+export const MODOS_RECORRIDO = ['guiado', 'practicar', 'continuo'] as const;
+export type ModoRecorrido = (typeof MODOS_RECORRIDO)[number];
+/** El modo al empezar (no se guarda la elección). */
+export const MODO_INICIAL: ModoRecorrido = 'guiado';
+
+export function esModoRecorrido(valor: unknown): valor is ModoRecorrido {
+  return typeof valor === 'string' && (MODOS_RECORRIDO as readonly string[]).includes(valor);
+}
+
+/**
+ * Modo Guiado: la pregunta clave del paso `actual`, con la respuesta a la vista.
+ * Sale en el primer paso de la línea de una pausa, llegue como llegue (Siguiente,
+ * Anterior, la barra o Reproducir), y no frena nada.
+ */
+export function pausaGuiada(
+  lineasDePasos: readonly number[],
+  actual: number,
+  pausas: readonly PausaPrediccion[] | undefined,
+): PausaPrediccion | undefined {
+  if (pausas === undefined) return undefined;
+  const linea = lineasDePasos[actual];
+  if (linea === undefined || lineasDePasos.indexOf(linea) !== actual) return undefined;
+  return pausas.find((p) => p.linea === linea);
+}
+
+/*
+ * Textos de la nota del modo Guiado. Los usan el build (que reserva el alto con
+ * una copia invisible de cada nota) y la isla (que escribe la nota a la vista):
+ * al ser los mismos, la nota nunca cambia de alto y no mueve nada.
+ */
+
+/** «Pregunta clave · Línea 43». */
+export function etiquetaGuia(pausa: PausaPrediccion): string {
+  return `Pregunta clave · Línea ${String(pausa.linea)}`;
+}
+
+/** «✓ La respuesta. Su porqué». */
+export function respuestaGuia(pausa: PausaPrediccion): string {
+  const correcta = pausa.opciones[pausa.correcta];
+  return `✓ ${correcta.texto}. ${correcta.porque}`;
+}
+
+/** Etiqueta de la nota entre una pregunta y otra. */
+export const ETIQUETA_ENTRE_PREGUNTAS = 'Preguntas clave';
+
+/** «Salen con su respuesta al llegar a las líneas 43, 49 y 53.» */
+export function textoEntrePreguntas(pausas: readonly PausaPrediccion[]): string {
+  const lineas = pausas.map((p) => String(p.linea));
+  const lista =
+    lineas.length <= 1
+      ? `la línea ${lineas[0] ?? ''}`
+      : `las líneas ${lineas.slice(0, -1).join(', ')} y ${lineas.at(-1) ?? ''}`;
+  return `Salen con su respuesta al llegar a ${lista}.`;
+}

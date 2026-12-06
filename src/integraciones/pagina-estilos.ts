@@ -6,8 +6,7 @@ import type { AstroIntegration } from 'astro';
  * tests pintada con la página de unidad real y el prototipo del bloque Estudio
  * (Hito 3.1 C0), la maqueta de «Resaltar claves» (Hito 3.1 E0) y la de
  * «Primera victoria», «Antes de tocar el teclado» y las pistas por nivel
- * (Hito 3.2 C0), y la comparación visual del Hito 3.4 A0 (superficies, color,
- * layout ancho y modos del simulador). No existen en el build.
+ * (Hito 3.2 C0). No existen en el build.
  */
 export function paginaDeEstilos(): AstroIntegration {
   return {
@@ -20,7 +19,6 @@ export function paginaDeEstilos(): AstroIntegration {
           injectRoute({ pattern: '/estudio-prototipo', entrypoint: './src/dev/estudio.astro' });
           injectRoute({ pattern: '/claves-prototipo', entrypoint: './src/dev/claves.astro' });
           injectRoute({ pattern: '/c0-prototipo', entrypoint: './src/dev/c0.astro' });
-          injectRoute({ pattern: '/a0-34-prototipo', entrypoint: './src/dev/a0-34.astro' });
         }
       },
     },

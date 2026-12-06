@@ -128,7 +128,7 @@ describe('SimuladorMemoria (build)', () => {
   });
 });
 
-describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3.3 A1)', () => {
+describe('SimuladorMemoria: controles, caja del código y tramos (Hito 3.3 A1, 3.4 B)', () => {
   const COMPONENTE = readFileSync('src/components/SimuladorMemoria.astro', 'utf8');
 
   it('controles arriba: pestañas, controles y después los paneles; lápiz y velocidad al pie', async () => {
@@ -192,7 +192,7 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     expect(todas.filter((e) => e.nombre === 'ol' && e.atributos.has('tabindex'))).toEqual([]);
   });
 
-  it('vista enfocada: una línea resumen por tramo, antes de su primera línea', async () => {
+  it('función del paso a paso: una línea resumen por tramo de relleno, antes de su primera línea', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'arreglo-copia' },
     });
@@ -209,15 +209,65 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     expect(html).toContain('lee n hasta que esté entre 1 y 10 (líneas 27–36)');
     // El resumen va justo antes de la línea 27 y las líneas del tramo siguen en el HTML.
     expect(html.indexOf('data-sim-resumen="27-36"')).toBeLessThan(html.indexOf('data-linea="27"'));
-    const completo = todas.filter((e) => e.atributos.has('data-sim-completo'));
-    expect(completo).toHaveLength(1);
-    expect(completo[0]?.atributos.get('aria-pressed')).toBe('false');
-    // Las trampas no tienen relleno ni interruptor.
-    const trampa = await contenedor.renderToString(SimuladorMemoria, {
+    // Ya no hay interruptor «Código completo»: lo sustituyen los tramos con nombre.
+    expect(html).not.toContain('data-sim-completo');
+    expect(html).not.toContain('Código completo');
+  });
+
+  it('tramos con nombre: la función del paso a paso, las que llama y el archivo entero', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'arreglo-copia' },
+    });
+    const todas = etiquetas(html);
+    // El archivo entero está en el HTML (sin JS se ve todo): main.cpp tiene 95 líneas.
+    const lineasPrograma = html.slice(
+      html.indexOf('data-sim-panel="correcto"'),
+      html.indexOf('data-sim-panel="copia-superficial"'),
+    );
+    expect(etiquetas(lineasPrograma).filter((e) => e.atributos.has('data-linea'))).toHaveLength(95);
+    // Lo de fuera de main() (líneas 1–24) va marcado: con JS no se ve hasta elegir otro tramo.
+    const fuera = etiquetas(lineasPrograma).filter((e) => e.atributos.has('data-fuera'));
+    expect(fuera.map((e) => e.atributos.get('data-linea'))).toEqual(
+      Array.from({ length: 24 }, (_, i) => String(i + 1)),
+    );
+    const tramos = todas.filter((e) => e.atributos.has('data-sim-tramo'));
+    expect(tramos.map((e) => e.atributos.get('data-sim-tramo'))).toEqual([
+      '25-95',
+      '10-23',
+      '1-95',
+    ]);
+    expect(tramos.map((e) => e.atributos.get('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    // Solo la función del paso a paso colapsa el relleno.
+    expect(tramos.map((e) => e.atributos.has('data-resumir'))).toEqual([true, false, false]);
+    expect(tramos.map((e) => e.atributos.get('data-rango'))).toEqual([
+      'main() · líneas 25–95 de 95',
+      'leerEntero() · líneas 10–23 de 95',
+      'Archivo entero · 95 líneas',
+    ]);
+    expect(html).toMatch(/data-sim-tramo="25-95"[^>]*>\s*main\(\)\s*</);
+    expect(html).toMatch(/data-sim-tramo="1-95"[^>]*>\s*Archivo entero\s*</);
+    expect(tramos[0]?.atributos.get('data-antes')).toBe(
+      'Líneas 1–24: #include, MAX_TAM y leerEntero(). Elige «Archivo entero» para verlas.',
+    );
+    expect(tramos[0]?.atributos.get('data-despues')).toBe('');
+    expect(tramos[1]?.atributos.get('data-despues')).toBe(
+      'Líneas 24–95: main(). Elige «Archivo entero» para verlas.',
+    );
+    // Encabezado: el rango real con JS y «Archivo entero» sin JS; la fila de arriba, ya escrita.
+    expect(html).toMatch(/data-sim-rango-codigo[^>]*>\s*main\(\) · líneas 25–95 de 95\s*</);
+    expect(html).toMatch(/class="sim__rango-estatico"[^>]*>Archivo entero · 95 líneas</);
+    const antes = todas.filter((e) => e.atributos.has('data-sim-antes'));
+    expect(antes.every((e) => !e.atributos.has('hidden'))).toBe(true);
+    expect(html).toContain('Líneas 1–24: #include, MAX_TAM y leerEntero().');
+    // El grupo dice qué elige; las trampas (código propio) no tienen tramos.
+    expect(html).toContain('aria-label="Qué parte de main.cpp ver"');
+    expect(todas.filter((e) => e.atributos.get('class') === 'sim__tramos')).toHaveLength(1);
+    // Sin relleno (intercambio): tramos sí, resumen no.
+    const intercambio = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'intercambio' },
     });
-    expect(trampa).not.toContain('data-sim-resumen');
-    expect(trampa).not.toContain('data-sim-completo');
+    expect(intercambio).not.toContain('data-sim-resumen');
+    expect(intercambio).toContain('data-sim-tramo="4-10"');
   });
 
   it('el esqueleto vuelve a mostrar todo lo que la cara estática oculta por defecto', () => {
@@ -240,7 +290,7 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     const bloque = COMPONENTE.slice(inicio, COMPONENTE.indexOf('\n  }\n', inicio));
     const mostrados = [
       ...bloque.matchAll(
-        /\.sim:not\(\[data-montado\], \[data-sin-isla\]\)\s*(:is\(([^)]*)\)|(\S+))\s*\{\s*display: (block|grid|flex|inline-block);/g,
+        /\.sim:not\(\[data-montado\], \[data-sin-isla\]\)\s*(:is\(([^)]*)\)|(\S+))\s*\{\s*display: (block|grid|flex|inline-block|inline);/g,
       ),
     ].flatMap((m) => (m[2] !== undefined ? lista(m[2]) : [m[3] ?? '']));
     for (const o of ocultos) expect(mostrados, o).toContain(o);
@@ -278,8 +328,13 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
   it('el CSS decide la cara: estática por defecto, viva con JS antes de montar y al montar', () => {
     expect(COMPONENTE).toContain('@media (scripting: enabled)');
     expect(COMPONENTE).toContain('.sim:not([data-montado], [data-sin-isla])');
-    expect(COMPONENTE).toContain('.sim[data-montado] [data-sim-estatico]');
-    expect(COMPONENTE).toContain('.sim[data-montado]:not([data-completo]) [data-relleno]');
+    expect(COMPONENTE).toContain(
+      '.sim[data-montado] :is([data-sim-estatico], .sim__rango-estatico, [data-fuera])',
+    );
+    expect(COMPONENTE).toContain('.sim[data-montado] [data-resumir] [data-relleno]');
+    expect(COMPONENTE).toContain(
+      '.sim[data-montado] .sim__lineas:not([data-resumir]) .sim__resumen',
+    );
     // Tope de alto: escritorio y celular (6 líneas, código encima del dibujo).
     expect(COMPONENTE).toContain('max-block-size: min(60vh, 30rem);');
     expect(COMPONENTE).toContain(
@@ -298,16 +353,22 @@ describe('SimuladorMemoria: controles, caja del código y vista enfocada (Hito 3
     expect(isla).not.toContain('scrollIntoView');
     expect(isla).not.toMatch(/window\.scroll|document\.documentElement\.scroll/);
     expect(isla).toContain("behavior: movimientoReducido() ? 'instant' : 'smooth'");
-    // «Código completo» no se guarda; el resumen hace de línea activa con aria-current.
-    expect(isla).toContain("raiz.toggleAttribute('data-completo', completo);");
+    // El tramo elegido no se guarda; el resumen hace de línea activa con aria-current.
+    expect(isla).toContain(
+      "lista.toggleAttribute('data-resumir', boton.dataset['resumir'] !== undefined);",
+    );
+    expect(isla).toContain("linea.toggleAttribute('data-fuera', n < desde || n > hasta);");
     expect(isla).toContain('[data-sim-resumen]');
+    // Los textos del tramo los escribe el build: la isla los copia con textContent.
+    expect(isla).toContain("rangoCodigo.textContent = boton.dataset['rango'] ?? '';");
     // data-montado se pone al final, ya con la variante elegida.
     expect(isla.trimEnd().endsWith("raiz.dataset['montado'] = '';\n}")).toBe(true);
   });
 });
 
-describe('SimuladorMemoria: pausas de predicción (Hito 3.3 A2)', () => {
+describe('SimuladorMemoria: pausas de predicción y modos (Hito 3.3 A2, 3.4 B)', () => {
   const ISLA = readFileSync('src/islands/simulador-memoria.ts', 'utf8');
+  const COMPONENTE = readFileSync('src/components/SimuladorMemoria.astro', 'utf8');
 
   it('con pausas: la tarjeta nace oculta en el sitio del mensaje, con tres opciones', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
@@ -330,18 +391,98 @@ describe('SimuladorMemoria: pausas de predicción (Hito 3.3 A2)', () => {
     expect(seguir?.atributos.has('hidden')).toBe(true);
   });
 
-  it('el interruptor «Preguntarme antes de avanzar» va al pie, activo e inactivo hasta montar', async () => {
+  it('«Cómo recorrerlo» va arriba: tres radios, Guiado al empezar e inactivos hasta montar', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'arreglo-copia' },
     });
-    const interruptor = etiquetas(html).find((e) => e.atributos.has('data-sim-preguntar'));
-    expect(interruptor?.atributos.get('type')).toBe('checkbox');
-    expect(interruptor?.atributos.has('checked')).toBe(true);
-    expect(interruptor?.atributos.get('id')).toBe('sim-arreglo-copia-preguntar');
-    expect(interruptor?.atributos.get('aria-disabled')).toBe('true');
-    expect(html.indexOf('data-sim-preguntar')).toBeGreaterThan(html.indexOf('data-sim-lapiz'));
-    expect(html).toContain('Preguntarme antes de avanzar');
-    expect(html).toContain('(en una pausa, → la salta)');
+    const todas = etiquetas(html);
+    const modos = todas.filter((e) => e.atributos.has('data-sim-modo'));
+    expect(modos.map((e) => e.atributos.get('value'))).toEqual(['guiado', 'practicar', 'continuo']);
+    for (const m of modos) {
+      expect(m.atributos.get('type')).toBe('radio');
+      expect(m.atributos.get('name')).toBe('sim-arreglo-copia-modo');
+      expect(m.atributos.get('aria-disabled')).toBe('true');
+      expect(m.atributos.get('aria-describedby')).toBe(`${m.atributos.get('id') ?? ''}-ayuda`);
+    }
+    expect(modos.map((e) => e.atributos.has('checked'))).toEqual([true, false, false]);
+    // Solo la ayuda del modo elegido se ve.
+    const ayudas = todas.filter((e) => e.atributos.has('data-sim-modo-ayuda'));
+    expect(ayudas.map((e) => e.atributos.has('hidden'))).toEqual([false, true, true]);
+    expect(html).toMatch(/<legend class="sim__modos-titulo"[^>]*>Cómo recorrerlo<\/legend>/);
+    // Arriba: bajo la cabecera y antes de los controles; la casilla del pie ya no existe.
+    expect(html.indexOf('data-sim-modos')).toBeGreaterThan(html.indexOf('vivo__cabecera'));
+    expect(html.indexOf('data-sim-modos')).toBeLessThan(html.indexOf('data-sim-controles'));
+    expect(html).not.toContain('data-sim-preguntar');
+    expect(html).not.toContain('Preguntarme antes de avanzar');
+    expect(html).toContain(
+      '(en Practicar, → salta la pregunta; en «Cómo recorrerlo», cambian de modo)',
+    );
+    // La nota del Guiado: una por variante con pausas, dentro de la zona que se anuncia y
+    // tras el mensaje; el bloque nace en Guiado (el CSS la muestra solo en ese modo).
+    const guia = todas.filter((e) => e.atributos.has('data-sim-guia'));
+    expect(guia.map((e) => e.atributos.get('data-sim-guia'))).toEqual(['correcto']);
+    expect(guia[0]?.atributos.has('hidden')).toBe(false);
+    expect(html).toMatch(/<section class="sim[ "][^>]*data-recorrido="guiado"/);
+    const anuncio = html.slice(html.indexOf('data-sim-anuncio'), html.indexOf('data-sim-panel'));
+    expect(anuncio.indexOf('data-sim-mensaje')).toBeLessThan(anuncio.indexOf('data-sim-guia'));
+  });
+
+  it('el mensaje del paso no cambia de alto: copias invisibles de todos los mensajes posibles', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'memoria-basica' },
+    });
+    const celda = html.slice(
+      html.indexOf('data-sim-mensaje-celda'),
+      html.indexOf('data-sim-avisos'),
+    );
+    const copias =
+      celda.match(/class="sim__paso-texto sim__mensaje-medida" aria-hidden="true"/g) ?? [];
+    // Uno por paso distinto (24 pasos con los datos de ejemplo), también con el de «Lápiz».
+    expect(copias.length).toBeGreaterThan(10);
+    expect(celda).toContain('Pista tapada: anota en tu papel');
+    // Con los avisos de su paso: la lista ✗ que aparece bajo el mensaje también está reservada.
+    const cadena = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'nodo-cadena' },
+    });
+    const celdaCadena = cadena.slice(
+      cadena.indexOf('data-sim-mensaje-celda'),
+      cadena.indexOf('data-sim-avisos'),
+    );
+    expect(celdaCadena).toMatch(
+      /sim__mensaje-medida" aria-hidden="true"[^>]*>[\s\S]*?<li class="etiqueta etiqueta--error"[^>]*>✗ /,
+    );
+    expect(celda).toMatch(/data-sim-mensaje[^-][^>]*>\s*Se crea x \(int\) en la pila/);
+    expect(COMPONENTE).toMatch(/\.sim__mensaje-medida \{\s*visibility: hidden;/);
+    // La pausa de Practicar tapa la celda entera (no deja el hueco de las copias).
+    expect(ISLA).toContain('celdaMensaje.hidden = true;');
+    expect(ISLA).toContain("from '../lib/dibujo-memoria.ts'");
+  });
+
+  it('la nota del Guiado no cambia de alto: una copia invisible por nota, con los mismos textos', async () => {
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'memoria-basica' },
+    });
+    const nota = html.slice(html.indexOf('data-sim-guia='), html.indexOf('data-sim-panel'));
+    // La de entre preguntas y una por pausa (memoria-basica tiene 3), invisibles y fuera del árbol accesible.
+    const copias = nota.match(/class="sim__guia-nota sim__guia-medida" aria-hidden="true"/g) ?? [];
+    expect(copias).toHaveLength(1 + 3);
+    expect(nota).toContain('Pregunta clave · Línea ');
+    expect(nota).toMatch(/Salen con su respuesta al llegar a las líneas \d+, \d+ y \d+\./);
+    // La nota a la vista empieza igual que la copia de entre preguntas.
+    const viva = nota.slice(nota.indexOf('data-sim-guia-viva'));
+    expect(viva).toMatch(/^data-sim-guia-viva[^>]*data-nota="entre"/);
+    expect(viva).toMatch(/>Preguntas clave</);
+    expect(viva).not.toContain('sim__pausa-pregunta');
+    // La isla cambia la nota con nodos nuevos (textContent) solo cuando cambia de pregunta.
+    expect(ISLA).toContain("if (viva.dataset['nota'] === clave) continue;");
+    expect(ISLA).toContain('viva.replaceChildren(');
+    // Los párrafos que crea la isla no llevan el ámbito de Astro: sus estilos van con :global.
+    expect(COMPONENTE).toContain('.sim :global(.sim__pausa-etiqueta)');
+    expect(COMPONENTE).toContain('.sim .sim__guia-nota > :global(p)');
+    // Todas en la misma celda; las copias solo dan el alto.
+    expect(COMPONENTE).toMatch(/\.sim__guia-nota \{[^}]*grid-area: nota;/);
+    expect(COMPONENTE).toMatch(/\.sim__guia-medida \{\s*visibility: hidden;/);
+    expect(COMPONENTE).toContain(".sim:not([data-recorrido='guiado']) .sim__guia");
   });
 
   it('sin JS: cada pregunta con sus opciones a la vista y la respuesta plegada', async () => {
@@ -365,9 +506,10 @@ describe('SimuladorMemoria: pausas de predicción (Hito 3.3 A2)', () => {
     for (const escenario of ['aritmetica', 'intercambio']) {
       const html = await contenedor.renderToString(SimuladorMemoria, { props: { escenario } });
       expect(html, escenario).not.toContain('data-sim-pausa');
-      expect(html, escenario).not.toContain('data-sim-preguntar');
+      expect(html, escenario).not.toContain('data-sim-modos');
+      expect(html, escenario).not.toContain('data-sim-guia');
       expect(html, escenario).not.toContain('sim__predice');
-      expect(html, escenario).not.toContain('en una pausa');
+      expect(html, escenario).not.toContain('en Practicar');
     }
   });
 
@@ -397,8 +539,26 @@ describe('SimuladorMemoria: pausas de predicción (Hito 3.3 A2)', () => {
     expect(ISLA).toMatch(
       /const focoEnTarjeta = cajaPausa\?\.contains\(document\.activeElement\) === true;[\s\S]{0,120}if \(focoEnTarjeta\) accion\('siguiente'\)\?\.focus\(\{ preventScroll: true \}\);/,
     );
-    // La casilla y el estado coinciden al montar (aunque el navegador restaure el formulario).
-    expect(ISLA).toContain('interruptorPreguntar.checked = true;');
+    // El radio y el estado coinciden al montar (aunque el navegador restaure el formulario).
+    expect(ISLA).toContain(
+      'for (const radio of radiosModo) radio.checked = radio.value === MODO_INICIAL;',
+    );
+    // Solo Practicar frena; Guiado muestra la pregunta con su respuesta sin frenar.
+    expect(ISLA).toMatch(/modo === 'practicar'\s*\?\s*pausaAntesDe/);
+    expect(ISLA).toContain(
+      "modo === 'guiado' ? pausaGuiada(lineasDePasos, actual, variante?.pausas) : undefined;",
+    );
+    // Los textos de la nota salen de las mismas funciones que usa el build para reservar el alto.
+    expect(ISLA).toContain('etiquetaGuia(pausa)');
+    expect(ISLA).toContain('respuestaGuia(pausa)');
+    expect(COMPONENTE).toContain('{etiquetaGuia(p)}');
+    expect(COMPONENTE).toContain('{respuestaGuia(p)}');
+    expect(COMPONENTE).toContain('{textoEntrePreguntas(v.pausas)}');
+    expect(ISLA).toContain("raiz.dataset['recorrido'] = nuevo;");
+    // Reproducir se queda el doble en el paso con la pregunta clave a la vista.
+    expect(ISLA).toContain('const espera = preguntaGuiaVisible ? base * 2 : base;');
+    // Cambiar de modo con una pregunta de Practicar a la vista muestra el paso que esperaba.
+    expect(ISLA).toContain("if (pausaActiva !== null && nuevo !== 'practicar') seguirTrasPausa();");
     // El lápiz no hace desaparecer una pausa a la vista.
     expect(ISLA).toContain('if (pausaActiva === null) ir(actual);');
     // Saltar una pausa del último paso con Reproducir no vuelve a empezar.

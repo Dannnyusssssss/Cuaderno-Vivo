@@ -8,23 +8,35 @@
 //    Con JS (`@media (scripting: enabled)`) se ve desde el principio, inactiva
 //    hasta que la isla se monta, así el bloque no cambia de alto al montarse.
 // La isla se descarga solo cuando el simulador se acerca a la pantalla y nunca
-// arranca sola. En la vista enfocada, los tramos de relleno (lectura de datos,
+// arranca sola. Código: el build pinta el archivo entero y marca lo que queda
+// fuera de la función del paso a paso; los tramos con nombre (esa función, las
+// que llama y «Archivo entero») salen del archivo (src/lib/tramos-codigo.ts) y
+// en la función del paso a paso los tramos de relleno (lectura de datos,
 // validados en src/lib/relleno.ts) colapsan en una línea resumen. Pausas de
-// predicción (PRIMM, validadas en src/lib/pausas.ts): con JS, la isla pregunta
-// antes del paso; sin JS, van como preguntas con la respuesta plegada.
+// predicción (PRIMM, validadas en src/lib/pausas.ts): con JS, según el modo de
+// «Cómo recorrerlo» (Guiado al empezar, Practicar o Continuo); sin JS, van como
+// preguntas con la respuesta plegada.
 import DibujoMemoria from './DibujoMemoria.astro';
 import {
   ESCENARIOS_MEMORIA,
   esIdEscenarioMemoria,
   type Variante,
 } from '../engines/escenarios/index.ts';
-import { generarPasos } from '../engines/memoria.ts';
+import { ErrorEscenario, generarPasos, type Paso } from '../engines/memoria.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
-import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
+import { TEXTO_TAPADO, textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarRelleno } from '../lib/relleno.ts';
-import { validarPausas } from '../lib/pausas.ts';
+import {
+  ETIQUETA_ENTRE_PREGUNTAS,
+  MODO_INICIAL,
+  etiquetaGuia,
+  respuestaGuia,
+  textoEntrePreguntas,
+  validarPausas,
+} from '../lib/pausas.ts';
+import { NOMBRE_ARCHIVO_ENTERO, tramosDelCodigo } from '../lib/tramos-codigo.ts';
 import '../styles/codigo.css';
 import '../styles/memoria.css';
 import '../styles/vivo.css';
@@ -67,6 +79,16 @@ const variantes = lista.map((v) => {
     `SimuladorMemoria «${escenario}» (${v.id})`,
   );
   const tramos = relleno ?? [];
+  // Los tramos con nombre salen del archivo; el primero es la función del paso a paso.
+  const opciones =
+    v.codigo.tipo === 'archivo'
+      ? tramosDelCodigo(
+          todas.map((_, i) => textoDeLinea(i + 1)),
+          { desde, hasta },
+          `SimuladorMemoria «${escenario}» (${v.id})`,
+        )
+      : [];
+  const foco = opciones[0];
   const datos = v.datos;
   const pasos = generarPasos(v.construir(datos?.porDefecto ?? []));
   validarPausas(
@@ -88,14 +110,19 @@ const variantes = lista.map((v) => {
     trampa: v.codigo.tipo === 'trampa',
     archivo: v.codigo.tipo === 'archivo' ? v.codigo.archivo : undefined,
     datos,
-    conRelleno: tramos.length > 0,
+    opciones,
+    foco,
+    rangoEstatico: `${NOMBRE_ARCHIVO_ENTERO} · ${String(todas.length)} líneas`,
     pausas: v.pausas ?? [],
-    lineas: todas.slice(desde - 1, hasta).map((fragmentos, i) => {
-      const numero = desde + i;
+    // El archivo entero (sin JS y al imprimir se ve todo); lo de fuera de la
+    // función del paso a paso, marcado: con JS no se ve hasta elegir otro tramo.
+    lineas: todas.map((fragmentos, i) => {
+      const numero = i + 1;
       const tramo = tramos.find((t) => numero >= t.desde && numero <= t.hasta);
       return {
         numero,
         fragmentos,
+        fuera: numero < desde || numero > hasta,
         relleno: tramo === undefined ? undefined : `${String(tramo.desde)}-${String(tramo.hasta)}`,
         // La línea resumen va justo antes de la primera línea de su tramo.
         resumen: tramo?.desde === numero ? tramo : undefined,
@@ -117,18 +144,63 @@ const variantes = lista.map((v) => {
       { titulo: `Al terminar (${String(pasos.length)} pasos)`, paso: final },
     ],
     total: pasos.length,
+    // Lo que dice cada paso con los datos de ejemplo y con los extremos de «Tus datos»
+    // (todos al mínimo y todos al máximo: los números más largos), para reservar su alto.
+    textos: [
+      ...pasos,
+      ...(datos === undefined
+        ? []
+        : [datos.min, datos.max].flatMap((n): Paso[] => {
+            try {
+              return generarPasos(v.construir(Array.from({ length: datos.cantidad }, () => n)));
+            } catch (e) {
+              // Unos datos que el escenario no admite no se pueden escribir: nada que reservar.
+              if (e instanceof ErrorEscenario) return [];
+              throw e;
+            }
+          })),
+    ].map((p) => ({ mensaje: p.mensaje, avisos: textosDeAvisos(p) })),
   };
 });
 const primera = variantes[0];
 if (primera === undefined) throw new Error(`SimuladorMemoria «${escenario}»: sin variantes.`);
 const id = `sim-${escenario}`;
 const conPausas = variantes.some((v) => v.pausas.length > 0);
+/**
+ * Lo que puede decir el bloque bajo los controles: el mensaje y los avisos de
+ * cada paso de cada variante (con sus datos de ejemplo), también con el mensaje
+ * tapado de «Lápiz». Sus copias invisibles reservan el alto: cambiar de paso no
+ * mueve la nota, el dibujo ni el código.
+ */
+const textosPosibles = [
+  ...new Map(
+    variantes
+      .flatMap((v) => v.textos)
+      .flatMap((t) => [t, { mensaje: TEXTO_TAPADO, avisos: t.avisos }])
+      .map((t) => [JSON.stringify(t), t] as const),
+  ).values(),
+];
+/** «Cómo recorrerlo»: nombre y ayuda de cada modo (DESIGN.md §5). */
+const MODOS = [
+  {
+    valor: 'guiado',
+    nombre: 'Guiado',
+    ayuda: 'Las preguntas clave salen con su respuesta, sin frenar.',
+  },
+  {
+    valor: 'practicar',
+    nombre: 'Practicar',
+    ayuda: 'Frena antes de cada paso clave para que predigas qué pasará.',
+  },
+  { valor: 'continuo', nombre: 'Continuo', ayuda: 'Solo el mensaje de cada paso, sin preguntas.' },
+] as const;
 ---
 
 <section
   class="sim vivo"
   data-simulador={escenario}
   data-esencial={esencial}
+  data-recorrido={conPausas ? MODO_INICIAL : undefined}
   aria-labelledby={`${id}-titulo`}
 >
   <header class="vivo__cabecera">
@@ -137,6 +209,40 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
       {definicion.titulo}
     </h3>
   </header>
+  {conPausas && (
+    <fieldset class="sim__modos" data-sim-modos>
+      <legend class="sim__modos-titulo">Cómo recorrerlo</legend>
+      <div class="sim__modos-opciones">
+        {MODOS.map((m) => (
+          <label class="sim__modo">
+            <input
+              type="radio"
+              id={`${id}-modo-${m.valor}`}
+              name={`${id}-modo`}
+              value={m.valor}
+              checked={m.valor === MODO_INICIAL ? true : undefined}
+              aria-describedby={`${id}-modo-${m.valor}-ayuda`}
+              data-sim-modo
+              aria-disabled="true"
+              data-sim-inactivo
+              tabindex="-1"
+            />
+            {m.nombre}
+          </label>
+        ))}
+      </div>
+      {MODOS.map((m) => (
+        <p
+          class="sim__modo-ayuda"
+          id={`${id}-modo-${m.valor}-ayuda`}
+          data-sim-modo-ayuda={m.valor}
+          hidden={m.valor === MODO_INICIAL ? undefined : true}
+        >
+          {m.ayuda}
+        </p>
+      ))}
+    </fieldset>
+  )}
   <p class="sim__nota-direcciones">Direcciones de ejemplo: las reales cambian en cada ejecución.</p>
 
   <div
@@ -228,10 +334,26 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
       </button>
     </div>
     <div class="sim__anuncio" aria-live="polite" data-sim-anuncio>
-      <p class="sim__mensaje" data-sim-mensaje>
-        {primera.inicial.mensaje}
-      </p>
-      <ul class="sim__avisos" data-sim-avisos></ul>
+      <div class="sim__mensaje-celda" data-sim-mensaje-celda>
+        {textosPosibles.map((t) => (
+          <div class="sim__paso-texto sim__mensaje-medida" aria-hidden="true">
+            <p class="sim__mensaje">{t.mensaje}</p>
+            {t.avisos.length > 0 && (
+              <ul class="sim__avisos">
+                {t.avisos.map((a) => (
+                  <li class="etiqueta etiqueta--error">{`✗ ${a}`}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+        <div class="sim__paso-texto">
+          <p class="sim__mensaje" data-sim-mensaje>
+            {primera.inicial.mensaje}
+          </p>
+          <ul class="sim__avisos" data-sim-avisos></ul>
+        </div>
+      </div>
       <button class="sim__boton" type="button" data-sim-ver-pista hidden>
         Ver pista
       </button>
@@ -262,6 +384,35 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
           </div>
         </div>
       )}
+      {/* Modo Guiado: la nota se ve siempre (en Guiado) y con alto fijo. Las copias
+          invisibles de cada nota ocupan la misma celda: el alto es el de la más larga
+          y la nota a la vista (que la isla escribe con los mismos textos) no mueve nada. */}
+      {variantes
+        .filter((v) => v.pausas.length > 0)
+        .map((v, i) => (
+          <div
+            class="sim__pausa sim__guia"
+            data-sim-guia={v.id}
+            data-entre-preguntas={textoEntrePreguntas(v.pausas)}
+            hidden={i > 0 ? true : undefined}
+          >
+            <div class="sim__guia-nota sim__guia-medida" aria-hidden="true">
+              <p class="sim__pausa-etiqueta">{ETIQUETA_ENTRE_PREGUNTAS}</p>
+              <p class="sim__guia-respuesta">{textoEntrePreguntas(v.pausas)}</p>
+            </div>
+            {v.pausas.map((p) => (
+              <div class="sim__guia-nota sim__guia-medida" aria-hidden="true">
+                <p class="sim__pausa-etiqueta">{etiquetaGuia(p)}</p>
+                <p class="sim__pausa-pregunta">{p.pregunta}</p>
+                <p class="sim__guia-respuesta">{respuestaGuia(p)}</p>
+              </div>
+            ))}
+            <div class="sim__guia-nota" data-sim-guia-viva data-nota="entre">
+              <p class="sim__pausa-etiqueta">{ETIQUETA_ENTRE_PREGUNTAS}</p>
+              <p class="sim__guia-respuesta">{textoEntrePreguntas(v.pausas)}</p>
+            </div>
+          </div>
+        ))}
     </div>
   </div>
 
@@ -324,19 +475,43 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
           <figcaption class="sim__cabecera">
             <span class="sim__archivo">
               {v.trampa ? 'Código con el error (no es parte del ejercicio)' : v.archivo}
+              {v.foco !== undefined && (
+                <>
+                  {' · '}
+                  <span class="sim__rango-estatico">{v.rangoEstatico}</span>
+                  <span class="sim__rango-vivo" data-sim-rango-codigo>
+                    {v.foco.rango}
+                  </span>
+                </>
+              )}
             </span>
-            {v.conRelleno && (
-              <button
-                class="sim__completo"
-                type="button"
-                aria-pressed="false"
-                data-sim-completo
-                aria-disabled="true"
-                data-sim-inactivo
-                tabindex="-1"
+            {v.opciones.length > 1 && (
+              <span
+                class="sim__tramos"
+                role="group"
+                aria-label={`Qué parte de ${v.archivo ?? 'el código'} ver`}
               >
-                Código completo
-              </button>
+                <span class="sim__tramos-titulo" aria-hidden="true">
+                  Ver:
+                </span>
+                {v.opciones.map((o, j) => (
+                  <button
+                    class="sim__tramo"
+                    type="button"
+                    aria-pressed={j === 0 ? 'true' : 'false'}
+                    data-sim-tramo={`${String(o.desde)}-${String(o.hasta)}`}
+                    data-resumir={o.resumir ? '' : undefined}
+                    data-rango={o.rango}
+                    data-antes={o.antes}
+                    data-despues={o.despues}
+                    aria-disabled="true"
+                    data-sim-inactivo
+                    tabindex="-1"
+                  >
+                    {o.nombre}
+                  </button>
+                ))}
+              </span>
             )}
           </figcaption>
           <!-- Tope de alto: la caja se desplaza por dentro y la isla la hace seguir el paso. -->
@@ -347,7 +522,17 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
             aria-label={`Código: ${v.titulo}`}
             data-sim-caja
           >
-            <ol class="sim__lineas">
+            <ol class="sim__lineas" data-sim-lineas data-resumir>
+              {v.foco !== undefined && (
+                <li class="sim__linea sim__fuera" data-sim-antes hidden={v.foco.antes === ''}>
+                  <span class="sim__numero" aria-hidden="true">
+                    ↑
+                  </span>
+                  <span class="sim__fuera-texto" data-sim-fuera-texto>
+                    {v.foco.antes}
+                  </span>
+                </li>
+              )}
               {v.lineas.map((l) => (
                 <>
                   {l.resumen !== undefined && (
@@ -367,6 +552,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
                     class="sim__linea"
                     data-linea={l.numero}
                     data-relleno={l.relleno}
+                    data-fuera={l.fuera ? '' : undefined}
                     value={l.numero}
                   >
                     <span class="sim__numero">{l.numero}</span>
@@ -384,6 +570,16 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
                   </li>
                 </>
               ))}
+              {v.foco !== undefined && (
+                <li class="sim__linea sim__fuera" data-sim-despues hidden={v.foco.despues === ''}>
+                  <span class="sim__numero" aria-hidden="true">
+                    ↓
+                  </span>
+                  <span class="sim__fuera-texto" data-sim-fuera-texto>
+                    {v.foco.despues}
+                  </span>
+                </li>
+              )}
             </ol>
           </div>
         </figure>
@@ -437,20 +633,6 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     >
       Lápiz / Sin pista
     </button>
-    {conPausas && (
-      <label class="sim__preguntar" for={`${id}-preguntar`}>
-        <input
-          type="checkbox"
-          id={`${id}-preguntar`}
-          checked
-          data-sim-preguntar
-          aria-disabled="true"
-          data-sim-inactivo
-          tabindex="-1"
-        />
-        Preguntarme antes de avanzar
-      </label>
-    )}
     <label class="sim__velocidad">
       Velocidad
       <select
@@ -470,7 +652,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     </label>
     <p class="sim__atajos">
       {conPausas
-        ? 'Con el foco en el simulador: ← y → cambian de paso (en una pausa, → la salta); espacio reproduce o pausa.'
+        ? 'Con el foco en el simulador: ← y → cambian de paso (en Practicar, → salta la pregunta; en «Cómo recorrerlo», cambian de modo); espacio reproduce o pausa.'
         : 'Con el foco en el simulador: ← y → cambian de paso; espacio reproduce o pausa.'}
     </p>
   </div>
@@ -549,25 +731,35 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 
   /*
    * Las dos caras del bloque. Por defecto (sin JS, navegador sin `scripting`,
-   * isla que no cargó): solo la estática, con el código entero. Montada la
-   * isla: solo la viva, con la vista enfocada salvo «Código completo».
+   * isla que no cargó): solo la estática, con el archivo entero. Montada la
+   * isla: solo la viva, con el tramo elegido; en la función del paso a paso
+   * (data-resumir), los tramos de relleno colapsan en su resumen.
    */
   .sim:not([data-montado])
     :is(
       [data-sim-vivo],
+      .sim__modos,
       .sim__controles,
       .sim__variantes,
       .sim__datos,
       .sim__pie,
-      .sim__completo,
-      .sim__resumen
+      .sim__tramos,
+      .sim__rango-vivo,
+      .sim__resumen,
+      .sim__fuera,
+      .sim__guia
     ) {
     display: none;
   }
 
-  .sim[data-montado] [data-sim-estatico],
-  .sim[data-montado]:not([data-completo]) [data-relleno],
-  .sim[data-completo] .sim__resumen {
+  /* La nota del Guiado solo en Guiado (data-recorrido lo cambia la isla). */
+  .sim:not([data-recorrido='guiado']) .sim__guia {
+    display: none;
+  }
+
+  .sim[data-montado] :is([data-sim-estatico], .sim__rango-estatico, [data-fuera]),
+  .sim[data-montado] [data-resumir] [data-relleno],
+  .sim[data-montado] .sim__lineas:not([data-resumir]) .sim__resumen {
     display: none;
   }
 
@@ -576,8 +768,9 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
    * vista, con el alto que tendrá, y los controles inactivos. Sin salto al montar.
    */
   @media (scripting: enabled) {
-    .sim:not([data-montado], [data-sin-isla]) :is([data-sim-estatico], [data-sim-secundario]),
-    .sim:not([data-montado], [data-sin-isla]) [data-relleno] {
+    .sim:not([data-montado], [data-sin-isla])
+      :is([data-sim-estatico], [data-sim-secundario], .sim__rango-estatico),
+    .sim:not([data-montado], [data-sin-isla]) :is([data-relleno], [data-fuera]) {
       display: none;
     }
 
@@ -585,19 +778,21 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
       display: block;
     }
 
-    .sim:not([data-montado], [data-sin-isla]) :is(.sim__controles, .sim__datos, .sim__resumen) {
+    .sim:not([data-montado], [data-sin-isla])
+      :is(.sim__modos, .sim__controles, .sim__datos, .sim__resumen, .sim__fuera, .sim__guia) {
       display: grid;
     }
 
-    .sim:not([data-montado], [data-sin-isla]) :is(.sim__variantes, .sim__pie) {
+    .sim:not([data-montado], [data-sin-isla]) :is(.sim__variantes, .sim__pie, .sim__tramos) {
       display: flex;
     }
 
-    .sim:not([data-montado], [data-sin-isla]) .sim__completo {
-      display: inline-block;
+    .sim:not([data-montado], [data-sin-isla]) .sim__rango-vivo {
+      display: inline;
     }
 
-    .sim:not([data-montado]) :is(.sim__boton, .sim__variante, .sim__completo, select, input) {
+    .sim:not([data-montado])
+      :is(.sim__boton, .sim__variante, .sim__tramo, .sim__modo, select, input) {
       border-color: var(--color-paper-line);
       background: var(--color-paper-line);
       color: var(--color-muted-paper);
@@ -626,7 +821,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
   }
 
   .sim__boton[aria-pressed='true'],
-  .sim__completo[aria-pressed='true'] {
+  .sim__tramo[aria-pressed='true'] {
     border-color: var(--materia-texto);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
@@ -635,7 +830,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 
   .sim__variante,
   .sim__boton,
-  .sim__completo {
+  .sim__tramo {
     min-block-size: var(--zona-tactil);
     padding: 0 var(--espacio-4);
     border: 1px solid var(--color-paper-line);
@@ -650,7 +845,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
 
   .sim__variante:hover,
   .sim__boton:hover,
-  .sim__completo:hover {
+  .sim__tramo:hover {
     border-color: var(--materia-texto);
   }
 
@@ -660,6 +855,11 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     background: var(--materia-oscuro);
     color: var(--color-text-light);
     font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* «Reproducir» y «Pausar» con el mismo ancho: al cambiar de nombre no mueve la fila. */
+  .sim__boton[data-sim-accion='reproducir'] {
+    min-inline-size: 8rem;
   }
 
   /* El principal, con más presencia: más ancho y un canto de 2 px en ink. */
@@ -734,6 +934,29 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     font-size: var(--texto-cuerpo);
   }
 
+  /*
+   * El mensaje con sus avisos y las copias invisibles de todo lo que puede decir
+   * cada paso, en la misma celda: el alto es el del más largo y cambiar de paso
+   * no mueve nada debajo.
+   */
+  .sim__mensaje-celda {
+    display: grid;
+    grid-template-areas: 'mensaje';
+    justify-self: stretch;
+  }
+
+  .sim__paso-texto {
+    display: grid;
+    grid-area: mensaje;
+    align-content: start;
+    justify-items: start;
+    gap: var(--espacio-2);
+  }
+
+  .sim__mensaje-medida {
+    visibility: hidden;
+  }
+
   /* Modo «Lápiz / Sin pista»: el texto de la pista tapada va atenuado. */
   .sim__mensaje[data-tapado] {
     color: var(--color-muted-paper);
@@ -792,6 +1015,20 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     align-items: center;
     justify-content: space-between;
     gap: var(--espacio-2);
+  }
+
+  /* «Ver:» y los tramos con nombre, en su fila bajo el archivo y el rango. */
+  .sim__tramos {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2);
+  }
+
+  .sim__tramos-titulo {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
   }
 
   /*
@@ -863,6 +1100,11 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     color: var(--color-code-comment);
   }
 
+  /* Filas de lo que queda fuera del tramo elegido («↑ Líneas 1–27: …»). */
+  .sim__fuera-texto {
+    color: var(--color-code-comment);
+  }
+
   /* --- «Tus datos» --- */
   .sim__datos {
     display: grid;
@@ -914,7 +1156,8 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
   }
 
   /* Sobre el panel, el texto de la materia en su versión de cabecera (AA en noche). */
-  .sim__pausa-etiqueta {
+  /* :global: en la nota del Guiado, la isla escribe estos párrafos (sin el ámbito de Astro). */
+  .sim :global(.sim__pausa-etiqueta) {
     color: var(--materia-cabecera-texto);
     font-size: 0.875rem;
     font-weight: var(--peso-texto-fuerte);
@@ -922,7 +1165,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     text-transform: uppercase;
   }
 
-  .sim__pausa-pregunta {
+  .sim :global(.sim__pausa-pregunta) {
     font-weight: var(--peso-texto-fuerte);
   }
 
@@ -1021,17 +1264,87 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     margin: 0;
   }
 
-  .sim__preguntar {
+  /*
+   * Modo Guiado: todas las notas en la misma celda; las copias, invisibles, solo
+   * dan el alto. La respuesta va escrita con su ✓.
+   */
+  .sim__guia {
+    grid-template-areas: 'nota';
+  }
+
+  .sim__guia-nota {
+    display: grid;
+    grid-area: nota;
+    align-content: start;
+    gap: var(--espacio-3);
+  }
+
+  .sim__guia-medida {
+    visibility: hidden;
+  }
+
+  /* .sim delante: gana a los márgenes de párrafo de la teoría. */
+  .sim .sim__guia-nota > :global(p) {
+    margin: 0;
+  }
+
+  /* --- «Cómo recorrerlo»: tres opciones de radio de 44 px y la ayuda de la elegida --- */
+  .sim__modos {
+    display: grid;
+    gap: var(--espacio-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .sim__modos-titulo {
+    padding: 0;
+    margin-block-end: var(--espacio-2);
+    font-size: 0.9375rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__modos-opciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: var(--espacio-2);
+  }
+
+  .sim__modo {
     display: flex;
     align-items: center;
     gap: var(--espacio-2);
     min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: var(--color-panel);
+    cursor: pointer;
   }
 
-  .sim__preguntar input {
+  .sim__modo:hover {
+    border-color: var(--materia-texto);
+  }
+
+  /* La elegida: borde en el color de la materia y negrita (el punto del radio ya lo dice). */
+  .sim__modo:has(input:checked) {
+    border-color: var(--materia-texto);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .sim__modo input {
+    flex: none;
     inline-size: 1.25rem;
     block-size: 1.25rem;
+    margin: 0;
     accent-color: var(--materia-texto);
+  }
+
+  .sim__modo-ayuda {
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
   }
 
   /* --- Pie: lápiz, velocidad y atajos --- */
@@ -1125,18 +1438,26 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
     .sim
       :is(
         [data-sim-vivo],
+        .sim__modos,
         .sim__controles,
         .sim__variantes,
         .sim__datos,
         .sim__pie,
-        .sim__completo,
-        .sim__resumen
+        .sim__tramos,
+        .sim__rango-vivo,
+        .sim__resumen,
+        .sim__fuera,
+        .sim__guia
       ) {
       display: none !important;
     }
 
     .sim [data-sim-estatico] {
       display: block !important;
+    }
+
+    .sim .sim__rango-estatico {
+      display: inline !important;
     }
 
     /* Todas las variantes, también con la isla montada (que oculta las no elegidas). */
@@ -1149,7 +1470,7 @@ const conPausas = variantes.some((v) => v.pausas.length > 0);
       display: grid !important;
     }
 
-    .sim .sim__resumen {
+    .sim :is(.sim__resumen, .sim__fuera) {
       display: none !important;
     }
 

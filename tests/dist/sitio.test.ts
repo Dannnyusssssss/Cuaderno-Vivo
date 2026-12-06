@@ -111,7 +111,6 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
-    expect(archivos.filter((a) => a.startsWith('a0-34-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html'))) {
       expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
     }

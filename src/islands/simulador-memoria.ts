@@ -4,12 +4,15 @@
 // aria-live, línea activa del código y dibujo con flechas. Qué cara se ve lo
 // decide el CSS con data-montado (que pone esta isla). Modo «Lápiz / Sin
 // pista»: tapa el mensaje de cada paso hasta «Ver pista» y lo vuelve a tapar al
-// avanzar (no se guarda). Vista enfocada: si el paso cae en un tramo de relleno,
-// se marca su línea resumen; «Código completo» muestra el tramo (no se guarda).
-// La caja del código sigue la línea activa desplazándose por dentro, nunca la
-// página. Pausas de predicción (PRIMM): al avanzar de a un paso hacia la
-// primera línea de una pausa, se pregunta antes de mostrar el paso; se puede
-// responder o saltar, y «Preguntarme antes de avanzar» las apaga (no se guarda).
+// avanzar (no se guarda). Tramos del código: cada botón «Ver:» trae del build su
+// rango y sus textos; elegirlo muestra esas líneas, y en la función del paso a
+// paso los tramos de relleno colapsan (si el paso cae dentro, se marca su línea
+// resumen). La caja del código sigue la línea activa desplazándose por dentro,
+// nunca la página. «Cómo recorrerlo» (Guiado al empezar; no se guarda): en
+// Practicar, al avanzar de a un paso hacia la primera línea de una pausa de
+// predicción (PRIMM), se pregunta antes de mostrar el paso (se puede responder
+// o saltar); en Guiado, la pregunta sale con su respuesta sin frenar; en
+// Continuo, no sale.
 //
 // Nunca arranca solo. Con «reducir movimiento» el cambio de paso es instantáneo
 // (no hay animación). Lo escrito en «tus datos» se valida con
@@ -23,18 +26,24 @@ import {
   type Variante,
 } from '../engines/escenarios/index.ts';
 import { ErrorEscenario, generarPasos, type Paso } from '../engines/memoria.ts';
-import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
+import { TEXTO_TAPADO, textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarListaEnteros } from '../lib/validation.ts';
 import { dibujarFlechas, dibujarPaso } from './dibujo-memoria.ts';
 import { movimientoReducido } from './movimiento.ts';
 import { desplazamientoParaLinea } from '../lib/seguir-linea.ts';
-import { pausaAntesDe } from '../lib/pausas.ts';
+import {
+  ETIQUETA_ENTRE_PREGUNTAS,
+  MODO_INICIAL,
+  esModoRecorrido,
+  etiquetaGuia,
+  pausaAntesDe,
+  pausaGuiada,
+  respuestaGuia,
+  type ModoRecorrido,
+} from '../lib/pausas.ts';
 
 /** Milisegundos por paso de cada velocidad (de muy lenta a muy rápida). */
 const ESPERAS = [2400, 1600, 1100, 700, 400] as const;
-/** Lo que dice el mensaje con el modo «Lápiz / Sin pista» hasta pulsar «Ver pista». */
-const TEXTO_TAPADO =
-  'Pista tapada: anota en tu papel qué cambia en este paso y pulsa «Ver pista» para comprobarlo.';
 
 /**
  * Monta el simulador sobre su HTML del build. Si algo impide montarlo (escenario
@@ -52,6 +61,8 @@ export function montarSimulador(raiz: HTMLElement): void {
 
   const controles = raiz.querySelector<HTMLElement>('[data-sim-controles]');
   const mensaje = raiz.querySelector<HTMLElement>('[data-sim-mensaje]');
+  // La celda del mensaje (con las copias que reservan su alto): la pausa la tapa entera.
+  const celdaMensaje = mensaje?.closest<HTMLElement>('[data-sim-mensaje-celda]') ?? null;
   const anuncio = raiz.querySelector<HTMLElement>('[data-sim-anuncio]');
   const listaAvisos = raiz.querySelector<HTMLElement>('[data-sim-avisos]');
   const contador = raiz.querySelector<HTMLElement>('[data-sim-contador]');
@@ -69,7 +80,10 @@ export function montarSimulador(raiz: HTMLElement): void {
   const seguirPausa = raiz.querySelector<HTMLButtonElement>('[data-sim-pausa-seguir]');
   const saltarPausa = raiz.querySelector<HTMLButtonElement>('[data-sim-pausa-saltar]');
   const opcionesPausa = [...raiz.querySelectorAll<HTMLButtonElement>('[data-sim-pausa-opcion]')];
-  const interruptorPreguntar = raiz.querySelector<HTMLInputElement>('[data-sim-preguntar]');
+  const radiosModo = [...raiz.querySelectorAll<HTMLInputElement>('[data-sim-modo]')];
+  const ayudasModo = [...raiz.querySelectorAll<HTMLElement>('[data-sim-modo-ayuda]')];
+  // Una nota del Guiado por cada variante con pausas (el build reserva su alto).
+  const notasGuia = [...raiz.querySelectorAll<HTMLElement>('[data-sim-guia]')];
   const conPausas = variantes.some((v) => v.pausas !== undefined);
   if (
     conPausas &&
@@ -80,13 +94,22 @@ export function montarSimulador(raiz: HTMLElement): void {
       seguirPausa === null ||
       saltarPausa === null ||
       opcionesPausa.length !== 3 ||
-      interruptorPreguntar === null)
+      radiosModo.length !== 3 ||
+      ayudasModo.length !== 3 ||
+      notasGuia.length !==
+        variantes.filter((v) => v.pausas !== undefined && v.pausas.length > 0).length ||
+      notasGuia.some(
+        (n) =>
+          n.querySelector('[data-sim-guia-viva]') === null ||
+          (n.dataset['entrePreguntas'] ?? '') === '',
+      ))
   ) {
     throw new Error(`Simulador «${id}»: faltan los controles de las pausas.`);
   }
   if (
     controles === null ||
     mensaje === null ||
+    celdaMensaje === null ||
     anuncio === null ||
     listaAvisos === null ||
     contador === null ||
@@ -108,10 +131,10 @@ export function montarSimulador(raiz: HTMLElement): void {
   let temporizador: number | undefined;
   /** Modo «Lápiz / Sin pista»: el mensaje de cada paso se tapa hasta «Ver pista». No se guarda. */
   let lapiz = false;
-  /** «Código completo»: muestra los tramos de relleno. No se guarda. */
-  let completo = false;
-  /** «Preguntarme antes de avanzar»: activo al empezar. No se guarda. */
-  let preguntar = true;
+  /** «Cómo recorrerlo»: Guiado al empezar. No se guarda. */
+  let modo: ModoRecorrido = MODO_INICIAL;
+  /** Guiado: la nota muestra la pregunta clave del paso (Reproducir se queda el doble). */
+  let preguntaGuiaVisible = false;
   /** Líneas cuyas pausas ya salieron en esta pasada (se reinician con Inicio o datos nuevos). */
   const pausasVistas = new Set<number>();
   /** La pausa a la vista y el paso que espera detrás; null si no hay pausa. */
@@ -134,7 +157,9 @@ export function montarSimulador(raiz: HTMLElement): void {
 
   function programar(): void {
     const nivel = Number(velocidad?.value);
-    const espera = ESPERAS[Number.isInteger(nivel) ? nivel : 2] ?? ESPERAS[2];
+    const base = ESPERAS[Number.isInteger(nivel) ? nivel : 2] ?? ESPERAS[2];
+    // En Guiado, el paso con su pregunta clave a la vista se queda el doble.
+    const espera = preguntaGuiaVisible ? base * 2 : base;
     temporizador = window.setTimeout(() => {
       // Reproducir se detiene en cada pausa de predicción.
       if (!avanzar(actual + 1) || actual >= pasos.length - 1) pausar();
@@ -209,9 +234,51 @@ export function montarSimulador(raiz: HTMLElement): void {
     inicio?.setAttribute('aria-disabled', String(alInicio));
     anterior?.setAttribute('aria-disabled', String(alInicio));
     siguiente?.setAttribute('aria-disabled', String(alFinal));
+    actualizarGuia();
     dibujarPaso(lienzo, paso);
     seguirLinea();
     dibujarFlechas(lienzo);
+  }
+
+  /**
+   * Guiado: bajo el mensaje, la nota de la variante con la pregunta clave del paso
+   * y su respuesta escrita (sin frenar) o, entre preguntas, en qué líneas salen.
+   * Solo cambia el texto: el alto lo reservó el build con los mismos textos.
+   */
+  function actualizarGuia(): void {
+    const pausa =
+      modo === 'guiado' ? pausaGuiada(lineasDePasos, actual, variante?.pausas) : undefined;
+    preguntaGuiaVisible = pausa !== undefined;
+    for (const nota of notasGuia) {
+      const elegida = nota.dataset['simGuia'] === variante?.id;
+      nota.hidden = !elegida;
+      const viva = nota.querySelector<HTMLElement>('[data-sim-guia-viva]');
+      if (!elegida || viva === null) continue;
+      // Solo si cambia: con nodos nuevos, la respuesta que sube o baja dentro de la
+      // nota no cuenta como algo que se movió (la nota no cambia de alto).
+      const clave = pausa === undefined ? 'entre' : String(pausa.linea);
+      if (viva.dataset['nota'] === clave) continue;
+      viva.dataset['nota'] = clave;
+      viva.replaceChildren(
+        parrafo(
+          'sim__pausa-etiqueta',
+          pausa === undefined ? ETIQUETA_ENTRE_PREGUNTAS : etiquetaGuia(pausa),
+        ),
+        ...(pausa === undefined ? [] : [parrafo('sim__pausa-pregunta', pausa.pregunta)]),
+        parrafo(
+          'sim__guia-respuesta',
+          pausa === undefined ? (nota.dataset['entrePreguntas'] ?? '') : respuestaGuia(pausa),
+        ),
+      );
+    }
+  }
+
+  /** Un párrafo con su clase y su texto (siempre textContent). */
+  function parrafo(clase: string, texto: string): HTMLParagraphElement {
+    const p = document.createElement('p');
+    p.className = clase;
+    p.textContent = texto;
+    return p;
   }
 
   /**
@@ -219,9 +286,10 @@ export function montarSimulador(raiz: HTMLElement): void {
    * entonces la muestra y devuelve false (el paso espera detrás de la pausa).
    */
   function avanzar(destino: number): boolean {
-    const pausa = preguntar
-      ? pausaAntesDe(lineasDePasos, actual, destino, variante?.pausas, pausasVistas)
-      : undefined;
+    const pausa =
+      modo === 'practicar'
+        ? pausaAntesDe(lineasDePasos, actual, destino, variante?.pausas, pausasVistas)
+        : undefined;
     if (pausa === undefined) {
       ir(destino);
       return true;
@@ -256,7 +324,7 @@ export function montarSimulador(raiz: HTMLElement): void {
     }
     if (seguirPausa !== null) seguirPausa.hidden = true;
     if (saltarPausa !== null) saltarPausa.hidden = false;
-    if (mensaje !== null) mensaje.hidden = true;
+    if (celdaMensaje !== null) celdaMensaje.hidden = true;
     if (listaAvisos !== null) listaAvisos.hidden = true;
     if (botonVerPista !== null) botonVerPista.hidden = true;
     cajaPausa.hidden = false;
@@ -270,7 +338,7 @@ export function montarSimulador(raiz: HTMLElement): void {
     const focoEnTarjeta = cajaPausa?.contains(document.activeElement) === true;
     if (cajaPausa !== null) cajaPausa.hidden = true;
     if (focoEnTarjeta) accion('siguiente')?.focus({ preventScroll: true });
-    if (mensaje !== null) mensaje.hidden = false;
+    if (celdaMensaje !== null) celdaMensaje.hidden = false;
     if (listaAvisos !== null) listaAvisos.hidden = false;
   }
 
@@ -456,15 +524,68 @@ export function montarSimulador(raiz: HTMLElement): void {
     });
   }
 
+  /** Una fila de lo que queda fuera del tramo: su texto, u oculta si no queda nada. */
+  function fila(elemento: HTMLElement | null | undefined, texto: string | undefined): void {
+    if (elemento === null || elemento === undefined) return;
+    const destino = elemento.querySelector<HTMLElement>('[data-sim-fuera-texto]');
+    if (destino !== null) destino.textContent = texto ?? '';
+    elemento.hidden = texto === undefined || texto === '';
+  }
+
+  /** Muestra el tramo de un botón «Ver:» (rango y textos escritos por el build). */
+  function elegirTramo(boton: HTMLButtonElement): void {
+    const figura = boton.closest('figure');
+    const lista = figura?.querySelector<HTMLElement>('[data-sim-lineas]');
+    const [desde, hasta] = (boton.dataset['simTramo'] ?? '').split('-').map(Number);
+    if (
+      figura === null ||
+      lista === null ||
+      lista === undefined ||
+      desde === undefined ||
+      hasta === undefined ||
+      !Number.isInteger(desde) ||
+      !Number.isInteger(hasta)
+    ) {
+      return;
+    }
+    for (const b of figura.querySelectorAll('[data-sim-tramo]')) {
+      b.setAttribute('aria-pressed', String(b === boton));
+    }
+    for (const linea of lista.querySelectorAll<HTMLElement>('[data-linea]')) {
+      const n = Number(linea.dataset['linea']);
+      linea.toggleAttribute('data-fuera', n < desde || n > hasta);
+    }
+    lista.toggleAttribute('data-resumir', boton.dataset['resumir'] !== undefined);
+    fila(lista.querySelector<HTMLElement>('[data-sim-antes]'), boton.dataset['antes']);
+    fila(lista.querySelector<HTMLElement>('[data-sim-despues]'), boton.dataset['despues']);
+    const rangoCodigo = figura.querySelector<HTMLElement>('[data-sim-rango-codigo]');
+    if (rangoCodigo !== null) rangoCodigo.textContent = boton.dataset['rango'] ?? '';
+    // La caja vuelve al principio del tramo; si la línea del paso se ve, la sigue.
+    const caja = figura.querySelector<HTMLElement>('[data-sim-caja]');
+    if (caja !== null) caja.scrollTop = 0;
+    seguirLinea();
+  }
+
+  /** «Cómo recorrerlo»: cambia el modo y deja a la vista solo la ayuda del elegido. */
+  function elegirModo(nuevo: ModoRecorrido): void {
+    modo = nuevo;
+    // El CSS muestra la nota del Guiado solo en Guiado.
+    raiz.dataset['recorrido'] = nuevo;
+    for (const ayuda of ayudasModo) ayuda.hidden = ayuda.dataset['simModoAyuda'] !== nuevo;
+    // Con una pregunta de Practicar a la vista, otro modo muestra el paso que esperaba.
+    if (pausaActiva !== null && nuevo !== 'practicar') seguirTrasPausa();
+    else if (pausaActiva === null) actualizarGuia();
+  }
+
   // --- Controles ---
-  for (const boton of raiz.querySelectorAll<HTMLButtonElement>('[data-sim-completo]')) {
+  for (const boton of raiz.querySelectorAll<HTMLButtonElement>('[data-sim-tramo]')) {
     boton.addEventListener('click', () => {
-      completo = !completo;
-      raiz.toggleAttribute('data-completo', completo);
-      for (const b of raiz.querySelectorAll('[data-sim-completo]')) {
-        b.setAttribute('aria-pressed', String(completo));
-      }
-      seguirLinea();
+      elegirTramo(boton);
+    });
+  }
+  for (const radio of radiosModo) {
+    radio.addEventListener('change', () => {
+      if (radio.checked && esModoRecorrido(radio.value)) elegirModo(radio.value);
     });
   }
 
@@ -500,11 +621,6 @@ export function montarSimulador(raiz: HTMLElement): void {
   });
   seguirPausa?.addEventListener('click', seguirTrasPausa);
   saltarPausa?.addEventListener('click', seguirTrasPausa);
-  interruptorPreguntar?.addEventListener('change', () => {
-    preguntar = interruptorPreguntar.checked;
-    // Apagarlas con una pausa a la vista muestra el paso que esperaba.
-    if (!preguntar) seguirTrasPausa();
-  });
   botonReproducir.addEventListener('click', () => {
     if (temporizador === undefined) reproducir();
     else pausar();
@@ -563,9 +679,11 @@ export function montarSimulador(raiz: HTMLElement): void {
     }).observe(raiz);
   }
 
-  // «Preguntarme antes de avanzar» empieza activo aunque el navegador haya
-  // restaurado la casilla desmarcada al recargar: la casilla y el estado coinciden.
-  if (interruptorPreguntar !== null) interruptorPreguntar.checked = true;
+  // Guiado al empezar aunque el navegador haya restaurado otra opción al
+  // recargar: la opción marcada, la ayuda a la vista y el estado coinciden.
+  for (const radio of radiosModo) radio.checked = radio.value === MODO_INICIAL;
+  for (const ayuda of ayudasModo) ayuda.hidden = ayuda.dataset['simModoAyuda'] !== MODO_INICIAL;
+  if (conPausas) raiz.dataset['recorrido'] = MODO_INICIAL;
   if (!elegirVariante(variantes[0]?.id ?? '')) {
     throw new Error(`Simulador «${id}»: no se pudo preparar la primera variante.`);
   }

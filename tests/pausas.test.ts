@@ -10,10 +10,18 @@ import {
 } from '../src/engines/escenarios/index.ts';
 import { generarPasos } from '../src/engines/memoria.ts';
 import {
+  ETIQUETA_ENTRE_PREGUNTAS,
+  MODO_INICIAL,
+  MODOS_RECORRIDO,
   OPCION_MAX,
   PORQUE_MAX,
   PREGUNTA_MAX,
+  esModoRecorrido,
+  etiquetaGuia,
   pausaAntesDe,
+  pausaGuiada,
+  respuestaGuia,
+  textoEntrePreguntas,
   validarPausas,
 } from '../src/lib/pausas.ts';
 
@@ -185,5 +193,62 @@ describe('pausaAntesDe', () => {
     expect(pausaAntesDe(lineas, 1, 2, undefined, ninguna)).toBeUndefined();
     expect(pausaAntesDe(lineas, 5, 6, pausas, ninguna)).toBeUndefined();
     expect(pausaAntesDe(lineas, 0, 1, pausas, ninguna)).toBeUndefined();
+  });
+});
+
+// Modo Guiado (Hito 3.4 B): la pregunta clave sale con su respuesta en el primer
+// paso de su línea, llegue como llegue, y no frena nada.
+describe('pausaGuiada', () => {
+  const lineas = [1, 2, 5, 8, 5, 9];
+  const pausas = [otra(5), otra(9)];
+
+  it('sale en el primer paso de la línea de una pausa', () => {
+    expect(pausaGuiada(lineas, 2, pausas)?.linea).toBe(5);
+    expect(pausaGuiada(lineas, 5, pausas)?.linea).toBe(9);
+  });
+
+  it('no sale en la segunda vez que pasa por la línea ni en líneas sin pausa', () => {
+    expect(pausaGuiada(lineas, 4, pausas)).toBeUndefined();
+    expect(pausaGuiada(lineas, 0, pausas)).toBeUndefined();
+    expect(pausaGuiada(lineas, 3, pausas)).toBeUndefined();
+  });
+
+  it('sin pausas o fuera de rango, no sale', () => {
+    expect(pausaGuiada(lineas, 2, undefined)).toBeUndefined();
+    expect(pausaGuiada(lineas, 9, pausas)).toBeUndefined();
+    expect(pausaGuiada(lineas, -1, pausas)).toBeUndefined();
+  });
+});
+
+describe('modos de recorrido', () => {
+  it('tres modos, Guiado al empezar', () => {
+    expect(MODOS_RECORRIDO).toEqual(['guiado', 'practicar', 'continuo']);
+    expect(MODO_INICIAL).toBe('guiado');
+  });
+
+  it('lista blanca: solo los tres nombres', () => {
+    for (const m of MODOS_RECORRIDO) expect(esModoRecorrido(m)).toBe(true);
+    for (const otro of ['Guiado', '', 'toString', '__proto__', 1, null, undefined]) {
+      expect(esModoRecorrido(otro)).toBe(false);
+    }
+  });
+});
+
+describe('textos de la nota del Guiado', () => {
+  it('etiqueta con la línea y respuesta con ✓ y su porqué', () => {
+    expect(etiquetaGuia(PAUSA)).toBe('Pregunta clave · Línea 5');
+    expect(respuestaGuia(PAUSA)).toBe('✓ Se libera el bloque. Porque Se libera el bloque.');
+    expect(respuestaGuia({ ...PAUSA, correcta: 2 })).toBe('✓ p vale NULL. Porque p vale NULL.');
+  });
+
+  it('entre preguntas: en qué líneas salen (una, dos o tres)', () => {
+    expect(ETIQUETA_ENTRE_PREGUNTAS).toBe('Preguntas clave');
+    expect(textoEntrePreguntas([otra(5)])).toBe('Salen con su respuesta al llegar a la línea 5.');
+    expect(textoEntrePreguntas([otra(5), otra(9)])).toBe(
+      'Salen con su respuesta al llegar a las líneas 5 y 9.',
+    );
+    expect(textoEntrePreguntas([otra(5), otra(9), otra(12)])).toBe(
+      'Salen con su respuesta al llegar a las líneas 5, 9 y 12.',
+    );
   });
 });
