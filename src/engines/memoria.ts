@@ -75,9 +75,23 @@ export interface VariableReferencia extends VariableComun {
 
 export type Variable = VariableSimple | VariableObjeto | VariableReferencia;
 
+/** A dónde vuelve una llamada (recursión, DOMAIN.md §6): la función que llamó y su línea. */
+export interface Retorno {
+  /** La etiqueta (o el nombre) del marco que llamó: «main», «factorial(3)». */
+  readonly funcion: string;
+  /** Línea del archivo de quien llamó (puede no estar en el código que se muestra). */
+  readonly linea: number;
+}
+
 export interface Marco {
   readonly funcion: string;
   readonly variables: readonly Variable[];
+  /** Solo si la llamada la trae (recursión): «factorial(3)». */
+  readonly etiqueta?: string;
+  /** Solo si la llamada dice a dónde vuelve (recursión). */
+  readonly retorno?: Retorno;
+  /** El int que devuelve, desde su `return` hasta que su marco sale de la pila. */
+  readonly devuelve?: number;
 }
 
 export interface Campo {
@@ -115,6 +129,8 @@ export interface Paso {
   /** Ids de lo que cambió en este paso (variables, campos, bloques). */
   readonly cambios: readonly string[];
   readonly avisos: readonly Aviso[];
+  /** El valor devuelto que acaba de llegar a una variable: «recibió 6 de factorial(3)». */
+  readonly recibido?: { readonly objetivo: string; readonly texto: string };
 }
 
 /**
@@ -248,7 +264,11 @@ type OperacionBase =
       readonly puntero: string;
       readonly arreglo: boolean;
     }
-  /** Entra en una función: marco nuevo con sus parámetros (por valor, puntero o referencia). */
+  /**
+   * Entra en una función: marco nuevo con sus parámetros (por valor, puntero o
+   * referencia). En la recursión, `etiqueta` («factorial(3)») y `vuelveA` (la
+   * línea de quien llama a la que se vuelve) se dibujan en el marco.
+   */
   | {
       readonly op: 'llamar';
       readonly linea: number;
@@ -258,9 +278,30 @@ type OperacionBase =
         readonly tipo: string;
         readonly valor: Fuente;
       }[];
+      readonly etiqueta?: string;
+      readonly vuelveA?: number;
     }
-  /** Sale de la función actual: corren los destructores y su marco desaparece. */
-  | { readonly op: 'volver'; readonly linea: number }
+  /**
+   * `return n * f;`: el marco actual (nunca el primero) muestra «↩ devuelve 6».
+   * `mensaje` sustituye al del motor (para explicar la cuenta: «2 · 1 = 2»).
+   */
+  | {
+      readonly op: 'devolver';
+      readonly linea: number;
+      readonly valor: Fuente;
+      readonly mensaje?: string;
+    }
+  /**
+   * Sale de la función actual: corren los destructores y su marco desaparece. Si
+   * devolvió un valor, puede llegar a una variable int del marco que llamó
+   * (`destino`, `r = f(3);`) o a una nueva (`declara`, `int r = f(3);`).
+   */
+  | {
+      readonly op: 'volver';
+      readonly linea: number;
+      readonly destino?: string;
+      readonly declara?: string;
+    }
   /** Termina el ámbito de una variable local (el `}` de un bloque): deja de existir. */
   | { readonly op: 'fuera'; readonly linea: number; readonly nombre: string };
 
@@ -376,7 +417,13 @@ interface MarcoMut {
   variables: VarMut[];
   /** Primera dirección de pila libre al entrar: se restaura al volver. */
   base: number;
+  etiqueta?: string;
+  retorno?: Retorno;
+  devuelve?: number;
 }
+
+/** «factorial(3)», «potencia(2, 5)»: un nombre de función y hasta cuatro enteros. */
+const ETIQUETA = /^[a-z][A-Za-z0-9_]{0,31}\((?:-?[0-9]{1,6}(?:, -?[0-9]{1,6}){0,3})?\)$/;
 interface BloqueMut {
   id: string;
   dir: number;
@@ -461,6 +508,7 @@ export function validarEscenario(escenario: unknown): Escenario {
       'escribir',
       'liberar',
       'llamar',
+      'devolver',
       'volver',
       'fuera',
     ];
@@ -881,6 +929,8 @@ function ejecutar(escenario: Escenario): Paso[] {
   /** Mientras una operación agrupada se aplica: lo que cambia espera al paso siguiente. */
   let agrupando = false;
   const enEspera: { cambios: string[]; avisos: Aviso[] } = { cambios: [], avisos: [] };
+  /** Lo recibido de un `return` (lo muestra el paso siguiente que se registre). */
+  let recibido: { objetivo: string; texto: string } | undefined;
 
   const registrar = (
     linea: number,
@@ -898,16 +948,22 @@ function ejecutar(escenario: Escenario): Paso[] {
     const avisosExtra = [...enEspera.avisos, ...avisosPropios];
     enEspera.cambios = [];
     enEspera.avisos = [];
+    const recibidoAhora = recibido;
+    recibido = undefined;
     pasos.push({
       linea,
       mensaje,
       pila: pila.map((m) => ({
         funcion: m.funcion,
         variables: m.variables.map((v) => fotoDeVariable(v)),
+        ...(m.etiqueta === undefined ? {} : { etiqueta: m.etiqueta }),
+        ...(m.retorno === undefined ? {} : { retorno: { ...m.retorno } }),
+        ...(m.devuelve === undefined ? {} : { devuelve: m.devuelve }),
       })),
       heap: heap.map((b) => ({ ...b, campos: b.campos.map((c) => ({ ...c })) })),
       cambios,
       avisos: [...avisosExtra, ...avisosDeEstado()],
+      ...(recibidoAhora === undefined ? {} : { recibido: recibidoAhora }),
     });
   };
 
@@ -1411,7 +1467,29 @@ function ejecutar(escenario: Escenario): Paso[] {
           }
           return { forma: 'simple', valor: leerFuente(p.valor, donde) };
         });
-        pila.push({ funcion: op.funcion, variables: [], base: siguientePila });
+        // Recursión (opcional): la etiqueta del marco y la línea de quien llama a la que vuelve.
+        const etiqueta: unknown = op.etiqueta;
+        if (etiqueta !== undefined && (typeof etiqueta !== 'string' || !ETIQUETA.test(etiqueta)))
+          falla(`${donde}: etiqueta de llamada no válida (ej.: «factorial(3)»).`);
+        const vuelveA: unknown = op.vuelveA;
+        if (
+          vuelveA !== undefined &&
+          (typeof vuelveA !== 'number' ||
+            !Number.isSafeInteger(vuelveA) ||
+            vuelveA < 1 ||
+            vuelveA > TOPES.lineas)
+        )
+          falla(`${donde}: línea de retorno fuera de rango.`);
+        const quienLlama = marcoActual();
+        pila.push({
+          funcion: op.funcion,
+          variables: [],
+          base: siguientePila,
+          ...(etiqueta === undefined ? {} : { etiqueta }),
+          ...(vuelveA === undefined
+            ? {}
+            : { retorno: { funcion: quienLlama.etiqueta ?? quienLlama.funcion, linea: vuelveA } }),
+        });
         const ids = op.parametros.map((p, k) => {
           const r = recibidos[k];
           if (r === undefined) falla(`${donde}: parámetro sin valor.`);
@@ -1428,10 +1506,36 @@ function ejecutar(escenario: Escenario): Paso[] {
           }
           return declarar(p.nombre, p.tipo, r.valor, donde).id;
         });
+        const nuevo = marcoActual();
         registrar(
           op.linea,
-          `Se llama a ${op.funcion}: se apila un marco nuevo${ids.length > 0 ? ' con sus parámetros' : ''}.`,
+          nuevo.retorno === undefined
+            ? `Se llama a ${etiqueta ?? op.funcion}: se apila un marco nuevo${ids.length > 0 ? ' con sus parámetros' : ''}.`
+            : `${nuevo.retorno.funcion} llama a ${etiqueta ?? op.funcion}: se apila un marco nuevo encima${ids.length > 0 ? ', con sus parámetros' : ''}. Al terminar, vuelve a la línea ${String(nuevo.retorno.linea)}.`,
           ids,
+        );
+        break;
+      }
+      case 'devolver': {
+        const marco = marcoActual();
+        if (pila.length <= 1) falla(`${donde}: ${marco.funcion} no tiene a quién devolver.`);
+        if (marco.devuelve !== undefined) falla(`${donde}: ya devolvió un valor.`);
+        const valor = leerFuente(op.valor, donde);
+        if (valor.tipo !== 'entero' || valor.sinIniciar === true)
+          falla(`${donde}: solo se devuelve un int con valor.`);
+        marco.devuelve = valor.n;
+        const mensajeOp: unknown = op.mensaje;
+        if (mensajeOp !== undefined && (typeof mensajeOp !== 'string' || mensajeOp.length === 0))
+          falla(`${donde}: mensaje vacío o mal formado.`);
+        const mensaje = typeof mensajeOp === 'string' ? mensajeOp : undefined;
+        const nombre = marco.etiqueta ?? marco.funcion;
+        const debajo = pila[pila.length - 2];
+        const quien = debajo === undefined ? '' : (debajo.etiqueta ?? debajo.funcion);
+        registrar(
+          op.linea,
+          mensaje ??
+            `return: ${nombre} termina y devuelve ${String(valor.n)} a ${quien}${marco.retorno === undefined ? '' : `, que lo espera en la línea ${String(marco.retorno.linea)}`}.`,
+          [],
         );
         break;
       }
@@ -1459,6 +1563,15 @@ function ejecutar(escenario: Escenario): Paso[] {
       }
       case 'volver': {
         const marco = marcoActual();
+        // A dónde va el valor devuelto: se comprueba antes de destruir nada.
+        const destino: unknown = op.destino;
+        const declara: unknown = op.declara;
+        if (destino !== undefined && declara !== undefined)
+          falla(`${donde}: el valor va a «destino» o a «declara», no a los dos.`);
+        if ((destino !== undefined || declara !== undefined) && pila.length <= 1)
+          falla(`${donde}: ${marco.funcion} no tiene a quién devolver.`);
+        if ((destino !== undefined || declara !== undefined) && marco.devuelve === undefined)
+          falla(`${donde}: ${marco.funcion} no devolvió nada que guardar.`);
         // Las variables dejan de existir en orden inverso al de su creación: cada objeto
         // corre su destructor en un paso propio; las demás, declaradas después, ya no están
         // (una referencia a ese objeto no llega a verse colgante).
@@ -1478,9 +1591,40 @@ function ejecutar(escenario: Escenario): Paso[] {
         pila.pop();
         // El marco que sale devuelve su espacio de pila.
         siguientePila = marco.base;
+        const nombre = marco.etiqueta ?? marco.funcion;
+        if (marco.devuelve !== undefined && (destino !== undefined || declara !== undefined)) {
+          const n = marco.devuelve;
+          let id: string;
+          let texto: string;
+          if (declara !== undefined) {
+            const v = declarar(
+              comprobarNombre(declara, donde),
+              'int',
+              { tipo: 'entero', n },
+              donde,
+            );
+            id = v.id;
+            texto = v.nombre;
+          } else {
+            const l = lugar(destino, donde, true);
+            if (l.ranura.tipo !== 'int') falla(`${donde}: «${l.texto}» no es un int.`);
+            l.ranura.valor = { tipo: 'entero', n };
+            id = l.ranura.id;
+            texto = l.texto;
+          }
+          recibido = { objetivo: id, texto: `recibió ${String(n)} de ${nombre}` };
+          registrar(
+            op.linea,
+            `Termina ${nombre}: su marco sale de la pila. El ${String(n)} que devolvió llega a ${texto}.`,
+            [id],
+          );
+          break;
+        }
         registrar(
           op.linea,
-          `Termina ${marco.funcion}: su marco sale de la pila con sus variables.`,
+          marco.devuelve === undefined
+            ? `Termina ${nombre}: su marco sale de la pila con sus variables.`
+            : `Termina ${nombre}: su marco sale de la pila. ${marco.retorno?.funcion ?? 'Quien llamó'} sigue con el ${String(marco.devuelve)} que devolvió.`,
           [],
         );
         break;

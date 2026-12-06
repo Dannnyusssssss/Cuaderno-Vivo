@@ -1,10 +1,55 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CARACTERES_ENTERO,
   MAX_CARACTERES_LISTA,
   enteroEnRango,
   unoDe,
+  validarEnteroEnRango,
   validarListaEnteros,
 } from '../src/lib/validation.ts';
+
+// «Tus datos» del árbol de llamadas (n de 1 a 6) y de Hanói (discos de 1 a 4).
+describe('validarEnteroEnRango', () => {
+  it.each([
+    ['5', 5],
+    [' 6 ', 6],
+    ['1', 1],
+    ['01', 1],
+  ])('acepta «%s»', (entrada, valor) => {
+    expect(validarEnteroEnRango(entrada, 1, 6)).toEqual({ ok: true, valor });
+  });
+
+  it.each([
+    ['0', /fuera del rango/],
+    ['7', /fuera del rango/],
+    ['999', /fuera del rango/],
+    ['', /Escribe un número de 1 a 6/],
+    ['   ', /Escribe un número/],
+    ['-3', /sin signos ni letras/],
+    ['+3', /sin signos ni letras/],
+    ['2.5', /sin signos ni letras/],
+    ['1e1', /sin signos ni letras/],
+    ['0x5', /sin signos ni letras/],
+    ['５', /sin signos ni letras/],
+    ['3 4', /sin signos ni letras/],
+    ['<b>3</b>', /sin signos ni letras|solo un número/],
+    ['1'.repeat(MAX_CARACTERES_ENTERO + 1), /solo un número/],
+  ])('rechaza «%s» con un mensaje que lo explica', (entrada, mensaje) => {
+    const r = validarEnteroEnRango(entrada, 1, 6);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(mensaje);
+  });
+
+  it.each([5, null, undefined, {}, ['5']])('rechaza lo que no es texto (%p)', (entrada) => {
+    expect(validarEnteroEnRango(entrada, 1, 4).ok).toBe(false);
+  });
+
+  it('opciones imposibles son un error de programación', () => {
+    expect(() => validarEnteroEnRango('1', 5, 1)).toThrow();
+    expect(() => validarEnteroEnRango('1', -1, 4)).toThrow();
+    expect(() => validarEnteroEnRango('1', 1, 5000)).toThrow();
+  });
+});
 
 const ORDENAMIENTO = { min: 0, max: 99, maxCantidad: 12 } as const;
 

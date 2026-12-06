@@ -2,13 +2,14 @@
 // motor. Lógica pura compartida por el dibujo del build y el de la isla, para
 // que los dos codifiquen igual cada estado.
 
-import type {
-  Bloque,
-  Marco,
-  Paso,
-  Valor,
-  Variable,
-  VariableReferencia,
+import {
+  textoDeValor,
+  type Bloque,
+  type Marco,
+  type Paso,
+  type Valor,
+  type Variable,
+  type VariableReferencia,
 } from '../engines/memoria.ts';
 
 export type EstadoValor = 'nulo' | 'colgante' | 'normal';
@@ -67,6 +68,59 @@ export function errorDeBloque(paso: Paso, id: string): string | undefined {
   );
   if (aviso === undefined) return undefined;
   return aviso.tipo === 'doble-liberacion' ? '✗ doble liberación' : '✗ delete que no corresponde';
+}
+
+// ---------------------------------------------------------------------------
+// Recursión (DESIGN.md §5, «Estados del simulador de memoria», Recursión). Solo
+// los marcos que se llamaron con línea de retorno: los escenarios sin recursión
+// se dibujan igual que siempre.
+
+/** Desde cuántos marcos se compactan en una línea los que esperan. */
+export const MARCOS_PARA_COMPACTAR = 5;
+
+/** El nombre que se dibuja: la etiqueta («factorial(3)») o el de la función. */
+export function nombreDeMarco(marco: Marco): string {
+  return marco.etiqueta ?? marco.funcion;
+}
+
+/** «vuelve a main · línea 9», o undefined si el marco no lo dice. */
+export function textoRetorno(marco: Marco): string | undefined {
+  return marco.retorno === undefined
+    ? undefined
+    : `vuelve a ${marco.retorno.funcion} · línea ${String(marco.retorno.linea)}`;
+}
+
+/** ¿Es el marco de la llamada en curso (el de arriba, en una recursión)? */
+export function marcoEnCurso(paso: Paso, indice: number): boolean {
+  const marco = paso.pila[indice];
+  return marco?.retorno !== undefined && indice === paso.pila.length - 1;
+}
+
+/** ¿Se dibuja en una línea? Los que esperan, desde 5 marcos (ni main ni el de arriba). */
+export function marcoCompacto(paso: Paso, indice: number): boolean {
+  const marco = paso.pila[indice];
+  return (
+    marco?.retorno !== undefined &&
+    paso.pila.length >= MARCOS_PARA_COMPACTAR &&
+    indice > 0 &&
+    indice < paso.pila.length - 1
+  );
+}
+
+/** «factorial(5) · n = 5 · vuelve a factorial(6) · línea 5». */
+export function textoMarcoCompacto(marco: Marco): string {
+  const variables = marco.variables
+    .filter((v): v is Extract<Variable, { forma: 'simple' }> => v.forma === 'simple')
+    .map((v) => `${v.nombre} = ${textoDeValor(v.valor)}`);
+  const retorno = textoRetorno(marco);
+  return [nombreDeMarco(marco), ...variables, ...(retorno === undefined ? [] : [retorno])].join(
+    ' · ',
+  );
+}
+
+/** «recibió 6 de factorial(3)» si el valor devuelto acaba de llegar a esta variable. */
+export function textoRecibido(paso: Paso, id: string): string | undefined {
+  return paso.recibido?.objetivo === id ? paso.recibido.texto : undefined;
 }
 
 /** Texto completo de los avisos del paso (para la lista y el lector de pantalla). */

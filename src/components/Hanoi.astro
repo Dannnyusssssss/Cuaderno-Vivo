@@ -1,0 +1,233 @@
+---
+// Torres de Hanói (DESIGN.md §5, «Torres de Hanói»; 1.2): los 2ⁿ − 1
+// movimientos de hanoi(n, A, C, B), con el disco que se movió resaltado y las
+// llamadas que siguen en la pila. Dos caras en el HTML, como el simulador: la
+// viva (el CSS la muestra con JS desde el principio, en el inicio y con los
+// controles inactivos; el alto está reservado para 4 discos) y la estática (sin
+// JS, si la isla no carga y al imprimir: el inicio, el final y la lista de
+// movimientos). La isla (src/islands/hanoi.ts) se descarga al acercarse.
+import {
+  NOMBRE_POSTE,
+  POSTES,
+  TOPES_HANOI,
+  descripcionDeHanoi,
+  estadoDeHanoi,
+  superindice,
+  torresDeHanoi,
+  type EstadoHanoi,
+} from '../engines/hanoi.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+
+interface Props {
+  titulo: string;
+  /** Discos al empezar (de 1 a 4; por defecto 3). */
+  discos?: number;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'discos', 'esencial'], 'Hanoi');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'Hanoi (titulo)');
+// Valida los discos (lista blanca y tope); fuera de 1..4 el build se detiene.
+const hanoi = torresDeHanoi(Astro.props.discos ?? 3);
+const esencial = marcaEsencial(Astro.props.esencial, 'Hanoi');
+// Los ids salen del título (dos bloques de una página llevan títulos distintos).
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('Hanoi: el título necesita letras o números.');
+const id = `hanoi-${slug}`;
+const inicio = estadoDeHanoi(hanoi, 0);
+const final = estadoDeHanoi(hanoi, hanoi.movimientos.length);
+const cuenta = (e: EstadoHanoi) =>
+  `Movimiento ${String(e.movimiento)} de ${String(e.total)} (2${superindice(hanoi.discos)} − 1)`;
+---
+
+<section
+  class="hanoi vivo"
+  data-hanoi
+  data-discos={String(hanoi.discos)}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="hanoi__etiqueta vivo__etiqueta">Experimenta · Torres de Hanói</p>
+    <h3 class="hanoi__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="hanoi__cara hanoi__vivo" data-hanoi-cara="vivo">
+    <div class="rec__controles">
+      <div class="rec__pasos" role="group" aria-label="Paso a paso">
+        <button
+          class="rec__boton"
+          type="button"
+          data-rec-accion="anterior"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          <span aria-hidden="true">←</span> Anterior
+        </button>
+        <button
+          class="rec__boton rec__boton--principal"
+          type="button"
+          data-rec-accion="siguiente"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          Siguiente <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <button
+        class="rec__boton rec__boton--reproducir"
+        type="button"
+        data-rec-accion="reproducir"
+        aria-disabled="true"
+        tabindex="-1"
+      >
+        Reproducir
+      </button>
+      <form class="rec__datos" data-rec-datos novalidate>
+        <label class="rec__datos-rotulo" for={`${id}-discos`}>
+          discos{' '}
+          <span class="rec__tope">
+            (de {TOPES_HANOI.discosMin} a {TOPES_HANOI.discosMax})
+          </span>
+        </label>
+        <input
+          class="rec__entrada"
+          id={`${id}-discos`}
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="3"
+          value={String(hanoi.discos)}
+          aria-describedby={`${id}-error`}
+          aria-disabled="true"
+          tabindex="-1"
+          data-rec-entrada
+        />
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Usar
+        </button>
+        <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
+      </form>
+    </div>
+    <p class="rec__cuenta" data-rec-cuenta>
+      {cuenta(inicio)}
+    </p>
+    <p class="rec__mensaje" data-rec-mensaje aria-live="polite">
+      {inicio.mensaje}
+    </p>
+    <div
+      class="hanoi__tablero"
+      role="img"
+      aria-label={descripcionDeHanoi(inicio)}
+      data-hanoi-tablero
+    >
+      {POSTES.map((p) => (
+        <div class="hanoi__poste" data-poste={p}>
+          <ol class="hanoi__discos" data-hanoi-discos>
+            {inicio.postes[p].map((d) => (
+              <li class="hanoi__disco" data-disco={String(d)} data-de={String(hanoi.discos)}>
+                {d}
+              </li>
+            ))}
+          </ol>
+          <p class="hanoi__nombre">
+            <span class="hanoi__letra">{p}</span> {NOMBRE_POSTE[p]}
+            <span class="hanoi__marca" data-hanoi-marca />
+          </p>
+        </div>
+      ))}
+    </div>
+    <div class="hanoi__llamadas">
+      <p class="hanoi__llamadas-rotulo">Llamadas en la pila (la de abajo es la del movimiento):</p>
+      <ol class="hanoi__lista" data-hanoi-pila>
+        {/* Al empezar, ninguna llamada mueve todavía. */}
+        {inicio.pila.map((l) => (
+          <li>{l}</li>
+        ))}
+      </ol>
+    </div>
+  </div>
+
+  <div class="hanoi__cara hanoi__estatico" data-hanoi-cara="estatico">
+    {[
+      { rotulo: 'Al empezar', e: inicio },
+      { rotulo: `Al terminar: ${String(final.total)} movimientos`, e: final },
+    ].map(({ rotulo, e }) => (
+      <figure class="hanoi__momento">
+        <figcaption class="hanoi__momento-rotulo">{rotulo}</figcaption>
+        <div class="hanoi__tablero" role="img" aria-label={descripcionDeHanoi(e)}>
+          {POSTES.map((p) => (
+            <div class="hanoi__poste">
+              <ol class="hanoi__discos">
+                {e.postes[p].map((d) => (
+                  <li class="hanoi__disco" data-disco={String(d)} data-de={String(hanoi.discos)}>
+                    {d}
+                  </li>
+                ))}
+              </ol>
+              <p class="hanoi__nombre">
+                <span class="hanoi__letra">{p}</span> {NOMBRE_POSTE[p]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </figure>
+    ))}
+    <p class="hanoi__llamadas-rotulo">Los movimientos, en orden:</p>
+    <ol class="hanoi__movimientos">
+      {hanoi.movimientos.map((m) => (
+        <li>
+          Disco {m.disco} de {m.desde} a {m.hasta}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-hanoi]');
+  // Hasta que la isla se monte, Enter en el campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/hanoi.ts'),
+      (m) => {
+        m.montarHanoi(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

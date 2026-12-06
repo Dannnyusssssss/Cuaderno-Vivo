@@ -25,6 +25,11 @@ export const MEDIDAS = {
   carril: 40,
   /** Distancia entre dos trazos que llegan al borde superior de la misma caja. */
   puerto: 24,
+  /** Recuadro del parámetro de plantilla: alto y aire a los lados del texto. */
+  plantillaAlto: 24,
+  plantillaHolgura: 6,
+  /** De la base del texto de la plantilla al borde de abajo de su recuadro. */
+  plantillaBase: 7,
 } as const;
 
 export interface TextoDiagrama {
@@ -49,6 +54,17 @@ export interface CajaDiagrama {
   /** Coordenadas y de las líneas que separan los compartimentos. */
   readonly separadores: readonly number[];
   readonly textos: readonly TextoDiagrama[];
+  /**
+   * Clase plantilla: el recuadro discontinuo del parámetro, centrado sobre la
+   * esquina superior derecha de la caja (DESIGN.md §5, «Plantilla en el diagrama
+   * de clases»). Su texto es el de papel «plantilla».
+   */
+  readonly plantilla?: {
+    readonly x: number;
+    readonly y: number;
+    readonly ancho: number;
+    readonly alto: number;
+  };
 }
 
 export interface TrazoDiagrama {
@@ -120,11 +136,25 @@ function disenarCaja(clase: ClaseUml, x: number, y: number): CajaDiagrama {
       ...(clase.operaciones[i]?.estatico === true ? { estatico: true as const } : {}),
     })),
   ];
-  if (clase.plantilla !== undefined) {
+  // El parámetro va en un recuadro centrado sobre la esquina superior derecha (UML).
+  const plantilla =
+    clase.plantilla === undefined
+      ? undefined
+      : (() => {
+          const { plantillaAlto, plantillaHolgura } = MEDIDAS;
+          const anchoP = anchoTexto(clase.plantilla) + 2 * plantillaHolgura;
+          return {
+            x: redondear(x + ancho - anchoP / 2),
+            y: y - plantillaAlto / 2,
+            ancho: redondear(anchoP),
+            alto: plantillaAlto,
+          };
+        })();
+  if (clase.plantilla !== undefined && plantilla !== undefined) {
     textos.push({
       texto: clase.plantilla,
-      x: x + ancho - relleno / 2,
-      y: y - relleno / 2,
+      x: redondear(plantilla.x + plantilla.ancho - MEDIDAS.plantillaHolgura),
+      y: plantilla.y + plantilla.alto - MEDIDAS.plantillaBase,
       papel: 'plantilla',
     });
   }
@@ -137,6 +167,7 @@ function disenarCaja(clase: ClaseUml, x: number, y: number): CajaDiagrama {
     altoEncabezado,
     separadores: [yAtributos, yOperaciones],
     textos,
+    ...(plantilla === undefined ? {} : { plantilla }),
   };
 }
 
@@ -458,11 +489,14 @@ function relacionEnPalabras(r: RelacionUml): string {
 
 /** Calcula el diagrama completo de la parte `uml` de un meta.json. */
 export function disenarDiagrama(uml: Uml): Diagrama {
-  const { margen, separacion, lazo, relleno, carril } = MEDIDAS;
+  const { margen, separacion, lazo, carril } = MEDIDAS;
   const hayPlantilla = uml.clases.some((c) => c.plantilla !== undefined);
   const orden = new Map(uml.clases.map((c, i) => [c.nombre, i]));
-  // Los carriles van encima de las cajas; la plantilla, en la esquina superior.
-  const y = margen + contarCarriles(uml.relaciones, orden) * carril + (hayPlantilla ? relleno : 0);
+  // Los carriles van encima de las cajas; el recuadro de la plantilla sobresale media altura.
+  const y =
+    margen +
+    contarCarriles(uml.relaciones, orden) * carril +
+    (hayPlantilla ? MEDIDAS.plantillaAlto / 2 : 0);
 
   const cajas: CajaDiagrama[] = [];
   let x = margen;
@@ -478,7 +512,11 @@ export function disenarDiagrama(uml: Uml): Diagrama {
     .filter((t): t is TrazoDiagrama => t !== undefined);
 
   const hayLazo = uml.relaciones.some((r) => r.desde === r.hasta);
-  const derecha = Math.max(...cajas.map((c) => c.x + c.ancho));
+  const derecha = Math.max(
+    ...cajas.map((c) =>
+      Math.max(c.x + c.ancho, c.plantilla ? c.plantilla.x + c.plantilla.ancho : 0),
+    ),
+  );
   // Espacio extra a la derecha para el lazo y sus etiquetas («0..1», el rol).
   const ancho = Math.ceil(derecha + (hayLazo ? lazo + MEDIDAS.caracter * 6 : 0) + margen);
   const alto = Math.ceil(Math.max(...cajas.map((c) => c.y + c.alto)) + margen);
@@ -659,14 +697,15 @@ export function partesDeDiagrama(uml: Uml, diagrama: Diagrama): ParteDiagrama[] 
       tipo: 'clase',
       nombre: clase.nombre,
       enPalabras: clase.nombre,
-      // Con plantilla, el marco sube hasta cubrir el «T» que va sobre la esquina de la caja.
+      // Con plantilla, el marco crece hasta cubrir el recuadro que va sobre la esquina.
       marco: ((): MarcoParte => {
-        const arriba =
-          clase.plantilla === undefined ? caja.y + dentro : caja.y - relleno / 2 - MEDIDAS.letra;
+        const p = caja.plantilla;
+        const arriba = p === undefined ? caja.y + dentro : p.y;
+        const derecha = p === undefined ? caja.x + caja.ancho - dentro : p.x + p.ancho;
         return {
           x: caja.x + dentro,
           y: redondear(arriba),
-          ancho: redondear(caja.ancho - 2 * dentro),
+          ancho: redondear(derecha - caja.x - dentro),
           alto: redondear(caja.y + caja.altoEncabezado - dentro - arriba),
         };
       })(),

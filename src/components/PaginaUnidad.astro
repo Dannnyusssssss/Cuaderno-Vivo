@@ -1186,9 +1186,11 @@ const chips = (unidad.chips ?? []).map((c) => {
 
   /*
    * Bloques anchos (DESIGN.md §4.4): el bloque vivo, el código completo y «línea
-   * por línea» necesitan ancho; no comparten fila con las notas al margen.
+   * por línea» necesitan ancho; no comparten fila con las notas al margen. El
+   * árbol de llamadas también usa lectura + margen; Hanói no, pero tampoco
+   * comparte fila con una nota.
    */
-  .teoria > :global(:is(.sim, .bloque-codigo, .estudio)) {
+  .teoria > :global(:is(.sim, .bloque-codigo, .estudio, .arbol, .hanoi)) {
     clear: both;
   }
 
@@ -1213,7 +1215,7 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     /* En la teoría, los bloques anchos usan también la columna del margen. */
-    .teoria > :global(:is(.sim, .bloque-codigo, .estudio)) {
+    .teoria > :global(:is(.sim, .bloque-codigo, .estudio, .arbol)) {
       margin-inline-end: calc((var(--ancho-margen) + var(--espacio-6)) * -1);
     }
 
@@ -1311,7 +1313,7 @@ const chips = (unidad.chips ?? []).map((c) => {
       display: none;
     }
 
-    .teoria > :global(:is(.sim, .bloque-codigo, .estudio)) {
+    .teoria > :global(:is(.sim, .bloque-codigo, .estudio, .arbol)) {
       inline-size: 100cqi;
       max-inline-size: none;
       margin-inline-end: 0;

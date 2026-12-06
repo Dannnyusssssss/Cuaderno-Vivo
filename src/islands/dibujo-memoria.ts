@@ -8,8 +8,14 @@ import {
   estadoBloque,
   estadoValor,
   estadoVariable,
+  marcoCompacto,
+  marcoEnCurso,
+  nombreDeMarco,
   textoAviso,
   textoDeReferencia,
+  textoMarcoCompacto,
+  textoRecibido,
+  textoRetorno,
 } from '../lib/dibujo-memoria.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -41,9 +47,22 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso, conHeap = true)
   const pila = el('section', 'memoria__zona memoria__pila');
   pila.setAttribute('aria-label', 'Pila');
   pila.append(el('h4', 'memoria__titulo', 'Pila'));
-  for (const marco of paso.pila) {
+  paso.pila.forEach((marco, indice) => {
+    if (marcoCompacto(paso, indice)) {
+      const compacto = el('div', 'marco marco--compacto');
+      compacto.append(el('p', 'marco__compacto', textoMarcoCompacto(marco)));
+      pila.append(compacto);
+      return;
+    }
     const caja = el('div', 'marco');
-    caja.append(el('p', 'marco__funcion', marco.funcion));
+    const titulo = el('p', 'marco__funcion', nombreDeMarco(marco));
+    if (marcoEnCurso(paso, indice)) {
+      caja.dataset['activo'] = '';
+      titulo.append(el('span', 'marco__activo', 'en curso'));
+    }
+    caja.append(titulo);
+    const retorno = textoRetorno(marco);
+    if (retorno !== undefined) caja.append(el('p', 'marco__retorno', retorno));
     if (marco.variables.length === 0) {
       caja.append(el('p', 'memoria__vacio', 'Sin variables.'));
     } else {
@@ -88,12 +107,21 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso, conHeap = true)
         }
         const aviso = textoAviso(paso, v.id);
         if (aviso !== undefined) fila.append(el('span', 'etiqueta etiqueta--error', aviso));
+        const recibe = textoRecibido(paso, v.id);
+        if (recibe !== undefined) fila.append(el('span', 'var__recibe', recibe));
         lista.append(fila);
       }
       caja.append(lista);
     }
+    if (marco.devuelve !== undefined) {
+      const devuelve = el('p', 'marco__devuelve');
+      const flecha = el('span', undefined, '↩ ');
+      flecha.setAttribute('aria-hidden', 'true');
+      devuelve.append(flecha, 'devuelve ', el('strong', undefined, String(marco.devuelve)));
+      caja.append(devuelve);
+    }
     pila.append(caja);
-  }
+  });
 
   const heap = el('section', 'memoria__zona memoria__heap');
   heap.setAttribute('aria-label', 'Heap');

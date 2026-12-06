@@ -1,0 +1,263 @@
+---
+// Árbol de llamadas de Fibonacci (DESIGN.md §5, «Árbol de llamadas»; 1.2): un
+// nodo por llamada de fib(n) recursivo, en el orden en que ocurren, con las
+// repetidas marcadas. Dos caras en el HTML, como el simulador: la viva (que el
+// CSS muestra con JS desde el principio, en el paso 0 y con los controles
+// inactivos, para que al montarse no cambie de alto) y la estática (sin JS, si
+// la isla no carga y al imprimir: el árbol terminado). La isla
+// (src/islands/arbol-llamadas.ts) se descarga cuando el bloque se acerca y pinta
+// con las mismas clases (styles/recursion.css, global por eso).
+import {
+  TOPES_ARBOL,
+  arbolDeFibonacci,
+  descripcionDelArbol,
+  dibujoDelArbol,
+  estadoDelArbol,
+  textoVez,
+  type Arbol,
+  type EstadoArbol,
+} from '../engines/arbol-llamadas.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+
+interface Props {
+  /** Título del bloque («fib(5): cuántas veces se repite el trabajo»). */
+  titulo: string;
+  /** n de fib(n) al empezar (de 1 a 6; por defecto 5). */
+  n?: number;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'n', 'esencial'], 'ArbolLlamadas');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'ArbolLlamadas (titulo)');
+// Valida n (lista blanca y tope); fuera de 1..6 el build se detiene.
+const arbol = arbolDeFibonacci(Astro.props.n ?? 5);
+const esencial = marcaEsencial(Astro.props.esencial, 'ArbolLlamadas');
+// Los ids salen del título (dos bloques de una página llevan títulos distintos).
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('ArbolLlamadas: el título necesita letras o números.');
+const id = `arbol-${slug}`;
+const inicio = estadoDelArbol(arbol, 0);
+const final = estadoDelArbol(arbol, arbol.eventos.length);
+const caras = [
+  { cara: 'vivo', estado: inicio },
+  { cara: 'estatico', estado: final },
+] as const;
+const dibujos = (['vertical', 'lateral'] as const).map((o) => dibujoDelArbol(arbol, o));
+const valorDe = (a: Arbol, e: EstadoArbol, i: number) => {
+  const est = e.estados[i];
+  return est === 'hecha' || est === 'vuelve' ? `= ${String(a.llamadas[i]?.valor ?? '')}` : '…';
+};
+const pilaDe = (e: EstadoArbol) =>
+  e.enPila.length === 0
+    ? e.paso === 0
+      ? 'nada todavía.'
+      : 'nada: ya terminó.'
+    : e.enPila.map((k) => `fib(${String(arbol.llamadas[k]?.n ?? '')})`).join(' → ');
+const cuenta = (e: EstadoArbol) =>
+  `Paso ${String(e.paso)} de ${String(e.total)} · ${String(e.llamadasHechas)} llamadas de ${String(arbol.llamadas.length)} · ${String(e.repetidas)} repetidas`;
+---
+
+<section
+  class="arbol vivo"
+  data-arbol
+  data-n={String(arbol.n)}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="arbol__etiqueta vivo__etiqueta">Experimenta · Árbol de llamadas</p>
+    <h3 class="arbol__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+  {caras.map(({ cara, estado }) => (
+    <div class={`arbol__cara arbol__${cara}`} data-arbol-cara={cara}>
+      {cara === 'vivo' && (
+        <div class="rec__controles">
+          <div class="rec__pasos" role="group" aria-label="Paso a paso">
+            <button
+              class="rec__boton"
+              type="button"
+              data-rec-accion="anterior"
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              <span aria-hidden="true">←</span> Anterior
+            </button>
+            <button
+              class="rec__boton rec__boton--principal"
+              type="button"
+              data-rec-accion="siguiente"
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              Siguiente <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <button
+            class="rec__boton rec__boton--reproducir"
+            type="button"
+            data-rec-accion="reproducir"
+            aria-disabled="true"
+            tabindex="-1"
+          >
+            Reproducir
+          </button>
+          <form class="rec__datos" data-rec-datos novalidate>
+            <label class="rec__datos-rotulo" for={`${id}-n`}>
+              n{' '}
+              <span class="rec__tope">
+                (de {TOPES_ARBOL.nMin} a {TOPES_ARBOL.nMax})
+              </span>
+            </label>
+            <input
+              class="rec__entrada"
+              id={`${id}-n`}
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="3"
+              value={String(arbol.n)}
+              aria-describedby={`${id}-error`}
+              aria-disabled="true"
+              tabindex="-1"
+              data-rec-entrada
+            />
+            <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+              Usar
+            </button>
+            <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite" />
+          </form>
+        </div>
+      )}
+      <p class="rec__cuenta" data-rec-cuenta>
+        {cuenta(estado)}
+      </p>
+      <p class="rec__mensaje" data-rec-mensaje aria-live={cara === 'vivo' ? 'polite' : undefined}>
+        {estado.mensaje}
+      </p>
+      {dibujos.map((d) => (
+        <div class={`arbol__lienzo arbol__lienzo--${d.orientacion}`}>
+          <svg
+            class="arbol__svg"
+            viewBox={`0 0 ${String(d.ancho)} ${String(d.alto)}`}
+            width={d.ancho}
+            height={d.alto}
+            role="img"
+            aria-label={descripcionDelArbol(arbol, estado)}
+            data-arbol-svg={d.orientacion}
+          >
+            {d.ramas
+              .filter((r) => estado.estados[r.hijo] !== 'pendiente')
+              .map((r) => (
+                <line class="arbol__rama" x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />
+              ))}
+            {d.nodos.map((p) => {
+              const l = arbol.llamadas[p.id];
+              const est = estado.estados[p.id];
+              if (l === undefined || est === undefined) return null;
+              if (est === 'pendiente')
+                return (
+                  <rect
+                    class="arbol__hueco"
+                    x={p.x}
+                    y={p.y}
+                    width={d.nodoAncho}
+                    height={d.nodoAlto}
+                    rx="8"
+                  />
+                );
+              const vez = d.orientacion === 'vertical' ? textoVez(l) : undefined;
+              return (
+                <g
+                  class="arbol__nodo"
+                  data-estado={est}
+                  data-repetida={l.vecesAntes > 0 ? '' : undefined}
+                >
+                  <rect x={p.x} y={p.y} width={d.nodoAncho} height={d.nodoAlto} rx="8" />
+                  <text class="arbol__llamada" x={p.x + d.nodoAncho / 2} y={p.y + 16}>
+                    f({l.n})
+                  </text>
+                  <text class="arbol__valor" x={p.x + d.nodoAncho / 2} y={p.y + 32}>
+                    {valorDe(arbol, estado, p.id)}
+                  </text>
+                  {vez !== undefined && (
+                    <text class="arbol__vez" x={p.x + d.nodoAncho / 2} y={p.y + 47}>
+                      {vez}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ))}
+      <p class="rec__pila">
+        <span class="rec__pila-rotulo">En la pila ahora: </span>
+        <span data-rec-pila>{pilaDe(estado)}</span>
+      </p>
+    </div>
+  ))}
+  <ul class="arbol__leyenda">
+    <li>
+      <span class="arbol__muestra" data-estado="activa"></span> la llamada de este paso
+    </li>
+    <li>
+      <span class="arbol__muestra" data-estado="en-pila"></span> espera a sus hijos (sigue en la
+      pila)
+    </li>
+    <li>
+      <span class="arbol__muestra" data-estado="hecha"></span> ya devolvió su valor
+    </li>
+    <li>
+      <span class="arbol__muestra" data-estado="hecha" data-repetida></span> repetida: ese n ya se
+      había calculado («2.ª vez», «3.ª vez»…)
+    </li>
+  </ul>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-arbol]');
+  // Hasta que la isla se monte, Enter en el campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/arbol-llamadas.ts'),
+      (m) => {
+        m.montarArbol(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

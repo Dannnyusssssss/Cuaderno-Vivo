@@ -147,6 +147,15 @@ const textosDe = (p: ParteDiagrama) => ('caja' in p.donde ? p.donde.textos : [])
       {caja.separadores.map((y) => (
         <line class="uml__separador" x1={caja.x} x2={caja.x + caja.ancho} y1={y} y2={y} />
       ))}
+      {caja.plantilla !== undefined && (
+        <rect
+          class="uml__plantilla"
+          x={caja.plantilla.x}
+          y={caja.plantilla.y}
+          width={caja.plantilla.ancho}
+          height={caja.plantilla.alto}
+        />
+      )}
       {partes === undefined
         ? caja.textos.map((t) => (
             <text
@@ -264,6 +273,14 @@ const textosDe = (p: ParteDiagrama) => ('caja' in p.donde ? p.donde.textos : [])
   }
 
   .uml__trazo--discontinuo {
+    stroke-dasharray: 6 4;
+  }
+
+  /* El parámetro de una plantilla: recuadro de papel con filete discontinuo, sobre la esquina. */
+  .uml__plantilla {
+    fill: var(--color-paper);
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
     stroke-dasharray: 6 4;
   }
 

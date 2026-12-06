@@ -269,7 +269,7 @@ describe('página de unidad: ancho y navegación (Hito 3.1 B)', () => {
     const bloque = pagina.slice(desde64, desde80);
     expect(bloque).toMatch(/\.unidad__cuerpo \{\s*container-type: inline-size;\s*\}/);
     expect(bloque).toMatch(
-      /\.teoria > :global\(:is\(\.sim, \.bloque-codigo, \.estudio\)\) \{\s*margin-inline-end: calc\(/,
+      /\.teoria > :global\(:is\(\.sim, \.bloque-codigo, \.estudio, \.arbol\)\) \{\s*margin-inline-end: calc\(/,
     );
     expect(bloque).toMatch(
       /\.propuesto__solucion :is\(\.sim, \.bloque-codigo, \.estudio\)\) \{\s*inline-size: calc\(100cqi - var\(--espacio-4\) - 1px\);\s*max-inline-size: none;/,

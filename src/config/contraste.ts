@@ -60,6 +60,8 @@ function paresDeSuperficies(modo: string): ParContraste[] {
     par('secundario sobre la tarjeta', '--color-muted-paper', '--color-surface'),
     par('texto sobre el panel', '--color-text-dark', '--color-panel'),
     par('secundario sobre el panel', '--color-muted-paper', '--color-panel'),
+    // El error de «tus datos» del árbol de llamadas y de Hanói (Hito 4 A).
+    par('error sobre la tarjeta', '--color-error', '--color-surface'),
     par('título de la Pila', '--color-stack-accent', '--color-stack'),
     par('texto en la Pila', '--color-text-dark', '--color-stack'),
     par('secundario en la Pila', '--color-muted-paper', '--color-stack'),

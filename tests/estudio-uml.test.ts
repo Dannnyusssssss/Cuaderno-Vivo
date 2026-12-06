@@ -202,7 +202,7 @@ describe('partesDeDiagrama', () => {
     expect(new Set(otras.map((p) => p.clave)).size).toBe(otras.length);
   });
 
-  it('con plantilla, el marco de la clase cubre también el texto de la plantilla', () => {
+  it('con plantilla, el marco de la clase cubre también el recuadro de la plantilla', () => {
     const generica: Uml = {
       clases: [
         {
@@ -220,10 +220,37 @@ describe('partesDeDiagrama', () => {
     const t = caja?.textos.find((x) => x.papel === 'plantilla');
     if (clase === undefined || caja === undefined || t === undefined)
       throw new Error('sin plantilla');
+    const p = caja.plantilla;
+    if (p === undefined) throw new Error('sin recuadro de plantilla');
     expect(clase.texto).toBe('Pila<T>');
     expect(clase.marco.y).toBeLessThanOrEqual(t.y - MEDIDAS.letra);
+    expect(clase.marco.y).toBeLessThanOrEqual(p.y);
     expect(clase.marco.y + clase.marco.alto).toBeLessThanOrEqual(caja.y + caja.altoEncabezado);
     expect(t.x).toBeLessThanOrEqual(clase.marco.x + clase.marco.ancho);
+    // Las medidas van redondeadas a décimas: se tolera el error de coma flotante.
+    expect(p.x + p.ancho).toBeLessThanOrEqual(clase.marco.x + clase.marco.ancho + 0.01);
+  });
+
+  it('el recuadro de la plantilla va centrado sobre la esquina superior derecha y cabe en el dibujo', () => {
+    const generica: Uml = {
+      clases: [{ nombre: 'Conjunto', plantilla: 'T', atributos: [], operaciones: [] }],
+      relaciones: [],
+    };
+    const d = disenarDiagrama(generica);
+    const caja = d.cajas[0];
+    const p = caja?.plantilla;
+    if (caja === undefined || p === undefined) throw new Error('sin recuadro de plantilla');
+    expect(p.x + p.ancho / 2).toBeCloseTo(caja.x + caja.ancho, 0);
+    expect(p.y + p.alto / 2).toBe(caja.y);
+    expect(p.y).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.ancho).toBeLessThanOrEqual(d.ancho);
+    // Sin plantilla, ni recuadro ni aire de más arriba.
+    const simple = disenarDiagrama({
+      clases: [{ nombre: 'Nodo', atributos: [], operaciones: [] }],
+      relaciones: [],
+    });
+    expect(simple.cajas[0]?.plantilla).toBeUndefined();
+    expect(simple.cajas[0]?.y).toBe(MEDIDAS.margen);
   });
 
   it('dos partes iguales detienen el build', () => {

@@ -114,6 +114,46 @@ export function validarListaEnteros(
 }
 
 // ---------------------------------------------------------------------------
+// Un solo entero escrito (n del árbol de llamadas, discos de Hanói)
+
+/** Tope de caracteres de un entero escrito (con espacios alrededor). */
+export const MAX_CARACTERES_ENTERO = 12;
+const ENTERO_SOLO = /^[0-9]{1,3}$/;
+
+/**
+ * Valida un texto como «5» (con espacios alrededor si los hay) y devuelve el
+ * entero, dentro de [min, max] (enteros no negativos y pequeños: los topes de los
+ * simuladores de recursión). Rechaza signos, decimales, letras y textos largos.
+ */
+export function validarEnteroEnRango(
+  entrada: unknown,
+  min: number,
+  max: number,
+): Resultado<number> {
+  if (
+    !Number.isSafeInteger(min) ||
+    !Number.isSafeInteger(max) ||
+    min < 0 ||
+    min > max ||
+    max > 999
+  ) {
+    throw new Error('Opciones de validación inválidas');
+  }
+  const rango = `de ${String(min)} a ${String(max)}`;
+  if (typeof entrada !== 'string') return error(`Escribe un número ${rango}.`);
+  if (entrada.length > MAX_CARACTERES_ENTERO) return error(`Escribe solo un número ${rango}.`);
+  const texto = entrada.trim();
+  if (texto === '') return error(`Escribe un número ${rango}.`);
+  if (!ENTERO_SOLO.test(texto))
+    return error(`Solo un número entero ${rango}, sin signos ni letras.`);
+  const valor = Number(texto);
+  if (valor < min || valor > max) {
+    return error(`${String(valor)} está fuera del rango: usa un número ${rango}.`);
+  }
+  return ok(valor);
+}
+
+// ---------------------------------------------------------------------------
 // Texto de la práctica (huecos, código de memoria, trazas). No se interpreta:
 // solo se compara (src/lib/practica.ts), se muestra con textContent y no se
 // guarda. Aquí solo se ponen topes, sin regex.

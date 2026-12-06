@@ -1,0 +1,155 @@
+// Controles comunes del árbol de llamadas y de las Torres de Hanói (DESIGN.md §5):
+// «← Anterior | Siguiente →», «Reproducir» / «Pausar», ← → con el foco en el
+// bloque (no en el campo de texto) y «tus datos» (un entero validado por quien
+// llama). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
+// aquí se activan. Nada arranca solo: «Reproducir» lo pulsa el lector, se para
+// al final y al ocultarse la pestaña.
+
+import type { Resultado } from '../lib/validation.ts';
+
+/** Cada cuánto avanza «Reproducir» (ms). */
+export const RITMO_REPRODUCIR_MS = 900;
+
+export interface OpcionesControles {
+  /** Cuántos pasos hay (el último paso es `total`). */
+  readonly total: () => number;
+  /** Pinta el paso (0..total). */
+  readonly pintar: (paso: number) => void;
+  readonly datos: {
+    readonly validar: (texto: string) => Resultado<number>;
+    /** Cambia los datos (ya validados); después se pinta el paso 0. */
+    readonly usar: (valor: number) => void;
+  };
+}
+
+export interface Controles {
+  readonly irA: (paso: number) => void;
+}
+
+/**
+ * Al ocultarse la pestaña se para toda reproducción: un solo listener para todos
+ * los bloques de la página (cada uno registra aquí su forma de parar).
+ */
+const paradas = new Set<() => void>();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) for (const parar of paradas) parar();
+});
+
+/** Activa los controles de `cara`; undefined si falta alguno (el bloque vuelve a sin JS). */
+export function prepararControles(
+  raiz: HTMLElement,
+  cara: HTMLElement,
+  opciones: OpcionesControles,
+): Controles | undefined {
+  const boton = (accion: string) =>
+    cara.querySelector<HTMLButtonElement>(`[data-rec-accion="${accion}"]`);
+  const anterior = boton('anterior');
+  const siguiente = boton('siguiente');
+  const reproducir = boton('reproducir');
+  const form = cara.querySelector<HTMLFormElement>('[data-rec-datos]');
+  const entrada = cara.querySelector<HTMLInputElement>('[data-rec-entrada]');
+  const errorDatos = cara.querySelector<HTMLElement>('[data-rec-error]');
+  if (
+    anterior === null ||
+    siguiente === null ||
+    reproducir === null ||
+    form === null ||
+    entrada === null ||
+    errorDatos === null
+  ) {
+    console.error('Controles: falta una pieza del build; queda la versión estática.');
+    return undefined;
+  }
+
+  let paso = 0;
+  let reloj: number | undefined;
+  // Mientras se reproduce, el mensaje no se anuncia en cada paso (se amontonaría en
+  // el lector de pantalla); al parar vuelve a anunciarse.
+  const mensaje = cara.querySelector<HTMLElement>('[data-rec-mensaje]');
+
+  const inactivo = (b: HTMLElement, si: boolean) => {
+    if (si) b.setAttribute('aria-disabled', 'true');
+    else b.removeAttribute('aria-disabled');
+  };
+  const pararReproducir = () => {
+    if (reloj !== undefined) window.clearInterval(reloj);
+    reloj = undefined;
+    reproducir.textContent = 'Reproducir';
+    mensaje?.setAttribute('aria-live', 'polite');
+  };
+  paradas.add(pararReproducir);
+  const irA = (nuevo: number) => {
+    const total = opciones.total();
+    paso = Math.min(Math.max(nuevo, 0), total);
+    opciones.pintar(paso);
+    inactivo(anterior, paso === 0);
+    inactivo(siguiente, paso === total);
+  };
+
+  // Activar: fuera aria-disabled y de vuelta al orden de Tab.
+  for (const el of cara.querySelectorAll<HTMLElement>('[aria-disabled][tabindex="-1"]')) {
+    el.removeAttribute('aria-disabled');
+    el.removeAttribute('tabindex');
+  }
+
+  // Un control inactivo (aria-disabled) no hace nada, tampoco parar la reproducción.
+  anterior.addEventListener('click', () => {
+    if (paso === 0) return;
+    pararReproducir();
+    irA(paso - 1);
+  });
+  siguiente.addEventListener('click', () => {
+    if (paso >= opciones.total()) return;
+    pararReproducir();
+    irA(paso + 1);
+  });
+  reproducir.addEventListener('click', () => {
+    if (reloj !== undefined) {
+      pararReproducir();
+      return;
+    }
+    // Al final, «Reproducir» vuelve a empezar.
+    if (paso >= opciones.total()) irA(0);
+    reproducir.textContent = 'Pausar';
+    mensaje?.setAttribute('aria-live', 'off');
+    reloj = window.setInterval(() => {
+      if (paso >= opciones.total()) {
+        pararReproducir();
+        return;
+      }
+      irA(paso + 1);
+      if (paso >= opciones.total()) pararReproducir();
+    }, RITMO_REPRODUCIR_MS);
+  });
+  // ← → con el foco dentro del bloque, salvo escribiendo en el campo.
+  raiz.addEventListener('keydown', (evento) => {
+    if (evento.target === entrada || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+    if (evento.key === 'ArrowRight' && paso < opciones.total()) {
+      evento.preventDefault();
+      pararReproducir();
+      irA(paso + 1);
+    } else if (evento.key === 'ArrowLeft' && paso > 0) {
+      evento.preventDefault();
+      pararReproducir();
+      irA(paso - 1);
+    }
+  });
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const r = opciones.datos.validar(entrada.value);
+    if (!r.ok) {
+      errorDatos.textContent = `✗ ${r.error}`;
+      entrada.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    errorDatos.textContent = '';
+    entrada.removeAttribute('aria-invalid');
+    entrada.value = String(r.valor);
+    pararReproducir();
+    opciones.datos.usar(r.valor);
+    irA(0);
+  });
+
+  irA(0);
+  return { irA };
+}

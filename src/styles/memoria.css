@@ -99,6 +99,66 @@
   font-weight: var(--peso-texto-fuerte);
 }
 
+/*
+ * Recursión (DESIGN.md §5, «Estados del simulador de memoria»): solo en los
+ * marcos que se llamaron con línea de retorno.
+ * Línea de retorno: a dónde vuelve el valor.
+ */
+.memoria.memoria .marco__retorno {
+  margin: 0 0 var(--espacio-2);
+  color: var(--color-muted-paper);
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+}
+
+/* El marco de la llamada en curso: borde de 2 px de la materia y la palabra escrita. */
+.memoria.memoria .marco[data-activo] {
+  border: 2px solid var(--materia-texto);
+}
+
+.memoria.memoria .marco__activo {
+  margin-inline-start: var(--espacio-2);
+  color: var(--materia-texto);
+  font-family: var(--fuente-texto);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+/*
+ * «↩ devuelve 6»: al pie del marco que termina, como «Cambió en este paso»
+ * (resaltador, borde de la materia, text-dark). En el paso siguiente el marco
+ * desaparece y el valor aparece, resaltado, donde lo esperaban.
+ */
+.memoria.memoria .marco__devuelve {
+  margin: var(--espacio-2) 0 0;
+  padding: var(--espacio-1) var(--espacio-2);
+  border: 1px solid var(--materia-texto);
+  border-radius: calc(var(--radio) / 2);
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+}
+
+/* «recibió 6 de factorial(3)»: va en la variable resaltada, en text-dark (AA sobre el resaltador). */
+.memoria.memoria .var__recibe {
+  grid-column: 1 / -1;
+  color: var(--color-text-dark);
+  font-size: 0.75rem;
+}
+
+/* Desde 5 marcos, los que esperan van en una línea: nombre, parámetros y retorno. */
+.memoria.memoria .marco--compacto {
+  padding-block: var(--espacio-1);
+}
+
+.memoria.memoria .marco__compacto {
+  margin: 0;
+  color: var(--color-muted-paper);
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+}
+
 .memoria.memoria :is(.marco__variables, .memoria__bloques) {
   display: grid;
   gap: var(--espacio-2);

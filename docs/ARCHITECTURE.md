@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema (hoy, las materias en JSON)
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói), sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -117,7 +117,7 @@ flowchart LR
   con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
-  `PrimeraVictoria` y `AntesDelTeclado`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas` y `Hanoi`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -130,7 +130,12 @@ flowchart LR
   la explicación y los avisos (liberado, colgante, fuga, doble liberación). En la pila distingue
   variables simples, objetos con sus campos (su destructor corre al salir de su ámbito, en orden
   inverso, y una copia sin constructor de copia propio es campo a campo) y referencias, que no
-  tienen dirección propia y se dibujan como «a es x». Es lógica pura y
+  tienen dirección propia y se dibujan como «a es x». En la recursión, una llamada puede traer su
+  etiqueta («factorial(3)») y la línea a la que vuelve; `devolver` muestra «↩ devuelve» en el marco
+  y `volver` lleva ese valor a una variable de quien llamó, que el paso marca como recibida. Desde
+  cinco marcos, los que esperan se dibujan en una línea (`src/lib/dibujo-memoria.ts`, compartido
+  por el build y la isla). Factorial y potencia tienen sus constructores con topes en
+  `src/engines/escenarios/recursion.ts`. Es lógica pura y
   determinista, con topes: un escenario inválido se rechaza antes de generar nada. Los escenarios
   salen de un registro cerrado (`src/engines/escenarios/`). `SimuladorMemoria.astro` genera en el
   build las dos caras del bloque: la que se lee sin JavaScript (estado inicial, del error y final
@@ -147,6 +152,16 @@ flowchart LR
   de a un paso hacia la línea de una pausa, la isla pregunta qué pasará en la memoria, con tres
   opciones y su porqué, antes de mostrar el paso; se puede responder, saltar o apagar las pausas
   (nada se guarda). Sin JavaScript, las preguntas se leen con sus opciones y la respuesta plegada.
+- **Árbol de llamadas y Torres de Hanói.** `src/engines/arbol-llamadas.ts` genera todas las llamadas
+  de fib(n) recursivo (n de 1 a 6), con las repetidas marcadas, los pasos (cada llamada entra y,
+  tras sus hijos, vuelve) y la geometría del dibujo en dos orientaciones; `src/engines/hanoi.ts`,
+  los 2ⁿ − 1 movimientos (de 1 a 4 discos) con la pila de llamadas de cada uno. Los dos validan
+  su entrada con lista blanca y tope. `ArbolLlamadas.astro` y `Hanoi.astro` pintan en el build las
+  dos caras, como el simulador: la viva en el paso 0 con los controles inactivos y la estática
+  (el árbol terminado; el inicio, el final y la lista de movimientos). Sus islas
+  (`src/islands/arbol-llamadas.ts`, `src/islands/hanoi.ts`) comparten los controles de
+  `src/islands/controles-recursion.ts` (paso a paso, reproducir, flechas y «tus datos», validados
+  con `validarEnteroEnRango`) y pintan con las mismas clases (`src/styles/recursion.css`).
 - **Estudio.** `Estudio.astro` muestra un archivo real de un ejercicio y, a su lado, la
   explicación de la parte elegida: una frase corta y «Más teoría» plegado (por qué, cómo
   funciona, memoria y error que evita). Las explicaciones van por tramos (una o varias líneas
@@ -275,7 +290,8 @@ flowchart LR
    ejercicio (`src/lib/diagrama-clases.ts`), con título y descripción para lectores de pantalla.
    El dibujo lo hace `DiagramaClases.astro`, que comparten `Uml` y el Estudio de diagrama; para
    este último, `partesDeDiagrama` da cada parte con el rectángulo que se ilumina, calculado en el
-   build.
+   build. Una clase plantilla lleva su parámetro en un recuadro discontinuo sobre la esquina
+   superior derecha de la caja.
    Un ejercicio sin clases (solo funciones) no tiene parte `uml`, y en su lugar se muestra una
    línea que lo dice. Las cajas van en fila; las relaciones entre cajas vecinas son rectas (paralelas si hay más de
    una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación

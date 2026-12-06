@@ -15,8 +15,14 @@ import {
   estadoBloque,
   estadoValor,
   estadoVariable,
+  marcoCompacto,
+  marcoEnCurso,
+  nombreDeMarco,
   textoAviso,
   textoDeReferencia,
+  textoMarcoCompacto,
+  textoRecibido,
+  textoRetorno,
 } from '../lib/dibujo-memoria.ts';
 import '../styles/memoria.css';
 
@@ -51,66 +57,84 @@ const Titulo = encabezados ? 'h4' : 'p';
 <div class={heap ? 'memoria' : 'memoria memoria--sin-heap'}>
   <Zona class="memoria__zona memoria__pila" role={rol} aria-label="Pila">
     <Titulo class="memoria__titulo">Pila</Titulo>
-    {paso.pila.map((marco) => (
-      <div class="marco">
-        <p class="marco__funcion">{marco.funcion}</p>
-        {marco.variables.length === 0 ? (
-          <p class="memoria__vacio">Sin variables.</p>
-        ) : (
-          <ul class="marco__variables">
-            {marco.variables.map((v) => (
-              <li
-                class={`var${v.forma === 'simple' ? '' : ` var--${v.forma}`}`}
-                data-id={v.id}
-                data-cambio={cambios.has(v.id) ? '' : undefined}
-                data-estado={estadoVariable(paso, v)}
-              >
-                <span class="var__nombre">{v.nombre}</span>
-                <span class="var__tipo">{v.tipo}</span>
-                {v.forma === 'simple' && (
-                  <span class="var__valor" data-puntero={esPuntero(v.valor) ? '' : undefined}>
-                    {textoDeValor(v.valor)}
+    {paso.pila.map((marco, i) =>
+      marcoCompacto(paso, i) ? (
+        <div class="marco marco--compacto">
+          <p class="marco__compacto">{textoMarcoCompacto(marco)}</p>
+        </div>
+      ) : (
+        <div class="marco" data-activo={marcoEnCurso(paso, i) ? '' : undefined}>
+          <p class="marco__funcion">
+            {nombreDeMarco(marco)}
+            {marcoEnCurso(paso, i) && <span class="marco__activo">en curso</span>}
+          </p>
+          {textoRetorno(marco) !== undefined && <p class="marco__retorno">{textoRetorno(marco)}</p>}
+          {marco.variables.length === 0 ? (
+            <p class="memoria__vacio">Sin variables.</p>
+          ) : (
+            <ul class="marco__variables">
+              {marco.variables.map((v) => (
+                <li
+                  class={`var${v.forma === 'simple' ? '' : ` var--${v.forma}`}`}
+                  data-id={v.id}
+                  data-cambio={cambios.has(v.id) ? '' : undefined}
+                  data-estado={estadoVariable(paso, v)}
+                >
+                  <span class="var__nombre">{v.nombre}</span>
+                  <span class="var__tipo">{v.tipo}</span>
+                  {v.forma === 'simple' && (
+                    <span class="var__valor" data-puntero={esPuntero(v.valor) ? '' : undefined}>
+                      {textoDeValor(v.valor)}
+                    </span>
+                  )}
+                  {v.forma === 'referencia' && (
+                    <span class="var__valor">{textoDeReferencia(v, marco)}</span>
+                  )}
+                  <span class="var__dir">
+                    {v.forma === 'referencia'
+                      ? 'otro nombre: sin dirección propia'
+                      : `en ${hex(v.dir)}`}
                   </span>
-                )}
-                {v.forma === 'referencia' && (
-                  <span class="var__valor">{textoDeReferencia(v, marco)}</span>
-                )}
-                <span class="var__dir">
-                  {v.forma === 'referencia'
-                    ? 'otro nombre: sin dirección propia'
-                    : `en ${hex(v.dir)}`}
-                </span>
-                {v.forma === 'objeto' && (
-                  <dl class="var__campos">
-                    {v.campos.map((c) => (
-                      <div
-                        class="campo"
-                        data-id={c.id}
-                        data-cambio={cambios.has(c.id) ? '' : undefined}
-                        data-estado={estadoValor(paso, c.id, c.valor)}
-                      >
-                        <dt>
-                          {c.nombre} <span class="var__tipo">{c.tipo}</span>
-                        </dt>
-                        <dd data-puntero={esPuntero(c.valor) ? '' : undefined}>
-                          {textoDeValor(c.valor)}
-                        </dd>
-                        {textoAviso(paso, c.id) !== undefined && (
-                          <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
-                        )}
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {textoAviso(paso, v.id) !== undefined && (
-                  <span class="etiqueta etiqueta--error">{textoAviso(paso, v.id)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    ))}
+                  {v.forma === 'objeto' && (
+                    <dl class="var__campos">
+                      {v.campos.map((c) => (
+                        <div
+                          class="campo"
+                          data-id={c.id}
+                          data-cambio={cambios.has(c.id) ? '' : undefined}
+                          data-estado={estadoValor(paso, c.id, c.valor)}
+                        >
+                          <dt>
+                            {c.nombre} <span class="var__tipo">{c.tipo}</span>
+                          </dt>
+                          <dd data-puntero={esPuntero(c.valor) ? '' : undefined}>
+                            {textoDeValor(c.valor)}
+                          </dd>
+                          {textoAviso(paso, c.id) !== undefined && (
+                            <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
+                          )}
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {textoAviso(paso, v.id) !== undefined && (
+                    <span class="etiqueta etiqueta--error">{textoAviso(paso, v.id)}</span>
+                  )}
+                  {textoRecibido(paso, v.id) !== undefined && (
+                    <span class="var__recibe">{textoRecibido(paso, v.id)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {marco.devuelve !== undefined && (
+            <p class="marco__devuelve">
+              <span aria-hidden="true">↩ </span>devuelve <strong>{marco.devuelve}</strong>
+            </p>
+          )}
+        </div>
+      ),
+    )}
   </Zona>
 
   {heap && (
