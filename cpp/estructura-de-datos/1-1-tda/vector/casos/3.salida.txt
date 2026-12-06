@@ -1,0 +1,4 @@
+Cuantos valores (1 a 10): Al crear: cantidad 0, capacidad 2
+Valor: Agregado: cantidad 1, capacidad 2
+Valor: 
+No hay mas datos.

@@ -222,6 +222,20 @@ describe('esquema de meta.json sin diagrama', () => {
   it('sin diagrama, «Clase::metodo» en el núcleo no tiene dónde estar', () => {
     expect(campos({ ...base, nucleo: ['Nodo::getDato'] })).toEqual(['nucleo.0']);
   });
+
+  it('el núcleo admite operadores de la lista blanca, libres o de una clase', () => {
+    expect(campos({ ...base, nucleo: ['operator<<', 'operator>>'] })).toEqual([]);
+    const malos = campos({ ...base, nucleo: ['operator%', 'operator<<x', 'A::B::c'] });
+    expect([...new Set(malos)]).toEqual(['nucleo.0', 'nucleo.1', 'nucleo.2']);
+  });
+
+  it('un operador libre del .h cuenta como función del núcleo', () => {
+    const h = 'std::ostream& operator<<(std::ostream& s, const Par& p);\n';
+    expect(compararEjercicio({ nucleo: ['operator<<'] }, [h])).toEqual([]);
+    expect(compararEjercicio({ nucleo: ['operator>>'] }, [h])).toEqual([
+      'El núcleo de examen nombra «operator>>», que no es una clase del diagrama ni una función declarada en un .h.',
+    ]);
+  });
 });
 
 describe('comprobarDeclaraciones y archivosNucleo', () => {

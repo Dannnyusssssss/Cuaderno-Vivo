@@ -7,7 +7,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ESCENARIOS_MEMORIA } from '../src/engines/escenarios/index.ts';
 
-const UNIDADES = ['src/content/unidades/estructura-de-datos/00-bases.mdx'];
+const UNIDADES = [
+  'src/content/unidades/estructura-de-datos/00-bases.mdx',
+  'src/content/unidades/estructura-de-datos/1-1-tda.mdx',
+];
 const AVISO = 'modo Completo';
 
 /** El bloque `trampas:` del frontmatter (hasta la siguiente clave de primer nivel). */
@@ -52,7 +55,9 @@ describe.each(UNIDADES)('%s: remisiones de las trampas', (ruta) => {
 
   it('hay trampas y simuladores que revisar (la prueba no pasa en vacío)', () => {
     expect(trampas.length).toBeGreaterThan(100);
-    expect(ocultos.length).toBeGreaterThan(0);
+    // Una unidad con todos sus simuladores en Esencial no tiene pestañas ocultas a
+    // las que remitir; aun así debe tener simuladores (si no, no hay nada que revisar).
+    expect(ocultos.length + visibles.size).toBeGreaterThan(0);
   });
 
   it('cada remisión a una pestaña que no se ve en Esencial dice «en el modo Completo»', () => {
@@ -62,6 +67,13 @@ describe.each(UNIDADES)('%s: remisiones de las trampas', (ruta) => {
         expect(hastaParentesis(trampas, i), marca).toContain(AVISO);
       }
     }
+  });
+
+  it('cada «¿Y si …?» que citan las trampas es una pestaña de un simulador de la unidad', () => {
+    const todas = new Set([...visibles, ...ocultos]);
+    const citadas = [...trampas.matchAll(/«(¿Y si [^»]+)»/g)].map((m) => m[1] ?? '');
+    // Si la unidad cita alguna, debe existir; así la prueba no pasa en vacío donde no hay ocultas.
+    for (const titulo of citadas) expect(todas.has(titulo), titulo).toBe(true);
   });
 
   it('cada remisión a la Práctica (solo Completo) también lo dice', () => {

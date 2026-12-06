@@ -181,7 +181,9 @@ describe('aCorchetes (archivo entero)', () => {
         const sinComentarios = tokenizar(corchetes)
           .filter((t) => t.tipo !== 'comentario')
           .map((t) => t.texto)
-          .join('');
+          .join('')
+          // «operator*(» es el nombre del operador, no una desreferencia.
+          .replace(/operator\s*\*\s*\(/g, '');
         expect(sinComentarios.includes('*('), `${ruta}/${archivo}`).toBe(false);
       }
     }

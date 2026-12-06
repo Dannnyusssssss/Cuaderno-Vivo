@@ -1,0 +1,79 @@
+{
+  "titulo": "Conjunto<T> con memoria estática",
+  "nivel": "intermedio",
+  "enunciado": "Escribe la plantilla Conjunto<T> entera en Conjunto.h: un arreglo estático de CAPACIDAD_CONJUNTO (5) elementos de tipo T dentro del objeto y cuántos hay, sin new ni delete. Un conjunto no repite: agregar devuelve false si el valor ya está o si no cabe; quitar corre un lugar a la izquierda los que están después y devuelve false si no estaba; también contiene, estaLleno, getCantidad y mostrar, que escribe {3, 1, 4}. En main.cpp, usa la misma plantilla con string (rojo, verde y otra vez rojo) y con double; después, un menú con un Conjunto<int> para agregar, quitar, buscar y mostrar.",
+  "archivos": ["Conjunto.h", "main.cpp"],
+  "nucleo": ["Conjunto"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Agrega 3, 1, otra vez 3 (ya estaba) y 4; quita 3, busca 1 y muestra {1, 4}."
+    },
+    {
+      "id": "2",
+      "descripcion": "Llena los 5 lugares y el sexto no entra; quitar un 9 que no está, una opción fuera de rango y texto en vez de número.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "La entrada se acaba en medio del menú.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Conjunto",
+        "plantilla": "T",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "elementos", "tipo": "T[CAPACIDAD_CONJUNTO]" },
+          { "visibilidad": "-", "nombre": "cantidad", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "Conjunto", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLleno",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "contiene",
+            "parametros": [{ "nombre": "valor", "tipo": "const T&" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "agregar",
+            "parametros": [{ "nombre": "valor", "tipo": "const T&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "quitar",
+            "parametros": [{ "nombre": "valor", "tipo": "const T&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

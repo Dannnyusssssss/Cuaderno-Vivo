@@ -337,16 +337,21 @@ export const TOPES = {
 } as const;
 
 const NOMBRE = /^[a-z][A-Za-z0-9_]{0,15}$/;
-/** Nombre de una función: como el de una variable, pero hasta 32 caracteres («intercambiarReferencia»). */
-const NOMBRE_FUNCION = /^[a-z][A-Za-z0-9_]{0,31}$/;
+/**
+ * Nombre de una función: como el de una variable, pero hasta 32 caracteres
+ * («intercambiarReferencia»), o un operador sobrecargado de la lista blanca
+ * («operator+»: `a + b` es la llamada `a.operator+(b)`).
+ */
+const NOMBRE_FUNCION = /^(?:[a-z][A-Za-z0-9_]{0,31}|operator(?:\+|-|\*|\/|==|=|<<|>>))$/;
 /** Un nombre o «objeto.campo». */
 const RUTA = /^[a-z][A-Za-z0-9_]{0,15}(?:\.[a-z][A-Za-z0-9_]{0,15})?$/;
 const TIPO_BLOQUE = /^[A-Z][A-Za-z0-9]{0,15}$/;
-const TIPO_SIMPLE = /^(?:int|[A-Z][A-Za-z0-9]{0,15}\*|int\*)$/;
-/** Un objeto: el nombre de una clase, sin `*`. */
-const TIPO_OBJETO = TIPO_BLOQUE;
-/** `int&`, `Nodo*&`, `Arreglo&`, `const Arreglo&`: el grupo 1 es el tipo de la original. */
-const TIPO_REFERENCIA = /^(?:const )?(int|int\*|[A-Z][A-Za-z0-9]{0,15}\*?)&$/;
+/** `int`, `int*`, `Nodo*` o `const Fraccion*` (el `this` de un método const). */
+const TIPO_SIMPLE = /^(?:int|(?:const )?[A-Z][A-Za-z0-9]{0,15}\*|int\*)$/;
+/** Un objeto: el nombre de una clase, sin `*`; una plantilla, instanciada con int (`Vector<int>`). */
+const TIPO_OBJETO = /^[A-Z][A-Za-z0-9]{0,15}(?:<int>)?$/;
+/** `int&`, `Nodo*&`, `Arreglo&`, `const Vector<int>&`: el grupo 1 es el tipo de la original. */
+const TIPO_REFERENCIA = /^(?:const )?(int|int\*|[A-Z][A-Za-z0-9]{0,15}(?:<int>)?\*?)&$/;
 /** Tipo de un campo de objeto. */
 const TIPO_CAMPO = /^(?:int|int\*|[A-Z][A-Za-z0-9]{0,15}\*)$/;
 
@@ -720,8 +725,10 @@ function ejecutar(escenario: Escenario): Paso[] {
     if ('apuntado' in f) return leerApuntado(f.apuntado, f.indice, donde).celda.valor;
     if ('direccionDe' in f) {
       const v = resolver(variable(comprobarNombre(f.direccionDe, donde), donde), donde);
-      if (v.forma !== 'simple' || v.valor.tipo !== 'entero')
-        falla(`${donde}: solo se toma la dirección de un int.`);
+      // `&x` de un int, o `this` (`&a`): la dirección de un objeto de la pila.
+      if (v.forma === 'objeto') return { tipo: 'puntero', dir: v.dir, local: v.serie };
+      if (v.valor.tipo !== 'entero')
+        falla(`${donde}: solo se toma la dirección de un int o de un objeto.`);
       return { tipo: 'puntero', dir: v.dir, local: v.serie };
     }
     const p = lugar(f.de, donde);

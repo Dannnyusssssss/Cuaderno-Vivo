@@ -85,6 +85,22 @@ describe('validarRelleno', () => {
     }).toThrow(/prueba: relleno inválido/);
   });
 
+  it('solo cuentan como lectura leerEntero y leerFraccion (lista blanca)', () => {
+    const tramo = [{ desde: 1, hasta: 2, resumen: 'lee' }];
+    const codigo = { desde: 1, hasta: 2 };
+    const con = (lectura: string) => (n: number) => (n === 1 ? `if (!${lectura}) {` : '}');
+    for (const bueno of ['leerEntero("n: ", n)', 'leerFraccion("a: ", a)']) {
+      expect(() => {
+        validarRelleno(tramo, codigo, con(bueno), 'prueba');
+      }, bueno).not.toThrow();
+    }
+    for (const malo of ['leerTexto("s: ", s)', 'cin >> n', 'miLeerEntero(n)']) {
+      expect(() => {
+        validarRelleno(tramo, codigo, con(malo), 'prueba');
+      }, malo).toThrow(/no lee datos/);
+    }
+  });
+
   it('tiene tope de tramos por variante', () => {
     const muchos = Array.from({ length: TRAMOS_RELLENO_MAX + 1 }, (_, i) => ({
       desde: 1 + i * 2,
@@ -118,11 +134,13 @@ describe('relleno del registro de escenarios', () => {
     ),
   );
 
-  it('los tres escenarios aprobados tienen relleno y ningún otro', () => {
+  it('los escenarios aprobados tienen relleno y ningún otro', () => {
     expect(conRelleno.map((c) => c.id).sort()).toEqual([
       'arreglo-copia/correcto',
+      'fraccion-suma/correcto',
       'memoria-basica/correcto',
       'nodo-cadena/correcto',
+      'vector-crece/correcto',
     ]);
   });
 
@@ -134,7 +152,7 @@ describe('relleno del registro de escenarios', () => {
     // Ningún cout del programa queda escondido salvo dentro de un bucle o comprobación de lectura.
     for (const t of codigo.relleno ?? []) {
       expect(lineas.slice(t.desde - 1, t.hasta).join('\n'), `${id} ${String(t.desde)}`).toMatch(
-        /leerEntero/,
+        /leer(Entero|Fraccion)\(/,
       );
       // El tramo empieza en la sentencia de lectura y termina en su llave de cierre.
       expect(lineas[t.desde - 1]?.trim(), `${id} ${String(t.desde)}`).toMatch(/^(while|if) \(/);

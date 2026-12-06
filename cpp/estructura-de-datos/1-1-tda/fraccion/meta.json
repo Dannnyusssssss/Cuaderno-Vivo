@@ -1,0 +1,101 @@
+{
+  "titulo": "Fraccion con sobrecarga de operadores",
+  "nivel": "basico",
+  "enunciado": "Escribe la clase Fraccion (numerador y denominador enteros) separada en Fraccion.h y Fraccion.cpp. Cada fracción queda siempre simplificada y con el denominador positivo (un método privado simplificar, con el máximo común divisor). Dos constructores: el que crea 0/1 y el que recibe numerador y denominador. Sobrecarga + - * / y == como métodos const que no cambian los operandos, y << y >> como funciones libres que usan los getters: >> lee num/den y marca el error si falta la barra o el denominador es 0. En main.cpp, lee dos fracciones (numerador de -999 a 999, denominador hasta 999), muestra la suma, la resta, el producto y el cociente (si la segunda es 0, avisa que no se puede dividir) y di si son iguales.",
+  "archivos": ["Fraccion.h", "Fraccion.cpp", "main.cpp"],
+  "nucleo": ["Fraccion", "operator<<", "operator>>"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "1/2 y 3/4: suma 5/4, resta -1/4, producto 3/8 y cociente 2/3."
+    },
+    {
+      "id": "2",
+      "descripcion": "Texto, denominador 0 y numerador fuera de rango se vuelven a pedir; 2/4 queda 1/2 y 0/5 queda 0/1, que no se puede usar para dividir.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "6/-8 se guarda como -3/4: las dos fracciones son iguales, la resta da 0/1 y el cociente 1/1.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "La entrada se acaba antes de la segunda fracción.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Fraccion",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "num", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "den", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "-", "nombre": "simplificar", "parametros": [], "retorno": "void" },
+          { "visibilidad": "+", "nombre": "Fraccion", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "Fraccion",
+            "parametros": [
+              { "nombre": "numerador", "tipo": "int" },
+              { "nombre": "denominador", "tipo": "int" }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getNum",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDen",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator+",
+            "parametros": [{ "nombre": "otra", "tipo": "const Fraccion&" }],
+            "retorno": "Fraccion",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator-",
+            "parametros": [{ "nombre": "otra", "tipo": "const Fraccion&" }],
+            "retorno": "Fraccion",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator*",
+            "parametros": [{ "nombre": "otra", "tipo": "const Fraccion&" }],
+            "retorno": "Fraccion",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator/",
+            "parametros": [{ "nombre": "otra", "tipo": "const Fraccion&" }],
+            "retorno": "Fraccion",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator==",
+            "parametros": [{ "nombre": "otra", "tipo": "const Fraccion&" }],
+            "retorno": "bool",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

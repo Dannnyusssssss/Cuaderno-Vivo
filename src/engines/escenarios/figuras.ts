@@ -72,4 +72,41 @@ export const FIGURAS: Readonly<Record<FiguraMemoria, Escenario>> = {
     funcion: 'main',
     operaciones: [arreglo('original', [4, 7, 1]), arreglo('copia', [4, 7, 1])],
   },
+  /** Fraccion a(1, 2); en la pila: dos int, sin nada en el heap. */
+  fraccion: {
+    lineas: 1,
+    funcion: 'main',
+    operaciones: [
+      {
+        op: 'objeto',
+        linea: 1,
+        nombre: 'a',
+        tipo: 'Fraccion',
+        campos: [
+          { nombre: 'num', tipo: 'int', valor: { entero: 1 } },
+          { nombre: 'den', tipo: 'int', valor: { entero: 2 } },
+        ],
+      },
+    ],
+  },
+  /** Un Vector<int> con 3 valores en un bloque de 4 (después de crecer una vez). */
+  vector: {
+    lineas: 1,
+    funcion: 'main',
+    operaciones: [
+      {
+        op: 'objeto',
+        linea: 1,
+        nombre: 'v',
+        tipo: 'Vector<int>',
+        campos: [
+          { nombre: 'datos', tipo: 'int*', valor: { nulo: true } },
+          { nombre: 'cantidad', tipo: 'int', valor: { entero: 3 } },
+          { nombre: 'capacidad', tipo: 'int', valor: { entero: 4 } },
+        ],
+        destructor: { libera: 'datos', arreglo: true },
+      },
+      { op: 'nuevoArreglo', linea: 1, nombre: 'v.datos', valores: [3, 8, 5, null] },
+    ],
+  },
 };

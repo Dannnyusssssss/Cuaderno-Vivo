@@ -1,5 +1,5 @@
 // Tramos de relleno del simulador de memoria (vista enfocada, Hito 3.3 A1): las
-// líneas de lectura y validación de datos con leerEntero colapsan en una línea
+// líneas de lectura y validación de datos con leerEntero (o leerFraccion) colapsan en una línea
 // resumen. Es dato de cada escenario y se valida aquí, en el build (lo llama
 // SimuladorMemoria.astro) y en los tests, con lista blanca y topes: un tramo mal
 // escrito detiene el build en vez de esconder código que importa.
@@ -12,8 +12,8 @@ export const TRAMOS_RELLENO_MAX = 10;
 export const RESUMEN_RELLENO_MAX = 80;
 /** Letras, números, espacio y puntuación de texto corriente; nada de marcas ni símbolos raros. */
 const RESUMEN_PERMITIDO = /^[\p{L}\p{N}][\p{L}\p{N} ,.;:()¿?¡!-]*[\p{L}\p{N})]$/u;
-/** Criterio del relleno: el tramo lee datos con leerEntero. */
-const LEE_DATOS = /\bleerEntero\s*\(/;
+/** Criterio del relleno: el tramo lee datos con leerEntero o leerFraccion (lista blanca). */
+const LEE_DATOS = /\b(?:leerEntero|leerFraccion)\s*\(/;
 /** Forma del tramo: empieza en el while o el if de la lectura y termina en su llave. */
 const EMPIEZA = /^\s*(while|if) \(/;
 const TERMINA = /^\s*\}\s*$/;
@@ -96,7 +96,7 @@ export function validarRelleno(
     for (let n = d; n <= h; n++) {
       if (LEE_DATOS.test(textoDeLinea(n))) leeDatos = true;
     }
-    if (!leeDatos) falla(`el tramo ${rango} no lee datos con leerEntero`);
+    if (!leeDatos) falla(`el tramo ${rango} no lee datos con leerEntero ni leerFraccion`);
     if (!EMPIEZA.test(textoDeLinea(d)) || !TERMINA.test(textoDeLinea(h))) {
       falla(`el tramo ${rango} debe ir del while o if de la lectura a su llave de cierre`);
     }

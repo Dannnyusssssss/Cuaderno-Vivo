@@ -1284,3 +1284,76 @@ describe('data-puntero: build e isla con la misma condición', () => {
     expect(isla).toContain('if (!b.liberado) apuntaA(valor, c.valor);');
   });
 });
+
+describe('Unidad 1.1: operadores, this y plantillas instanciadas con int', () => {
+  const esc = (operaciones: readonly Operacion[]): Escenario => ({
+    lineas: 9,
+    funcion: 'main',
+    operaciones,
+  });
+  const fraccion = (nombre: string): Operacion => ({
+    op: 'objeto',
+    linea: 1,
+    nombre,
+    tipo: 'Fraccion',
+    campos: [
+      { nombre: 'num', tipo: 'int', valor: { entero: 1 } },
+      { nombre: 'den', tipo: 'int', valor: { entero: 2 } },
+    ],
+  });
+  const llamada = (funcion: string, tipoThis = 'const Fraccion*'): Operacion => ({
+    op: 'llamar',
+    linea: 2,
+    funcion,
+    parametros: [{ nombre: 'this', tipo: tipoThis, valor: { direccionDe: 'a' } }],
+  });
+
+  it('operator+ es un nombre de función; this guarda la dirección del objeto', () => {
+    const pasos = generarPasos(esc([fraccion('a'), llamada('operator+')]));
+    const marco = ultimo(pasos).pila[1];
+    expect(marco?.funcion).toBe('operator+');
+    const a = ultimo(pasos).pila[0]?.variables[0] as VariableObjeto;
+    const self = marco?.variables[0] as VariableSimple;
+    expect(self.valor).toMatchObject({ tipo: 'puntero', dir: a.dir });
+    expect(ultimo(pasos).avisos).toEqual([]);
+  });
+
+  it('solo los operadores de la lista blanca', () => {
+    for (const nombre of ['operator%', 'operator+(', 'Operator+', 'operator++', 'operator<<<']) {
+      expect(() => generarPasos(esc([fraccion('a'), llamada(nombre)])), nombre).toThrow(
+        ErrorEscenario,
+      );
+    }
+  });
+
+  it('this puede ser const solo en un puntero a clase', () => {
+    expect(() =>
+      generarPasos(esc([fraccion('a'), llamada('operator+', 'Fraccion*')])),
+    ).not.toThrow();
+    expect(() => generarPasos(esc([fraccion('a'), llamada('operator+', 'const int*')]))).toThrow(
+      ErrorEscenario,
+    );
+  });
+
+  it('Vector<int> es un tipo de objeto; otra instancia u otra forma, no', () => {
+    const vector = (tipo: string): Operacion => ({
+      op: 'objeto',
+      linea: 1,
+      nombre: 'v',
+      tipo,
+      campos: [{ nombre: 'cantidad', tipo: 'int', valor: { entero: 0 } }],
+    });
+    expect(() => generarPasos(esc([vector('Vector<int>')]))).not.toThrow();
+    for (const tipo of ['Vector<double>', 'Vector<T>', 'Vector<int', 'Vector<int><int>']) {
+      expect(() => generarPasos(esc([vector(tipo)])), tipo).toThrow(ErrorEscenario);
+    }
+    const ref: Operacion = {
+      op: 'declarar',
+      linea: 2,
+      nombre: 'mismo',
+      tipo: 'Vector<int>&',
+      valor: { variable: 'v' },
+    };
+    expect(() => generarPasos(esc([vector('Vector<int>'), ref]))).not.toThrow();
+  });
+});

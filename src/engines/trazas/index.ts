@@ -317,6 +317,83 @@ export const TRAZAS = {
       },
     ],
   },
+  'vector-crece': {
+    titulo: 'Traza a mano: el Vector que crece',
+    escenario: 'vector-crece',
+    datos: [3, 8, 5, 1, 7],
+    guia: {
+      anotar: [
+        'Una caja por Vector de main (v, copia y otro) con sus tres campos: datos (una flecha), cantidad y capacidad.',
+        'Un bloque por cada new int[], con tantas casillas como su capacidad; las que todavía no tienen valor llevan «?».',
+      ],
+      marcar: [
+        'Cuando cantidad llega a capacidad y llega otro valor: dibuja el bloque del doble, copia los valores, tacha el viejo con una X y mueve la flecha de datos.',
+        'cantidad cuenta los valores guardados y capacidad las casillas del bloque: anota los dos después de cada agregar.',
+      ],
+      comprobaciones: [
+        'La capacidad solo toma los valores 2, 4, 8…: se duplica, nunca suma de a uno.',
+        'Cada bloque tachado tiene otro bloque nuevo con sus valores copiados, y al final no queda ningún bloque sin tachar.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 48,
+        vez: 3,
+        consulta: { tipo: 'valor', variable: 'v.capacidad' },
+        pista:
+          'Al agregar el tercero, v estaba lleno (cantidad 2 de capacidad 2): crecer() pidió un bloque del doble antes de guardar el valor.',
+        errores: [
+          {
+            respuesta: '2',
+            significa:
+              'Te faltó crecer: con cantidad igual a capacidad no hay lugar para el tercero. Corrige: agregar llama primero a crecer, que duplica la capacidad.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'Este Vector no crece de a uno: duplica. Crecer de a uno copiaría todo en cada agregar. Corrige: 2 · 2 = 4.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 48,
+        vez: 4,
+        consulta: { tipo: 'arreglo', puntero: 'v.datos' },
+        pista:
+          'El bloque de 4 recibió el 3 y el 8 copiados al crecer, después el 5 y ahora el 1: queda lleno.',
+        errores: [
+          {
+            respuesta: '3 8',
+            significa:
+              'Ese era el bloque viejo, ya liberado: datos apunta al bloque nuevo desde que creció. Corrige: sigue la flecha de datos hasta el bloque de 4.',
+          },
+          {
+            respuesta: '5 1',
+            significa:
+              'Al crecer, los valores viejos se copian al bloque nuevo; no se pierden. Corrige: el 3 y el 8 van primero.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 64,
+        consulta: { tipo: 'valor', variable: 'otro.capacidad' },
+        pista:
+          'operator= copia también la capacidad de copia, que nació con la de v (8): otro pide un bloque de 8 y libera el suyo de 2.',
+        errores: [
+          {
+            respuesta: '2',
+            significa:
+              'Esa era la capacidad con la que nació otro. operator= le da un bloque nuevo como el de copia. Corrige: copia la capacidad de copia.',
+          },
+          {
+            respuesta: '5',
+            significa:
+              '5 es la cantidad (los valores guardados), no la capacidad (las casillas del bloque). Corrige: cuenta las casillas del bloque de copia.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza>;
 
 export type IdTraza = keyof typeof TRAZAS;

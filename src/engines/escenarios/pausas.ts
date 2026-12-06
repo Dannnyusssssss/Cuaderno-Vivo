@@ -215,3 +215,74 @@ export const PAUSAS_ARREGLO_COPIA: readonly PausaPrediccion[] = [
     correcta: 1,
   },
 ];
+
+/** Vector que crece (Unidad 1.1): la copia profunda y operator= con el bloque viejo de otro. */
+export const PAUSAS_VECTOR_CRECE: readonly PausaPrediccion[] = [
+  {
+    linea: 55,
+    pregunta:
+      'Después de copia = v, ¿cuántos bloques del heap siguen vivos, sin contar los liberados?',
+    opciones: [
+      {
+        texto: 'Uno: copia y v comparten el mismo bloque',
+        porque:
+          'Eso haría la copia que pone C++ si Vector no tuviera constructor de copia: copiaría solo la dirección. Este constructor pide un bloque propio.',
+      },
+      {
+        texto: 'Dos: el de v y uno nuevo para copia',
+        porque:
+          'El constructor de copia pide un bloque de la misma capacidad y copia cada elemento: copia y v no comparten nada.',
+      },
+      {
+        texto: 'Tres: también se copia el bloque viejo de v',
+        porque:
+          'Los bloques viejos de v ya se liberaron al crecer. Solo se copia el bloque que v usa ahora.',
+      },
+    ],
+    correcta: 1,
+  },
+  {
+    linea: 64,
+    pregunta: 'En otro = copia, ¿qué pasa con el bloque de 2 que tenía otro?',
+    opciones: [
+      {
+        texto: 'Se agranda hasta la capacidad de copia',
+        porque:
+          'Un bloque del heap no cambia de tamaño: operator= pide uno nuevo con la capacidad de copia y libera el viejo.',
+      },
+      {
+        texto: 'Queda en el heap hasta que termina main',
+        porque:
+          'Eso sería una fuga: nadie guardaría su dirección. operator= lo libera con delete[], porque otro ya no lo usa.',
+      },
+      {
+        texto: 'Se libera con delete[] después de copiar',
+        porque:
+          'operator= pide el bloque nuevo, copia los elementos de copia y recién entonces libera el viejo con delete[].',
+      },
+    ],
+    correcta: 2,
+  },
+  {
+    linea: 77,
+    pregunta: 'Al cerrar main, ¿cuántos delete[] hacen los destructores?',
+    opciones: [
+      {
+        texto: 'Tres: uno por cada Vector que sigue vivo',
+        porque:
+          'v, copia y otro tienen un bloque cada uno, y cada destructor libera el suyo. mismo es otro nombre de otro: no tiene bloque propio.',
+      },
+      {
+        texto: 'Seis: uno por cada bloque que se pidió',
+        porque:
+          'Los bloques viejos ya se liberaron en crecer y en operator=. Liberarlos otra vez sería una doble liberación.',
+      },
+      {
+        texto: 'Cuatro: también uno por la referencia mismo',
+        porque:
+          'Una referencia no es un objeto nuevo: no tiene bloque ni destructor propio. Su destructor sería el de otro, otra vez.',
+      },
+    ],
+    correcta: 0,
+  },
+];

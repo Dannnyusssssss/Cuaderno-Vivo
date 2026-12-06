@@ -42,10 +42,12 @@ describe('heap condicional con «Tus datos»', () => {
   it.each(variantesConDatos.map((x) => [x.id, x] as const))('%s', (_id, { variante, datos }) => {
     const ejemplo = usaHeap(variante, datos.porDefecto);
     const n = datos.cantidad;
+    // El 0, solo si está en el rango de la variante (en Fraccion sería un denominador 0).
+    const cero = Math.min(Math.max(0, datos.min), datos.max);
     const juegos: number[][] = [
       Array.from({ length: n }, () => datos.min),
       Array.from({ length: n }, () => datos.max),
-      Array.from({ length: n }, () => 0),
+      Array.from({ length: n }, () => cero),
       Array.from({ length: n }, (_, i) => (i % 2 === 0 ? datos.min : datos.max)),
       Array.from({ length: n }, (_, i) => (i % 2 === 0 ? datos.max : datos.min)),
     ];

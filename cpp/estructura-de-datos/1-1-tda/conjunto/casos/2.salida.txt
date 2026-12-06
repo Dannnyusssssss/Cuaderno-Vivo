@@ -1,0 +1,40 @@
+rojo ya estaba: un conjunto no repite.
+Colores: {rojo, verde}
+Medidas: {1.5, 2.25}
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Lleno: caben 5 numeros.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Opcion fuera de rango: elige de 0 a 4.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: 9 no estaba.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion fuera de rango: elige de 0 a 4.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: 4 esta en el conjunto.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Numeros (5): {1, 2, 3, 4, 5}
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Fin.

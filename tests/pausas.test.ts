@@ -124,11 +124,12 @@ describe('pausas del registro de escenarios', () => {
     ),
   );
 
-  it('los tres escenarios aprobados tienen tres pausas cada uno, y ningún otro', () => {
+  it('los escenarios aprobados tienen tres pausas cada uno, y ningún otro', () => {
     expect(conPausas.map((c) => [c.id, c.v.pausas?.length])).toEqual([
       ['nodo-cadena/correcto', 3],
       ['memoria-basica/correcto', 3],
       ['arreglo-copia/correcto', 3],
+      ['vector-crece/correcto', 3],
     ]);
   });
 

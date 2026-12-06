@@ -21,6 +21,7 @@
 
 import { leerArchivo, leerMeta } from './ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe, type Fragmento } from './lineas-cpp.ts';
+import { SIMBOLO_NUCLEO } from './meta-ejercicio.ts';
 import { aCorchetes } from './notacion-cpp.ts';
 import { ordenarPorNivel } from './propuestos.ts';
 import { tokenizar } from './tokenizador-cpp.ts';
@@ -70,8 +71,8 @@ export interface Elemento extends Rango {
   readonly nombre: string | undefined;
 }
 
-/** Un símbolo del núcleo: «Clase», «Clase::metodo», «Clase::~Clase» o «funcion». */
-const SIMBOLO = /^[A-Za-z_]\w*(?:::~?[A-Za-z_]\w*)?$/;
+/** Un símbolo del núcleo: «Clase», «Clase::metodo», «Clase::~Clase», «funcion» u «operator<<». */
+const SIMBOLO = SIMBOLO_NUCLEO;
 const IDENTIFICADOR = String.raw`~?[A-Za-z_]\w*`;
 const PLANTILLA = String.raw`(?:\s*<[^<>();{}]*>)?`;
 const OPERADOR = String.raw`operator\s*(?:\(\)|\[\]|[-+*/%^&|~!=<>,]+|new|delete)`;
@@ -274,7 +275,9 @@ export function tramosDelNucleo(
   };
   for (const simbolo of nucleo) {
     if (!SIMBOLO.test(simbolo)) {
-      throw new Error(`Hoja del núcleo: «${simbolo}» no es «Clase», «Clase::metodo» ni «funcion».`);
+      throw new Error(
+        `Hoja del núcleo: «${simbolo}» no es «Clase», «Clase::metodo», «funcion» ni un operador de la lista («operator<<»).`,
+      );
     }
   }
   const enteras = new Set(nucleo.filter((s) => !s.includes('::')));
@@ -299,16 +302,23 @@ export function tramosDelNucleo(
       const cpp = h.replace(/\.h$/, '.cpp');
       const clase = elementos(h).find((e) => e.cuerpo && CLASE.exec(e.cabecera)?.[1] === nombre);
       if (clase !== undefined) {
-        const definidas = elementos(cpp).filter((e) => {
+        const suyas = (e: Elemento): boolean => {
           const { dueno, miembro: m } = partesDe(e.nombre);
           if (miembro !== undefined) return e.cuerpo && dueno === nombre && m === miembro;
           // Toda definición suya, y sus miembros estáticos («int Nodo::cuenta = 0;»).
           return dueno === nombre || (!e.cuerpo && new RegExp(`\\b${nombre}::`).test(e.cabecera));
-        });
-        if (definidas.length === 0 && (miembro !== undefined || archivos.includes(cpp))) {
-          throw sinDefinicion(simbolo, cpp);
+        };
+        // Una plantilla define sus métodos en el mismo .h, después de la clase
+        // («template <typename T> Vector<T>::crecer() {…}»); una clase normal, en su .cpp.
+        const enH = elementos(h).filter((e) => e !== clase && suyas(e));
+        const definidas = elementos(cpp).filter(suyas);
+        if (
+          definidas.length + enH.length === 0 &&
+          (miembro !== undefined || archivos.includes(cpp))
+        ) {
+          throw sinDefinicion(simbolo, archivos.includes(cpp) ? cpp : h);
         }
-        sumar(h, [clase]);
+        sumar(h, [clase, ...enH]);
         sumar(cpp, definidas);
         partes.push(miembro === undefined ? `la clase ${nombre}` : `${simbolo}()`);
         hallado = true;

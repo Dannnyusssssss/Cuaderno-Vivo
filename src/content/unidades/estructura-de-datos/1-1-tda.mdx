@@ -1,0 +1,605 @@
+---
+materia: estructura-de-datos
+unidad: '1.1'
+titulo: Tipos de datos abstractos
+subtemas: ['1.1.1', '1.1.2', '1.1.3', '1.1.4', '1.1.5']
+revisado: 2026-12-06
+prerrequisitos: ['0']
+frase: 'Un TDA se usa por lo que promete su parte pública, no por cómo guarda los datos; si esos datos viven en el heap, la regla de tres los cuida.'
+idea:
+  - 'Idea central: un TDA junta datos privados y las operaciones públicas que los cuidan; quien lo usa solo conoce las operaciones, así que la implementación puede cambiar sin tocar el resto del programa.'
+  - 'Cuándo usar una plantilla: cuando la misma clase sirve para varios tipos (un conjunto de int y uno de string): se escribe una vez y el compilador genera una versión por tipo.'
+  - 'Cuándo sobrecargar un operador: cuando la operación ya tiene un símbolo natural para el tipo, como + para sumar fracciones; a + b es otra forma de escribir a.operator+(b).'
+  - 'Costo: un arreglo estático no pide nada al heap, pero su tamaño es fijo; uno dinámico crece copiando todo a un bloque del doble y necesita destructor, constructor de copia y operator=.'
+  - 'Trampa principal: al crecer o al asignar, olvidar el delete[] del bloque viejo (fuga), o copiar solo el puntero y liberar dos veces el mismo bloque.'
+sinChips: 'La 1.1 estudia cómo se construye un TDA, no un algoritmo con una complejidad única: el costo de cada operación (por ejemplo, agregar en Vector, que a veces copia todo) se explica en 1.1.5.'
+trampas:
+  - error: 'Dejar públicos los atributos del TDA.'
+    explicacion: 'Síntoma: el programa que lo usa escribe den = 0 o cantidad = -1 y el objeto queda en un estado imposible, que falla lejos de la línea culpable. Corrección: los atributos van en private y todo cambio pasa por un método que cuida el invariante (por ejemplo, el constructor de Fraccion simplifica y deja el denominador positivo).'
+  - error: 'Separar una plantilla en .h y .cpp, como una clase normal.'
+    explicacion: 'Síntoma: cada archivo compila, pero el enlazador falla con «undefined reference» a Vector<int>::agregar (en MSVC, LNK2019). El compilador genera Vector<int> en el .cpp que lo usa (main.cpp), y ahí solo ve la declaración. Corrección: la plantilla va entera en el .h, con cada método debajo de la clase y su template <typename T> encima.'
+  - error: 'Olvidar el delete[] del bloque viejo al crecer.'
+    explicacion: 'Síntoma: el programa funciona, pero cada vez que el Vector crece queda un bloque perdido en el heap (una fuga) que nadie puede liberar, porque datos ya apunta al nuevo. Corrección: en crecer, copia, después delete[] datos y recién entonces datos = nuevo. Míralo en «¿Y si crecer no libera el bloque viejo?» (1.1.5).'
+  - error: 'Liberar el bloque equivocado en crecer: delete[] nuevo en vez de delete[] datos.'
+    explicacion: 'Síntoma: el programa se cae o muestra basura en el siguiente agregar: libera justo el bloque que se acaba de llenar, datos queda apuntando a él (colgante) y el viejo nunca se libera. Corrección: el que sobra es el viejo, que todavía está en datos; nuevo es el que se queda.'
+  - error: 'Hacer que operator+ cambie el objeto de la izquierda.'
+    explicacion: 'Síntoma: después de c = a + b, también a cambió, y una cuenta como a + b + a da otro resultado. Corrección: + devuelve un objeto nuevo y el método lleva const al final, así el compilador no deja tocar a; el operador que sí cambia el de la izquierda es +=.'
+  - error: 'Escribir operator<< como método de la clase.'
+    explicacion: 'Síntoma: cout << f no compila. En un método, el operando de la izquierda es el propio objeto, y en cout << f el de la izquierda es cout. Corrección: una función libre que recibe std::ostream& y la fracción, y devuelve el mismo std::ostream& para poder encadenar cout << a << b.'
+  - error: 'Comparar fracciones sin simplificarlas.'
+    explicacion: 'Síntoma: 2/4 == 1/2 da false, porque operator== compara numerador y denominador. Corrección: que el constructor simplifique siempre (un invariante), así dos fracciones iguales se guardan igual y == puede comparar campo a campo.'
+  - error: 'Ignorar lo que devuelve agregar en un conjunto con arreglo estático.'
+    explicacion: 'Síntoma: el sexto valor no aparece y nadie avisa: con el arreglo lleno, agregar no guarda nada y devuelve false. Corrección: revisa lo que devuelve (o pregunta antes con estaLleno) y avisa al usuario, como hace el menú de main.cpp.'
+papel:
+  - 'Un objeto con arreglo estático (Conjunto) es una sola caja en la pila: dentro van sus 5 casillas en fila y cantidad. No hay flechas al heap; las casillas que pasan de cantidad no cuentan aunque tengan algo.'
+  - 'Un Vector en la pila lleva tres casillas: datos, con una flecha a su bloque del heap, cantidad y capacidad. El bloque tiene tantas casillas como capacidad; las que todavía no tienen valor llevan «?».'
+  - 'Al crecer: dibuja al lado el bloque del doble, copia los valores en orden, tacha el viejo con una X y recién entonces mueve la flecha de datos. Escribe la capacidad nueva junto a la vieja tachada.'
+  - 'Para a + b, dibuja un marco encima de main con this (una flecha hacia a) y otra (escribe «es b»). El resultado nace en ese marco y pasa a main como un objeto nuevo; a y b no cambian.'
+  - 'Comprobación rápida 1: un Vector que solo agrega y creció k veces pidió k + 1 bloques (cada copia y cada operator= piden uno más); al final de main, todos deben estar tachados. Si queda uno sin tachar, es una fuga.'
+  - 'Comprobación rápida 2: después de cada agregar, cantidad es menor o igual que capacidad, y la capacidad solo toma los valores 2, 4, 8…'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/1-1-tda/vector
+      archivo: Vector.h
+      funcion: 'void Vector<T>::crecer() {'
+      titulo: 'El crecer de Vector'
+      consigna: 'Ordena el cuerpo de crecer para que el Vector pase a un bloque del doble sin perder valores ni dejar fugas. Dos líneas no van: márcalas con «No va».'
+      juntar:
+        - ['datos = nuevo;', 'capacidad = nuevaCapacidad;']
+      distractores:
+        - codigo: 'delete[] nuevo;'
+          porque: 'Libera el bloque que se acaba de llenar: datos quedaría apuntando a memoria liberada y el bloque viejo, sin liberar.'
+        - codigo: 'datos = new T[nuevaCapacidad];'
+          porque: 'Pisa datos antes de copiar: se pierde la dirección del bloque viejo, con sus valores adentro, y queda una fuga.'
+      explicacion: 'Primero calculo la capacidad nueva, el doble, y pido el bloque con ese tamaño. Después copio cada elemento del bloque viejo al nuevo: hace falta el viejo todavía, por eso no lo libero antes. Cuando ya está todo copiado, libero el viejo con delete[] datos, que todavía guarda su dirección. Recién entonces datos = nuevo; si fuera antes, el delete[] liberaría el bloque nuevo y el viejo quedaría perdido. capacidad = nuevaCapacidad podría ir en varios sitios sin romper nada; la dejo junto a datos = nuevo para que el orden sea uno solo.'
+  huecos:
+    - { ejercicio: estructura-de-datos/1-1-tda/fraccion, archivo: Fraccion.cpp }
+    - { ejercicio: estructura-de-datos/1-1-tda/conjunto, archivo: Conjunto.h }
+    - { ejercicio: estructura-de-datos/1-1-tda/vector, archivo: Vector.h }
+  trazas: [vector-crece]
+  bugs:
+    - ejercicio: estructura-de-datos/1-1-tda/vector
+      archivo: Vector.h
+      desde: 87
+      hasta: 96
+      titulo: 'Crecer sin perder nada'
+      pregunta: 'Este crecer debería pasar el Vector a un bloque del doble. Compila, pero tiene un fallo de memoria en una línea. ¿Cuál es?'
+      causa: 'delete[] nuevo libera el bloque recién llenado con la copia, y datos = nuevo guarda esa dirección ya liberada: datos queda colgante, el próximo agregar escribe en memoria liberada y el destructor la libera otra vez (doble liberación). El viejo nunca se libera: fuga. Hay que liberar el viejo, que sigue en datos: delete[] datos.'
+      lineas:
+        - linea: 87
+          que: 'La cabecera: crecer es un método privado de Vector<T>, sin parámetros, que trabaja sobre datos, cantidad y capacidad. Es correcta.'
+        - linea: 88
+          que: 'Calcula el doble de la capacidad actual. Duplicar (y no sumar uno) es lo correcto: así crecer pasa pocas veces.'
+        - linea: 89
+          que: 'Pide al heap el bloque nuevo, del doble. Todavía no toca el viejo: es correcta.'
+        - linea: 91
+          que: 'Recorre los cantidad elementos guardados. Con el Vector lleno, cantidad es igual a la capacidad vieja: no se sale del bloque viejo.'
+        - linea: 92
+          que: 'Copia cada elemento del bloque viejo al nuevo, en la misma posición. Es correcta.'
+        - linea: 95
+          que: 'Guarda en datos la dirección del bloque nuevo. Va después del delete[]; mira si el bloque al que apunta sigue vivo.'
+        - linea: 96
+          que: 'Anota la capacidad nueva. Es correcta: no toca memoria.'
+propuestos:
+  - ejercicio: estructura-de-datos/1-1-tda/fraccion
+    antes:
+      entra: 'Entran dos fracciones escritas como num/den. Salen la suma, la resta, el producto y el cociente (si la segunda no es 0), cada uno simplificado, y si son iguales.'
+      memoria: 'Todo en la pila: cada Fraccion son dos int, num y den. No pide nada al heap, así que la copia que pone C++ le basta y no necesita destructor propio.'
+      trampa: 'Que operator+ cambie a en vez de devolver una fracción nueva. Y no simplificar: 2/4 y 1/2 serían distintas para ==.'
+      dibujo: 'a en la pila, con num = 1 y den = 2: dos casillas dentro de una caja, sin flechas. Para a + b, encima un marco de operator+ con this apuntando a a y otra como otro nombre de b.'
+      figura: fraccion
+    pistas:
+      papel: 'Para sumar a/b + c/d, lleva las dos al mismo denominador: (a·d + c·b) / (b·d). Después divide arriba y abajo por el máximo común divisor, que sale del algoritmo de Euclides.'
+      memoria: 'Fraccion son dos int en la pila: + devuelve una Fraccion nueva por valor y no toca a ni b. Por eso el método lleva const y el parámetro es const Fraccion&: lee b sin copiarla.'
+      estructura: 'En Fraccion.h, cinco operadores como métodos const que reciben const Fraccion& otra. << y >> van fuera de la clase y usan los getters. Haz que el constructor llame a simplificar: así todos los operadores se ahorran ese trabajo.'
+  - ejercicio: estructura-de-datos/1-1-tda/conjunto
+    pistas:
+      papel: 'Un conjunto es una lista sin repetidos: antes de anotar un valor, revisa si ya está. Para quitar uno del medio, corre un lugar a la izquierda todos los que están después.'
+      memoria: 'El arreglo de 5 elementos vive dentro del objeto, en la pila: no hay new ni delete. Por eso la copia que pone C++ (campo a campo) copia el arreglo entero y está bien.'
+      estructura: 'Todo en Conjunto.h: template <typename T> encima de la clase y de cada método, que se escribe Conjunto<T>::nombre. agregar usa contiene y estaLleno antes de guardar en *(elementos + cantidad).'
+  - ejercicio: estructura-de-datos/1-1-tda/vector
+    antes:
+      entra: 'Entran cuántos valores (1 a 10) y los valores. Sale la cantidad y la capacidad después de cada uno; después, que la copia y la asignación tienen sus propios valores.'
+      memoria: 'En la pila, cada Vector: datos, cantidad y capacidad. En el heap, un bloque por Vector, pedido con new[]; crecer pide uno del doble y libera el viejo, y el destructor libera el último.'
+      trampa: 'En crecer, liberar el bloque equivocado o no liberarlo (fuga). En operator=, liberar el bloque viejo antes de copiar: con a = a se pierden los datos (el if (this == &otro) lo evita). Y copiar solo el puntero en el constructor de copia.'
+      dibujo: 'v en la pila con cantidad 3 y capacidad 4; datos lleva una flecha a un bloque de 4 casillas: 3, 8, 5 y una sin valor todavía.'
+      figura: vector
+    pistas:
+      papel: 'Es un arreglo que se muda: cuando no cabe uno más, consigue uno del doble, pasa todo, devuelve el viejo y sigue. cantidad cuenta lo guardado; capacidad, las casillas del bloque.'
+      memoria: 'Dos bloques de un mismo Vector existen a la vez solo un momento: en crecer, el viejo y el nuevo, hasta el delete[]. Cada objeto tiene su propio bloque: el constructor de copia y operator= piden uno nuevo, nunca comparten.'
+      estructura: 'Vector.h entero, con la regla de tres. crecer hace cuatro cosas, aquí en desorden: delete[] datos, copiar los elementos, datos = nuevo y pedir el bloque del doble. agregar pregunta primero si cantidad == capacidad.'
+quiz:
+  - pregunta: '¿Qué describe mejor a un tipo de dato abstracto?'
+    opciones:
+      [
+        'Un tipo con datos privados y operaciones públicas: se usa sin saber cómo guarda los datos',
+        'Una clase sin atributos, que solo tiene métodos virtuales',
+        'Cualquier struct con todos sus campos públicos',
+        'Un tipo que solo existe en el papel y no se puede programar en C++',
+      ]
+    correcta: 0
+    explicacion: 'Un TDA se define por lo que se puede hacer con él (su interfaz); la representación queda escondida en private. Una clase con todo público deja tocar los datos sin control, y «abstracto» aquí no significa clase abstracta con métodos virtuales ni algo que no se pueda programar: Fraccion, Conjunto y Vector son TDA reales.'
+  - pregunta: 'Vector<T> se declara en Vector.h y sus métodos se escriben en Vector.cpp, como una clase normal. ¿Qué pasa al compilar main.cpp y Vector.cpp juntos?'
+    opciones:
+      [
+        'Funciona igual que una clase normal',
+        'Falla el preprocesador: no encuentra Vector.h',
+        'Falla el enlazador: no encuentra Vector<int>::agregar',
+        'Falla el compilador en Vector.cpp: T no es un tipo',
+      ]
+    correcta: 2
+    explicacion: 'Una plantilla no es código todavía: el compilador genera Vector<int> en el archivo que lo usa, main.cpp, y ahí solo ve la declaración. Vector.cpp no genera nada porque nadie le pide Vector<int>. Cada archivo compila y el enlazador no encuentra la definición. Por eso la plantilla va entera en el .h.'
+  - pregunta: 'Con Fraccion a y b, ¿qué llamada escribe el compilador al ver a + b?'
+    opciones: ['b.operator+(a)', 'a.operator+(b)', 'operator+(a)', 'a.operator=(b)']
+    correcta: 1
+    explicacion: 'El compilador siempre llama al método del operando de la izquierda (this apunta a a) y pasa el de la derecha como parámetro (otra es b). b.operator+(a) daría el mismo número porque la suma conmuta, pero no es lo que escribe el compilador; en la resta se notaría: a - b es a.operator-(b). operator= es la asignación.'
+  - pregunta: '¿Por qué operator<< de Fraccion es una función libre y devuelve std::ostream&?'
+    opciones:
+      [
+        'Porque los métodos no pueden devolver referencias',
+        'Porque así no necesita los getters',
+        'Porque el operando de la izquierda es cout, y devolverlo permite cout << a << b',
+        'Porque una función libre es más rápida que un método',
+      ]
+    correcta: 2
+    explicacion: 'En cout << f, la izquierda es cout: si fuera un método, tendría que ser de ostream, que no es nuestra. Como función libre recibe (ostream&, const Fraccion&). Devuelve el mismo ostream para que (cout << a) << b siga funcionando. Usa los getters justamente porque, al no ser método, no ve los privados.'
+  - pregunta: 'Un Vector nace con capacidad 2 y la duplica cada vez que se llena. Después de agregar 5 valores, ¿cuánto valen cantidad y capacidad?'
+    opciones: ['5 y 5', '5 y 6', '5 y 8', '5 y 10']
+    correcta: 2
+    explicacion: 'Al tercero pasa de 2 a 4 y al quinto, de 4 a 8: cantidad 5, capacidad 8. 5 y 5 o 5 y 6 serían un Vector que crece de a uno o de a dos; 5 y 10 duplicaría la cantidad en vez de la capacidad.'
+  - pregunta: 'Con Conjunto<int> c; en main (un arreglo int elementos[5] y un int cantidad), ¿dónde están los 5 enteros?'
+    opciones:
+      [
+        'En el heap, y c guarda un puntero a ellos',
+        'En la pila, dentro del propio objeto c',
+        'En el heap solo cuando se agrega el primero',
+        'En ninguna parte hasta que se llama al constructor de copia',
+      ]
+    correcta: 1
+    explicacion: 'Un arreglo de tamaño fijo declarado como atributo es parte del objeto: c ocupa en la pila los 5 int y cantidad, unos 24 bytes. No hay new, por eso Conjunto no necesita destructor ni copia propia. El puntero a un bloque del heap es el caso de Vector.'
+  - pregunta: '¿Cuál de estas clases necesita destructor, constructor de copia y operator= propios?'
+    opciones: ['Fraccion', 'Conjunto<int>', 'Vector<int>', 'Las tres']
+    correcta: 2
+    explicacion: 'Solo Vector guarda un puntero a un bloque del heap: sin copia profunda, dos objetos compartirían el bloque y lo liberarían dos veces. Fraccion son dos int y Conjunto lleva su arreglo adentro: la copia que pone C++ (campo a campo) ya copia todo bien, y no hay nada que liberar.'
+  - pregunta: 'En crecer se escribe datos = nuevo; antes de delete[] datos;. ¿Qué pasa?'
+    opciones:
+      [
+        'Nada: el orden de esas dos líneas no importa',
+        'Se libera el bloque nuevo y el viejo queda como fuga',
+        'Se libera el bloque viejo dos veces',
+        'No compila: datos es privado',
+      ]
+    correcta: 1
+    explicacion: 'Después de datos = nuevo, datos ya guarda la dirección del bloque nuevo: delete[] datos libera justo ese, y datos queda colgante. La dirección del viejo se perdió, así que ese bloque ya no se puede liberar (fuga). Dentro de crecer nada se libera dos veces, pero al final el destructor hará delete[] sobre el bloque ya liberado. Y sí compila: crecer es un método de la clase.'
+recordar:
+  - 'Un TDA tiene los datos en private y las operaciones en public: quien lo usa solo depende de la interfaz.'
+  - 'Un invariante (como den > 0 y siempre simplificada) se establece en el constructor y lo mantiene cada método.'
+  - 'template <typename T> va encima de la clase y de cada método definido fuera, que se escribe Clase<T>::metodo.'
+  - 'Una plantilla va entera en el .h: el compilador genera cada versión (Vector<int>, Vector<string>) donde se usa.'
+  - 'a + b es a.operator+(b): this apunta a a y el parámetro es b; + devuelve un objeto nuevo y lleva const.'
+  - '<< y >> son funciones libres que reciben el flujo por referencia y lo devuelven para encadenar.'
+  - 'Sobrecargar una función es dar el mismo nombre con otros parámetros, como los dos constructores de Fraccion.'
+  - 'Un arreglo estático vive dentro del objeto y no crece; uno dinámico vive en el heap, crece al doble copiando todo y exige la regla de tres.'
+  - 'Al crecer: pedir el bloque nuevo, copiar, delete[] del viejo y recién entonces datos = nuevo.'
+tarjetas:
+  - pregunta: '¿Qué es un tipo de dato abstracto (TDA)?'
+    respuesta: 'Un tipo definido por sus operaciones públicas, con la representación de los datos escondida en private. Se puede cambiar cómo guarda los datos sin cambiar el código que lo usa.'
+  - pregunta: '¿Qué es un invariante de una clase? Da el de Fraccion.'
+    respuesta: 'Una condición que todo objeto cumple siempre, desde que el constructor termina. En Fraccion: el denominador es positivo y la fracción está simplificada.'
+  - pregunta: '¿Por qué una clase plantilla va entera en el .h?'
+    respuesta: 'Porque el compilador genera cada versión (Vector<int>, Vector<double>) en el archivo que la usa, y para eso necesita ver el cuerpo de los métodos, no solo su declaración.'
+  - pregunta: '¿Cómo se escribe la cabecera de un método de Conjunto<T> definido fuera de la clase?'
+    respuesta: 'Con template <typename T> en la línea de arriba y el nombre cualificado con la plantilla: bool Conjunto<T>::contiene(const T& valor) const {'
+  - pregunta: 'Con Fraccion a y b, ¿qué llamada escribe el compilador al ver a + b?'
+    respuesta: 'A a.operator+(b): se ejecuta el método de a (this apunta a a) y b llega como el parámetro otra.'
+  - pregunta: '¿Por qué operator+ lleva const al final y recibe const Fraccion&?'
+    respuesta: 'const al final promete no cambiar el objeto de la izquierda (a). const Fraccion& recibe b sin copiarla y sin poder cambiarla. + devuelve una Fraccion nueva.'
+  - pregunta: '¿Qué recibe y qué devuelve operator<< de Fraccion?'
+    respuesta: 'Recibe el flujo (std::ostream& salida) y la fracción (const Fraccion& f), y devuelve el mismo flujo para poder encadenar cout << a << b.'
+  - pregunta: '¿Qué es sobrecargar una función?'
+    respuesta: 'Declarar varias funciones con el mismo nombre y distintos parámetros; el compilador elige por los argumentos. Ejemplo: Fraccion() y Fraccion(int numerador, int denominador).'
+  - pregunta: '¿Dónde vive un arreglo estático que es atributo de una clase?'
+    respuesta: 'Dentro del objeto: si el objeto está en la pila, el arreglo también. Su tamaño es fijo y se conoce al compilar; no hay new ni delete.'
+  - pregunta: '¿Qué diferencia hay entre cantidad y capacidad en Vector?'
+    respuesta: 'cantidad es cuántos elementos están guardados; capacidad, cuántas casillas tiene el bloque del heap. Cuando cantidad llega a capacidad, el siguiente agregar crece.'
+  - pregunta: '¿Qué hace crecer, en orden?'
+    respuesta: 'Pide un bloque del doble con new[], copia los cantidad elementos, libera el viejo con delete[] datos, guarda datos = nuevo y anota la capacidad nueva.'
+  - pregunta: '¿Por qué Vector necesita la regla de tres y Conjunto no?'
+    respuesta: 'Vector guarda un puntero a un bloque del heap: la copia campo a campo compartiría el bloque. Conjunto lleva su arreglo dentro del objeto: la copia campo a campo copia los elementos y no hay nada que liberar.'
+---
+
+## 1.1.1 Uso de TDA
+
+Hasta ahora una clase era un molde con datos y métodos. En esta unidad la miras desde quien la usa:
+qué puede hacer con ella sin abrirla.
+
+<Definicion termino="Tipo de dato abstracto (TDA)" esencial>
+  Un tipo definido por las operaciones que ofrece, no por cómo guarda sus datos. En C++ se escribe
+  como una clase con los datos en `private` y las operaciones en `public`.
+</Definicion>
+
+<Esencial>
+
+Un TDA tiene dos caras:
+
+- **La <Clave significa="Lo que un TDA ofrece hacia afuera: los métodos públicos con sus parámetros y lo que devuelven. Es lo único que necesita conocer quien lo usa.">interfaz</Clave>**, lo público: qué operaciones hay, qué reciben y qué devuelven. Es un contrato.
+- **La <Clave significa="Cómo un TDA guarda y maneja sus datos por dentro: los atributos privados y el cuerpo de los métodos. Puede cambiar sin tocar a quien lo usa.">implementación</Clave>**, lo privado: cómo se guardan los datos y cómo trabaja cada método.
+
+Quien usa el TDA solo depende de la interfaz. Por eso la implementación puede cambiar (otro
+arreglo, otra forma de simplificar) sin que haya que tocar `main.cpp`.
+
+</Esencial>
+
+<Figura pie="La caja negra de cada TDA de la unidad: lo que usa main.cpp y lo que esconde la clase." esencial>
+
+| TDA        | Lo que ve quien lo usa (public)              | Lo que esconde (private)                              |
+| ---------- | -------------------------------------------- | ----------------------------------------------------- |
+| `Fraccion` | `a + b`, `a == b`, `cout << a`, `getNum()`   | `num`, `den` y `simplificar()`                        |
+| `Conjunto` | `agregar(x)`, `quitar(x)`, `contiene(x)`     | el arreglo `elementos[5]` y `cantidad`                |
+| `Vector`   | `agregar(x)`, `obtener(i)`, `getCapacidad()` | `datos` (un bloque del heap), `cantidad` y `crecer()` |
+
+</Figura>
+
+El `main.cpp` de `Conjunto` agrega, quita y busca números sin saber cómo se guardan. Solo conoce el
+límite (`CAPACIDAD_CONJUNTO` y `estaLleno()`), que también es parte de la interfaz. Si mañana el
+conjunto guardara sus valores ordenados, `main.cpp` no cambiaría.
+
+### El invariante
+
+<Definicion termino="Invariante" esencial>
+  Una condición que todo objeto de la clase cumple siempre, desde que el constructor termina. El de
+  `Fraccion`: el denominador es positivo y la fracción está simplificada.
+</Definicion>
+
+<Esencial>
+
+El constructor deja el objeto cumpliendo el <Clave significa="Condición que todo objeto de la clase cumple siempre: la establece el constructor y la mantiene cada método. En Fraccion, denominador positivo y fracción simplificada.">invariante</Clave>, y cada método lo mantiene. Gracias al de
+`Fraccion`, `operator==` puede comparar campo a campo: `2/4` se guarda como `1/2`.
+
+El invariante vale si el denominador que recibe el constructor no es 0. Esa <Clave significa="Lo que debe cumplirse antes de llamar a una función o un constructor. La comprueba quien llama: main.cpp no deja pasar un denominador 0.">precondición</Clave> la comprueba `main.cpp` antes de crear la fracción.
+
+</Esencial>
+
+<Critico>
+
+Los atributos de un TDA van en `private`. Si fueran públicos, cualquier línea de `main.cpp` podría
+escribir `den = 0` o `cantidad = -1`, y el invariante dejaría de valer sin que la clase se entere.
+
+</Critico>
+
+<Margen titulo="La biblioteca estándar">
+  C++ ya trae TDA listos, como `std::vector`. En este curso se construyen a mano para entender la
+  memoria; la biblioteca estándar solo aparece como comparación.
+</Margen>
+
+## 1.1.2 Manejo de plantillas (clases genéricas)
+
+Un conjunto de enteros y uno de palabras hacen lo mismo: solo cambia el tipo de lo que guardan.
+Escribir dos clases casi iguales sería copiar y pegar.
+
+<Definicion termino="Plantilla (clase genérica)" esencial>
+
+Una clase escrita con un tipo de parámetro, `T`, que el compilador reemplaza por un tipo real cada
+vez que se usa: `Conjunto<int>`, `Conjunto<std::string>`.
+
+</Definicion>
+
+<Esencial>
+
+La línea <Clave significa="Encabezado de una plantilla: anuncia que lo que sigue usa un tipo llamado T, que se elige al usar la clase (Conjunto<int>).">`template <typename T>`</Clave> va justo encima de la clase. Dentro, `T` se usa como cualquier
+tipo: `T elementos[CAPACIDAD_CONJUNTO];` o `bool contiene(const T& valor) const;`.
+
+Cuando `main.cpp` escribe `Conjunto<int> numeros;`, el compilador <Clave significa="Generar una versión concreta de una plantilla, con T reemplazado por un tipo real: Conjunto<int> es una instanciación de Conjunto<T>.">instancia</Clave> la plantilla: genera una
+clase con `int` en cada lugar donde estaba `T`.
+
+</Esencial>
+
+<Figura pie="La misma plantilla Conjunto, instanciada con los tres tipos que usa main.cpp." esencial>
+
+| En `main.cpp`               | `T` vale      | Lo que genera el compilador                                             |
+| --------------------------- | ------------- | ----------------------------------------------------------------------- |
+| `Conjunto<int> numeros;`    | `int`         | `int elementos[5];` y `bool contiene(const int& valor)`                 |
+| `Conjunto<double> medidas;` | `double`      | `double elementos[5];` y `bool contiene(const double& valor)`           |
+| `Conjunto<string> colores;` | `std::string` | `std::string elementos[5];` y `bool contiene(const std::string& valor)` |
+
+</Figura>
+
+Son tres clases distintas: un `Conjunto<int>` no se puede asignar a un `Conjunto<double>`.
+
+### La plantilla va entera en el .h
+
+<Critico>
+
+Una plantilla no se separa en `.h` y `.cpp`. El compilador genera `Conjunto<int>` en el archivo que
+lo usa (`main.cpp`), y para eso necesita ver el cuerpo de cada método. Si los métodos estuvieran en
+otro `.cpp`, cada archivo compilaría, pero el enlazador fallaría con «undefined reference».
+
+</Critico>
+
+<Esencial>
+
+En el `.h`, debajo de la clase, cada método lleva otra vez `template <typename T>` encima, y su
+nombre se escribe con la plantilla: `Conjunto<T>::`.
+
+```cpp
+template <typename T>
+bool Conjunto<T>::contiene(const T& valor) const {
+```
+
+</Esencial>
+
+Una función normal con cuerpo en un `.h` da «multiple definition» si dos `.cpp` lo incluyen (lo
+viste en 0.1). Una plantilla no: el enlazador acepta las copias repetidas de lo que genera. Las
+guardas `#ifndef` siguen haciendo lo suyo, que es otra cosa: que el `.h` no se pegue dos veces en el
+mismo `.cpp`.
+
+<NotaAdhesiva giro="derecha">
+  `template <typename T>` y `template <class T>` significan lo mismo. En este cuaderno se usa
+  `typename`.
+</NotaAdhesiva>
+
+Una plantilla usa lo que `T` sepa hacer. `Conjunto` compara con `==` y muestra con `<<`, así que
+funciona con `int`, `double` y `std::string`. También funcionaría con `Fraccion`, que en 1.1.3 recibe
+justo esos dos operadores. `Vector` (1.1.5) pide además que `T` tenga constructor sin argumentos
+(por `new T[n]`) y se pueda asignar con `=`.
+
+## 1.1.3 Sobrecarga de operadores y funciones
+
+<Definicion termino="Sobrecarga de funciones" esencial>
+  Dar el mismo nombre a varias funciones con distintos parámetros. El compilador elige cuál llamar
+  según los argumentos: `Fraccion a;` usa `Fraccion()` y `Fraccion(1, 2)` usa `Fraccion(int
+  numerador, int denominador)`.
+</Definicion>
+
+<Esencial>
+
+Los operadores también se <Clave significa="Definir qué hace un operador (+, ==, <<) con un tipo propio. Para el compilador, cada operador es una función con un nombre especial: operator+.">sobrecargan</Clave>: para el compilador, `+` con dos `Fraccion` es la llamada a un
+método llamado `operator+`. El operando de la izquierda es el objeto que lo ejecuta y el de la
+derecha, el parámetro.
+
+</Esencial>
+
+<Formula
+  descripcion="La suma de dos fracciones a y b se escribe a más b, y el compilador la traduce a la llamada a punto operator más, con b como argumento."
+  esencial
+>
+  a + b ≡ a.operator+(b)
+</Formula>
+
+<Esencial>
+
+Dentro de `operator+`, `num` y `den` son los de `a`, porque <Clave significa="Dentro de un método, puntero al objeto que lo ejecuta. En a.operator+(b), this apunta a a.">`this`</Clave> apunta a `a`; el parámetro
+`otra` es `b`. El método devuelve una `Fraccion` nueva y lleva `const` al final: no cambia `a`.
+
+</Esencial>
+
+<Critico>
+
+`+` no debe cambiar a ninguno de sus operandos: después de `c = a + b`, `a` sigue igual. Por eso
+`operator+` devuelve un objeto nuevo y es un método `const`.
+
+</Critico>
+
+El simulador sigue `main.cpp` del ejercicio `Fraccion`. En `a + b` se apila un marco nuevo,
+`operator+`, con `this` (una flecha hacia `a`) y `otra` (otro nombre de `b`); el resultado vuelve a
+`main` como `suma`. Fraccion no pide nada al heap: todo pasa en la pila.
+
+<SimuladorMemoria escenario="fraccion-suma" esencial />
+
+### Los operadores de Fraccion
+
+<Figura pie="Cada operador de Fraccion y la llamada que escribe el compilador." esencial>
+
+| Expresión   | Llamada               | Cómo se declara                         |
+| ----------- | --------------------- | --------------------------------------- |
+| `a + b`     | `a.operator+(b)`      | método `const`, devuelve `Fraccion`     |
+| `a - b`     | `a.operator-(b)`      | método `const`, devuelve `Fraccion`     |
+| `a * b`     | `a.operator*(b)`      | método `const`, devuelve `Fraccion`     |
+| `a / b`     | `a.operator/(b)`      | método `const`, devuelve `Fraccion`     |
+| `a == b`    | `a.operator==(b)`     | método `const`, devuelve `bool`         |
+| `cout << a` | `operator<<(cout, a)` | función libre, devuelve `std::ostream&` |
+| `cin >> a`  | `operator>>(cin, a)`  | función libre, devuelve `std::istream&` |
+
+</Figura>
+
+<Esencial>
+
+`<<` y `>>` son <Clave significa="Una función que no es método de ninguna clase. operator<< de Fraccion lo es: recibe el flujo y la fracción, y usa los getters porque no ve los privados.">funciones libres</Clave>: en `cout << a`, el de la izquierda es `cout`, que no es una
+`Fraccion`. Reciben el flujo por referencia y lo devuelven, así `cout << a << b` se lee
+`(cout << a) << b`:
+
+```cpp
+ostream& operator<<(ostream& salida, const Fraccion& f) {
+    salida << f.getNum() << "/" << f.getDen();
+    return salida;
+}
+```
+
+Así está en `Fraccion.cpp`, que tiene `using namespace std;`. En el `.h` se escribe
+`std::ostream&`.
+
+</Esencial>
+
+Como no son métodos, no ven `num` ni `den`: usan los getters. Algunos libros las declaran `friend`
+para que lean los privados; aquí no hace falta.
+
+`operator>>` lee `num/den` y, si falta la barra o el denominador es 0, marca el error en el flujo
+(`entrada.setstate(ios::failbit)`): para `main.cpp` es como si hubiera escrito una letra, y vuelve
+a pedir la fracción.
+
+### La clase Fraccion
+
+<AntesDelTeclado
+  entra="Entran dos fracciones escritas como num/den. Salen la suma, la resta, el producto y el cociente, simplificados, y si son iguales."
+  memoria="Todo en la pila: cada Fraccion son dos int. No pide nada al heap, así que no necesita destructor ni copia propia."
+  trampa="Que operator+ cambie a en vez de devolver una fracción nueva. Y olvidar simplificar: 2/4 y 1/2 serían distintas para ==."
+  dibujo="a en la pila, con num = 1 y den = 2: dos casillas dentro de una caja, sin flechas al heap."
+  figura="fraccion"
+/>
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo. El núcleo de examen es la clase y
+los dos operadores de flujo.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-1-tda/fraccion" esencial />
+
+En el diagrama, los operadores son operaciones como cualquier otra (`+ operator+(otra : const
+Fraccion&) : Fraccion`); `<<` y `>>` no aparecen, porque no son de la clase.
+
+<Uml ejercicio="estructura-de-datos/1-1-tda/fraccion" />
+
+## 1.1.4 Gestión de memoria estática con TDA
+
+<Definicion termino="Memoria estática en un TDA" esencial>
+  Un arreglo de tamaño fijo declarado como atributo: su tamaño se conoce al compilar y vive dentro
+  del propio objeto, sin `new` ni `delete`.
+</Definicion>
+
+<Esencial>
+
+`Conjunto` guarda sus valores en `T elementos[CAPACIDAD_CONJUNTO];` (5 lugares) y lleva la cuenta en
+`cantidad`. Con `Conjunto<int> numeros;` en `main`, los 5 `int` y `cantidad` están **dentro** de
+`numeros`, en la pila: unos 24 bytes (5 · 4 + 4).
+
+- Un conjunto no repite. Agregar: si el valor no está ya (`contiene`) y hay lugar, escribe en
+  `*(elementos + cantidad)` y suma 1 a `cantidad`; si no, devuelve `false`.
+- Las casillas desde `cantidad` en adelante no cuentan, aunque tengan algo.
+- Quitar del medio corre un lugar a la izquierda los que están después: de `{3, 1, 4}`, quitar el 3
+  deja `{1, 4}`.
+
+</Esencial>
+
+<Critico>
+
+El arreglo no crece: con 5 elementos, `agregar` ya no guarda nada y devuelve `false`. Revisa lo
+que devuelve (o pregunta antes con `estaLleno()`) para avisar en vez de perder el valor en
+silencio.
+
+</Critico>
+
+<Esencial>
+
+Como el arreglo está dentro del objeto, la copia que pone C++ (campo a campo) copia los 5
+elementos, y al morir el objeto no hay nada que liberar. `Conjunto` no necesita destructor,
+constructor de copia ni `operator=` propios.
+
+</Esencial>
+
+Lo estático es simple y rápido, pero obliga a elegir el tamaño antes de saber cuántos datos llegarán:
+si eliges 5 y llegan 6, uno se queda sin lugar; si eliges 1000 y llegan 3, desperdicias el resto.
+
+### La plantilla Conjunto
+
+El código completo: la plantilla entera en `Conjunto.h` y `main.cpp`, que la usa con `string`,
+`double` e `int`. El núcleo de examen es la plantilla.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-1-tda/conjunto" esencial />
+
+En el diagrama, la `T` del recuadro de la esquina dice que la clase es una plantilla; el atributo
+`elementos` es de tipo `T[CAPACIDAD_CONJUNTO]`.
+
+<Uml ejercicio="estructura-de-datos/1-1-tda/conjunto" />
+
+## 1.1.5 Gestión de memoria dinámica con TDA
+
+<Esencial>
+
+`Vector` resuelve el límite de `Conjunto`: guarda sus elementos en un bloque del heap y, cuando se
+llena, se muda a uno más grande. Tiene tres atributos:
+
+- `datos`, un `T*` con la dirección del bloque;
+- `cantidad`, cuántos elementos hay guardados;
+- `capacidad`, cuántas casillas tiene el bloque.
+
+</Esencial>
+
+<Definicion termino="Capacidad" esencial>
+  Cuántos elementos caben en el bloque actual sin pedir otro. No es la cantidad: un `Vector` con 5
+  elementos puede tener capacidad 8.
+</Definicion>
+
+<Esencial>
+
+Cuando `cantidad` llega a `capacidad`, el siguiente `agregar` llama a <Clave significa="Método privado de Vector: pide un bloque del doble, copia los elementos, libera el viejo con delete[] y guarda la dirección nueva en datos.">`crecer()`</Clave>, que hace
+cuatro cosas, en este orden:
+
+1. Calcula el doble, `int nuevaCapacidad = capacidad * 2;`, y pide ese bloque:
+   `T* nuevo = new T[nuevaCapacidad];`.
+2. Copia cada elemento del bloque viejo al nuevo.
+3. Libera el viejo: `delete[] datos;`.
+4. Guarda la dirección nueva, `datos = nuevo;`, y la capacidad nueva.
+
+</Esencial>
+
+<Critico>
+
+El `delete[]` va **antes** de `datos = nuevo`, porque es `datos` quien todavía guarda la dirección
+del bloque viejo. Al revés, liberarías el bloque nuevo y el viejo quedaría perdido (fuga).
+
+</Critico>
+
+<Figura pie="El mismo problema con memoria estática y con memoria dinámica." esencial>
+
+| Pregunta                    | `Conjunto` (estático)          | `Vector` (dinámico)                                   |
+| --------------------------- | ------------------------------ | ----------------------------------------------------- |
+| ¿Dónde viven los elementos? | Dentro del objeto (en la pila) | En un bloque del heap; el objeto guarda la dirección  |
+| ¿Cuántos caben?             | 5, fijo al compilar            | La capacidad, que se duplica al llenarse              |
+| ¿Qué pasa al llenarse?      | `agregar` devuelve `false`     | `crecer()` copia todo a un bloque del doble           |
+| ¿Copiar el objeto?          | La copia campo a campo basta   | Constructor de copia y `operator=` con copia profunda |
+| ¿Al morir?                  | Nada que liberar               | El destructor hace `delete[] datos`                   |
+
+</Figura>
+
+El simulador sigue `main.cpp` de `Vector` con cinco valores: mira cómo la capacidad pasa de 2 a 4 y
+de 4 a 8, y cómo cada bloque viejo queda liberado. Después vienen la copia, `operator=` y los
+destructores. La variante «¿Y si crecer no libera el bloque viejo?» muestra la fuga.
+
+<SimuladorMemoria escenario="vector-crece" esencial />
+
+### La regla de tres, otra vez
+
+<Esencial>
+
+`Vector` guarda un puntero a un bloque del heap, así que cumple la <Clave significa="Si una clase necesita destructor propio porque libera memoria, también necesita constructor de copia y operator= propios, con copia profunda.">regla de tres</Clave> que viste en 0.5 con
+`Arreglo`: destructor con `delete[] datos`, constructor de copia que pide su propio bloque y
+`operator=` que copia en un bloque nuevo, libera el viejo y revisa `this == &otro`. Las dos copias
+son <Clave significa="Copiar un objeto pidiendo un bloque propio y copiando cada valor: la copia y el original no comparten memoria.">copias profundas</Clave>: un bloque propio con los mismos valores, no la misma dirección.
+
+En `operator=` el orden importa: si liberara el bloque viejo antes de copiar, `a = a` borraría sus
+propios datos. `Vector` copia primero y libera después, así que el `if (this == &otro)` solo le
+ahorra trabajo inútil; escríbelo siempre.
+
+</Esencial>
+
+`Fraccion` y `Conjunto` no la necesitan: no tienen nada en el heap, y la copia campo a campo ya hace
+lo correcto.
+
+### Lo que cuesta crecer
+
+<Esencial>
+
+Un `agregar` con lugar solo escribe una casilla: O(1). El que llega con el bloque lleno copia todos
+los elementos: en el peor caso, O(n). Como la capacidad se duplica, eso pasa pocas veces:
+repartido entre todos los `agregar`, cada uno copia menos de dos elementos. Ese costo <Clave significa="Costo promedio por operación en una serie larga: el agregar que copia todo es caro, pero pasa tan pocas veces que, repartido, cada agregar cuesta O(1).">amortizado</Clave> es O(1). `obtener` y `asignar` siempre cuestan O(1).
+
+</Esencial>
+
+Con `n` agregados desde capacidad 2, las copias de todos los crecimientos suman 2 + 4 + 8 + … , que
+no llega a `2n`. Si en cambio el bloque
+creciera de a uno, cada `agregar` copiaría todo y el total sería del orden de `n²`.
+
+### La plantilla Vector
+
+<AntesDelTeclado
+  entra="Entran cuántos valores (1 a 10) y los valores. Salen la cantidad y la capacidad después de cada uno, y la copia y la asignación con sus propios valores."
+  memoria="En la pila, cada Vector: datos, cantidad y capacidad. En el heap, un bloque por Vector; crecer pide uno del doble y libera el viejo."
+  trampa="En crecer, liberar el bloque equivocado o no liberarlo (fuga). En operator=, liberar el viejo antes de copiar: con a = a se pierden los datos."
+  dibujo="v en la pila con cantidad 3 y capacidad 4; datos lleva una flecha a un bloque de 4 casillas: 3, 8, 5 y una sin valor todavía."
+  figura="vector"
+/>
+
+El código completo: la plantilla entera en `Vector.h`, con la regla de tres, y `main.cpp`. El núcleo
+de examen es la plantilla.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-1-tda/vector" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-1-tda/vector" />

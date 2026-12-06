@@ -1,0 +1,103 @@
+{
+  "titulo": "Vector<T> dinámico que crece, con regla de tres",
+  "nivel": "examen",
+  "enunciado": "Escribe la plantilla Vector<T> entera en Vector.h: un puntero a un bloque del heap, cuántos elementos hay y cuántos caben. Nace con capacidad 2; cuando está lleno y se agrega otro, el método privado crecer pide un bloque del doble, copia los elementos y libera el viejo con delete[]. Con la regla de tres: destructor, constructor de copia y operator= con copia profunda. También getCantidad, getCapacidad, indiceValido, agregar, obtener, asignar y mostrar. En main.cpp, lee cuántos valores (1 a 10) y los valores, mostrando la cantidad y la capacidad después de cada uno; copia el vector, cambia el primero de la copia y muestra que el original no cambia; después asigna la copia a otro vector, agrégale un 99 y asígnalo a sí mismo.",
+  "archivos": ["Vector.h", "main.cpp"],
+  "nucleo": ["Vector"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Cinco valores (3, 8, 5, 1 y 7): la capacidad pasa de 2 a 4 al tercero y de 4 a 8 al quinto."
+    },
+    {
+      "id": "2",
+      "descripcion": "Cantidades fuera de rango y texto que se vuelven a pedir; un solo valor, sin crecer.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "La entrada se acaba a mitad de los valores: el destructor libera el bloque.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Vector",
+        "plantilla": "T",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "datos", "tipo": "T*" },
+          { "visibilidad": "-", "nombre": "cantidad", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "capacidad", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "-", "nombre": "crecer", "parametros": [], "retorno": "void" },
+          { "visibilidad": "+", "nombre": "Vector", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "Vector",
+            "parametros": [{ "nombre": "otro", "tipo": "const Vector<T>&" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator=",
+            "parametros": [{ "nombre": "otro", "tipo": "const Vector<T>&" }],
+            "retorno": "Vector<T>&"
+          },
+          { "visibilidad": "+", "nombre": "~Vector", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCapacidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "indiceValido",
+            "parametros": [{ "nombre": "indice", "tipo": "int" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "agregar",
+            "parametros": [{ "nombre": "valor", "tipo": "const T&" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "obtener",
+            "parametros": [{ "nombre": "indice", "tipo": "int" }],
+            "retorno": "T",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "asignar",
+            "parametros": [
+              { "nombre": "indice", "tipo": "int" },
+              { "nombre": "valor", "tipo": "const T&" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

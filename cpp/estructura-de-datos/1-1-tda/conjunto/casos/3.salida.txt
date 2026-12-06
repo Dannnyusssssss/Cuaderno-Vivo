@@ -1,0 +1,10 @@
+rojo ya estaba: un conjunto no repite.
+Colores: {rojo, verde}
+Medidas: {1.5, 2.25}
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: Valor: Agregado.
+
+1. Agregar  2. Quitar  3. Buscar  4. Mostrar  0. Salir
+Opcion: 
+No hay mas datos.

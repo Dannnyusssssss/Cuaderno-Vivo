@@ -33,7 +33,22 @@ import {
   escenarioArregloCopia,
   escenarioCopiaSuperficial,
 } from './arreglo-copia.ts';
-import { PAUSAS_ARREGLO_COPIA, PAUSAS_MEMORIA_BASICA, PAUSAS_NODO_CADENA } from './pausas.ts';
+import {
+  PAUSAS_ARREGLO_COPIA,
+  PAUSAS_MEMORIA_BASICA,
+  PAUSAS_NODO_CADENA,
+  PAUSAS_VECTOR_CRECE,
+} from './pausas.ts';
+import {
+  CODIGO_CRECER_SIN_DELETE,
+  CODIGO_FRACCION,
+  CODIGO_VECTOR,
+  DATOS_FRACCION,
+  DATOS_VECTOR,
+  escenarioCrecerSinDelete,
+  escenarioFraccion,
+  escenarioVector,
+} from './tda.ts';
 
 /**
  * Tramo de relleno de un código de archivo (lectura y validación de datos con
@@ -198,6 +213,37 @@ export const ESCENARIOS_MEMORIA = {
         titulo: '¿Y si no escribo el constructor de copia?',
         codigo: { tipo: 'trampa', lineas: CODIGO_COPIA_SUPERFICIAL },
         construir: () => escenarioCopiaSuperficial(),
+      },
+    ],
+  },
+  'fraccion-suma': {
+    titulo: 'a + b es a.operator+(b): la llamada en la memoria',
+    variantes: [
+      {
+        id: 'correcto',
+        titulo: 'El programa',
+        codigo: { tipo: 'archivo', ...CODIGO_FRACCION },
+        datos: DATOS_FRACCION,
+        construir: escenarioFraccion,
+      },
+    ],
+  },
+  'vector-crece': {
+    titulo: 'El Vector que crece: bloque nuevo, copia y delete[] del viejo',
+    variantes: [
+      {
+        id: 'correcto',
+        titulo: 'El programa',
+        codigo: { tipo: 'archivo', ...CODIGO_VECTOR },
+        datos: DATOS_VECTOR,
+        pausas: PAUSAS_VECTOR_CRECE,
+        construir: escenarioVector,
+      },
+      {
+        id: 'crecer-sin-delete',
+        titulo: '¿Y si crecer no libera el bloque viejo?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_CRECER_SIN_DELETE },
+        construir: () => escenarioCrecerSinDelete(),
       },
     ],
   },

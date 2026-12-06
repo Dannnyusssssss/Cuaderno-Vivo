@@ -261,6 +261,64 @@ describe('tramosDelNucleo', () => {
     expect(tramos(['Otra'], arch)['Par.h']).toEqual(['template <class T>', 'class Otra {', '};']);
   });
 
+  it('una plantilla entera en el .h: la clase y sus métodos definidos debajo', () => {
+    const arch = {
+      'Caja.h': [
+        'template <typename T>',
+        'class Caja {',
+        '    T dato;',
+        'public:',
+        '    T get() const;',
+        '};',
+        '',
+        '// Devuelve el dato.',
+        'template <typename T>',
+        'T Caja<T>::get() const {',
+        '    return dato;',
+        '}',
+        '',
+        'const int OTRA = 3;',
+        '',
+      ].join('\n'),
+    };
+    expect(tramos(['Caja'], arch)['Caja.h']).toEqual([
+      'template <typename T>',
+      'class Caja {',
+      '    T dato;',
+      'public:',
+      '    T get() const;',
+      '};',
+      '',
+      // La línea que era solo comentario queda en blanco (la vista junta las dos).
+      '',
+      'template <typename T>',
+      'T Caja<T>::get() const {',
+      '    return dato;',
+      '}',
+    ]);
+    expect(tramos(['Caja::get'], arch)['Caja.h']?.slice(-3)).toEqual([
+      'T Caja<T>::get() const {',
+      '    return dato;',
+      '}',
+    ]);
+    // Sin la definición en el .h ni un .cpp, el método no tiene de dónde salir.
+    const sinCuerpo = { 'Caja.h': 'template <typename T>\nclass Caja {\n    T get() const;\n};\n' };
+    expect(() => tramosDelNucleo(['Caja::get'], ['Caja.h'], de(sinCuerpo), 'p')).toThrow(
+      /sin definición en p\/Caja\.h/,
+    );
+  });
+
+  it('un operador libre («operator<<»): su declaración y su definición', () => {
+    const arch = {
+      'Par.h': 'class Par {\n};\n\nstd::ostream& operator<<(std::ostream& s, const Par& p);\n',
+      'Par.cpp': 'ostream& operator<<(ostream& s, const Par& p) {\n    return s;\n}\n',
+    };
+    const t = tramos(['operator<<'], arch);
+    expect(t['Par.h']).toEqual(['std::ostream& operator<<(std::ostream& s, const Par& p);']);
+    expect(t['Par.cpp']?.[0]).toBe('ostream& operator<<(ostream& s, const Par& p) {');
+    expect(() => tramosDelNucleo(['operator%'], ['Par.h'], de(arch), 'p')).toThrow(/no es/);
+  });
+
   it('formato, símbolo ausente o sin definición detienen el build', () => {
     const lista = Object.keys(archivos);
     expect(() => tramosDelNucleo(['A::B::c'], lista, de(archivos), 'prueba')).toThrow(
@@ -343,7 +401,9 @@ function comprobarCobertura(hoja: readonly EjercicioHoja[], raiz?: string): numb
     for (const archivo of meta.archivos.filter((a) => /\.(h|cpp)$/.test(a) && a !== 'main.cpp')) {
       const limpias = lineasDe(quitarComentarios(leerArchivo(e.ruta, archivo, raiz)));
       for (const simbolo of meta.nucleo) {
-        const [nombre = '', miembro] = simbolo.split('::');
+        const [crudo = '', miembro] = simbolo.split('::');
+        // «operator<<» lleva caracteres especiales de las expresiones regulares.
+        const nombre = crudo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const patron =
           miembro === undefined
             ? new RegExp(
@@ -378,6 +438,19 @@ describe('lo que se muestra es lo que compila, sin dejarse nada', () => {
     expect(comprobarCobertura(hoja)).toBeGreaterThanOrEqual(10);
     // Las tres declaraciones de Intercambio.h, separadas solo por comentarios, en un tramo.
     expect(hoja[0]?.fragmentos.filter((f) => f.archivo === 'Intercambio.h')).toHaveLength(1);
+  });
+
+  it('Unidad 1.1: plantillas enteras en el .h y operadores libres, sin dejarse nada', () => {
+    const rutas = ['fraccion', 'conjunto', 'vector'].map((e) => `estructura-de-datos/1-1-tda/${e}`);
+    const hoja = hojaDeUnidad(rutas);
+    expect(hoja[0]?.nucleo).toBe('Núcleo: la clase Fraccion, operator<<() y operator>>().');
+    expect(comprobarTokens(hoja)).toBeGreaterThanOrEqual(4);
+    // Toda definición «Vector<T>::…» y «Conjunto<T>::…» del .h sale en la hoja.
+    expect(comprobarCobertura(hoja)).toBeGreaterThanOrEqual(30);
+    const vector = hoja.find((e) => e.ruta.endsWith('/vector'));
+    const texto = vector?.fragmentos.map((f) => textoDe(f.vistas[0])).join('\n') ?? '';
+    expect(texto).toContain('void Vector<T>::crecer() {');
+    expect(texto).toContain('Vector<T>::~Vector() {');
   });
 
   it('un ejemplo (sin núcleo) no sale', () => {

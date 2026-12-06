@@ -1,0 +1,9 @@
+Primera fraccion (ej. 1/2): Entrada invalida: escribe numerador/denominador, con denominador distinto de 0.
+Primera fraccion (ej. 1/2): Entrada invalida: escribe numerador/denominador, con denominador distinto de 0.
+Primera fraccion (ej. 1/2): Fuera de rango: numerador de -999 a 999 y denominador hasta 999.
+Primera fraccion (ej. 1/2): Segunda fraccion (ej. 3/4): 
+1/2 + 0/1 = 1/2
+1/2 - 0/1 = 1/2
+1/2 * 0/1 = 0/1
+1/2 / 0/1: no se puede dividir entre 0.
+1/2 y 0/1 son distintas.

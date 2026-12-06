@@ -10,9 +10,18 @@ import { NOMBRE_ARCHIVO_CPP } from './nombres-cpp.ts';
 export { NOMBRE_ARCHIVO_CPP };
 
 const IDENTIFICADOR = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
+/** Operadores que se pueden sobrecargar en los ejercicios (lista blanca). */
+const OPERADORES = String.raw`operator(?:\+|-|\*|\/|==|!=|<|>|<=|>=|=|<<|>>|\[\]|\(\))`;
 /** Nombre de operación: identificador, destructor («~Nodo») u operador («operator+»). */
-const NOMBRE_OPERACION =
-  /^(~?[A-Za-z_][A-Za-z0-9_]{0,40}|operator(\+|-|\*|\/|==|!=|<|>|<=|>=|=|<<|>>|\[\]|\(\)))$/;
+const NOMBRE_OPERACION = new RegExp(String.raw`^(~?[A-Za-z_][A-Za-z0-9_]{0,40}|${OPERADORES})$`);
+/**
+ * Símbolo del núcleo de examen: una clase («Nodo»), un miembro («Nodo::getDato»,
+ * «Nodo::~Nodo», «Fraccion::operator+») o una función libre, también un operador
+ * («intercambiar», «operator<<»).
+ */
+export const SIMBOLO_NUCLEO = new RegExp(
+  String.raw`^(?:[A-Za-z_][A-Za-z0-9_]*(?:::(?:~?[A-Za-z_][A-Za-z0-9_]*|${OPERADORES}))?|${OPERADORES})$`,
+);
 /** Tipo de C++ tal como se escribe en el .h: «int», «Nodo*», «const Fraccion&», «T». */
 const TIPO = /^[A-Za-z_][A-Za-z0-9_:<>, *&[\]]{0,59}$/;
 
@@ -192,11 +201,10 @@ export const esquemaMetaEjercicio = z
       .max(16),
     /**
      * Lo que suelen pedir escribir en el examen: una clase («Nodo»), un método
-     * («Nodo::getDato») o una función libre declarada en un .h («intercambiar»).
+     * («Nodo::getDato») o una función libre declarada en un .h («intercambiar»,
+     * «operator<<»).
      */
-    nucleo: z
-      .array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)?$/))
-      .max(20),
+    nucleo: z.array(z.string().regex(SIMBOLO_NUCLEO)).max(20),
     casos: z.array(caso).min(1).max(20),
     /** Diagrama de clases; falta solo si ningún .h declara una clase (ejercicios-cpp.ts). */
     uml: esquemaUml.optional(),
