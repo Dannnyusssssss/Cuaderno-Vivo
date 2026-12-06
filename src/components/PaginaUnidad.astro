@@ -152,8 +152,8 @@ const chips = (unidad.chips ?? []).map((c) => {
          * el HTML, en la misma celda, y el CSS deja visible la del data-modo de
          * <html>: el alto es el de la más larga desde el primer pintado y aplicar
          * el modo guardado no mueve el índice. Las ocultas (visibility) no se leen
-         * ni entran en la descripción del grupo. Sigue al selector: oculta mientras
-         * él lo está y, sin JS, no se ve (Completo).
+         * ni entran en la descripción de los botones. Sigue al selector: con JS se
+         * pinta con él desde el principio (LCP); sin JS, no se ve (Completo).
          */}
         <p class="modos__descripcion" id="modos-descripcion">
           {MODOS.map((m) => (
@@ -648,7 +648,10 @@ const chips = (unidad.chips ?? []).map((c) => {
     margin-block-start: var(--espacio-3);
   }
 
-  /* Selector de modo: tres botones con aria-pressed (nace oculto: sin JS, Completo). */
+  /*
+   * Selector de modo: tres botones con aria-pressed. Lleva `hidden`: sin JS no se
+   * ve (se lee en Completo); con JS, el CSS lo pinta desde el principio (abajo).
+   */
   .modos {
     display: grid;
     gap: var(--espacio-2);
@@ -696,8 +699,8 @@ const chips = (unidad.chips ?? []).map((c) => {
   /*
    * Qué muestra el modo activo: una fila entera de los controles, con las tres
    * líneas en la misma celda (alto fijo, el de la más larga) y solo la del modo
-   * activo visible. «inherit» y no «visible»: mientras el selector espera oculto
-   * a la isla, su línea también. Sigue al selector: sin él (sin JS), no se ve.
+   * activo visible («inherit»: si el contenedor se oculta, la línea también).
+   * Sigue al selector: sin él (sin JS), no se ve.
    */
   .modos__descripcion {
     display: grid;
@@ -1089,31 +1092,34 @@ const chips = (unidad.chips ?? []).map((c) => {
    * --- Sin saltos al aplicar el modo guardado (CLS) ---
    * Con JavaScript, el cuerpo de la unidad (todo menos el encabezado y el índice) espera
    * invisible a que la isla aplique el modo y marque <html data-modo-listo>; así
-   * ocultar secciones no mueve nada que ya se viera. El selector de modo ocupa
-   * su sitio desde el principio. Si la isla no llega a correr, una animación sin
-   * duración muestra el cuerpo a los 1,5 s. Sin JavaScript no aplica: se ve todo.
+   * ocultar secciones no mueve nada que ya se viera. Si la isla no llega a
+   * correr, una animación sin duración muestra el cuerpo a los 1,5 s. Sin
+   * JavaScript no aplica: se ve todo.
+   *
+   * El selector de modo, su línea y «Resaltar claves» se pintan desde el primer
+   * pintado, con Completo marcado hasta que la isla aplica el modo guardado (el
+   * botón marcado y la línea cambian en su sitio, sin mover nada; hasta entonces
+   * los botones no responden). Decisión del usuario (Hito 3.5 C): esperando
+   * ocultos, la línea del modo aparecía con la isla y, a 375 px, era el texto más
+   * grande de la primera pantalla: el LCP pasaba de 2,2 a 3,5 s en Slow 4G.
    */
   @media (scripting: enabled) {
     .modos[hidden] {
       display: grid;
-      visibility: hidden;
     }
 
-    /* Su línea descriptiva, igual: ocupa su sitio, invisible, hasta que la isla lo muestra. */
     .modos[hidden] ~ .modos__descripcion {
       display: grid;
-      visibility: hidden;
     }
 
     /*
-     * Mismo trato para «Resaltar claves», si la unidad tiene claves y no está en
-     * Repaso (así no depende del orden frente a la regla de los modos).
+     * «Resaltar claves», si la unidad tiene claves y no está en Repaso (así no
+     * depende del orden frente a la regla de los modos).
      */
     :global(:root:not([data-modo='repaso']))
       .unidad:global(:has(.clave, .critico))
       .claves-control[hidden] {
       display: flex;
-      visibility: hidden;
     }
 
     /*
@@ -1170,6 +1176,16 @@ const chips = (unidad.chips ?? []).map((c) => {
      */
     .unidad__cuerpo {
       container-type: inline-size;
+    }
+
+    /*
+     * Al ser contenedor (y, desde 80rem, celda de la rejilla), el cuerpo ya no
+     * colapsa márgenes: el de «La frase» se sumaba al del índice o del
+     * encabezado (96 px). Sin el suyo queda el mismo respiro de 48 px que en
+     * celular y tableta, donde sí se colapsan.
+     */
+    .unidad__cuerpo > :first-child {
+      margin-block-start: 0;
     }
 
     /* En la teoría, los bloques anchos usan también la columna del margen. */

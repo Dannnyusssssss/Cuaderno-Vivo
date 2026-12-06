@@ -107,6 +107,27 @@ describe('índice lateral', () => {
   });
 });
 
+describe('respiro sobre «La frase» en escritorio (Hito 3.5 C)', () => {
+  it('desde 64rem el primer bloque del cuerpo no suma su margen al del índice o el encabezado', () => {
+    // Solo el bloque de la consulta (llaves equilibradas): por debajo de 64rem los
+    // márgenes sí se colapsan y quitarlo dejaría «La frase» pegada al índice.
+    const inicio = PAGINA.indexOf('@media (min-width: 64rem)');
+    expect(inicio).toBeGreaterThan(0);
+    let fin = PAGINA.indexOf('{', inicio);
+    for (let nivel = 0; fin < PAGINA.length; fin++) {
+      if (PAGINA[fin] === '{') nivel++;
+      if (PAGINA[fin] === '}' && --nivel === 0) break;
+    }
+    const escritorio = PAGINA.slice(inicio, fin + 1);
+    expect(escritorio).toMatch(/\.unidad__cuerpo \{\s*container-type: inline-size;\s*\}/);
+    expect(escritorio).toMatch(/\.unidad__cuerpo > :first-child \{\s*margin-block-start: 0;\s*\}/);
+    // Fuera de esa consulta no hay otra regla igual.
+    expect(PAGINA.split('.unidad__cuerpo > :first-child {').length - 1).toBe(1);
+    // Queda el margen del encabezado o del índice: espacio-7 (48 px).
+    expect(regla(PAGINA, '  .unidad__encabezado')).toContain('margin-block-end: var(--espacio-7);');
+  });
+});
+
 describe('«La frase» en tarjeta', () => {
   it('surface, filete y filete izquierdo de la materia, sin sombra', () => {
     const frase = regla(PAGINA, '  .frase');
@@ -144,7 +165,7 @@ describe('descripción del modo de lectura', () => {
     expect(PAGINA).toMatch(/<p class="modos__descripcion" id="modos-descripcion">/);
     expect(PAGINA).toContain('data-modo-texto={m}');
     expect(regla(PAGINA, '  .modos__texto')).toMatch(/grid-area: 1 \/ 1;\s*visibility: hidden;/);
-    // «inherit»: mientras el selector espera oculto a la isla, su línea también.
+    // «inherit»: si el contenedor se oculta, la línea también.
     expect(PAGINA).toMatch(
       /:global\(:root:not\(\[data-modo\]\)\) \.modos__texto\[data-modo-texto='completo'\],\s*:global\(:root\[data-modo='esencial'\]\) \.modos__texto\[data-modo-texto='esencial'\],\s*:global\(:root\[data-modo='repaso'\]\) \.modos__texto\[data-modo-texto='repaso'\] \{\s*visibility: inherit;/,
     );
@@ -164,10 +185,25 @@ describe('descripción del modo de lectura', () => {
       /@media \(max-width: 36rem\) \{\s*\.modos__descripcion \{\s*order: 1;\s*\}\s*\.claves-control \{\s*order: 2;/,
     );
     expect(PAGINA).toMatch(/ {2}\.modos\[hidden\] ~ \.modos__descripcion \{\s*display: none;/);
-    // Con JS, como el selector: ocupa su sitio invisible hasta que la isla lo muestra.
-    expect(PAGINA).toMatch(
-      / {4}\.modos\[hidden\] ~ \.modos__descripcion \{\s*display: grid;\s*visibility: hidden;/,
-    );
+    expect(PAGINA).toMatch(/ {4}\.modos\[hidden\] ~ \.modos__descripcion \{\s*display: grid;\s*\}/);
+  });
+
+  // Hito 3.5 C (decisión del usuario): esperando ocultos a la isla, la línea del
+  // modo se pintaba tarde y era el elemento LCP a 375 px (2,2 → 3,5 s en Slow 4G).
+  it('con JS, el selector, su línea y «Resaltar claves» se pintan desde el principio', () => {
+    const inicio = PAGINA.indexOf('@media (scripting: enabled)');
+    expect(inicio).toBeGreaterThan(0);
+    let fin = PAGINA.indexOf('{', inicio);
+    for (let nivel = 0; fin < PAGINA.length; fin++) {
+      if (PAGINA[fin] === '{') nivel++;
+      if (PAGINA[fin] === '}' && --nivel === 0) break;
+    }
+    const conJs = PAGINA.slice(inicio, fin + 1);
+    expect(conJs).toMatch(/\.modos\[hidden\] \{\s*display: grid;\s*\}/);
+    expect(conJs).toMatch(/\.modos\[hidden\] ~ \.modos__descripcion \{\s*display: grid;\s*\}/);
+    expect(conJs).toMatch(/\.claves-control\[hidden\] \{\s*display: flex;\s*\}/);
+    // El cuerpo sí sigue esperando a la isla (sin saltos al aplicar el modo guardado).
+    expect(conJs).toMatch(/\.unidad__cuerpo,\s*\.unidad__ir-subtemas \{\s*visibility: hidden;/);
   });
 
   it('la isla anuncia el modo con su descripción, con textContent', () => {
