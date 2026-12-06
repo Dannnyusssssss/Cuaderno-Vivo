@@ -27,7 +27,7 @@ import {
 } from '../engines/escenarios/index.ts';
 import { ErrorEscenario, generarPasos, type Paso } from '../engines/memoria.ts';
 import { TEXTO_TAPADO, textosDeAvisos } from '../lib/dibujo-memoria.ts';
-import { validarListaEnteros } from '../lib/validation.ts';
+import { validarTusDatos } from '../lib/tus-datos.ts';
 import { dibujarFlechas, dibujarPaso } from './dibujo-memoria.ts';
 import { movimientoReducido } from './movimiento.ts';
 import { leerRangoTramo } from '../lib/tramos-codigo.ts';
@@ -442,7 +442,10 @@ export function montarSimulador(raiz: HTMLElement): void {
     try {
       return generarPasos(nueva.construir(datos));
     } catch (e) {
-      if (e instanceof ErrorEscenario) return 'No se pudo preparar el paso a paso con esos datos.';
+      // El motivo lo escribe el escenario (texto del repo) y se pinta con textContent.
+      if (e instanceof ErrorEscenario) {
+        return `No se pudo preparar el paso a paso con esos datos: ${e.message}`;
+      }
       throw e;
     }
   }
@@ -496,12 +499,7 @@ export function montarSimulador(raiz: HTMLElement): void {
     limites: Variante['datos'],
   ): number[] | null {
     if (entrada === null || entrada === undefined || limites === undefined) return null;
-    const resultado = validarListaEnteros(entrada.value, {
-      min: limites.min,
-      max: limites.max,
-      maxCantidad: limites.cantidad,
-      minCantidad: limites.cantidad,
-    });
+    const resultado = validarTusDatos(entrada.value, limites);
     const error = entrada.form?.querySelector<HTMLElement>('[data-sim-error]');
     if (!resultado.ok) {
       if (error !== null && error !== undefined) error.textContent = resultado.error;

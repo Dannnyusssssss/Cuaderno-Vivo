@@ -1,0 +1,4 @@
+Cuantos valores (1 a 10): Valor (-9999 a 9999): Valor (-9999 a 9999): Valor (-9999 a 9999): Valor (-9999 a 9999): Valor (-9999 a 9999): 
+Arreglo: 3 8 -2 7 1
+Suma: 17
+Maximo: 8

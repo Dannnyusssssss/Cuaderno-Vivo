@@ -1,0 +1,25 @@
+{
+  "titulo": "Recursión indirecta y anidada",
+  "nivel": "reto",
+  "enunciado": "Escribe en Tipos.h y Tipos.cpp dos ejemplos de tipos de recursión. Indirecta: esPar(n) y esImpar(n), donde cada una llama a la otra con n - 1 (esPar(0) es verdadero y esImpar(0) es falso). Anidada: la función de Ackermann, ackermann(m, n) = n + 1 si m es 0; ackermann(m - 1, 1) si n es 0; y si no, ackermann(m - 1, ackermann(m, n - 1)). En main.cpp, lee un número (0 a 1000) y di si es par; después lee m y n (0 a 3 cada uno, porque crece muy rápido) y muestra ackermann(m, n).",
+  "archivos": ["Tipos.h", "Tipos.cpp", "main.cpp"],
+  "nucleo": ["esPar", "esImpar", "ackermann"],
+  "casos": [
+    { "id": "1", "descripcion": "7 es impar y ackermann(2, 3) = 9." },
+    {
+      "id": "2",
+      "descripcion": "Todo en el caso base: 0 es par y ackermann(0, 0) = 1.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Los topes: 1000 es par (1001 llamadas alternadas) y ackermann(3, 3) = 61.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Texto y 1001 se vuelven a pedir; la entrada se acaba antes de m.",
+      "borde": true
+    }
+  ]
+}

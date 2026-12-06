@@ -1,0 +1,4 @@
+Palabra sin espacios (fin para salir): reconocer es palindromo.
+Palabra sin espacios (fin para salir): radar es palindromo.
+Palabra sin espacios (fin para salir): casa no es palindromo.
+Palabra sin espacios (fin para salir): Fin.

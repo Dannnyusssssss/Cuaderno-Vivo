@@ -338,6 +338,7 @@ export const FIGURAS_MEMORIA = [
   'arreglo-copia',
   'fraccion',
   'vector',
+  'pila-factorial',
 ] as const;
 export type FiguraMemoria = (typeof FIGURAS_MEMORIA)[number];
 

@@ -1,0 +1,25 @@
+{
+  "titulo": "Suma y máximo de un arreglo, recursivos y con punteros",
+  "nivel": "intermedio",
+  "enunciado": "Escribe en ArregloRecursivo.h y ArregloRecursivo.cpp dos funciones recursivas que reciben un puntero al arreglo y cuántos elementos mirar (n): sumar(a, n), que devuelve el último, *(a + n - 1), más la suma de los n - 1 primeros (con n == 0 la suma es 0), y maximo(a, n), que compara el último con el mayor de los n - 1 primeros (con n == 1, el único elemento). En main.cpp, lee cuántos valores (1 a 10) y los valores (-9999 a 9999) en un arreglo, y muestra el arreglo, la suma y el máximo.",
+  "archivos": ["ArregloRecursivo.h", "ArregloRecursivo.cpp", "main.cpp"],
+  "nucleo": ["sumar", "maximo"],
+  "casos": [
+    { "id": "1", "descripcion": "3 8 -2 7 1: suma 17 y máximo 8 (el máximo no es el último)." },
+    {
+      "id": "2",
+      "descripcion": "Cantidad 0 y texto que se vuelven a pedir; un solo valor, -9999: suma y máximo son él mismo.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Todos negativos, con el máximo repetido: -5 -1 -8 -1 da suma -15 y máximo -1.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "La entrada se acaba a mitad de los valores.",
+      "borde": true
+    }
+  ]
+}

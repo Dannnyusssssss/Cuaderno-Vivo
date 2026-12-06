@@ -11,6 +11,7 @@ import { LINEAS_NODO_CADENA } from '../src/engines/escenarios/nodo-cadena.ts';
 import { LINEAS_INTERCAMBIO } from '../src/engines/escenarios/intercambio.ts';
 import { LINEAS_ARREGLO_COPIA } from '../src/engines/escenarios/arreglo-copia.ts';
 import { LINEAS_VECTOR } from '../src/engines/escenarios/tda.ts';
+import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
@@ -108,6 +109,7 @@ describe('respuestas calculadas por el motor', () => {
       intercambio: LINEAS_INTERCAMBIO,
       'arreglo-copia': LINEAS_ARREGLO_COPIA,
       'vector-crece': LINEAS_VECTOR,
+      'pila-recursion': TEXTO_LINEAS_RECURSION.cpp,
     };
     for (const [id, def] of Object.entries(TRAZAS)) {
       const lineas = lineasDe[def.escenario];

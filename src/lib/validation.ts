@@ -33,6 +33,8 @@ export const MAX_CARACTERES_LISTA = 200;
 const CARACTERES_PERMITIDOS = /^[0-9, \t\r\n-]*$/;
 const SEPARADORES = /[ \t\r\n,]+/;
 const ENTERO = /^-?[0-9]{1,6}$/;
+/** El mayor valor absoluto que se puede escribir (las 6 cifras de ENTERO). */
+export const MAX_ABSOLUTO_LISTA = 999_999;
 
 /** Recorta un fragmento de la entrada para mostrarlo en un mensaje. */
 function recortar(texto: string, maximo = 10): string {
@@ -72,7 +74,9 @@ export function validarListaEnteros(
   }
   if (entrada.length > MAX_CARACTERES_LISTA) {
     return error(
-      `El texto es demasiado largo: escribe como máximo ${String(maxCantidad)} números.`,
+      maxCantidad === 1
+        ? 'El texto es demasiado largo: escribe un solo número.'
+        : `El texto es demasiado largo: escribe como máximo ${String(maxCantidad)} números.`,
     );
   }
   if (!CARACTERES_PERMITIDOS.test(entrada)) {

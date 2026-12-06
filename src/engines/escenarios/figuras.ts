@@ -5,6 +5,7 @@
 
 import type { FiguraMemoria } from '../../lib/esquemas-contenido.ts';
 import type { Escenario } from '../memoria.ts';
+import { LINEAS_FACTORIAL } from './recursion.ts';
 
 const nodo = (nombre: string, dato: number) =>
   ({
@@ -108,5 +109,18 @@ export const FIGURAS: Readonly<Record<FiguraMemoria, Escenario>> = {
       },
       { op: 'nuevoArreglo', linea: 1, nombre: 'v.datos', valores: [3, 8, 5, null] },
     ],
+  },
+  /** factorial(3) en el caso base: tres marcos que esperan, cada uno con su n y a dónde vuelve. */
+  'pila-factorial': {
+    lineas: LINEAS_FACTORIAL.total,
+    funcion: 'main',
+    operaciones: [3, 2, 1].map((n) => ({
+      op: 'llamar' as const,
+      linea: LINEAS_FACTORIAL.cabecera,
+      funcion: 'factorial',
+      etiqueta: `factorial(${String(n)})`,
+      vuelveA: n === 3 ? LINEAS_FACTORIAL.llamadaMain : LINEAS_FACTORIAL.recursivo,
+      parametros: [{ nombre: 'n', tipo: 'int', valor: { entero: n } }],
+    })),
   },
 };

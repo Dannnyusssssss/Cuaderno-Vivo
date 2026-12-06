@@ -1,0 +1,5 @@
+Numero para par o impar (0 a 1000): Entrada invalida: escribe un numero entero.
+Numero para par o impar (0 a 1000): Fuera de rango: va de 0 a 1000.
+Numero para par o impar (0 a 1000): 4 es par.
+m de Ackermann (0 a 3): 
+No hay mas datos.

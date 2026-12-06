@@ -1,0 +1,16 @@
+{
+  "titulo": "Torres de Hanói",
+  "nivel": "examen",
+  "enunciado": "Escribe en Hanoi.h y Hanoi.cpp la función recursiva hanoi(n, origen, destino, auxiliar), que mueve n discos del poste origen al destino sin poner nunca un disco sobre uno más chico: lleva los n - 1 de arriba al auxiliar, mueve el disco n al destino y lleva los n - 1 del auxiliar al destino. Muestra cada movimiento y devuelve cuántos hizo. En main.cpp, lee cuántos discos (1 a 6), muévelos de A a C con B de auxiliar y muestra el total, que debe ser 2 elevado a n, menos 1.",
+  "archivos": ["Hanoi.h", "Hanoi.cpp", "main.cpp"],
+  "nucleo": ["hanoi"],
+  "casos": [
+    { "id": "1", "descripcion": "Tres discos: 7 movimientos." },
+    { "id": "2", "descripcion": "Un disco: solo el caso base, 1 movimiento.", "borde": true },
+    {
+      "id": "3",
+      "descripcion": "Texto, 0 y 7 se vuelven a pedir; cuatro discos: 15 movimientos, el primero de A a B.",
+      "borde": true
+    }
+  ]
+}

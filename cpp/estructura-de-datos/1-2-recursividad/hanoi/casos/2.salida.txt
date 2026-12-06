@@ -1,0 +1,3 @@
+Cuantos discos (1 a 6): 
+Mover disco 1 de A a C
+Movimientos en total: 1

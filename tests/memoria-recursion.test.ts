@@ -34,6 +34,7 @@ const LINEAS: LineasRecursion = {
   base: 3,
   recursivo: 5,
   llamadaMain: 9,
+  variable: 'r',
 };
 
 const escenario = (operaciones: Operacion[]): Escenario => ({
@@ -259,8 +260,10 @@ describe('potencia', () => {
 });
 
 describe('los escenarios sin recursión no cambian', () => {
-  it('ningún paso de los escenarios publicados trae etiqueta, retorno, devuelve o recibido', () => {
+  it('ningún paso de los escenarios publicados sin recursión trae etiqueta, retorno, devuelve o recibido', () => {
     for (const [nombre, def] of Object.entries(ESCENARIOS_MEMORIA)) {
+      // La pila de la 1.2 es justamente la recursión (tests/escenarios-unidad12.test.ts).
+      if (nombre === 'pila-recursion') continue;
       for (const v of def.variantes) {
         const datos = 'datos' in v ? v.datos.porDefecto : [];
         const pasos = generarPasos(v.construir(datos));

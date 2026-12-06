@@ -1,0 +1,3 @@
+n para calcular n! (0 a 12): 5! = 120
+Base (-9 a 9): 
+No hay mas datos.

@@ -1,0 +1,6 @@
+Cuantos valores (1 a 10): Fuera de rango: va de 1 a 10.
+Cuantos valores (1 a 10): Entrada invalida: escribe un numero entero.
+Cuantos valores (1 a 10): Valor (-9999 a 9999): 
+Arreglo: -9999
+Suma: -9999
+Maximo: -9999

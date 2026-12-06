@@ -43,13 +43,15 @@ describe('heap condicional con «Tus datos»', () => {
     const ejemplo = usaHeap(variante, datos.porDefecto);
     const n = datos.cantidad;
     // El 0, solo si está en el rango de la variante (en Fraccion sería un denominador 0).
-    const cero = Math.min(Math.max(0, datos.min), datos.max);
+    // Con un rango por valor (potencia: base y exponente), cada uno el suyo.
+    const rango = (i: number) => datos.porValor?.[i] ?? datos;
+    const cero = (i: number) => Math.min(Math.max(0, rango(i).min), rango(i).max);
     const juegos: number[][] = [
-      Array.from({ length: n }, () => datos.min),
-      Array.from({ length: n }, () => datos.max),
-      Array.from({ length: n }, () => cero),
-      Array.from({ length: n }, (_, i) => (i % 2 === 0 ? datos.min : datos.max)),
-      Array.from({ length: n }, (_, i) => (i % 2 === 0 ? datos.max : datos.min)),
+      Array.from({ length: n }, (_, i) => rango(i).min),
+      Array.from({ length: n }, (_, i) => rango(i).max),
+      Array.from({ length: n }, (_, i) => cero(i)),
+      Array.from({ length: n }, (_, i) => (i % 2 === 0 ? rango(i).min : rango(i).max)),
+      Array.from({ length: n }, (_, i) => (i % 2 === 0 ? rango(i).max : rango(i).min)),
     ];
     for (const juego of juegos) {
       expect(usaHeap(variante, juego), juego.join(', ')).toBe(ejemplo);

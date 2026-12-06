@@ -1,0 +1,2 @@
+n para calcular n! (0 a 12): 12! = 479001600
+Base (-9 a 9): Exponente (0 a 9): -2 elevado a 9 = -512

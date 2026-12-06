@@ -90,7 +90,15 @@ describe('Hanoi', () => {
 // La recursión en el dibujo de memoria del build (la isla usa las mismas funciones
 // de src/lib/dibujo-memoria.ts): DESIGN.md §5, «Estados del simulador», Recursión.
 describe('DibujoMemoria con recursión', () => {
-  const LINEAS = { total: 6, cabecera: 1, condicion: 2, base: 3, recursivo: 5, llamadaMain: 9 };
+  const LINEAS = {
+    total: 6,
+    cabecera: 1,
+    condicion: 2,
+    base: 3,
+    recursivo: 5,
+    llamadaMain: 9,
+    variable: 'r',
+  };
   const pasos = generarPasos(escenarioFactorial(8, LINEAS));
 
   it('con la pila llena: main y la llamada en curso completas; las de en medio, en una línea', async () => {

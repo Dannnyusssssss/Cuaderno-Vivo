@@ -35,6 +35,7 @@ import {
 } from './arreglo-copia.ts';
 import {
   PAUSAS_ARREGLO_COPIA,
+  PAUSAS_FACTORIAL,
   PAUSAS_MEMORIA_BASICA,
   PAUSAS_NODO_CADENA,
   PAUSAS_VECTOR_CRECE,
@@ -49,6 +50,18 @@ import {
   escenarioFraccion,
   escenarioVector,
 } from './tda.ts';
+import {
+  CODIGO_FACTORIAL,
+  CODIGO_POTENCIA,
+  CODIGO_SIN_CASO_BASE,
+  DATOS_FACTORIAL,
+  DATOS_POTENCIA,
+  LINEAS_FACTORIAL,
+  LINEAS_POTENCIA,
+  escenarioFactorial,
+  escenarioPotencia,
+  escenarioSinCasoBase,
+} from './recursion.ts';
 
 /**
  * Tramo de relleno de un código de archivo (lectura y validación de datos con
@@ -93,11 +106,24 @@ export type CodigoVariante =
     }
   | { readonly tipo: 'trampa'; readonly lineas: readonly string[] };
 
+/** Nombre y rango de un valor de «tus datos», cuando cada uno tiene el suyo. */
+export interface ValorDatos {
+  readonly nombre: string;
+  readonly min: number;
+  readonly max: number;
+}
+
 export interface DatosVariante {
   readonly cantidad: number;
+  /** Rango de todos los valores (con `porValor`, el que los abarca a todos). */
   readonly min: number;
   readonly max: number;
   readonly porDefecto: readonly number[];
+  /**
+   * Un nombre y un rango por valor, en orden (potencia: base de -5 a 5 y
+   * exponente de 0 a 8). Lo comprueba validarDatosPorValor (validation.ts).
+   */
+  readonly porValor?: readonly ValorDatos[];
 }
 
 export interface Variante {
@@ -244,6 +270,33 @@ export const ESCENARIOS_MEMORIA = {
         titulo: '¿Y si crecer no libera el bloque viejo?',
         codigo: { tipo: 'trampa', lineas: CODIGO_CRECER_SIN_DELETE },
         construir: () => escenarioCrecerSinDelete(),
+      },
+    ],
+  },
+  'pila-recursion': {
+    titulo: 'La pila de llamadas: factorial y potencia',
+    variantes: [
+      {
+        id: 'factorial',
+        titulo: 'factorial(n)',
+        codigo: { tipo: 'archivo', ...CODIGO_FACTORIAL },
+        datos: DATOS_FACTORIAL,
+        pausas: PAUSAS_FACTORIAL,
+        construir: ([n]) => escenarioFactorial(n ?? Number.NaN, LINEAS_FACTORIAL),
+      },
+      {
+        id: 'potencia',
+        titulo: 'potencia(base, exponente)',
+        codigo: { tipo: 'archivo', ...CODIGO_POTENCIA },
+        datos: DATOS_POTENCIA,
+        construir: ([base, exponente]) =>
+          escenarioPotencia(base ?? Number.NaN, exponente ?? Number.NaN, LINEAS_POTENCIA),
+      },
+      {
+        id: 'sin-caso-base',
+        titulo: '¿Y si olvido el caso base?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_SIN_CASO_BASE },
+        construir: () => escenarioSinCasoBase(),
       },
     ],
   },

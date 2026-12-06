@@ -1,0 +1,4 @@
+n (0 a 25, -1 para salir): fib(25) recursivo = 75025 (llamadas: 242785)
+fib(25) iterativo = 75025 (vueltas del ciclo: 24)
+n (0 a 25, -1 para salir): 
+No hay mas datos.

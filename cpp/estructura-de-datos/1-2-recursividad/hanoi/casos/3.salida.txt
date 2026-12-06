@@ -1,0 +1,20 @@
+Cuantos discos (1 a 6): Entrada invalida: escribe un numero entero.
+Cuantos discos (1 a 6): Fuera de rango: va de 1 a 6.
+Cuantos discos (1 a 6): Fuera de rango: va de 1 a 6.
+Cuantos discos (1 a 6): 
+Mover disco 1 de A a B
+Mover disco 2 de A a C
+Mover disco 1 de B a C
+Mover disco 3 de A a B
+Mover disco 1 de C a A
+Mover disco 2 de C a B
+Mover disco 1 de A a B
+Mover disco 4 de A a C
+Mover disco 1 de B a C
+Mover disco 2 de B a A
+Mover disco 1 de C a A
+Mover disco 3 de B a C
+Mover disco 1 de A a B
+Mover disco 2 de A a C
+Mover disco 1 de B a C
+Movimientos en total: 15

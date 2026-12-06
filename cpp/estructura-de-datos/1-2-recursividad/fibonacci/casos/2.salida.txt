@@ -1,0 +1,9 @@
+n (0 a 25, -1 para salir): fib(0) recursivo = 0 (llamadas: 1)
+fib(0) iterativo = 0 (vueltas del ciclo: 0)
+n (0 a 25, -1 para salir): fib(1) recursivo = 1 (llamadas: 1)
+fib(1) iterativo = 1 (vueltas del ciclo: 0)
+n (0 a 25, -1 para salir): Entrada invalida: escribe un numero entero.
+n (0 a 25, -1 para salir): Fuera de rango: va de 0 a 25, o -1 para salir.
+n (0 a 25, -1 para salir): fib(2) recursivo = 1 (llamadas: 3)
+fib(2) iterativo = 1 (vueltas del ciclo: 1)
+n (0 a 25, -1 para salir): Fin.

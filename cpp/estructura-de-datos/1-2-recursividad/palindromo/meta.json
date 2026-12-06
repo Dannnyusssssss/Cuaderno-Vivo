@@ -1,0 +1,20 @@
+{
+  "titulo": "Palíndromo recursivo",
+  "nivel": "intermedio",
+  "enunciado": "Escribe en Palindromo.h y Palindromo.cpp la función recursiva esPalindromo(palabra, izquierda, derecha), que compara las letras de los dos extremos y, si son iguales, se llama con los extremos un paso más adentro. Casos base: si los extremos se cruzan o se encuentran, es palíndromo; si dos letras son distintas, no lo es. Compara letra por letra (A y a son distintas). En main.cpp, lee palabras sin espacios ni tildes hasta que se escriba fin y di si cada una es palíndromo; una palabra de más de 30 letras se rechaza.",
+  "archivos": ["Palindromo.h", "Palindromo.cpp", "main.cpp"],
+  "nucleo": ["esPalindromo"],
+  "casos": [
+    { "id": "1", "descripcion": "reconocer y radar sí lo son; casa no." },
+    {
+      "id": "2",
+      "descripcion": "Una letra, un número par de letras (abba sí, ab no), una diferencia en el medio (abca) y Ana, que no lo es porque A y a son distintas.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Una palabra de 31 letras se rechaza; después la entrada se acaba.",
+      "borde": true
+    }
+  ]
+}

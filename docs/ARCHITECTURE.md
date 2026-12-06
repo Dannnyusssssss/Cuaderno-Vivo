@@ -135,7 +135,10 @@ flowchart LR
   y `volver` lleva ese valor a una variable de quien llamó, que el paso marca como recibida. Desde
   cinco marcos, los que esperan se dibujan en una línea (`src/lib/dibujo-memoria.ts`, compartido
   por el build y la isla). Factorial y potencia tienen sus constructores con topes en
-  `src/engines/escenarios/recursion.ts`. Es lógica pura y
+  `src/engines/escenarios/recursion.ts`, atados a las líneas del ejercicio real de la 1.2, junto
+  con la trampa de olvidar el caso base. «Tus datos» de una variante puede dar un rango para todos
+  los valores o un nombre y un rango por valor (potencia: base y exponente); el rótulo y la
+  validación están en `src/lib/tus-datos.ts`, que usa el borde de `src/lib/validation.ts`. Es lógica pura y
   determinista, con topes: un escenario inválido se rechaza antes de generar nada. Los escenarios
   salen de un registro cerrado (`src/engines/escenarios/`). `SimuladorMemoria.astro` genera en el
   build las dos caras del bloque: la que se lee sin JavaScript (estado inicial, del error y final

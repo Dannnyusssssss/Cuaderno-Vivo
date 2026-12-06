@@ -1,0 +1,596 @@
+---
+materia: estructura-de-datos
+unidad: '1.2'
+titulo: Recursividad
+subtemas: ['1.2.1', '1.2.2', '1.2.3', '1.2.4']
+revisado: 2026-12-06
+prerrequisitos: ['0']
+frase: 'Una función recursiva responde el caso más chico sin llamarse y los demás llamándose con un problema menor; cada llamada es un marco nuevo en la pila.'
+idea:
+  - 'Idea central: una función recursiva se llama a sí misma con una versión más chica del mismo problema, hasta llegar a un caso tan simple que se responde sin llamarse: el caso base.'
+  - 'Cómo lo ejecuta la computadora: cada llamada apila un marco con sus propios parámetros; al llegar al caso base, los resultados vuelven de marco en marco hasta la primera llamada.'
+  - 'Cuándo usarla: cuando el problema se define con una versión más chica de sí mismo, como el factorial o las Torres de Hanói; si un ciclo lo resuelve igual de claro, el ciclo gasta menos memoria.'
+  - 'Costo: cada llamada pendiente ocupa un marco en la pila; con dos llamadas por llamada, como Fibonacci o Hanói, la cantidad de llamadas crece de forma exponencial.'
+  - 'Trampa principal: un caso base que falta o que nunca se alcanza: las llamadas no paran y la pila se desborda.'
+sinChips: 'La 1.2 estudia una técnica, no un algoritmo con una complejidad única: el costo de cada programa (lineal en el factorial, exponencial en Fibonacci recursivo y en Hanói) se explica en 1.2.4.'
+trampas:
+  - error: 'Olvidar el caso base.'
+    explicacion: 'Síntoma: sin optimizar, el programa se cae sin mostrar nada útil (en Windows termina sin mensaje; en Linux, «Segmentation fault»); con optimización puede quedarse colgado. Cada llamada apila un marco y ninguna vuelve, hasta que la pila se llena. Corrección: antes del caso recursivo, un if que responda el caso más chico sin llamarse. Míralo en «¿Y si olvido el caso base?» (1.2.1).'
+  - error: 'Escribir un caso base que nunca se alcanza.'
+    explicacion: 'Síntoma: funciona con unos datos y se cae con otros. if (n == 1) en el factorial va bien con 4, pero factorial(0) llama a factorial(-1), -2… sin fin. Corrección: que el caso base cubra todo lo que puede llegar (n <= 1), o que main no deje pasar valores fuera de la precondición.'
+  - error: 'Llamarse con el mismo problema, sin achicarlo.'
+    explicacion: 'Síntoma: recursión infinita aunque el caso base esté bien: return n * factorial(n); nunca baja de n. Corrección: cada llamada debe acercarse al caso base (n - 1, exponente - 1, los extremos un paso hacia adentro). Antes de compilar, mira qué argumento cambia en la llamada.'
+  - error: 'Olvidar el return en el caso recursivo.'
+    explicacion: 'Síntoma: resultados absurdos o distintos en cada compilador. n * factorial(n - 1); sin return calcula el valor y lo tira; la función termina sin devolver nada (comportamiento indefinido). Corrección: return n * factorial(n - 1);. Con -Wall, g++ avisa: «control reaches end of non-void function».'
+  - error: 'Pasar el contador de llamadas por valor.'
+    explicacion: 'Síntoma: fib(10) dice que hizo 0 llamadas. Con int llamadas, cada marco suma 1 en su propia copia, que desaparece al volver. Corrección: int& llamadas, así todos los marcos suman en la misma variable de main.'
+  - error: 'Usar Fibonacci recursivo con n grande.'
+    explicacion: 'Síntoma: fib(25) todavía es rápido, pero fib(40) ya tarda segundos y fib(45) parece colgado. No hay error: el árbol de llamadas repite los mismos cálculos y la cantidad de llamadas crece de forma exponencial (fib(25) hace 242785). Corrección: la versión iterativa, que da el mismo número con n - 1 vueltas.'
+  - error: 'Cortar el palíndromo con izquierda == derecha.'
+    explicacion: 'Síntoma: con un palíndromo de cantidad par de letras, como abba, los índices se cruzan (2 y 1) sin ser iguales y la función sigue hasta leer fuera de la palabra: comportamiento indefinido. Corrección: izquierda >= derecha, que también corta cuando se cruzan.'
+  - error: 'Cambiar el papel de los postes en las llamadas de Hanói.'
+    explicacion: 'Síntoma: aparecen movimientos imposibles (un disco grande sobre uno chico) o los discos terminan en el poste equivocado. Corrección: primero hanoi(n - 1, origen, auxiliar, destino), para despejar el disco n; después hanoi(n - 1, auxiliar, destino, origen), para ponerlos encima.'
+papel:
+  - 'Dibuja la pila de abajo hacia arriba: main abajo y un rectángulo por llamada encima, con su n y la línea a la que vuelve. Los marcos de abajo no se borran mientras esperan.'
+  - 'Al volver, tacha el marco de arriba y escribe con una flecha hacia abajo el valor que devuelve; en el marco de abajo, haz la cuenta que tenía pendiente (4 · 6 = 24).'
+  - 'Para Fibonacci, dibuja el árbol: fib(n) arriba y sus dos llamadas debajo. Encierra en un círculo cada fib(k) que ya habías calculado: esas son las llamadas repetidas.'
+  - 'Para Hanói, haz una tabla con tres columnas (A, B y C) y una fila por movimiento, con los discos que hay en cada poste de abajo arriba. En cada fila, ningún número va sobre uno menor.'
+  - 'Comprobación rápida 1: la pila de factorial(n) llega a tener n marcos de factorial (1 con n = 0) y, al terminar, ninguno. Hanói con n discos hace 2ⁿ − 1 movimientos: 7 con 3 discos.'
+  - 'Comprobación rápida 2: en cada llamada, el argumento que cambia se acerca al caso base. Si no puedes decir cuál, la recursión no termina.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/1-2-recursividad/hanoi
+      archivo: Hanoi.cpp
+      funcion: 'int hanoi(int n, char origen, char destino, char auxiliar) {'
+      titulo: 'Las tres partes de Hanói'
+      consigna: 'Ordena el cuerpo de hanoi para que mueva n discos de origen a destino sin poner nunca uno grande sobre uno chico. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'int movimientos = hanoi(n - 1, origen, auxiliar, destino);'
+          despues: 'cout << "Mover disco " << n << " de " << origen << " a " << destino << endl;'
+        - antes: 'cout << "Mover disco " << n << " de " << origen << " a " << destino << endl;'
+          despues: 'movimientos = movimientos + 1 + hanoi(n - 1, auxiliar, destino, origen);'
+      distractores:
+        - codigo: 'int movimientos = hanoi(n - 1, origen, destino, auxiliar);'
+          porque: 'Lleva los n - 1 discos al destino: el disco n ya no puede ir ahí, porque quedaría encima de discos más chicos.'
+        - codigo: 'int movimientos = hanoi(n, origen, auxiliar, destino);'
+          porque: 'Se llama con el mismo n: nunca llega al caso base y la pila se desborda.'
+      explicacion: 'Primero el caso base: con un disco, lo muevo directo y devuelvo 1. Si hay más, lo primero es despejar el disco n: llevo los n - 1 de arriba al auxiliar, con el destino como poste de paso. Recién entonces el disco n está solo y lo muevo al destino. Después llevo los n - 1 del auxiliar al destino, ahora con el origen de paso, y sumo 1 por el disco n. Al final devuelvo la cuenta. Si el movimiento del disco n fuera antes de la primera llamada, intentaría mover un disco que tiene otros encima.'
+  huecos:
+    - {
+        ejercicio: estructura-de-datos/1-2-recursividad/factorial-potencia,
+        archivo: FactorialPotencia.cpp,
+      }
+    - {
+        ejercicio: estructura-de-datos/1-2-recursividad/arreglo-recursivo,
+        archivo: ArregloRecursivo.cpp,
+      }
+    - { ejercicio: estructura-de-datos/1-2-recursividad/hanoi, archivo: Hanoi.cpp }
+  trazas: [factorial-pila]
+  bugs:
+    - ejercicio: estructura-de-datos/1-2-recursividad/factorial-potencia
+      archivo: FactorialPotencia.cpp
+      desde: 3
+      hasta: 10
+      titulo: 'Un factorial que a veces no para'
+      pregunta: 'Este factorial da 24 con 4, pero main también deja pedir 0!. Compila sin avisos, y una línea hace que con 0 la recursión no termine. ¿Cuál es?'
+      causa: 'Con n = 0, n == 1 es falso: llama a factorial(-1), después a -2, -3… y n se aleja del caso base. La pila se llena y el programa se cae. El caso base tiene que cubrir también el 0: n <= 1.'
+      lineas:
+        - linea: 3
+          que: 'La cabecera: recibe n por valor, así que cada llamada tiene su propio n. Es correcta.'
+        - linea: 6
+          que: 'Devuelve 1, que es 0! y también 1!. Es correcta: el problema no es qué devuelve, sino cuándo llega aquí.'
+        - linea: 9
+          que: 'El caso recursivo: n por el factorial de n - 1. Achica el problema en 1 en cada llamada; es correcta.'
+    - ejercicio: estructura-de-datos/1-2-recursividad/palindromo
+      archivo: Palindromo.cpp
+      desde: 8
+      hasta: 17
+      titulo: 'Un palíndromo que se pasa de largo'
+      pregunta: 'Este es el cuerpo de esPalindromo(palabra, izquierda, derecha). Dice bien que radar es palíndromo, pero con abba lee fuera de la palabra. ¿Qué línea falla?'
+      causa: 'Con un palíndromo de cantidad par de letras, izquierda y derecha nunca valen lo mismo: en abba pasan de 1 y 2 a 2 y 1, se cruzan y la función sigue hasta pedir palabra[-1], fuera de la palabra (comportamiento indefinido). Con izquierda >= derecha corta también cuando se cruzan.'
+      lineas:
+        - linea: 9
+          que: 'Si los extremos ya no tienen nada que comparar, la palabra es palíndromo: devolver true es correcto.'
+        - linea: 12
+          que: 'Compara la letra de la izquierda con la de la derecha. Es correcta.'
+        - linea: 13
+          que: 'Si son distintas, ya no es palíndromo y no hace falta seguir. Es correcta.'
+        - linea: 16
+          que: 'La llamada de cola: los dos extremos se acercan un paso. Es correcta: achica el problema en dos letras.'
+propuestos:
+  - ejercicio: estructura-de-datos/1-2-recursividad/factorial-potencia
+    antes:
+      entra: 'Entran n (0 a 12) y después una base (-9 a 9) y un exponente (0 a 9). Salen n! y la potencia.'
+      memoria: 'Todo en la pila: un marco por llamada, cada uno con su propio n (o base y exponente). factorial(4) llega a tener cuatro marcos de factorial encima de main.'
+      trampa: 'Un caso base con n == 1, que con 0 nunca se alcanza. Y olvidar el return delante de n * factorial(n - 1).'
+      dibujo: 'Tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve. factorial(1) es el caso base y está por devolver 1.'
+      figura: pila-factorial
+    pistas:
+      papel: 'Escribe la definición en dos renglones: n! = 1 si n <= 1, y n! = n · (n - 1)! si no. La potencia es igual: b elevado a 0 es 1, y b elevado a e es b por b elevado a e - 1.'
+      memoria: 'Cada llamada recibe su número por valor: su propio n en su propio marco. Nadie libera nada a mano: el marco sale de la pila solo, al hacer return.'
+      estructura: 'Cada función tiene dos partes: if (caso base) { return 1; } y después return de la cuenta con la llamada menor, factorial(n - 1) o potencia(base, exponente - 1).'
+  - ejercicio: estructura-de-datos/1-2-recursividad/fibonacci
+    pistas:
+      papel: 'Dibuja el árbol de fib(4) y cuenta los nodos: son las llamadas. Para la versión iterativa, haz una tabla con anterior, actual y siguiente, una fila por vuelta.'
+      memoria: 'El contador es uno solo para todas las llamadas: por eso va por referencia (int& llamadas). Por valor, cada marco sumaría en su copia y main vería 0.'
+      estructura: 'fib empieza con llamadas++, después el caso base if (n <= 1) return n; y al final return fib(n - 1, llamadas) + fib(n - 2, llamadas);. El ciclo de fibIterativo va de 2 a n.'
+  - ejercicio: estructura-de-datos/1-2-recursividad/arreglo-recursivo
+    pistas:
+      papel: 'La suma de 5 números es el último más la suma de los 4 primeros. El mayor de 5 es el mayor entre el último y el mayor de los 4 primeros. Sigue hasta 0 o 1 elementos.'
+      memoria: 'El arreglo vive en main y no se copia: cada marco recibe el mismo puntero a y un n distinto. Con n elementos, el último está en *(a + n - 1).'
+      estructura: 'sumar: if (n == 0) return 0; y return *(a + n - 1) + sumar(a, n - 1);. maximo: guarda el último, con n == 1 devuélvelo, y si no compáralo con maximo(a, n - 1).'
+  - ejercicio: estructura-de-datos/1-2-recursividad/palindromo
+    pistas:
+      papel: 'Tapa con los dedos la primera y la última letra: si eran iguales, lo que queda en el medio también tiene que ser palíndromo. Para cuando no queda nada o queda una letra.'
+      memoria: 'La palabra no se copia: llega por referencia constante (const string&) y cada marco solo guarda sus dos índices. La llamada es lo último que hace: recursión de cola.'
+      estructura: 'Dos casos base: if (izquierda >= derecha) return true; y si palabra[izquierda] != palabra[derecha], return false. Si no, return esPalindromo(palabra, izquierda + 1, derecha - 1);.'
+  - ejercicio: estructura-de-datos/1-2-recursividad/hanoi
+    pistas:
+      papel: 'Juega con 3 monedas de distinto tamaño y tres lugares. Para mover la de abajo, primero tienes que sacar las otras dos a un lugar que no sea el destino.'
+      memoria: 'Cada marco guarda n y los tres postes con sus papeles del momento: en la primera llamada, destino y auxiliar intercambian su papel; en la segunda lo hacen origen y auxiliar. La pila nunca tiene más de n marcos de hanoi.'
+      estructura: 'Caso base con un disco: muévelo y devuelve 1. Si no: hanoi(n - 1, origen, auxiliar, destino), mover el disco n, y hanoi(n - 1, auxiliar, destino, origen), sumando 1.'
+  - ejercicio: estructura-de-datos/1-2-recursividad/tipos
+    pistas:
+      papel: '0 es par. Un número es par si el anterior es impar, y es impar si el anterior es par. Para Ackermann, calcula a mano ackermann(1, 1) anotando cada llamada.'
+      memoria: 'esPar y esImpar se alternan en la pila: esPar(4), esImpar(3), esPar(2)… hasta 0. En Ackermann, la llamada de adentro termina y sale de la pila antes de que empiece la de afuera.'
+      estructura: 'Declara las dos en Tipos.h, así cada una ve a la otra. ackermann tiene tres casos, en este orden: m == 0, n == 0 y el anidado, ackermann(m - 1, ackermann(m, n - 1)).'
+quiz:
+  - pregunta: '¿Qué dos partes necesita toda función recursiva que termina?'
+    opciones:
+      [
+        'Un caso base que se responde sin llamarse y un caso recursivo que se llama con un problema más chico',
+        'Un ciclo for y una llamada a sí misma dentro del ciclo',
+        'Un parámetro por referencia y una variable global',
+        'Dos llamadas a sí misma, una para cada mitad',
+      ]
+    correcta: 0
+    explicacion: 'El caso base detiene la recursión; el caso recursivo achica el problema hasta llegar a él. El ciclo, la referencia y las dos llamadas aparecen en algunos programas (Fibonacci tiene dos llamadas), pero ninguno es necesario: factorial no tiene ninguno.'
+  - pregunta: 'Mientras factorial(1) está en la pila durante factorial(4), ¿cuántos marcos de factorial hay y qué n tiene cada uno?'
+    opciones:
+      [
+        'Uno solo, cuyo n fue cambiando: 4, 3, 2 y 1',
+        'Cuatro, con n = 4, 3, 2 y 1, todos a la vez',
+        'Cuatro, todos con n = 1',
+        'Dos: el de main y el de factorial',
+      ]
+    correcta: 1
+    explicacion: 'Cada llamada apila su propio marco con su propio n; los de abajo siguen esperando. No hay un único n que cambia (ese sería un ciclo), ni todos valen 1: cada parámetro es una copia que vive en su marco.'
+  - pregunta: '¿Qué pasa al ejecutar factorial(0) si el caso base es if (n == 1)?'
+    opciones:
+      [
+        'Devuelve 0',
+        'Devuelve 1, porque 0! = 1',
+        'No compila',
+        'Llama a factorial(-1), -2… hasta desbordar la pila',
+      ]
+    correcta: 3
+    explicacion: '0 == 1 es falso, así que va al caso recursivo con n - 1 = -1, y de ahí en más n solo se aleja de 1. Compila sin avisos: el compilador no sabe qué valores llegarán. Por eso el caso base es n <= 1.'
+  - pregunta: '¿Cuántas llamadas hace fib(5) recursivo, contando la primera?'
+    opciones: ['5', '6', '15', '32']
+    correcta: 2
+    explicacion: 'Cada llamada con n >= 2 hace dos más: el árbol de fib(5) tiene 15 nodos (2 · fib(6) − 1 = 2 · 8 − 1). 5 es el resultado, no las llamadas; 6 serían las de una recursión lineal; 32 sería 2⁵, una cota que exagera porque una de las dos ramas baja de a dos.'
+  - pregunta: '¿Cuál de estas funciones es recursiva de cola?'
+    opciones:
+      [
+        'factorial: return n * factorial(n - 1);',
+        'fib: return fib(n - 1) + fib(n - 2);',
+        'esPalindromo: return esPalindromo(palabra, izquierda + 1, derecha - 1);',
+        'sumar: return *(a + n - 1) + sumar(a, n - 1);',
+      ]
+    correcta: 2
+    explicacion: 'En la de cola, la llamada es lo último que se hace: su resultado se devuelve tal cual. factorial todavía multiplica al volver, sumar todavía suma y fib suma dos llamadas. esPalindromo devuelve lo que recibe, sin cuenta pendiente.'
+  - pregunta: 'esPar(n) llama a esImpar(n - 1) y esImpar llama a esPar. ¿Qué tipo de recursión es?'
+    opciones: ['Anidada', 'Indirecta', 'Múltiple', 'De cola, y por eso no usa la pila']
+    correcta: 1
+    explicacion: 'Ninguna de las dos se llama a sí misma directamente: se llaman entre ellas, y eso es recursión indirecta. Anidada sería que un argumento fuera otra llamada (Ackermann). Múltiple, dos llamadas en una ejecución. Las dos llamadas sí son de cola, pero el estándar de C++ no garantiza que se reutilice el marco: no cuentes con ello.'
+  - pregunta: '¿Cuántos movimientos hace hanoi con 4 discos?'
+    opciones: ['4', '8', '15', '16']
+    correcta: 2
+    explicacion: 'Mover n discos cuesta mover n - 1 dos veces más el disco n: T(n) = 2 · T(n - 1) + 1, con T(1) = 1, que da 2ⁿ − 1. Con 4: 16 − 1 = 15. 16 olvida el − 1; 8 sería con 3 discos más uno; 4 sería un movimiento por disco.'
+  - pregunta: 'En el caso recursivo de hanoi(n, origen, destino, auxiliar), ¿cuál es la primera llamada?'
+    opciones:
+      [
+        'hanoi(n - 1, origen, destino, auxiliar)',
+        'hanoi(n - 1, origen, auxiliar, destino)',
+        'hanoi(n - 1, auxiliar, destino, origen)',
+        'hanoi(n, origen, auxiliar, destino)',
+      ]
+    correcta: 1
+    explicacion: 'Primero hay que despejar el disco n: los n - 1 de arriba van al auxiliar, con el destino de paso. Si fueran al destino, el disco n no podría ir ahí. hanoi(n - 1, auxiliar, destino, origen) es la segunda llamada. Con n sin restar, la recursión no termina.'
+recordar:
+  - 'Una función recursiva tiene un caso base, que se responde sin llamarse, y un caso recursivo, que se llama con un problema más chico.'
+  - 'Cada llamada apila un marco con sus propios parámetros y la línea a la que vuelve; al terminar, devuelve su valor al marco que la llamó.'
+  - 'Cuatro principios: caso base, progreso hacia él en cada llamada, confiar en que la llamada menor ya funciona y no repetir trabajo.'
+  - 'Sin caso base, o con uno que no se alcanza, la pila se desborda (stack overflow) y el programa se cae.'
+  - 'Tipos: directa, indirecta (A llama a B y B a A), lineal (una llamada), múltiple (varias), de cola (la llamada es lo último) y anidada (una llamada como argumento).'
+  - 'Fibonacci recursivo repite cálculos: fib(n) hace 2 · fib(n + 1) − 1 llamadas; el iterativo, n − 1 vueltas (n ≥ 2).'
+  - 'Hanói: hanoi(n - 1, origen, auxiliar, destino), mover el disco n, hanoi(n - 1, auxiliar, destino, origen): 2ⁿ − 1 movimientos.'
+  - 'La memoria de una recursión es la profundidad de la pila: factorial(n) usa n marcos; un ciclo que hace lo mismo, uno.'
+  - 'Antes de escribir, responde: ¿cuál es el caso base?, ¿cómo se achica el problema? y ¿cómo combino lo que devuelve la llamada?'
+tarjetas:
+  - pregunta: '¿Qué es una función recursiva?'
+    respuesta: 'Una función que, para resolver un problema, se llama a sí misma (directa o indirectamente) con una versión más chica del mismo problema.'
+  - pregunta: '¿Qué es el caso base? Da el del factorial.'
+    respuesta: 'El caso tan simple que se responde sin volver a llamar; es el que detiene la recursión. En el factorial: si n <= 1, devuelve 1.'
+  - pregunta: '¿Qué guarda el marco de una llamada en la pila?'
+    respuesta: 'Sus parámetros y variables locales (su propio n), la línea del que la llamó a la que vuelve y, al terminar, el valor que devuelve.'
+  - pregunta: '¿Qué es un desbordamiento de pila (stack overflow)?'
+    respuesta: 'Se llena la pila, que es pequeña, porque se apilaron demasiados marcos: casi siempre, una recursión sin caso base o con uno que no se alcanza. El programa se cae.'
+  - pregunta: '¿Cuáles son los cuatro principios de un algoritmo recursivo?'
+    respuesta: 'Tener caso base; que cada llamada progrese hacia él; confiar en que la llamada con el problema menor ya devuelve lo correcto; y no resolver dos veces el mismo subproblema.'
+  - pregunta: '¿Qué diferencia hay entre recursión directa e indirecta?'
+    respuesta: 'En la directa, la función se llama a sí misma (factorial). En la indirecta, se llama a través de otra: esPar llama a esImpar y esImpar llama a esPar.'
+  - pregunta: '¿Qué es la recursión de cola?'
+    respuesta: 'La llamada recursiva es lo último que hace la función: devuelve su resultado tal cual, sin cuentas pendientes. esPalindromo lo es; factorial no, porque al volver todavía multiplica.'
+  - pregunta: '¿Qué es la recursión anidada? Da un ejemplo.'
+    respuesta: 'Uno de los argumentos de la llamada recursiva es otra llamada recursiva: ackermann(m - 1, ackermann(m, n - 1)). Primero se resuelve la de adentro.'
+  - pregunta: '¿Por qué Fibonacci recursivo es lento?'
+    respuesta: 'Porque hace dos llamadas por llamada y repite subproblemas: fib(5) calcula fib(2) tres veces. Hace 2 · fib(n + 1) − 1 llamadas, que crece de forma exponencial; el iterativo hace n − 1 vueltas.'
+  - pregunta: '¿Cuáles son los tres pasos de hanoi(n, origen, destino, auxiliar)?'
+    respuesta: 'hanoi(n - 1, origen, auxiliar, destino) para despejar el disco n; mover el disco n de origen a destino; hanoi(n - 1, auxiliar, destino, origen) para ponerle encima los demás.'
+  - pregunta: '¿Cuántos movimientos hace Hanói con n discos?'
+    respuesta: '2ⁿ − 1: mover n discos es mover n − 1 dos veces más uno, T(n) = 2 · T(n − 1) + 1 con T(1) = 1. Con 3 discos, 7.'
+  - pregunta: '¿Cómo suma recursivamente los n primeros enteros de un arreglo a?'
+    respuesta: 'Con n == 0 devuelve 0; si no, devuelve el último más la suma de los n − 1 primeros: return *(a + n - 1) + sumar(a, n - 1);. El arreglo no se copia: todos los marcos usan el mismo puntero.'
+---
+
+## 1.2.1 Conceptos
+
+En la Unidad 0 viste que cada llamada a una función apila un marco y que, al terminar, ese marco
+desaparece. Una función también puede llamarse a sí misma: cada vez se apila un marco nuevo, con sus
+propias variables.
+
+<Definicion termino="Recursión" esencial>
+  Una función es recursiva cuando, para resolver un problema, se llama a sí misma con una versión
+  más chica del mismo problema.
+</Definicion>
+
+<Esencial>
+
+Toda función recursiva que termina tiene dos partes:
+
+- **El <Clave significa="El caso tan simple que se responde sin volver a llamar. Detiene la recursión: en el factorial, si n <= 1 devuelve 1.">caso base</Clave>**, que se responde directamente, sin llamarse.
+- **El <Clave significa="La parte que se llama a sí misma con un problema más chico y usa lo que devuelve: en el factorial, n * factorial(n - 1).">caso recursivo</Clave>**, que se llama con un problema más chico y usa lo que devuelve esa llamada.
+
+El factorial lo muestra bien: 4! = 4 · 3!, y 3! = 3 · 2!, y así hasta 1! = 1, que ya no necesita
+otra cuenta.
+
+</Esencial>
+
+<Formula
+  descripcion="El factorial de n vale 1 si n es menor o igual que 1, y n por el factorial de n menos 1 en los demás casos."
+  esencial
+>
+  n! = 1 si n ≤ 1 · n! = n · (n − 1)! si n > 1
+</Formula>
+
+### La pila de llamadas
+
+<Esencial>
+
+Cuando `main` llama a `factorial(4)`, se apila un marco con `n = 4`. Ese marco llama a
+`factorial(3)`: se apila otro marco, con **su propio** `n = 3`, y el de abajo queda esperando. Así
+hasta `factorial(1)`, el caso base.
+
+Cada <Clave significa="El espacio que una llamada ocupa en la pila: sus parámetros, sus variables locales y a qué línea del que llamó tiene que volver.">marco</Clave> recuerda su <Clave significa="La línea del que llamó donde sigue el programa cuando la llamada termina: en factorial, la del return n * factorial(n - 1).">línea de retorno</Clave>: dónde seguir cuando la llamada de
+arriba termine. Después viene la vuelta: `factorial(1)` devuelve 1, su marco sale de la pila y ese <Clave significa="Lo que una llamada entrega con return al marco que la llamó. En la pila se ve viajar del marco de arriba al de abajo.">valor devuelto</Clave>
+llega al marco de `factorial(2)`, que hace 2 · 1 = 2 y lo devuelve. Así hasta que `main` recibe 24.
+
+</Esencial>
+
+<Critico>
+
+Cada llamada tiene su propio `n`, en su propio marco. No es una variable que va cambiando de 4 a 1:
+mientras `factorial(1)` trabaja, en la pila hay cuatro `n` distintos a la vez (4, 3, 2 y 1).
+
+</Critico>
+
+El simulador sigue la función `factorial` de `FactorialPotencia.cpp`. Mira cómo crece la pila al
+bajar y cómo cada valor devuelto baja de marco en marco. La pestaña de `potencia` hace lo
+mismo con dos parámetros, y «¿Y si olvido el caso base?» muestra la pila que crece sin parar.
+
+<SimuladorMemoria escenario="pila-recursion" esencial />
+
+<Margen titulo="La pila no es infinita">
+  La pila de un programa es pequeña: suele ser de 1 MB en Windows y de 8 MB en Linux. Alcanza para
+  miles de marcos, pero no para una recursión que nunca termina.
+</Margen>
+
+## 1.2.2 Principios de los algoritmos recursivos
+
+<Esencial>
+
+Una función recursiva bien escrita cumple cuatro principios:
+
+1. **Caso base.** Hay al menos uno, y se resuelve sin llamarse.
+2. **Progreso.** Cada llamada se acerca al caso base: `n - 1`, `exponente - 1`, los extremos un paso
+   hacia adentro. Si un argumento no cambia, la recursión no termina.
+3. **Confiar en la llamada.** Al escribir el caso recursivo, supón que la llamada con el problema
+   menor ya devuelve lo correcto, y solo piensa cómo combinarlo. Es la misma idea que la <Clave significa="Demostrar algo para el caso más chico y probar que, si vale para n − 1, vale para n. Una función recursiva correcta sigue ese mismo razonamiento.">inducción</Clave> matemática.
+4. **No repetir trabajo.** Si dos llamadas resuelven el mismo subproblema, el tiempo se dispara.
+
+</Esencial>
+
+<Critico>
+
+Un caso base que **no se alcanza** es tan grave como no tener caso base. Con `if (n == 1)`,
+`factorial(0)` llama a `factorial(-1)`, `-2`… y `n` solo se aleja. La pila se llena: es un <Clave significa="Error que ocurre cuando se apilan más marcos de los que caben en la pila, casi siempre por una recursión que no termina. El programa se cae.">desbordamiento de pila</Clave> (_stack overflow_) y el programa se cae.
+
+</Critico>
+
+<Figura pie="Las tres preguntas que conviene responder antes de escribir cada programa de la unidad." esencial>
+
+| Programa                | Caso base                    | Cómo se achica     | Cómo combina lo que vuelve    |
+| ----------------------- | ---------------------------- | ------------------ | ----------------------------- |
+| `factorial(n)`          | `n <= 1`: devuelve 1         | `n - 1`            | `n *` lo recibido             |
+| `potencia(b, e)`        | `e == 0`: devuelve 1         | `e - 1`            | `b *` lo recibido             |
+| `sumar(a, n)`           | `n == 0`: devuelve 0         | `n - 1`            | el último `+` lo recibido     |
+| `esPalindromo(p, i, d)` | se cruzan o letras distintas | `i + 1` y `d - 1`  | devuelve lo recibido tal cual |
+| `fib(n)`                | `n <= 1`: devuelve `n`       | `n - 1` y `n - 2`  | suma las dos llamadas         |
+| `hanoi(n, …)`           | `n == 1`: un movimiento      | `n - 1`, dos veces | suma los movimientos + 1      |
+
+</Figura>
+
+### No repetir trabajo: el árbol de Fibonacci
+
+<Esencial>
+
+Los números de Fibonacci se definen con dos llamadas: `fib(0) = 0`, `fib(1) = 1` y
+`fib(n) = fib(n - 1) + fib(n - 2)`. Escrito tal cual, `fib(5)` llama a `fib(4)` y a `fib(3)`, pero
+`fib(4)` vuelve a llamar a `fib(3)`: el mismo cálculo se hace dos veces, y lo de más abajo muchas más. Con un ciclo que guarda los dos
+últimos valores (`fibIterativo`, en 1.2.4) bastan n − 1 vueltas.
+
+</Esencial>
+
+<Esencial>
+
+En el <Clave significa="Dibujo con un nodo por llamada y, debajo de cada uno, las llamadas que hace. Sirve para contar llamadas y ver las repetidas.">árbol de llamadas</Clave>, cada nodo es una llamada. Recórrelo paso a paso: las llamadas
+marcadas «2.ª vez» o «3.ª vez» repiten un cálculo que ya se había hecho.
+
+</Esencial>
+
+<ArbolLlamadas titulo="fib(5): cuántas veces se repite el trabajo" n={5} esencial />
+
+<Esencial>
+
+`fib(5)` hace 15 llamadas y calcula `fib(2)` tres veces. En general hace 2 · fib(n + 1) − 1
+llamadas: crece de forma exponencial. El ejercicio de 1.2.4 lo cuenta con un contador:
+
+</Esencial>
+
+<Figura pie="Llamadas de fib recursivo contra vueltas del ciclo de fibIterativo, en las salidas de los casos del ejercicio de 1.2.4." esencial>
+
+| n   | fib(n) | Llamadas de `fib` | Vueltas de `fibIterativo` |
+| --- | ------ | ----------------- | ------------------------- |
+| 5   | 5      | 15                | 4                         |
+| 10  | 55     | 177               | 9                         |
+| 25  | 75025  | 242785            | 24                        |
+
+</Figura>
+
+Toda recursión se puede escribir sin recursión: con un ciclo, como `fibIterativo`, o con una pila
+propia que haga lo que hace la pila de llamadas (lo verás en 1.4.4). La recursión vale la pena
+cuando deja el código más claro, como en Hanói o en los árboles de la Unidad 2.4.
+
+## 1.2.3 Tipos de recursividad
+
+<Esencial>
+
+Las funciones recursivas se clasifican según **quién** se llama, **cuántas veces** y **qué queda
+pendiente** al volver. Una misma función puede ser de varios tipos a la vez.
+
+</Esencial>
+
+<Figura pie="Los seis tipos de recursión, con su ejemplo en los ejercicios de la unidad." esencial>
+
+| Tipo      | Qué la distingue                                        | Ejemplo                        |
+| --------- | ------------------------------------------------------- | ------------------------------ |
+| Directa   | La función se llama a sí misma                          | `factorial`                    |
+| Indirecta | Se llama a través de otra: A llama a B y B llama a A    | `esPar` y `esImpar`            |
+| Lineal    | Hace a lo sumo una llamada en cada ejecución            | `factorial`, `sumar`, `maximo` |
+| Múltiple  | Hace dos o más llamadas en una misma ejecución          | `fib`, `hanoi`                 |
+| De cola   | La llamada es lo último: devuelve su resultado tal cual | `esPalindromo`                 |
+| Anidada   | Un argumento de la llamada es otra llamada              | `ackermann`                    |
+
+</Figura>
+
+### Indirecta
+
+<Esencial>
+
+En la <Clave significa="La función no se llama a sí misma directamente, sino a través de otra: esPar llama a esImpar y esImpar llama a esPar.">recursión indirecta</Clave>, ninguna de las dos funciones se llama a sí misma; se llaman
+entre ellas. Así están en `Tipos.cpp`:
+
+```cpp
+bool esPar(int n) {
+    if (n == 0) {
+        return true;
+    }
+    return esImpar(n - 1);
+}
+
+bool esImpar(int n) {
+    if (n == 0) {
+        return false;
+    }
+    return esPar(n - 1);
+}
+```
+
+Las dos se declaran en `Tipos.h`: así cada una conoce a la otra antes de usarla.
+
+</Esencial>
+
+### De cola
+
+<Esencial>
+
+En la <Clave significa="La llamada recursiva es lo último que hace la función: devuelve su resultado tal cual, sin ninguna cuenta pendiente.">recursión de cola</Clave>, la llamada es lo último que se hace. `esPalindromo` devuelve lo
+que recibe, sin tocarlo:
+
+```cpp
+    return esPalindromo(palabra, izquierda + 1, derecha - 1);
+```
+
+`factorial` **no** es de cola: en `return n * factorial(n - 1);`, al volver todavía falta
+multiplicar por `n`.
+
+</Esencial>
+
+<NotaAdhesiva giro="derecha">
+  Una llamada de cola se podría reemplazar por un ciclo sin pila extra, y algunos compiladores lo
+  hacen al optimizar. El estándar de C++ no lo exige: no cuentes con ello.
+</NotaAdhesiva>
+
+### Múltiple y anidada
+
+<Esencial>
+
+`fib` es <Clave significa="Cada ejecución hace dos o más llamadas recursivas, como fib y hanoi. Las llamadas forman un árbol.">múltiple</Clave>: hace dos llamadas y forma el árbol de 1.2.2. En la <Clave significa="Uno de los argumentos de la llamada recursiva es otra llamada recursiva, que se resuelve primero.">recursión anidada</Clave>, un
+argumento de la llamada es otra llamada, como en la función de Ackermann:
+
+```cpp
+    return ackermann(m - 1, ackermann(m, n - 1));
+```
+
+Primero se resuelve `ackermann(m, n - 1)`; con lo que devuelve recién se hace la llamada de afuera.
+
+</Esencial>
+
+La función de Ackermann crece muy rápido: `ackermann(3, 3)` ya vale 61 y hace miles de llamadas, y
+con `m = 4` solo `n = 0` es práctico: desde `n = 1` hace miles de millones de llamadas o desborda
+la pila. Por eso el `main.cpp` del ejercicio pone topes
+chicos.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/tipos" />
+
+## 1.2.4 Programas recursivos
+
+<Esencial>
+
+Todos los programas de la unidad se escriben con la misma receta:
+
+1. El caso base: `if (…) { return …; }`.
+2. La llamada con el problema más chico.
+3. Lo que se hace con el valor que devuelve.
+4. Probarlo a mano con 2 o 3 valores chicos, dibujando la pila.
+
+</Esencial>
+
+### Factorial y potencia
+
+<AntesDelTeclado
+  entra="Entran n (0 a 12), una base (-9 a 9) y un exponente (0 a 9). Salen n! y la potencia."
+  memoria="Todo en la pila: un marco por llamada con su propio n (o base y exponente). factorial(4) llega a tener cuatro marcos de factorial encima de main."
+  trampa="Un caso base con n == 1, que con 0 no se alcanza. Y olvidar el return delante de n * factorial(n - 1)."
+  dibujo="Tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve."
+  figura="pila-factorial"
+/>
+
+<Esencial>
+
+`factorial(n)` hace `n` llamadas (una si `n` es 0) y `potencia(b, e)` hace `e + 1`: las dos son
+O(n) en tiempo y usan O(n) marcos de pila. `main` no deja pasar más de 12, porque 13! ya no cabe en
+un `int` de 32 bits.
+
+</Esencial>
+
+Aquí tienes el ejercicio completo. El núcleo de examen son las dos funciones.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/factorial-potencia" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-2-recursividad/factorial-potencia" />
+
+<Margen titulo="Una potencia más rápida">
+  Como b elevado a e es (b elevado a e/2) al cuadrado cuando e es par, se puede llamar con e/2 en
+  vez de e − 1. Así hacen falta unas log₂(e) llamadas en lugar de e. Es una buena variante para
+  practicar.
+</Margen>
+
+### Fibonacci recursivo contra iterativo
+
+<Esencial>
+
+`fib` suma 1 a `llamadas` en cada llamada. El contador va **por referencia** (`int& llamadas`):
+todos los marcos suman en la misma variable de `main`. `fibIterativo` guarda solo los dos últimos
+valores y avanza uno por vuelta.
+
+</Esencial>
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/fibonacci" esencial />
+
+### Suma y máximo de un arreglo
+
+<Esencial>
+
+La suma de los `n` primeros es el último, `*(a + n - 1)`, más la suma de los `n - 1` primeros; con
+`n == 0` es 0. El máximo compara el último con el mayor de los `n - 1` primeros; con `n == 1` es el
+único. El arreglo **no se copia**: todos los marcos reciben el mismo puntero `a` y un `n` menor.
+
+</Esencial>
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/arreglo-recursivo" esencial />
+
+### Palíndromo
+
+<Esencial>
+
+Una palabra es palíndromo si su primera y su última letra son iguales y lo de en medio también es
+palíndromo. Los dos casos base: los índices se cruzan o se encuentran (`izquierda >= derecha`), o
+hay dos letras distintas. Compara hasta la mitad: unas n/2 llamadas para n letras.
+
+</Esencial>
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/palindromo" esencial />
+
+### Torres de Hanói
+
+<Esencial>
+
+Hay tres postes (origen, auxiliar y destino) y `n` discos de distinto tamaño en el origen, el más
+grande abajo. Hay que llevarlos al destino moviendo un disco por vez y sin poner nunca uno grande
+sobre uno chico. La solución recursiva tiene tres pasos:
+
+1. Llevar los `n - 1` de arriba al auxiliar: `hanoi(n - 1, origen, auxiliar, destino)`.
+2. Mover el disco `n`, que quedó solo, al destino.
+3. Llevar los `n - 1` del auxiliar al destino: `hanoi(n - 1, auxiliar, destino, origen)`.
+
+</Esencial>
+
+<Formula
+  descripcion="Los movimientos para n discos son dos veces los de n menos 1 más uno, con un movimiento para un disco: en total, 2 elevado a n, menos 1."
+  esencial
+>
+  T(n) = 2 · T(n − 1) + 1, T(1) = 1 ⇒ T(n) = 2ⁿ − 1
+</Formula>
+
+Recorre los movimientos de tres discos: la lista de llamadas muestra las que siguen en la pila en
+cada momento.
+
+<Hanoi titulo="Tres discos: hanoi(3, A, C, B)" discos={3} esencial />
+
+<Critico>
+
+Hanói es O(2ⁿ): cada disco más duplica los movimientos. Con 20 discos son más de un millón. La pila,
+en cambio, nunca tiene más de `n` marcos de `hanoi`.
+
+</Critico>
+
+El código completo: `hanoi` muestra cada movimiento y devuelve cuántos hizo. El núcleo de examen es
+`hanoi`.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/hanoi" esencial />
+
+<Figura pie="Cuánto cuesta cada programa de la unidad: llamadas, marcos de pila y tiempo.">
+
+| Programa                     | Llamadas           | Marcos en la pila, a lo sumo | Tiempo      |
+| ---------------------------- | ------------------ | ---------------------------- | ----------- |
+| `factorial(n)`               | n (1 si n = 0)     | n (1 si n = 0)               | O(n)        |
+| `potencia(b, e)`             | e + 1              | e + 1                        | O(e)        |
+| `sumar(a, n)`                | n + 1              | n + 1                        | O(n)        |
+| `maximo(a, n)`               | n                  | n                            | O(n)        |
+| `esPalindromo`, con n letras | hasta ⌊n/2⌋ + 1    | hasta ⌊n/2⌋ + 1              | O(n)        |
+| `fib(n)`                     | 2 · fib(n + 1) − 1 | n (1 si n = 0)               | exponencial |
+| `hanoi(n, …)`                | 2ⁿ − 1             | n                            | O(2ⁿ)       |
+
+</Figura>

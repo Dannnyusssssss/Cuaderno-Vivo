@@ -1,0 +1,3 @@
+Palabra sin espacios (fin para salir): Demasiado larga: como maximo 30 letras.
+Palabra sin espacios (fin para salir): 
+No hay mas datos.

@@ -1,0 +1,6 @@
+Palabra sin espacios (fin para salir): a es palindromo.
+Palabra sin espacios (fin para salir): abba es palindromo.
+Palabra sin espacios (fin para salir): abca no es palindromo.
+Palabra sin espacios (fin para salir): Ana no es palindromo.
+Palabra sin espacios (fin para salir): ab no es palindromo.
+Palabra sin espacios (fin para salir): Fin.

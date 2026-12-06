@@ -1,0 +1,23 @@
+{
+  "titulo": "Fibonacci recursivo contra iterativo, contando llamadas",
+  "nivel": "intermedio",
+  "enunciado": "Escribe en Fibonacci.h y Fibonacci.cpp dos funciones que calculan el número de Fibonacci n (fib(0) = 0, fib(1) = 1 y fib(n) = fib(n - 1) + fib(n - 2)): fib, recursiva, que suma 1 a un contador recibido por referencia en cada llamada, y fibIterativo, con un ciclo, que cuenta sus vueltas. En main.cpp, pide n (0 a 25) hasta que se escriba -1 y muestra, para cada n, el resultado de las dos con cuántas llamadas y cuántas vueltas hicieron.",
+  "archivos": ["Fibonacci.h", "Fibonacci.cpp", "main.cpp"],
+  "nucleo": ["fib", "fibIterativo"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "fib(5) = 5 con 15 llamadas y 4 vueltas; fib(10) = 55 con 177 llamadas y 9 vueltas."
+    },
+    {
+      "id": "2",
+      "descripcion": "Los casos base fib(0) y fib(1) (una sola llamada, cero vueltas), texto y 26 que se vuelven a pedir, y fib(2).",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "El tope, fib(25) = 75025: 242785 llamadas contra 24 vueltas; después la entrada se acaba.",
+      "borde": true
+    }
+  ]
+}

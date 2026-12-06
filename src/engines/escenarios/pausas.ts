@@ -286,3 +286,52 @@ export const PAUSAS_VECTOR_CRECE: readonly PausaPrediccion[] = [
     correcta: 0,
   },
 ];
+
+/** factorial (1.2): al entrar en la primera llamada y en el caso base (las dos líneas se ejecutan con cualquier n). */
+export const PAUSAS_FACTORIAL: readonly PausaPrediccion[] = [
+  {
+    linea: 5,
+    pregunta: 'main acaba de llamar a factorial. ¿Dónde está el n que usa esta llamada?',
+    opciones: [
+      {
+        texto: 'En main: factorial usa la misma variable n',
+        porque:
+          'n es un parámetro por valor: factorial recibe una copia en su propio marco. Lo que haga con ella no toca a main.',
+      },
+      {
+        texto: 'En el heap, porque la función es recursiva',
+        porque:
+          'Aquí no hay ningún new: los parámetros viven en la pila, en el marco de la llamada, sea recursiva o no.',
+      },
+      {
+        texto: 'En un marco nuevo, apilado encima del de main',
+        porque:
+          'Cada llamada apila un marco con sus parámetros. Este n es de esta llamada; las siguientes tendrán el suyo, cada una en su marco.',
+      },
+    ],
+    correcta: 2,
+  },
+  {
+    linea: 6,
+    pregunta:
+      'La recursión llegó al caso base y va a hacer return 1. ¿Qué pasa con los marcos que hay debajo?',
+    opciones: [
+      {
+        texto: 'Siguen en la pila, cada uno esperando el valor que le falta',
+        porque:
+          'Ninguno terminó: cada uno se quedó esperando el resultado de la llamada que hizo. Ahora se resuelven de arriba abajo, cada uno con su propio n.',
+      },
+      {
+        texto: 'Ya terminaron: se borraron al hacer su llamada',
+        porque:
+          'Un marco sale de la pila solo cuando su función termina con return. Al llamar, el marco se queda y el nuevo se apila encima.',
+      },
+      {
+        texto: 'Se vuelven a ejecutar desde la primera línea',
+        porque:
+          'Cada marco recuerda en qué línea iba (su línea de retorno) y sigue desde ahí, con su propio n. No empieza de nuevo.',
+      },
+    ],
+    correcta: 0,
+  },
+];

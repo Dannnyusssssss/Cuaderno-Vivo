@@ -124,12 +124,14 @@ describe('pausas del registro de escenarios', () => {
     ),
   );
 
-  it('los escenarios aprobados tienen tres pausas cada uno, y ningún otro', () => {
+  it('los escenarios aprobados tienen sus pausas (tres, o dos en factorial), y ningún otro', () => {
     expect(conPausas.map((c) => [c.id, c.v.pausas?.length])).toEqual([
       ['nodo-cadena/correcto', 3],
       ['memoria-basica/correcto', 3],
       ['arreglo-copia/correcto', 3],
       ['vector-crece/correcto', 3],
+      // Solo dos líneas de factorial se ejecutan con cualquier n (con 0 o 1 no hay vuelta).
+      ['pila-recursion/factorial', 2],
     ]);
   });
 
@@ -148,11 +150,13 @@ describe('pausas del registro de escenarios', () => {
     const limites = v.datos;
     expect(limites).toBeDefined();
     if (limites === undefined) return;
-    const { cantidad, min, max } = limites;
+    // Con un rango por valor (potencia: base y exponente), cada uno el suyo.
+    const rango = (i: number) => limites.porValor?.[i] ?? limites;
+    const { cantidad } = limites;
     const listas = [
-      Array.from({ length: cantidad }, () => min),
-      Array.from({ length: cantidad }, () => max),
-      Array.from({ length: cantidad }, (_, i) => (i % 2 === 0 ? min : max)),
+      Array.from({ length: cantidad }, (_, i) => rango(i).min),
+      Array.from({ length: cantidad }, (_, i) => rango(i).max),
+      Array.from({ length: cantidad }, (_, i) => (i % 2 === 0 ? rango(i).min : rango(i).max)),
     ];
     for (const datos of listas) {
       const lineas = generarPasos(v.construir(datos)).map((p) => p.linea);

@@ -1,0 +1,5 @@
+n para calcular n! (0 a 12): Entrada invalida: escribe un numero entero.
+n para calcular n! (0 a 12): Fuera de rango: va de 0 a 12.
+n para calcular n! (0 a 12): 0! = 1
+Base (-9 a 9): Fuera de rango: va de -9 a 9.
+Base (-9 a 9): Exponente (0 a 9): -3 elevado a 0 = 1

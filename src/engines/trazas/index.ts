@@ -394,6 +394,78 @@ export const TRAZAS = {
       },
     ],
   },
+  'factorial-pila': {
+    titulo: 'Traza a mano: la pila de factorial(4)',
+    escenario: 'pila-recursion',
+    variante: 'factorial',
+    datos: [4],
+    guia: {
+      anotar: [
+        'Un marco por llamada, apilado encima del que llama: factorial(4), factorial(3)… con su propio n.',
+        'Junto a cada marco, a qué línea vuelve; al volver, el valor que devuelve.',
+      ],
+      marcar: [
+        'Al llamar, dibuja un marco nuevo arriba; los de abajo quedan esperando, sin borrarse.',
+        'Al volver, tacha el marco de arriba y escribe con una flecha el valor que baja al de abajo.',
+      ],
+      comprobaciones: [
+        'La pila llega a tener tantos marcos de factorial como valores de n, de 4 a 1.',
+        'Al terminar no queda ningún marco de factorial y r vale 1 · 2 · 3 · 4.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 5,
+        vez: 3,
+        consulta: { tipo: 'valor', variable: 'n' },
+        pista:
+          'Cada llamada apila un marco con su propio n: la primera pregunta es en factorial(4), la segunda en factorial(3) y la tercera en factorial(2).',
+        errores: [
+          {
+            respuesta: '4',
+            significa:
+              'Ese es el n del primer marco. Cada llamada tiene su propio n y la pregunta se hace en el de arriba. Corrige: cuenta tres marcos.',
+          },
+          {
+            respuesta: '1',
+            significa:
+              'Ese es el caso base, la cuarta vez. Corrige: la tercera pregunta todavía no llega al final.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 6,
+        consulta: { tipo: 'valor', variable: 'n' },
+        pista:
+          'return 1 termina factorial(1): su marco sale de la pila. Arriba queda factorial(2), con su n, esperando ese 1.',
+        errores: [
+          {
+            respuesta: '1',
+            significa:
+              'Ese era el n de factorial(1), y su marco ya salió de la pila al volver. Corrige: tacha el marco de arriba y lee el n del que queda.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 9,
+        consulta: { tipo: 'valor', variable: 'r' },
+        pista:
+          'Al subir, cada marco multiplica su n por lo que recibe: 2 · 1 = 2, 3 · 2 = 6 y 4 · 6 = 24, que llega a r en main.',
+        errores: [
+          {
+            respuesta: '1',
+            significa:
+              'Ese 1 es lo que devuelve el caso base. Corrige: cada marco lo multiplica por su n al volver.',
+          },
+          {
+            respuesta: '4',
+            significa:
+              'Es el n de la primera llamada, no su resultado. Corrige: sigue el valor que sube marco a marco.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza>;
 
 export type IdTraza = keyof typeof TRAZAS;

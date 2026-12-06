@@ -1,0 +1,5 @@
+n (0 a 25, -1 para salir): fib(5) recursivo = 5 (llamadas: 15)
+fib(5) iterativo = 5 (vueltas del ciclo: 4)
+n (0 a 25, -1 para salir): fib(10) recursivo = 55 (llamadas: 177)
+fib(10) iterativo = 55 (vueltas del ciclo: 9)
+n (0 a 25, -1 para salir): Fin.

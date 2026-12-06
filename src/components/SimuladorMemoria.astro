@@ -28,6 +28,7 @@ import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
 import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarRelleno } from '../lib/relleno.ts';
+import { comprobarDatosVariante, rotuloTusDatos } from '../lib/tus-datos.ts';
 import {
   ETIQUETA_ENTRE_PREGUNTAS,
   MODO_INICIAL,
@@ -88,6 +89,8 @@ const variantes = lista.map((v) => {
       : [];
   const foco = opciones[0];
   const datos = v.datos;
+  if (datos !== undefined)
+    comprobarDatosVariante(datos, `SimuladorMemoria «${escenario}» (${v.id})`);
   const pasos = generarPasos(v.construir(datos?.porDefecto ?? []));
   validarPausas(
     v.pausas,
@@ -541,7 +544,7 @@ const MODOS = [
       {v.datos !== undefined && (
         <form class="sim__datos" data-sim-datos novalidate>
           <label class="sim__datos-etiqueta" for={`${id}-${v.id}-datos`}>
-            {`Tus datos: ${String(v.datos.cantidad)} enteros de ${String(v.datos.min)} a ${String(v.datos.max)}`}
+            {rotuloTusDatos(v.datos)}
           </label>
           <div class="sim__datos-fila">
             <input

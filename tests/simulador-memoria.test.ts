@@ -715,8 +715,11 @@ describe('isla del simulador', () => {
   });
 
   it('valida «tus datos» con el borde único antes de llegar al motor', () => {
-    expect(ISLA).toContain("from '../lib/validation.ts'");
-    expect(ISLA).toContain('validarListaEnteros(entrada.value');
+    expect(ISLA).toContain("from '../lib/tus-datos.ts'");
+    expect(ISLA).toContain('validarTusDatos(entrada.value');
+    const tusDatos = readFileSync('src/lib/tus-datos.ts', 'utf8');
+    expect(tusDatos).toContain("from './validation.ts'");
+    expect(tusDatos).toContain('validarListaEnteros(entrada');
   });
 
   it('nunca arranca solo: al montar solo elige la variante, sin reproducir', () => {

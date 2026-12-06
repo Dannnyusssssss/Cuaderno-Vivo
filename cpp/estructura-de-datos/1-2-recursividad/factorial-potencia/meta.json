@@ -1,0 +1,25 @@
+{
+  "titulo": "Factorial y potencia recursivos",
+  "nivel": "basico",
+  "enunciado": "Escribe dos funciones recursivas, declaradas en FactorialPotencia.h e implementadas en FactorialPotencia.cpp: factorial(n), con 0! = 1! = 1 como caso base y n! = n * (n - 1)! como caso recursivo, y potencia(base, exponente), con exponente 0 como caso base y base * potencia(base, exponente - 1) como caso recursivo. En main.cpp, lee n (0 a 12, porque 13! no cabe en un int) y muestra n!; después lee la base (-9 a 9) y el exponente (0 a 9) y muestra la potencia. Vuelve a pedir lo que no sea un número o esté fuera de rango.",
+  "archivos": ["FactorialPotencia.h", "FactorialPotencia.cpp", "main.cpp"],
+  "nucleo": ["factorial", "potencia"],
+  "casos": [
+    { "id": "1", "descripcion": "4! = 24 y 2 elevado a 5 = 32." },
+    {
+      "id": "2",
+      "descripcion": "Texto y valores fuera de rango que se vuelven a pedir; 0! = 1 y un exponente 0 dan el caso base directo.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Los extremos: 12! = 479001600 y -2 elevado a 9 = -512 (base negativa con exponente impar).",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "La entrada se acaba antes de la base: termina sin calcular la potencia.",
+      "borde": true
+    }
+  ]
+}

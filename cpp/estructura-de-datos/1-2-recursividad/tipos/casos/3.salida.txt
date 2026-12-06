@@ -1,0 +1,2 @@
+Numero para par o impar (0 a 1000): 1000 es par.
+m de Ackermann (0 a 3): n de Ackermann (0 a 3): ackermann(3, 3) = 61
