@@ -7,8 +7,11 @@
 // Sin JavaScript: el artefacto se desplaza por dentro y todas las explicaciones
 // se leen en orden a su lado (en celular, debajo). Con JavaScript, la isla
 // (src/islands/estudio.ts, carga diferida) deja ver solo la de la parte
-// elegida: clic, toque o ↑ ↓; el cursor encima solo la ilumina. La isla no
-// construye HTML: cambia atributos y mueve nodos que ya trae la página.
+// elegida: clic, toque o ↑ ↓; el cursor encima solo la ilumina. Esa cara viva
+// se pinta desde el principio y la elige el CSS (`scripting: enabled`), así el
+// bloque no cambia de alto al montarse; la isla solo conecta los eventos,
+// cambia atributos, mueve nodos que ya trae la página y mete la primera línea
+// de cada tramo en un <button>.
 // En celular, la explicación va bajo la línea tocada o, en el diagrama, justo
 // debajo del diagrama (en un SVG no cabe HTML bajo una parte).
 import { ESTUDIOS, esEstudioUml, esIdEstudio } from '../explicaciones/estudio/index.ts';
@@ -61,7 +64,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
       Diagrama de clases: {uml.clases}
     </p>
   )}
-  <p class="estudio__ayuda" data-estudio-ayuda hidden>
+  <p class="estudio__ayuda" data-estudio-ayuda>
     {uml === undefined
       ? 'Elige una línea con clic o toque, o con ↑ y ↓ con el foco en el código.'
       : 'Elige una parte del diagrama con clic o toque, o con ↑ y ↓ con el foco en el diagrama.'}
@@ -132,7 +135,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
   )}
 
   <div class="estudio__panel" data-estudio-panel>
-    <p class="estudio__vacio" data-estudio-vacio hidden>
+    <p class="estudio__vacio" data-estudio-vacio>
       Aquí aparece la explicación de la {uml === undefined ? 'línea' : 'parte'} que elijas.
     </p>
     {entradas.map((e) => (
@@ -172,11 +175,18 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
 <script>
   import { cargarIsla } from '../lib/cargar-isla.ts';
   // Carga perezosa: la isla se descarga cuando el Estudio se acerca a la pantalla.
+  // Si no llega, el bloque vuelve a su versión sin JS (data-sin-isla).
   const estudios = document.querySelectorAll<HTMLElement>('[data-estudio]');
   const montar = (el: HTMLElement): void => {
-    cargarIsla(import('../islands/estudio.ts'), (m) => {
-      m.montarEstudio(el);
-    });
+    cargarIsla(
+      import('../islands/estudio.ts'),
+      (m) => {
+        m.montarEstudio(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
   };
   if ('IntersectionObserver' in window) {
     const observador = new IntersectionObserver(
@@ -300,7 +310,37 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     color: var(--color-ink);
   }
 
-  .estudio__linea:focus-visible {
+  /*
+   * El botón de cada tramo (la isla mete en él la primera línea): ocupa las dos
+   * columnas de la línea con subgrid y no cambia nada a la vista. El foco se
+   * dibuja en la línea entera, como cuando la línea era el botón.
+   */
+  .estudio__linea > :global(.estudio__boton) {
+    appearance: none;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    white-space: inherit;
+    cursor: inherit;
+    /* El código se sigue pudiendo seleccionar y copiar (Firefox y Safari no dejan en un botón). */
+    user-select: text;
+  }
+
+  .estudio__linea > :global(.estudio__boton:focus-visible) {
+    outline: none;
+  }
+
+  .estudio__linea:has(> :global(.estudio__boton:focus-visible)) {
+    outline: var(--foco-grosor) solid var(--color-foco);
     outline-offset: -3px;
   }
 
@@ -416,9 +456,28 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
     font-size: 0.875em;
   }
 
-  /* Con JavaScript: solo la entrada de la parte elegida. */
-  .estudio[data-vivo] .estudio__entrada:not([data-activa]) {
+  /*
+   * Qué cara se ve (como el simulador y el Parsons, Hito 3.3 A1). Sin JS: todas
+   * las explicaciones, sin ayuda ni aviso. Con JS, la cara viva desde el primer
+   * pintado (ayuda, aviso y solo la entrada elegida): el bloque no cambia de
+   * alto al montarse la isla (CLS al recorrer, Hito 4 P1). Si la isla no carga
+   * (data-sin-isla), otra vez la de sin JS. El aviso lo oculta la isla con
+   * `hidden` al elegir.
+   */
+  .estudio__ayuda,
+  .estudio__vacio {
     display: none;
+  }
+
+  @media (scripting: enabled) {
+    .estudio:not([data-sin-isla]) .estudio__ayuda,
+    .estudio:not([data-sin-isla]) .estudio__vacio:not([hidden]) {
+      display: block;
+    }
+
+    .estudio:not([data-sin-isla]) .estudio__entrada:not([data-activa]) {
+      display: none;
+    }
   }
 
   .estudio__debajo {
@@ -464,8 +523,10 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
       max-block-size: var(--alto-estudio);
       overflow-y: auto;
     }
+  }
 
-    .estudio[data-vivo] .estudio__panel {
+  @media (min-width: 64rem) and (scripting: enabled) {
+    .estudio:not([data-sin-isla]) .estudio__panel {
       position: sticky;
       inset-block-start: var(--espacio-5);
       max-block-size: var(--alto-estudio);
@@ -474,8 +535,8 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
   }
 
   /* La misma frontera que la isla (`width < 64rem`): sin hueco entre las dos. */
-  @media (width < 64rem) {
-    .estudio[data-vivo] .estudio__panel {
+  @media (width < 64rem) and (scripting: enabled) {
+    .estudio:not([data-sin-isla]) .estudio__panel {
       display: none;
     }
   }
@@ -507,14 +568,15 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
       block-size: auto;
     }
 
-    .estudio[data-vivo] .estudio__panel,
-    .estudio[data-vivo] .estudio__entrada {
+    /* Con los mismos selectores que la cara viva, para ganarle. */
+    .estudio:not([data-sin-isla]) .estudio__panel,
+    .estudio:not([data-sin-isla]) .estudio__entrada:not([data-activa]) {
       display: grid;
     }
 
     /* (.estudio__debajo se imprime: en celular, la entrada elegida está ahí). */
-    .estudio__ayuda,
-    .estudio__vacio {
+    .estudio:not([data-sin-isla]) .estudio__ayuda,
+    .estudio:not([data-sin-isla]) .estudio__vacio:not([hidden]) {
       display: none;
     }
 

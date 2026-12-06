@@ -2,6 +2,7 @@
 // detienen el build, el HTML del componente y la lógica del teclado. Recoge
 // también los casos de «línea por línea», a la que sustituye.
 
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { etiquetas } from '../scripts/lib/dist.ts';
@@ -234,10 +235,10 @@ describe('Estudio (build)', () => {
     );
     // Las comillas invertidas salen como <code>, nunca como HTML del texto.
     expect(html).toMatch(/<code[^>]*>NODO_H<\/code>/);
-    // Sin JS: ayuda y aviso ocultos, código con foco propio, nada elegido.
-    expect(todas.find((e) => e.atributos.has('data-estudio-ayuda'))?.atributos.has('hidden')).toBe(
-      true,
-    );
+    // Ayuda y aviso sin `hidden`: los oculta el CSS sin JS y los muestra con JS
+    // desde el primer pintado (Hito 4 P1). Código con foco propio, nada elegido.
+    for (const pieza of ['data-estudio-ayuda', 'data-estudio-vacio'])
+      expect(todas.find((e) => e.atributos.has(pieza))?.atributos.has('hidden'), pieza).toBe(false);
     expect(
       todas.find((e) => e.atributos.has('data-estudio-artefacto'))?.atributos.get('tabindex'),
     ).toBe('0');
@@ -369,5 +370,74 @@ describe('tramoTrasToque', () => {
     expect(tramoTrasToque(null, 2)).toBe(2);
     expect(tramoTrasToque(1, 2)).toBe(2);
     expect(tramoTrasToque(2, 2)).toBeNull();
+  });
+});
+
+// Hito 4 P1: la cara viva sale del build (como el simulador, 3.3 A1) y las líneas
+// se eligen con un <button> real (Lighthouse: `li role="button"` dejaba el árbol
+// de accesibilidad mal formado). Pruebas de forma sobre el fuente.
+describe('Estudio: qué cara se ve y botones de las líneas (Hito 4 P1)', () => {
+  const componente = readFileSync('src/components/Estudio.astro', 'utf8');
+  const css = componente.split('<style>')[1] ?? '';
+  const isla = readFileSync('src/islands/estudio.ts', 'utf8');
+  const bloque = (cabecera: string): string => {
+    const inicio = css.indexOf(cabecera);
+    expect(inicio, cabecera).toBeGreaterThan(-1);
+    const resto = css.slice(inicio + cabecera.length);
+    return resto.slice(0, resto.search(/\n {2}\}\n/));
+  };
+
+  it('sin JS: ayuda y aviso ocultos; con JS (sin data-sin-isla): ayuda, aviso y solo la elegida', () => {
+    expect(css).toMatch(/\.estudio__ayuda,\s*\.estudio__vacio \{\s*display: none;/);
+    const conJs = bloque('@media (scripting: enabled) {');
+    expect(conJs).toMatch(/\.estudio:not\(\[data-sin-isla\]\) \.estudio__ayuda,/);
+    expect(conJs).toMatch(/\.estudio:not\(\[data-sin-isla\]\) \.estudio__vacio:not\(\[hidden\]\)/);
+    expect(conJs).toMatch(
+      /\.estudio:not\(\[data-sin-isla\]\) \.estudio__entrada:not\(\[data-activa\]\) \{\s*display: none;/,
+    );
+    // El panel de la cara viva no espera a la isla (antes dependía de [data-vivo]).
+    expect(bloque('@media (min-width: 64rem) and (scripting: enabled) {')).toMatch(
+      /\.estudio:not\(\[data-sin-isla\]\) \.estudio__panel \{\s*position: sticky;/,
+    );
+    expect(bloque('@media (width < 64rem) and (scripting: enabled) {')).toMatch(
+      /\.estudio:not\(\[data-sin-isla\]\) \.estudio__panel \{\s*display: none;/,
+    );
+    expect(css).not.toMatch(/\[data-vivo\] \.estudio__(entrada|panel)/);
+  });
+
+  it('al imprimir, todas las explicaciones (con los mismos selectores, después)', () => {
+    const impresion = css.slice(css.lastIndexOf('@media print {'));
+    expect(impresion).toMatch(
+      /\.estudio:not\(\[data-sin-isla\]\) \.estudio__entrada:not\(\[data-activa\]\) \{\s*display: grid;/,
+    );
+    expect(css.lastIndexOf('@media print {')).toBeGreaterThan(
+      css.indexOf('@media (scripting: enabled) {'),
+    );
+  });
+
+  it('si la isla no carga o falta una pieza del build, vuelve a la versión sin JS', () => {
+    expect(componente).toMatch(/el\.dataset\['sinIsla'\] = '';/);
+    expect(isla).toMatch(/raiz\.dataset\['sinIsla'\] = '';/);
+    expect(isla.match(/sinIsla\(\);/g)?.length).toBe(2);
+  });
+
+  it('el código usa un <button type="button"> por tramo; la lista sigue siendo lista', () => {
+    expect(isla).toContain("document.createElement('button')");
+    expect(isla).toContain("b.type = 'button'");
+    expect(isla).not.toContain("setAttribute('role', 'none')");
+    // role="button" solo para las partes del diagrama (en un SVG no cabe un <button>).
+    expect(isla).toMatch(/if \(esDiagrama\) b\.setAttribute\('role', 'button'\);/);
+    expect(isla).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML/);
+    // Espacio al soltar no vuelve a activar el botón (el keydown ya eligió).
+    expect(isla).toMatch(/addEventListener\('keyup'/);
+  });
+
+  it('el botón ocupa la línea con subgrid, sin aspecto propio, y el foco se dibuja en la línea', () => {
+    expect(css).toMatch(
+      /\.estudio__linea > :global\(\.estudio__boton\) \{[^}]*grid-template-columns: subgrid;[^}]*background: none;/,
+    );
+    expect(css).toMatch(
+      /\.estudio__linea:has\(> :global\(\.estudio__boton:focus-visible\)\) \{\s*outline: var\(--foco-grosor\) solid var\(--color-foco\);/,
+    );
   });
 });

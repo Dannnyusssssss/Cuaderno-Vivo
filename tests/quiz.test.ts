@@ -39,12 +39,16 @@ describe('Quiz (build)', () => {
     expect(radios.slice(4).every((r) => r.atributos.get('name') === 'quiz-u-p2')).toBe(true);
   });
 
-  it('sin JS: «Ver la respuesta» con la correcta y el porqué; «Comprobar» nace oculto', () => {
+  it('sin JS: «Ver la respuesta» con la correcta y el porqué; «Comprobar» sin hidden e inactivo', () => {
     expect(html).toContain('Correcta: Una dirección de memoria.');
     expect(html).toContain('Libera el bloque del heap; p sigue con la dirección');
     const vivos = etiquetas(html).filter((e) => e.atributos.has('data-quiz-vivo'));
     expect(vivos).toHaveLength(2);
-    expect(vivos.every((v) => v.atributos.has('hidden'))).toBe(true);
+    // Lo oculta el CSS sin JS y lo muestra con JS desde el primer pintado (Hito 4 P1).
+    expect(vivos.some((v) => v.atributos.has('hidden'))).toBe(false);
+    const comprobar = etiquetas(html).filter((e) => e.atributos.get('data-accion') === 'comprobar');
+    expect(comprobar).toHaveLength(2);
+    expect(comprobar.every((b) => b.atributos.get('aria-disabled') === 'true')).toBe(true);
     expect(etiquetas(html).filter((e) => e.atributos.has('style'))).toEqual([]);
   });
 
@@ -62,5 +66,30 @@ describe('isla del quiz (reglas)', () => {
   it('compara con el índice correcto del build y abre la explicación', () => {
     expect(fuente).toContain("getAttribute('data-correcta')");
     expect(fuente).toContain('respuesta.open = true');
+  });
+
+  it('al montar solo activa «Comprobar» (no lo muestra: ya viene pintado)', () => {
+    expect(fuente).toContain("comprobar.removeAttribute('aria-disabled')");
+    // Si falta una pieza, el quiz vuelve entero a la versión sin JS (sin botón muerto).
+    expect(fuente).toMatch(/raiz\.dataset\['sinIsla'\] = '';/);
+  });
+});
+
+describe('Quiz.astro: qué se ve (Hito 4 P1)', () => {
+  const componente = readFileSync('src/components/Quiz.astro', 'utf8');
+  const css = componente.split('<style>')[1] ?? '';
+  it('sin JS oculto; con JS (sin data-sin-isla) visible; al imprimir, oculto con el mismo selector', () => {
+    expect(css).toMatch(/\.quiz__vivo \{\s*display: none;/);
+    const conJs = css.slice(css.indexOf('@media (scripting: enabled) {'));
+    expect(conJs).toMatch(/\.quiz:not\(\[data-sin-isla\]\) \.quiz__vivo \{\s*display: flex;/);
+    const impresion = css.slice(css.lastIndexOf('@media print {'));
+    expect(impresion).toMatch(/\.quiz:not\(\[data-sin-isla\]\) \.quiz__vivo \{\s*display: none;/);
+    expect(css.lastIndexOf('@media print {')).toBeGreaterThan(
+      css.indexOf('@media (scripting: enabled) {'),
+    );
+  });
+
+  it('la carga perezosa vuelve a la versión sin JS si la isla falla', () => {
+    expect(componente).toMatch(/el\.dataset\['sinIsla'\] = '';/);
   });
 });

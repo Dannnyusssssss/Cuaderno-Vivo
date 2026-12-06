@@ -1,13 +1,17 @@
-// Isla de «Estudio» (DESIGN.md §5). Monta sobre el HTML del build y nunca
-// construye HTML: cambia atributos (data-activa, aria-pressed, tabindex, role,
-// hidden) y mueve nodos que ya trae la página.
+// Isla de «Estudio» (DESIGN.md §5). Monta sobre el HTML del build, que ya
+// pinta la cara viva (el CSS la elige con `scripting: enabled`): cambia
+// atributos (data-activa, aria-pressed, tabindex, role, hidden), mueve nodos
+// que ya trae la página y, en el código, mete la primera línea de cada tramo en
+// un <button> (createElement; nunca HTML en texto).
 //
 // - El cursor encima solo ilumina la línea (CSS): no cambia el panel.
 // - Clic, toque, ↑ ↓ (Inicio, Fin) o Intro eligen la parte; tocar la elegida o
 //   Esc la sueltan; Esc desde la explicación devuelve el foco al código.
-// - El artefacto es una sola parada de Tab: la primera línea (o parte del
-//   diagrama) de cada tramo es un botón con tabindex itinerante; la lista de
-//   líneas deja de anunciarse como lista y el SVG deja de ser una imagen.
+// - El artefacto es una sola parada de Tab: la primera línea de cada tramo
+//   lleva un <button> (en el diagrama, la primera parte es el botón) con
+//   tabindex itinerante. La lista de líneas sigue siendo lista (Hito 4 P1: un
+//   `li role="button"` dejaba el árbol de accesibilidad mal formado); el SVG
+//   deja de ser una imagen.
 // - En celular (< 64rem) la explicación se muestra bajo la línea tocada o, en
 //   el diagrama, justo debajo del diagrama.
 
@@ -18,6 +22,16 @@ const ESTRECHO = '(width < 64rem)';
 
 /** Una línea del código (<li>) o una parte del diagrama (<g> del SVG). */
 type Fila = HTMLElement | SVGElement;
+
+/** Mete el contenido de una línea en un <button> (mismo aspecto, por CSS) y lo devuelve. */
+function botonEnLinea(linea: HTMLElement): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'estudio__boton';
+  b.append(...linea.childNodes);
+  linea.append(b);
+  return b;
+}
 
 /**
  * Lo que se anuncia al elegir: «Línea 8, Atributo. `sig` guarda…» o, en el
@@ -39,6 +53,10 @@ function tramoDe(fila: Fila, total: number): number | null {
 
 export function montarEstudio(raiz: HTMLElement): void {
   if (raiz.dataset['vivo'] !== undefined) return;
+  // Sin una pieza del build, el bloque vuelve a su versión sin JS: se lee entero.
+  const sinIsla = (): void => {
+    raiz.dataset['sinIsla'] = '';
+  };
   const esDiagrama = raiz.dataset['estudioTipo'] === 'uml';
   const codigo = raiz.querySelector<HTMLElement>('[data-estudio-artefacto]');
   // La lista de líneas o el SVG del diagrama: lo que deja de anunciarse como tal.
@@ -47,46 +65,48 @@ export function montarEstudio(raiz: HTMLElement): void {
   const debajo = raiz.querySelector<HTMLElement>('[data-estudio-debajo]');
   const estado = raiz.querySelector<HTMLElement>('[data-estudio-estado]');
   const vacio = raiz.querySelector<HTMLElement>('[data-estudio-vacio]');
-  const ayuda = raiz.querySelector<HTMLElement>('[data-estudio-ayuda]');
-  // Sin estas piezas el bloque se queda como sin JS: se lee entero.
-  if (codigo === null || lista === null || panel === null || debajo === null || estado === null)
+  if (codigo === null || lista === null || panel === null || debajo === null || estado === null) {
+    sinIsla();
     return;
+  }
 
   const selectorFila = esDiagrama ? '.uml__parte' : '.estudio__linea';
   const filas = [...lista.querySelectorAll<Fila>(selectorFila)];
   const entradas = [...panel.querySelectorAll<HTMLElement>('[data-entrada]')];
   const total = entradas.length;
   const filasDe = (t: number): Fila[] => filas.filter((f) => f.dataset['tramo'] === String(t));
-  const botones = entradas.map((_, t) => filasDe(t)[0]);
-  if (total === 0 || botones.some((b) => b === undefined)) return;
-  const boton = (t: number): Fila | undefined => botones[t];
+  // La primera fila de cada tramo: donde va la explicación en celular.
+  const posibles = entradas.map((_, t) => filasDe(t)[0]);
+  if (total === 0 || posibles.some((c) => c === undefined)) {
+    sinIsla();
+    return;
+  }
+  const cabezas = posibles.filter((c): c is Fila => c !== undefined);
+  const cabeza = (t: number): Fila | undefined => cabezas[t];
 
   if (esDiagrama) {
     // Una imagen no tiene partes que se puedan elegir: el SVG pasa a ser un grupo
     // (con su título y su descripción) y cada botón se nombra con su etiqueta.
     // Las demás partes de un tramo las nombra ya la etiqueta de su botón.
     lista.setAttribute('role', 'group');
-    for (const f of filas) if (!botones.includes(f)) f.setAttribute('aria-hidden', 'true');
-  } else {
-    // Una lista solo admite elementos de lista: al volverse botones, la lista y
-    // sus demás filas dejan de anunciarse como tales (el código se lee igual).
-    lista.setAttribute('role', 'none');
-    debajo.setAttribute('role', 'none');
-    for (const f of filas) if (!botones.includes(f)) f.setAttribute('role', 'none');
+    for (const f of filas) if (!cabezas.includes(f)) f.setAttribute('aria-hidden', 'true');
   }
+  // Lo que recibe el foco: en el código, un <button> dentro de la línea; en el
+  // diagrama, la parte (en un SVG no cabe un <button>).
+  const botones: Fila[] = cabezas.map((c) =>
+    esDiagrama || !(c instanceof HTMLElement) ? c : botonEnLinea(c),
+  );
+  const boton = (t: number): Fila | undefined => botones[t];
   botones.forEach((b, t) => {
-    if (b === undefined) return;
     const etiqueta = b.dataset['etiqueta'];
     if (esDiagrama && etiqueta !== undefined) b.setAttribute('aria-label', etiqueta);
-    b.setAttribute('role', 'button');
+    if (esDiagrama) b.setAttribute('role', 'button');
     b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-controls', entradas[t]?.id ?? '');
     b.tabIndex = t === 0 ? 0 : -1;
   });
   // Las líneas llevan ahora el foco: el contenedor deja de ser parada de Tab.
   codigo.removeAttribute('tabindex');
-  ayuda?.removeAttribute('hidden');
-  vacio?.removeAttribute('hidden');
   raiz.dataset['vivo'] = '';
 
   let actual: number | null = null;
@@ -150,14 +170,14 @@ export function montarEstudio(raiz: HTMLElement): void {
     for (const f of filas)
       f.toggleAttribute('data-activa', t !== null && f.dataset['tramo'] === String(t));
     botones.forEach((b, i) => {
-      b?.setAttribute('aria-pressed', String(i === t));
-      if (b !== undefined) b.tabIndex = i === ultimo ? 0 : -1;
+      b.setAttribute('aria-pressed', String(i === t));
+      b.tabIndex = i === ultimo ? 0 : -1;
     });
     entradas.forEach((e, i) => {
       e.toggleAttribute('data-activa', i === t);
     });
     if (vacio !== null) vacio.hidden = t !== null;
-    const destino = t === null ? undefined : (fila ?? boton(t));
+    const destino = t === null ? undefined : (fila ?? cabeza(t));
     colocar(destino);
     panel.scrollTop = 0;
     // El foco va siempre a un botón (si no, tras un clic quedaría en el body y
@@ -170,7 +190,7 @@ export function montarEstudio(raiz: HTMLElement): void {
       else verEnCodigo(destino);
     }
     const entrada = t === null ? undefined : entradas[t];
-    const etiqueta = t === null ? undefined : boton(t)?.dataset['etiqueta'];
+    const etiqueta = t === null ? undefined : cabeza(t)?.dataset['etiqueta'];
     estado.textContent =
       entrada === undefined
         ? esDiagrama
@@ -216,6 +236,10 @@ export function montarEstudio(raiz: HTMLElement): void {
     }
   };
   codigo.addEventListener('keydown', alTeclado);
+  // Un <button> se activa con Espacio al soltar la tecla; el keydown ya eligió.
+  codigo.addEventListener('keyup', (evento) => {
+    if (evento.key === ' ' && evento.target instanceof HTMLButtonElement) evento.preventDefault();
+  });
   panel.addEventListener('keydown', alTeclado);
   // En el código, `debajo` vive dentro del artefacto (el evento ya llega); en el diagrama, fuera.
   if (esDiagrama) debajo.addEventListener('keydown', alTeclado);
@@ -224,7 +248,7 @@ export function montarEstudio(raiz: HTMLElement): void {
     // Si el foco estaba dentro de la entrada que se mueve, vuelve a su línea.
     const activo = document.activeElement;
     const enEntrada = activo !== null && activo.closest('[data-entrada]') !== null;
-    colocar(actual === null ? undefined : boton(actual));
+    colocar(actual === null ? undefined : cabeza(actual));
     if (enEntrada && actual !== null) boton(actual)?.focus({ preventScroll: true });
   });
 }

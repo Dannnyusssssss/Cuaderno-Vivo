@@ -141,21 +141,33 @@ function montarPanelMemoria(panel: HTMLElement): void {
 /** Monta el quiz: «Comprobar» marca la opción elegida y abre la explicación. */
 export function montarQuiz(raiz: HTMLElement): void {
   if (raiz.hasAttribute('data-montado')) return;
+  const preguntas = [...raiz.querySelectorAll<HTMLElement>('[data-pregunta]')];
+  const botonDe = (p: HTMLElement): HTMLElement | null =>
+    p.querySelector<HTMLElement>('[data-quiz-vivo] [data-accion="comprobar"]');
+  // El build ya pinta «Comprobar» (inactivo hasta montar). Si a una pregunta le
+  // faltara, el quiz entero vuelve a su versión sin JS antes de conectar nada,
+  // en vez de dejar un botón muerto a la vista.
+  if (preguntas.length === 0 || preguntas.some((p) => botonDe(p) === null)) {
+    console.error('Quiz: falta «Comprobar» en una pregunta; queda la versión sin JS.');
+    raiz.dataset['sinIsla'] = '';
+    return;
+  }
   raiz.setAttribute('data-montado', '');
-  for (const pregunta of raiz.querySelectorAll<HTMLElement>('[data-pregunta]')) {
-    const vivo = pregunta.querySelector<HTMLElement>('[data-quiz-vivo]');
+  for (const pregunta of preguntas) {
     const resultado = pregunta.querySelector<HTMLElement>('[data-resultado]');
     const respuesta = pregunta.querySelector<HTMLDetailsElement>('[data-quiz-respuesta]');
     const correcta = pregunta.getAttribute('data-correcta');
     const opciones = [...pregunta.querySelectorAll<HTMLElement>('[data-opcion]')];
-    if (vivo === null) continue;
-    vivo.hidden = false;
+    const comprobar = botonDe(pregunta);
+    if (comprobar === null) continue;
+    // Solo se conecta: ya está a la vista.
+    comprobar.removeAttribute('aria-disabled');
     // Al cambiar de opción, la marca anterior ya no vale.
     pregunta.addEventListener('change', () => {
       for (const o of opciones) o.removeAttribute('data-estado');
       anunciar(resultado, '');
     });
-    vivo.querySelector('[data-accion="comprobar"]')?.addEventListener('click', () => {
+    comprobar.addEventListener('click', () => {
       const elegida = pregunta.querySelector<HTMLInputElement>('input[type="radio"]:checked');
       for (const o of opciones) o.removeAttribute('data-estado');
       if (elegida === null) {

@@ -972,7 +972,7 @@ describe('Estudio', () => {
   });
 
   it.each(conEstudio)(
-    '%s: cada bloque nace sin nada elegido, con su ayuda oculta y una entrada por tramo',
+    '%s: cada bloque nace sin nada elegido, con su ayuda sin hidden y una entrada por tramo',
     (p) => {
       const html = leerTexto(DIST, p);
       expect(etiquetas(html).some((e) => e.atributos.has('data-activa'))).toBe(false);
@@ -986,7 +986,8 @@ describe('Estudio', () => {
         const todas = etiquetas(bloque);
         const ayudas = todas.filter((e) => e.atributos.has('data-estudio-ayuda'));
         expect(ayudas).toHaveLength(1);
-        expect(ayudas[0]?.atributos.has('hidden')).toBe(true);
+        // La muestra el CSS con JS desde el primer pintado (Hito 4 P1).
+        expect(ayudas[0]?.atributos.has('hidden')).toBe(false);
         expect(todas.filter((e) => e.atributos.has('data-estudio-estado'))).toHaveLength(1);
         const tramos = new Set(
           todas
@@ -1021,11 +1022,20 @@ describe('práctica', () => {
     for (const p of paginas) expect(leerTexto(DIST, p), p).not.toContain('⟦culpable⟧');
   });
 
-  it.each(paginasDeUnidad)('%s: práctica solo en Completo, con su parte viva oculta', (p) => {
+  it.each(paginasDeUnidad)('%s: práctica solo en Completo, con su parte viva lista', (p) => {
     const todas = etiquetas(leerTexto(DIST, p));
     const seccion = todas.find((e) => e.atributos.get('id') === 'practica');
     expect(seccion?.atributos.get('data-modos')).toBe('completo');
-    for (const vivo of ['data-huecos-vivo', 'data-quiz-vivo', 'data-traza-vivo']) {
+    // El quiz se pinta desde el build (Hito 4 P1), con «Comprobar» inactivo hasta montar.
+    const quiz = todas.filter((e) => e.atributos.has('data-quiz-vivo'));
+    expect(quiz.length).toBeGreaterThan(0);
+    expect(quiz.some((e) => e.atributos.has('hidden'))).toBe(false);
+    const comprobar = todas.filter((e) =>
+      e.atributos.get('class')?.split(' ').includes('quiz__accion'),
+    );
+    expect(comprobar.length).toBe(quiz.length);
+    expect(comprobar.every((e) => e.atributos.get('aria-disabled') === 'true')).toBe(true);
+    for (const vivo of ['data-huecos-vivo', 'data-traza-vivo']) {
       const partes = todas.filter((e) => e.atributos.has(vivo));
       expect(partes.length, vivo).toBeGreaterThan(0);
       expect(
