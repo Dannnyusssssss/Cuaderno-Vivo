@@ -183,3 +183,17 @@ export function tramosDelCodigo(
   }
   return opciones;
 }
+
+/**
+ * Lee el rango «desde-hasta» que el build escribe en cada botón de tramo. Devuelve
+ * null si no son dos enteros con 1 ≤ desde ≤ hasta (la isla, entonces, no monta).
+ */
+export function leerRangoTramo(
+  texto: string | undefined,
+): { readonly desde: number; readonly hasta: number } | null {
+  const m = /^([1-9]\d{0,4})-([1-9]\d{0,4})$/.exec(texto ?? '');
+  if (m === null) return null;
+  const desde = Number(m[1]);
+  const hasta = Number(m[2]);
+  return desde <= hasta ? { desde, hasta } : null;
+}

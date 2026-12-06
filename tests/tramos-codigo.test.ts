@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ESCENARIOS_MEMORIA, type Variante } from '../src/engines/escenarios/index.ts';
 import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
 import {
+  leerRangoTramo,
   contenidoDe,
   funcionesDelArchivo,
   textoFuera,
@@ -199,5 +200,30 @@ describe('tramosDelCodigo', () => {
     expect(tramos[0]?.antes).toBe(
       'Líneas 1–27: #include, TAM, MAX_ABS y leerEntero(). Elige «Archivo entero» para verlas.',
     );
+  });
+});
+
+describe('leerRangoTramo (lo que lee la isla del botón de tramo)', () => {
+  it('dos enteros con 1 ≤ desde ≤ hasta', () => {
+    expect(leerRangoTramo('28-62')).toEqual({ desde: 28, hasta: 62 });
+    expect(leerRangoTramo('7-7')).toEqual({ desde: 7, hasta: 7 });
+  });
+
+  it('rechaza lo que no es un rango válido (la isla no monta)', () => {
+    for (const malo of [
+      undefined,
+      '',
+      '3-',
+      '-3',
+      '0-5',
+      '9-3',
+      '1-2-3',
+      'a-b',
+      ' 1-2',
+      '1.5-2',
+      '123456-7',
+    ]) {
+      expect(leerRangoTramo(malo), String(malo)).toBeNull();
+    }
   });
 });

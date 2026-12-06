@@ -706,6 +706,12 @@ const MODOS = [
     --vivo-relleno: var(--espacio-5);
     --vivo-tras-cabecera: 0;
     display: grid;
+    /*
+     * minmax(0, 1fr) y no auto: la columna nunca crece hasta el mínimo de su contenido
+     * (la barra con el deslizador mide 280 px), así que a 320 px nada sale del bloque
+     * y la cabecera de borde a borde no pasa el borde de la página.
+     */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--espacio-4);
     margin-block: var(--espacio-7);
     padding: var(--vivo-relleno);
@@ -878,6 +884,7 @@ const MODOS = [
   /* --- Controles: fila principal, barra del paso, reproducción y mensaje --- */
   .sim__controles {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'pasos'
       'barra'

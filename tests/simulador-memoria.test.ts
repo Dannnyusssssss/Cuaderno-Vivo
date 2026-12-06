@@ -358,6 +358,8 @@ describe('SimuladorMemoria: controles, caja del código y tramos (Hito 3.3 A1, 3
       "lista.toggleAttribute('data-resumir', boton.dataset['resumir'] !== undefined);",
     );
     expect(isla).toContain("linea.toggleAttribute('data-fuera', n < desde || n > hasta);");
+    // Un rango de tramo roto en el build no oculta líneas sin aviso: la isla no monta.
+    expect(isla).toContain('tramo de código con un rango inválido');
     expect(isla).toContain('[data-sim-resumen]');
     // Los textos del tramo los escribe el build: la isla los copia con textContent.
     expect(isla).toContain("rangoCodigo.textContent = boton.dataset['rango'] ?? '';");
@@ -689,5 +691,49 @@ describe('isla del simulador', () => {
     expect(COMPONENTE).toContain('IntersectionObserver');
     expect(COMPONENTE).toContain("import('../islands/simulador-memoria.ts')");
     expect(COMPONENTE).not.toContain('is:inline');
+  });
+});
+
+// Cierre del Hito 3.4 (Lighthouse): sobre el resaltador no llegan a AA ni el
+// texto atenuado ni, en el papel de noche, el color de puntero; lo que cambió va
+// entero en text-dark (los pares «cambió» con text-dark se miden en contraste.ts).
+describe('lo que cambió en el paso, legible sobre el resaltador', () => {
+  const MEMORIA = readFileSync('src/styles/memoria.css', 'utf8');
+
+  it('todo su texto pasa a text-dark, salvo los errores', () => {
+    const regla =
+      /\.memoria\.memoria\s+:is\(\.var, \.campo, \.bloque\)\[data-cambio\]\s+:is\(([^)]*\([^)]*\)[^)]*)\)\s*\{\s*color: var\(--color-text-dark\);/.exec(
+        MEMORIA,
+      );
+    expect(regla, 'regla de lo que cambió').not.toBeNull();
+    for (const clase of ['.var__tipo', '.var__dir', '.var__valor', 'dd', '.bloque__dir']) {
+      expect(regla?.[1], clase).toContain(clase);
+    }
+    expect(regla?.[1]).toContain('.etiqueta:not(.etiqueta--error)');
+  });
+
+  it('la dirección de una variable va en el color de puntero (no atenuada)', () => {
+    expect(MEMORIA).toMatch(
+      /\.memoria\.memoria :is\(\.var__dir, \.bloque__dir, \[data-puntero\]\) \{\s*color: var\(--color-pointer\);/,
+    );
+    expect(MEMORIA).not.toMatch(
+      /:is\(\.var__tipo, \.var__dir\)\s*\{\s*color: var\(--color-muted-paper\)/,
+    );
+  });
+});
+
+// Cierre del Hito 3.4 (matriz a 320 px): con una columna auto, la barra del paso
+// (280 px de mínimo) ensanchaba la rejilla y la cabecera de borde a borde pasaba
+// el borde de la página.
+describe('el simulador cabe a 320 px', () => {
+  const COMPONENTE = readFileSync('src/components/SimuladorMemoria.astro', 'utf8');
+
+  it('el bloque y sus controles usan columnas minmax(0, 1fr), no auto', () => {
+    expect(COMPONENTE).toMatch(/\n  \.sim \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(COMPONENTE).toMatch(
+      /\n  \.sim__controles \{[^}]*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+    // El deslizador puede encoger.
+    expect(COMPONENTE).toMatch(/\.sim__rango \{[^}]*min-inline-size: 0;/);
   });
 });

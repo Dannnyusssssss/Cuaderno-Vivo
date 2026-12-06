@@ -30,6 +30,7 @@ import { TEXTO_TAPADO, textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarListaEnteros } from '../lib/validation.ts';
 import { dibujarFlechas, dibujarPaso } from './dibujo-memoria.ts';
 import { movimientoReducido } from './movimiento.ts';
+import { leerRangoTramo } from '../lib/tramos-codigo.ts';
 import { desplazamientoParaLinea } from '../lib/seguir-linea.ts';
 import {
   ETIQUETA_ENTRE_PREGUNTAS,
@@ -119,6 +120,12 @@ export function montarSimulador(raiz: HTMLElement): void {
     selectorVariantes === null
   ) {
     throw new Error(`Simulador «${id}»: falta un control del build.`);
+  }
+  // Cada tramo del código trae del build un rango válido; si no, mejor la cara estática.
+  for (const boton of raiz.querySelectorAll<HTMLElement>('[data-sim-tramo]')) {
+    if (leerRangoTramo(boton.dataset['simTramo']) === null) {
+      throw new Error(`Simulador «${id}»: tramo de código con un rango inválido.`);
+    }
   }
 
   let variante: Variante | undefined;
@@ -536,18 +543,10 @@ export function montarSimulador(raiz: HTMLElement): void {
   function elegirTramo(boton: HTMLButtonElement): void {
     const figura = boton.closest('figure');
     const lista = figura?.querySelector<HTMLElement>('[data-sim-lineas]');
-    const [desde, hasta] = (boton.dataset['simTramo'] ?? '').split('-').map(Number);
-    if (
-      figura === null ||
-      lista === null ||
-      lista === undefined ||
-      desde === undefined ||
-      hasta === undefined ||
-      !Number.isInteger(desde) ||
-      !Number.isInteger(hasta)
-    ) {
-      return;
-    }
+    // El rango ya se comprobó al montar (si no, la isla no monta).
+    const rango = leerRangoTramo(boton.dataset['simTramo']);
+    if (figura === null || lista === null || lista === undefined || rango === null) return;
+    const { desde, hasta } = rango;
     for (const b of figura.querySelectorAll('[data-sim-tramo]')) {
       b.setAttribute('aria-pressed', String(b === boton));
     }

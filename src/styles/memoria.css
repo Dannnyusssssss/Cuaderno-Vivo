@@ -108,7 +108,8 @@
   font-weight: var(--peso-texto-fuerte);
 }
 
-.memoria.memoria :is(.var__tipo, .var__dir) {
+/* El tipo, atenuado; la dirección de la variable va en el color de puntero (arriba). */
+.memoria.memoria .var__tipo {
   color: var(--color-muted-paper);
 }
 
@@ -161,6 +162,17 @@
   border-color: var(--materia-texto);
   background: var(--color-highlight);
   font-weight: var(--peso-texto-fuerte);
+}
+
+/*
+ * Sobre el resaltador no llegan a AA ni el texto atenuado ni, en el papel de
+ * noche, el color de puntero: todo el texto de lo que cambió pasa a text-dark
+ * (salvo los errores). Su texto sigue diciendo qué es cada cosa.
+ */
+.memoria.memoria
+  :is(.var, .campo, .bloque)[data-cambio]
+  :is(.var__tipo, .var__dir, .var__valor, dd, .bloque__dir, .etiqueta:not(.etiqueta--error)) {
+  color: var(--color-text-dark);
 }
 
 /* NULL: texto atenuado, sin flecha. */
