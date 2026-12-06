@@ -60,26 +60,26 @@ practica:
   bugs:
     - ejercicio: estructura-de-datos/1-1-tda/vector
       archivo: Vector.h
-      desde: 87
-      hasta: 96
-      titulo: 'Crecer sin perder nada'
-      pregunta: 'Este crecer debería pasar el Vector a un bloque del doble. Compila, pero tiene un fallo de memoria en una línea. ¿Cuál es?'
-      causa: 'delete[] nuevo libera el bloque recién llenado con la copia, y datos = nuevo guarda esa dirección ya liberada: datos queda colgante, el próximo agregar escribe en memoria liberada y el destructor la libera otra vez (doble liberación). El viejo nunca se libera: fuga. Hay que liberar el viejo, que sigue en datos: delete[] datos.'
+      desde: 69
+      hasta: 78
+      titulo: 'Una asignación que falla al terminar'
+      pregunta: 'Esta es la parte de operator= que copia. Compila y, después de v2 = v1, v2 muestra lo mismo que v1, pero al terminar main el programa se cae. ¿Qué línea falla?'
+      causa: 'datos = otro.datos copia el puntero, no el bloque: v2 apunta al mismo bloque que v1 (copia superficial). Cambiar uno cambia el otro, el bloque nuevo que se acaba de llenar queda sin nadie que lo libere (fuga) y al final los dos destructores liberan el mismo bloque (doble liberación). Hay que quedarse con la copia: datos = nuevo.'
       lineas:
-        - linea: 87
-          que: 'La cabecera: crecer es un método privado de Vector<T>, sin parámetros, que trabaja sobre datos, cantidad y capacidad. Es correcta.'
-        - linea: 88
-          que: 'Calcula el doble de la capacidad actual. Duplicar (y no sumar uno) es lo correcto: así crecer pasa pocas veces.'
-        - linea: 89
-          que: 'Pide al heap el bloque nuevo, del doble. Todavía no toca el viejo: es correcta.'
-        - linea: 91
-          que: 'Recorre los cantidad elementos guardados. Con el Vector lleno, cantidad es igual a la capacidad vieja: no se sale del bloque viejo.'
-        - linea: 92
-          que: 'Copia cada elemento del bloque viejo al nuevo, en la misma posición. Es correcta.'
-        - linea: 95
-          que: 'Guarda en datos la dirección del bloque nuevo. Va después del delete[]; mira si el bloque al que apunta sigue vivo.'
-        - linea: 96
-          que: 'Anota la capacidad nueva. Es correcta: no toca memoria.'
+        - linea: 70
+          que: 'Pide al heap un bloque nuevo con la capacidad del otro. Todavía no toca el propio: es correcta.'
+        - linea: 71
+          que: 'Recorre los cantidad elementos del otro, que caben en el bloque nuevo. Es correcta.'
+        - linea: 72
+          que: 'Copia cada elemento del otro al bloque nuevo, en la misma posición. Es correcta.'
+        - linea: 74
+          que: 'Libera el bloque que este Vector tenía antes de la asignación, que ya no se usa. Es correcta.'
+        - linea: 76
+          que: 'Copia la cantidad del otro. Es un int: copiarlo tal cual está bien.'
+        - linea: 77
+          que: 'Copia la capacidad del otro, la misma del bloque nuevo. Es correcta.'
+        - linea: 78
+          que: 'Devuelve el propio objeto por referencia, para poder encadenar a = b = c. Es correcta.'
 propuestos:
   - ejercicio: estructura-de-datos/1-1-tda/fraccion
     antes:
@@ -119,7 +119,7 @@ quiz:
       ]
     correcta: 0
     explicacion: 'Un TDA se define por lo que se puede hacer con él (su interfaz); la representación queda escondida en private. Una clase con todo público deja tocar los datos sin control, y «abstracto» aquí no significa clase abstracta con métodos virtuales ni algo que no se pueda programar: Fraccion, Conjunto y Vector son TDA reales.'
-  - pregunta: 'Vector<T> se declara en Vector.h y sus métodos se escriben en Vector.cpp, como una clase normal. ¿Qué pasa al compilar main.cpp y Vector.cpp juntos?'
+  - pregunta: 'Vector<T> se declara en Vector.h y sus métodos se escriben en Vector.cpp, cada uno con su template <typename T> encima, como en una clase normal. ¿Qué pasa al compilar main.cpp y Vector.cpp juntos?'
     opciones:
       [
         'Funciona igual que una clase normal',
@@ -340,8 +340,9 @@ mismo `.cpp`.
 
 Una plantilla usa lo que `T` sepa hacer. `Conjunto` compara con `==` y muestra con `<<`, así que
 funciona con `int`, `double` y `std::string`. También funcionaría con `Fraccion`, que en 1.1.3 recibe
-justo esos dos operadores. `Vector` (1.1.5) pide además que `T` tenga constructor sin argumentos
-(por `new T[n]`) y se pueda asignar con `=`.
+justo esos dos operadores. Las dos clases piden además que `T` tenga constructor sin argumentos y
+se pueda asignar con `=`: `Conjunto` construye sus cinco `T` al declarar el arreglo y asigna en
+`agregar`, y `Vector` (1.1.5) los crea con `new T[n]`.
 
 ## 1.1.3 Sobrecarga de operadores y funciones
 
@@ -549,8 +550,8 @@ del bloque viejo. Al revés, liberarías el bloque nuevo y el viejo quedaría pe
 
 </Figura>
 
-El simulador sigue `main.cpp` de `Vector` con cinco valores: mira cómo la capacidad pasa de 2 a 4 y
-de 4 a 8, y cómo cada bloque viejo queda liberado. Después vienen la copia, `operator=` y los
+El simulador sigue `main.cpp` de `Vector` con cinco valores: mira cómo cambia la capacidad cada vez
+que se llena, y cómo cada bloque viejo queda liberado. Después vienen la copia, `operator=` y los
 destructores. La variante «¿Y si crecer no libera el bloque viejo?» muestra la fuga.
 
 <SimuladorMemoria escenario="vector-crece" esencial />

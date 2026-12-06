@@ -69,41 +69,41 @@ practica:
   bugs:
     - ejercicio: estructura-de-datos/1-2-recursividad/factorial-potencia
       archivo: FactorialPotencia.cpp
-      desde: 3
-      hasta: 10
-      titulo: 'Un factorial que a veces no para'
-      pregunta: 'Este factorial da 24 con 4, pero main también deja pedir 0!. Compila sin avisos, y una línea hace que con 0 la recursión no termine. ¿Cuál es?'
-      causa: 'Con n = 0, n == 1 es falso: llama a factorial(-1), después a -2, -3… y n se aleja del caso base. La pila se llena y el programa se cae. El caso base tiene que cubrir también el 0: n <= 1.'
+      desde: 12
+      hasta: 19
+      titulo: 'Una potencia que se pasa'
+      pregunta: 'Esta potencia(base, exponente) compila sin avisos y siempre termina, pero con base 2 y exponente 3 da 16 en vez de 8. ¿Qué línea falla?'
+      causa: 'Al llegar a exponente 0 devuelve base en vez de 1, y cualquier número elevado a 0 vale 1. Como cada llamada de arriba multiplica por base, sobra una multiplicación: potencia(2, 3) = 2 · 2 · 2 · 2 = 16, y potencia(5, 0) da 5. El caso base tiene que devolver 1.'
       lineas:
-        - linea: 3
-          que: 'La cabecera: recibe n por valor, así que cada llamada tiene su propio n. Es correcta.'
-        - linea: 6
-          que: 'Devuelve 1, que es 0! y también 1!. Es correcta: el problema no es qué devuelve, sino cuándo llega aquí.'
-        - linea: 9
-          que: 'El caso recursivo: n por el factorial de n - 1. Achica el problema en 1 en cada llamada; es correcta.'
+        - linea: 12
+          que: 'La cabecera: recibe base y exponente por valor, así que cada llamada tiene los suyos. Es correcta.'
+        - linea: 14
+          que: 'Pregunta si el exponente llegó a 0, el caso más chico. Con exponente de 0 a 9 siempre se alcanza: es correcta.'
+        - linea: 18
+          que: 'El caso recursivo: base por la potencia con un exponente menos. Achica el problema en 1 en cada llamada; es correcta.'
     - ejercicio: estructura-de-datos/1-2-recursividad/palindromo
       archivo: Palindromo.cpp
       desde: 8
       hasta: 17
-      titulo: 'Un palíndromo que se pasa de largo'
-      pregunta: 'Este es el cuerpo de esPalindromo(palabra, izquierda, derecha). Dice bien que radar es palíndromo, pero con abba lee fuera de la palabra. ¿Qué línea falla?'
-      causa: 'Con un palíndromo de cantidad par de letras, izquierda y derecha nunca valen lo mismo: en abba pasan de 1 y 2 a 2 y 1, se cruzan y la función sigue hasta pedir palabra[-1], fuera de la palabra (comportamiento indefinido). Con izquierda >= derecha corta también cuando se cruzan.'
+      titulo: 'Un palíndromo demasiado exigente'
+      pregunta: 'Este es el cuerpo de esPalindromo(palabra, izquierda, derecha). Siempre termina y dice bien que abc no es palíndromo, pero con radar y con abba también dice que no. ¿Qué línea falla?'
+      causa: 'La llamada mueve solo la izquierda: derecha se queda en la última letra. En radar compara r con r y después a con r, otra vez contra la última, y devuelve false. Termina porque izquierda crece hasta alcanzar a derecha, pero compara pares equivocados. Los dos extremos tienen que acercarse: izquierda + 1 y derecha - 1.'
       lineas:
+        - linea: 8
+          que: 'El primer caso base: si los extremos se juntaron o se cruzaron, ya no queda nada que comparar. Es correcta.'
         - linea: 9
-          que: 'Si los extremos ya no tienen nada que comparar, la palabra es palíndromo: devolver true es correcto.'
+          que: 'Si no quedó nada por comparar, la palabra es palíndromo: devolver true es correcto.'
         - linea: 12
           que: 'Compara la letra de la izquierda con la de la derecha. Es correcta.'
         - linea: 13
           que: 'Si son distintas, ya no es palíndromo y no hace falta seguir. Es correcta.'
-        - linea: 16
-          que: 'La llamada de cola: los dos extremos se acercan un paso. Es correcta: achica el problema en dos letras.'
 propuestos:
   - ejercicio: estructura-de-datos/1-2-recursividad/factorial-potencia
     antes:
       entra: 'Entran n (0 a 12) y después una base (-9 a 9) y un exponente (0 a 9). Salen n! y la potencia.'
       memoria: 'Todo en la pila: un marco por llamada, cada uno con su propio n (o base y exponente). factorial(4) llega a tener cuatro marcos de factorial encima de main.'
       trampa: 'Un caso base con n == 1, que con 0 nunca se alcanza. Y olvidar el return delante de n * factorial(n - 1).'
-      dibujo: 'Tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve. factorial(1) es el caso base y está por devolver 1.'
+      dibujo: 'Para factorial(3), tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve. factorial(1) es el caso base y está por devolver 1.'
       figura: pila-factorial
     pistas:
       papel: 'Escribe la definición en dos renglones: n! = 1 si n <= 1, y n! = n · (n - 1)! si no. La potencia es igual: b elevado a 0 es 1, y b elevado a e es b por b elevado a e - 1.'
@@ -261,7 +261,7 @@ otra cuenta.
   descripcion="El factorial de n vale 1 si n es menor o igual que 1, y n por el factorial de n menos 1 en los demás casos."
   esencial
 >
-  n! = 1 si n ≤ 1 · n! = n · (n − 1)! si n > 1
+  n! = 1 si n ≤ 1; n! = n · (n − 1)! si n > 1
 </Formula>
 
 ### La pila de llamadas
@@ -337,7 +337,7 @@ Un caso base que **no se alcanza** es tan grave como no tener caso base. Con `if
 
 Los números de Fibonacci se definen con dos llamadas: `fib(0) = 0`, `fib(1) = 1` y
 `fib(n) = fib(n - 1) + fib(n - 2)`. Escrito tal cual, `fib(5)` llama a `fib(4)` y a `fib(3)`, pero
-`fib(4)` vuelve a llamar a `fib(3)`: el mismo cálculo se hace dos veces, y lo de más abajo muchas más. Con un ciclo que guarda los dos
+`fib(4)` vuelve a llamar a `fib(3)`: el mismo cálculo se hace dos veces, y los subproblemas de más abajo se repiten muchas más veces. Con un ciclo que guarda los dos
 últimos valores (`fibIterativo`, en 1.2.4) bastan n − 1 vueltas.
 
 </Esencial>
@@ -462,7 +462,7 @@ con `m = 4` solo `n = 0` es práctico: desde `n = 1` hace miles de millones de l
 la pila. Por eso el `main.cpp` del ejercicio pone topes
 chicos.
 
-<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/tipos" />
+<BloqueCodigo ejercicio="estructura-de-datos/1-2-recursividad/tipos" esencial />
 
 ## 1.2.4 Programas recursivos
 
@@ -483,14 +483,14 @@ Todos los programas de la unidad se escriben con la misma receta:
   entra="Entran n (0 a 12), una base (-9 a 9) y un exponente (0 a 9). Salen n! y la potencia."
   memoria="Todo en la pila: un marco por llamada con su propio n (o base y exponente). factorial(4) llega a tener cuatro marcos de factorial encima de main."
   trampa="Un caso base con n == 1, que con 0 no se alcanza. Y olvidar el return delante de n * factorial(n - 1)."
-  dibujo="Tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve."
+  dibujo="Para factorial(3), tres marcos sobre main: factorial(3), factorial(2) y factorial(1), cada uno con su n y la línea a la que vuelve."
   figura="pila-factorial"
 />
 
 <Esencial>
 
-`factorial(n)` hace `n` llamadas (una si `n` es 0) y `potencia(b, e)` hace `e + 1`: las dos son
-O(n) en tiempo y usan O(n) marcos de pila. `main` no deja pasar más de 12, porque 13! ya no cabe en
+`factorial(n)` hace `n` llamadas (una si `n` es 0) y `potencia(b, e)` hace `e + 1`: `factorial` es O(n)
+y `potencia`, O(e), en tiempo y en marcos de pila. `main` no deja pasar más de 12, porque 13! ya no cabe en
 un `int` de 32 bits.
 
 </Esencial>

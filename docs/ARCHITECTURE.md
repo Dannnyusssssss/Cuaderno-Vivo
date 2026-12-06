@@ -10,7 +10,7 @@ navegación, simulador de memoria, bloque de código y práctica); se amplía a 
 
 ```text
 cpp/                  Ejercicios de C++: un .h y un .cpp por clase (o por grupo de funciones), main.cpp, casos y meta.json por ejercicio (y, si se
-                      practica con huecos, <archivo>.huecos, que no se compila ni se publica)
+                      practica con huecos o con «Encuentra el bug», <archivo>.huecos y <archivo>.bug, que no se compilan ni se publican)
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon)
 scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
@@ -19,7 +19,7 @@ src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
   components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, PaginaUnidad, bloques del MDX…
   config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
-  content/            Contenido validado por esquema (hoy, las materias en JSON)
+  content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói), sus escenarios y las trazas a mano (registros cerrados)
@@ -269,6 +269,15 @@ flowchart LR
   isla (con respaldo en CSS a los 1,5 s); sin JavaScript se ve todo en modo Completo. Por eso su
   `<script>` va justo después del encabezado, antes que el de cualquier bloque: los módulos corren
   en el orden del documento, y al final de la página esperaría a los de simuladores y práctica.
+  Al terminar el build, `src/integraciones/precarga-modos.ts` añade a cada página un
+  `<link rel="modulepreload">` del módulo de los modos y de lo que importa, para que el modo se
+  aplique antes. Si la página llega con un ancla, el cuerpo espera además a las fuentes (con el
+  mismo tope de 1,5 s): así, al cambiar de fuente, el texto de encima no empuja la sección elegida.
+- **Hoja del código núcleo.** Al final de Repaso rápido, `HojaNucleo.astro` muestra el núcleo de
+  examen de cada ejercicio de la unidad, sacado del archivo real y sin comentarios:
+  `src/lib/hoja-nucleo.ts` parte cada `.h` y `.cpp` en sus elementos de primer nivel contando
+  llaves sobre el texto sin comentarios ni cadenas, y toma de cada símbolo su declaración y su
+  definición (en una plantilla, las que van debajo de la clase en el `.h`).
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
   esta misma página; no existe en el build.

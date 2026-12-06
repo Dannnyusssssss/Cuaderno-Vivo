@@ -10,7 +10,7 @@ int factorial(int n) {
 }
 
 int potencia(int base, int exponente) {
-    // Caso base: cualquier numero elevado a 0 vale 1.
+    // Caso base: con exponente 0 la recursion deja de bajar.
     if (exponente == 0) {
         return 1;
     }
