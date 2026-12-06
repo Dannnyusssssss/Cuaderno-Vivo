@@ -5,14 +5,16 @@
 // de subtemas (desde 80rem, columna fija a la izquierda), la
 // frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
 // errores típicos, el papel, la práctica (huecos, quiz, trazas y ejercicios
-// propuestos; solo en Completo), lo que hay que recordar, las tarjetas y las
-// esquinas de página hacia la unidad anterior y la siguiente.
+// propuestos; solo en Completo), lo que hay que recordar, las tarjetas, la hoja
+// del código núcleo (solo en Repaso rápido) y las esquinas de página hacia la
+// unidad anterior y la siguiente.
 //
 // Modos de lectura: cada sección dice en qué modos se ve (data-modos); en la
 // teoría, el modo Esencial deja solo los títulos y los bloques marcados
 // `esencial`. El modo lo pone la isla en <html> (data-modo); sin JS, Completo.
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
 import Abierto from '../layouts/Abierto.astro';
+import HojaNucleo from './HojaNucleo.astro';
 import Huecos from './Huecos.astro';
 import Parsons from './Parsons.astro';
 import EncuentraBug from './EncuentraBug.astro';
@@ -22,6 +24,7 @@ import Sello from './Sello.astro';
 import Traza from './Traza.astro';
 import { indiceDeMateria, textoEstadoUnidad, type UnidadDelSilabo } from '../lib/indice.ts';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
+import { hojaDeUnidad } from '../lib/hoja-nucleo.ts';
 import { DESCRIPCION_MODO, MODOS, NOMBRE_MODO } from '../lib/modos.ts';
 import { partirVineta } from '../lib/vinetas.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
@@ -62,6 +65,8 @@ const prerrequisitos = unidad.prerrequisitos.map((numero) => {
   return entrada;
 });
 const fecha = unidad.revisado.toISOString().slice(0, 10);
+// Hoja del código núcleo: de los propuestos con núcleo (un error detiene el build).
+const hoja = hojaDeUnidad(unidad.propuestos.map((p) => p.ejercicio));
 
 const CASO: Readonly<Record<'mejor' | 'promedio' | 'peor' | 'siempre', string>> = {
   mejor: 'Mejor caso',
@@ -362,6 +367,20 @@ const chips = (unidad.chips ?? []).map((c) => {
           ))}
         </ul>
       </section>
+
+      {hoja.length > 0 && (
+        <section
+          class="bloque hoja-nucleo"
+          id="hoja-nucleo"
+          aria-labelledby="hoja-nucleo-titulo"
+          data-modos="repaso"
+        >
+          <h2 class="bloque__titulo" id="hoja-nucleo-titulo">
+            Hoja del código núcleo
+          </h2>
+          <HojaNucleo hoja={hoja} />
+        </section>
+      )}
 
       {(anterior !== undefined || siguiente !== undefined) && (
         <nav
@@ -1149,7 +1168,12 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
   }
 
-  /* --- Modos de lectura (data-modo en <html>, lo pone la isla) --- */
+  /*
+   * --- Modos de lectura (data-modo en <html>, lo pone la isla) ---
+   * Completo es <html> sin data-modo (también sin JS): oculta lo que no lleva
+   * «completo» (la hoja del código núcleo, solo de Repaso rápido).
+   */
+  :global(:root:not([data-modo])) .unidad [data-modos]:not([data-modos~='completo']),
   :global(:root[data-modo='esencial']) .unidad [data-modos]:not([data-modos~='esencial']),
   :global(:root[data-modo='repaso']) .unidad [data-modos]:not([data-modos~='repaso']) {
     display: none;
@@ -1199,7 +1223,8 @@ const chips = (unidad.chips ?? []).map((c) => {
      * lectura + margen; el texto suelto (título, quiz, huecos, trazas y la guía
      * de los propuestos) sigue en 68 caracteres.
      */
-    .unidad__cuerpo > #practica {
+    .unidad__cuerpo > #practica,
+    .unidad__cuerpo > #hoja-nucleo {
       max-inline-size: none;
     }
 
@@ -1364,6 +1389,12 @@ const chips = (unidad.chips ?? []).map((c) => {
     .tarjetas__item,
     .trampas__item {
       break-inside: avoid;
+    }
+
+    /* La hoja del código núcleo empieza en una hoja aparte. */
+    .hoja-nucleo {
+      break-before: page;
+      margin-block-start: 0;
     }
   }
 </style>

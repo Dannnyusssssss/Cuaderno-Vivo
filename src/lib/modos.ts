@@ -22,7 +22,7 @@ export const NOMBRE_MODO: Readonly<Record<Modo, string>> = {
 export const DESCRIPCION_MODO: Readonly<Record<Modo, string>> = {
   completo: 'toda la unidad: la teoría entera, el papel, la práctica y las tarjetas.',
   esencial: 'la idea, lo básico de cada subtema y los errores típicos; sin práctica ni tarjetas.',
-  repaso: 'la frase, lo que tienes que recordar y las tarjetas; sin teoría.',
+  repaso: 'la frase, lo que tienes que recordar, las tarjetas y el código núcleo; sin teoría.',
 };
 
 /**

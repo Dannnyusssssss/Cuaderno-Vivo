@@ -18,7 +18,7 @@ import {
 import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
-import { CLASE_TOKEN } from '../../src/lib/tokenizador-cpp.ts';
+import { CLASE_TOKEN, tokenizar } from '../../src/lib/tokenizador-cpp.ts';
 import { SANGRIA_MAXIMA } from '../../src/lib/lineas-cpp.ts';
 import {
   cierreEstatico,
@@ -1213,6 +1213,74 @@ describe('escaneabilidad de la página de unidad', () => {
       'Cuándo usar el heap (new):',
       'Cuándo no:',
       'Costo:',
+    ]);
+  });
+});
+
+// Hito 4 P4 (DESIGN.md §5): la hoja del código núcleo va tras las tarjetas, solo
+// en Repaso rápido (Completo, también sin JS, la oculta), con el código sacado del
+// archivo real, sin comentarios, sin guardas ni #include, y sin controles.
+describe('hoja del código núcleo', () => {
+  it.each(paginasDeUnidad)('%s: tras las tarjetas, solo en Repaso, sin comentarios', (p) => {
+    const html = leerTexto(DIST, p);
+    const todas = etiquetas(html);
+    const secciones = todas.filter((e) => e.atributos.get('id') === 'hoja-nucleo');
+    expect(secciones).toHaveLength(1);
+    expect(secciones[0]?.nombre).toBe('section');
+    expect(secciones[0]?.atributos.get('data-modos')).toBe('repaso');
+    const inicio = html.indexOf('id="hoja-nucleo"');
+    expect(inicio).toBeGreaterThan(html.indexOf('id="tarjetas"'));
+    // La sección entera, hasta su propio cierre (lleva secciones dentro).
+    let fin = inicio;
+    for (let abiertas = 1; abiertas > 0;) {
+      const m = /<(\/?)section\b/g;
+      m.lastIndex = fin + 1;
+      const r = m.exec(html);
+      if (r === null) break;
+      abiertas += r[1] === '/' ? -1 : 1;
+      fin = r.index;
+    }
+    const hoja = html.slice(inicio, fin);
+    expect(html.slice(fin, fin + 10)).toBe('</section>');
+    expect(fin).toBeGreaterThan(html.lastIndexOf('hoja__fragmento'));
+    expect(hoja).toContain('Hoja del código núcleo');
+    expect(hoja.match(/class="hoja__ejercicio/g)?.length ?? 0).toBeGreaterThan(0);
+    expect(hoja.match(/class="hoja__codigo/g)?.length ?? 0).toBeGreaterThan(0);
+    // Solo código: sin comentarios (según el tokenizador), guardas ni #include; ni
+    // botones, descargas o estilos en línea.
+    const codigo = [...hoja.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)]
+      .map((m) =>
+        (m[1] ?? '')
+          .replace(/<[^>]+>/g, '')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&amp;/g, '&'),
+      )
+      .join('\n');
+    expect(tokenizar(codigo).filter((t) => t.tipo === 'comentario')).toEqual([]);
+    expect(codigo).not.toMatch(/^\s*#/m);
+    expect(hoja).not.toMatch(/<button|<a |download|style=/);
+    const css = todas
+      .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+      .map((e) =>
+        leerTexto(DIST, (e.atributos.get('href') ?? '').replace(/^\/Cuaderno-Vivo\//, '')),
+      )
+      .join('\n');
+    expect(css).toMatch(
+      /:root:not\(\[data-modo\]\)[^{}]*:not\(\[data-modos~=["']?completo["']?\]\)[^{}]*\{\s*display:\s*none/,
+    );
+  });
+
+  it('Unidad 0: intercambio, nodo-cadena y arreglo-copia, en ese orden', () => {
+    const html = leerTexto(DIST, 'materias/estructura-de-datos/0/index.html');
+    const hoja = html.slice(html.indexOf('id="hoja-nucleo"'));
+    const nucleos = [...hoja.matchAll(/class="hoja__nucleo[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(nucleos).toEqual([
+      'Núcleo: intercambiarValor(), intercambiarReferencia() e intercambiarPuntero().',
+      'Núcleo: la clase Nodo.',
+      'Núcleo: la clase Arreglo.',
     ]);
   });
 });

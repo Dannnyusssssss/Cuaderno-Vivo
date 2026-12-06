@@ -1,0 +1,161 @@
+---
+// Hoja del código núcleo (DESIGN.md §5, DOMAIN.md §5): el contenido de la
+// sección del mismo nombre de PaginaUnidad, que solo se ve en Repaso rápido.
+// Un apartado por ejercicio propuesto con núcleo; por cada símbolo, la
+// declaración del .h y la definición del .cpp, sacadas en el build de los
+// archivos reales y sin comentarios (src/lib/hoja-nucleo.ts): lo que se muestra
+// son los mismos tokens que compila check-cpp. Sin copiar ni descargar (eso está
+// en el código completo).
+//
+// Notación: las dos vistas van en el HTML y se ve la guardada (data-notacion en
+// <html>, que pone la isla del código completo; se importa aquí también por si
+// la unidad no tiene código completo: el módulo es el mismo y no se repite).
+import type { EjercicioHoja } from '../lib/hoja-nucleo.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  /** La hoja de la unidad (hojaDeUnidad), ya validada en el build. */
+  hoja: readonly EjercicioHoja[];
+}
+
+const { hoja } = Astro.props;
+if (hoja.length === 0) throw new Error('HojaNucleo: la unidad no tiene ejercicios con núcleo.');
+const id = (i: number) => `hoja-nucleo-${String(i + 1)}`;
+---
+
+<p class="hoja__guia">
+  Lo que suelen pedir escribir en el examen de esta unidad, tal como compila, sin los comentarios.
+  Al imprimir, empieza en una hoja aparte.
+</p>
+{hoja.map((e, i) => (
+  <section class="hoja__ejercicio" aria-labelledby={id(i)}>
+    <h3 class="hoja__nombre" id={id(i)}>
+      {e.titulo}
+    </h3>
+    <p class="hoja__nucleo">{e.nucleo}</p>
+    {e.fragmentos.map((f) => (
+      <figure class="hoja__fragmento">
+        <figcaption class="hoja__archivo">{f.rotulo}</figcaption>
+        {f.vistas.map((v) => <pre
+          class="hoja__codigo"
+          data-vista={v.vista}
+        ><code>{v.lineas.map((l) => <span class="linea-partida hoja__linea" data-sangria={String(l.sangria)}>{l.fragmentos.length === 0 ? ' ' : l.fragmentos.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</span>)}</code></pre>)}
+      </figure>
+    ))}
+  </section>
+))}
+
+<script>
+  import '../islands/bloque-codigo.ts';
+</script>
+
+<style>
+  .hoja__guia {
+    max-inline-size: var(--ancho-lectura-fijo);
+    margin: 0;
+    color: var(--color-muted-paper);
+  }
+
+  /* Cada ejercicio: filete paper-line encima y aire, como un apartado de la hoja. */
+  .hoja__ejercicio {
+    margin-block-start: var(--espacio-6);
+    padding-block-start: var(--espacio-5);
+    border-block-start: 1px solid var(--color-paper-line);
+  }
+
+  .hoja__nombre {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .hoja__nucleo {
+    margin: var(--espacio-1) 0 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .hoja__fragmento {
+    margin: var(--espacio-4) 0 0;
+  }
+
+  /* El mismo rótulo que el código completo (Codigo.astro, .codigo__archivo). */
+  .hoja__archivo {
+    margin-block-end: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  /*
+   * El código como el código completo (ink, mono, radio 14 px, filete en el papel
+   * de noche), pero sin desplazamiento: las líneas largas se parten con sangría
+   * colgante (.linea-partida de codigo.css).
+   */
+  .hoja__codigo {
+    margin: 0;
+    padding: var(--espacio-4) var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  .hoja__linea {
+    display: block;
+  }
+
+  /* Notación: sin JS (o con «punteros») se ve *(a + i). */
+  .hoja__codigo[data-vista='corchetes'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .hoja__codigo[data-vista='punteros'] {
+    display: none;
+  }
+
+  :global(:root[data-notacion='corchetes']) .hoja__codigo[data-vista='corchetes'] {
+    display: block;
+  }
+
+  @media (max-width: 48rem) {
+    .hoja__codigo {
+      padding-inline: var(--espacio-3);
+      font-size: 0.875rem;
+    }
+  }
+
+  /* En papel: tinta sobre blanco con un filete, sin colores de resaltado. */
+  @media print {
+    .hoja__ejercicio {
+      margin-block-start: var(--espacio-4);
+      padding-block-start: var(--espacio-3);
+    }
+
+    .hoja__nombre,
+    .hoja__nucleo,
+    .hoja__archivo {
+      break-after: avoid;
+    }
+
+    .hoja__codigo {
+      padding: var(--espacio-2) var(--espacio-3);
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      box-shadow: none;
+      color: var(--color-text-dark);
+      font-size: 9pt;
+      line-height: 1.4;
+    }
+
+    .hoja__codigo :global(span) {
+      color: inherit;
+    }
+  }
+</style>

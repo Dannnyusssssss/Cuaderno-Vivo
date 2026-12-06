@@ -154,6 +154,10 @@ describe('descripción del modo de lectura', () => {
     expect(PAGINA).toMatch(/id="teoria"[^>]*data-modos="completo esencial"/);
     expect(DESCRIPCION_MODO.esencial).toMatch(/sin práctica ni tarjetas/);
     expect(DESCRIPCION_MODO.repaso).toMatch(/sin teoría/);
+    // La hoja del código núcleo, solo en Repaso rápido (Hito 4 P4).
+    expect(PAGINA).toMatch(/id="hoja-nucleo"[^>]*data-modos="repaso"/);
+    expect(DESCRIPCION_MODO.repaso).toMatch(/el código núcleo/);
+    expect(DESCRIPCION_MODO.completo).not.toMatch(/núcleo/);
   });
 
   it('las tres van en el HTML, en una celda, y solo la del modo activo se ve', () => {
