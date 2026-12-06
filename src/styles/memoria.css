@@ -5,14 +5,24 @@
  * «Primera victoria» y «Antes de tocar el teclado». Las flechas no están aquí:
  * las pinta solo la isla, en una capa del simulador.
  *
- * Las reglas cuelgan de .memoria.memoria para no perder frente a los márgenes
- * genéricos de la teoría (.teoria :is(p, ul, …)), como cuando vivían dentro del
- * componente del simulador.
+ * Las reglas cuelgan de .memoria.memoria para no perder frente a estilos
+ * genéricos de la página, como cuando vivían dentro del componente del
+ * simulador; el margen de párrafo de la teoría ya no entra en el dibujo.
  */
 .memoria.memoria {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--espacio-4);
+}
+
+/*
+ * Párrafos y listas del dibujo sin márgenes de fábrica: la teoría ya no les
+ * pone el suyo (PaginaUnidad.astro) y cada pieza que necesita aire lo declara
+ * abajo (nombre del marco, cabecera del bloque, etiquetas). :where() deja esta
+ * base por debajo de todas esas reglas.
+ */
+.memoria.memoria :where(p, ul, ol) {
+  margin: 0;
 }
 
 /* Sin heap (el escenario no usa new): la pila sola, en todo el ancho. */
@@ -41,7 +51,7 @@
   background: var(--color-heap);
 }
 
-/* Con la zona delante: también como <p> gana a los márgenes de párrafo de la teoría. */
+/* El título de la zona («Pila», «Heap»): h4 en la cara viva y <p> en la estática. */
 .memoria.memoria .memoria__zona > .memoria__titulo {
   margin: 0;
   color: var(--color-stack-accent);

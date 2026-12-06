@@ -12,6 +12,7 @@
 
 import {
   CLAVE_MODO,
+  DESCRIPCION_MODO,
   MODOS,
   NOMBRE_MODO,
   cabeceraVisible,
@@ -52,7 +53,9 @@ function cambiar(modo: Modo): void {
   );
   aplicar(modo);
   escribir(CLAVE_MODO, modo);
-  if (estado !== null) estado.textContent = `Modo ${NOMBRE_MODO[modo]}.`;
+  if (estado !== null) {
+    estado.textContent = `Modo ${NOMBRE_MODO[modo]}: ${DESCRIPCION_MODO[modo]}`;
+  }
   if (actual === null) return;
   const destino = cabeceraVisible(
     lista.map((el) => el.id),

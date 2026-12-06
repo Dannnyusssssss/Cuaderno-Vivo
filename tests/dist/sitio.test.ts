@@ -1175,3 +1175,29 @@ describe('archivos de descarga del código', () => {
     }
   });
 });
+
+// Hito 3.5 B: escaneabilidad de la página de unidad, en el HTML publicado.
+describe('escaneabilidad de la página de unidad', () => {
+  it('cada unidad trae la línea de los tres modos dentro del selector', () => {
+    for (const p of paginasDeUnidad) {
+      const html = leerTexto(DIST, p);
+      const modos = etiquetas(html)
+        .filter((e) => e.atributos.has('data-modo-texto'))
+        .map((e) => e.atributos.get('data-modo-texto'));
+      expect(modos, p).toEqual(['completo', 'esencial', 'repaso']);
+      expect(html, p).toMatch(/aria-describedby="modos-descripcion"/);
+    }
+  });
+
+  it('las viñetas de «La idea» de la Unidad 0 llevan su rótulo en negrita', () => {
+    const html = leerTexto(DIST, 'materias/estructura-de-datos/0/index.html');
+    const idea = html.slice(html.indexOf('id="la-idea"'), html.indexOf('id="teoria"'));
+    const rotulos = [...idea.matchAll(/<strong[^>]*>([^<]*)<\/strong>/g)].map((m) => m[1]);
+    expect(rotulos.slice(0, 4)).toEqual([
+      'Idea central:',
+      'Cuándo usar el heap (new):',
+      'Cuándo no:',
+      'Costo:',
+    ]);
+  });
+});

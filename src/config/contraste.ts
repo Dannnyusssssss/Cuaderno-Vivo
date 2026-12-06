@@ -277,6 +277,14 @@ export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
     fondo: '--color-paper',
     minimo: 4.5,
   })),
+  // Título de «Claves de este subtema» y enlaces o código en línea dentro de una
+  // tarjeta (Hito 3.5 B): la materia sobre surface, que en noche es ink-soft.
+  ...TAPAS.map((tapa): ParContraste => ({
+    uso: `Noche: tapa ${NOMBRE_TAPA[tapa]}, texto sobre la tarjeta`,
+    texto: `--tapa-${tapa}-sobre-ink`,
+    fondo: '--color-surface',
+    minimo: 4.5,
+  })),
   {
     uso: 'Noche: texto con resaltador (clave activa, parte elegida del diagrama)',
     texto: '--color-text-dark',

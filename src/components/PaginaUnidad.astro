@@ -22,7 +22,8 @@ import Sello from './Sello.astro';
 import Traza from './Traza.astro';
 import { indiceDeMateria, textoEstadoUnidad, type UnidadDelSilabo } from '../lib/indice.ts';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
-import { MODOS, NOMBRE_MODO } from '../lib/modos.ts';
+import { DESCRIPCION_MODO, MODOS, NOMBRE_MODO } from '../lib/modos.ts';
+import { partirVineta } from '../lib/vinetas.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
 import { ruta } from '../lib/url.ts';
 import type { SlugMateria } from '../config/site.ts';
@@ -110,11 +111,13 @@ const chips = (unidad.chips ?? []).map((c) => {
           <span class="modos__etiqueta" aria-hidden="true">
             Modo de lectura
           </span>
+          {/* Cada botón lleva la línea del modo activo como descripción: se lee al enfocarlo. */}
           <div class="modos__opciones">
             {MODOS.map((m) => (
               <button
                 class="modos__opcion"
                 type="button"
+                aria-describedby="modos-descripcion"
                 data-modo-opcion={m}
                 aria-pressed={m === 'completo' ? 'true' : 'false'}
               >
@@ -142,6 +145,24 @@ const chips = (unidad.chips ?? []).map((c) => {
             Resaltar claves
           </button>
         </div>
+
+        {/*
+         * Qué muestra el modo activo, en su propia fila bajo los botones (así no
+         * ensancha el selector ni empuja «Resaltar claves»). Las tres líneas van en
+         * el HTML, en la misma celda, y el CSS deja visible la del data-modo de
+         * <html>: el alto es el de la más larga desde el primer pintado y aplicar
+         * el modo guardado no mueve el índice. Las ocultas (visibility) no se leen
+         * ni entran en la descripción del grupo. Sigue al selector: oculta mientras
+         * él lo está y, sin JS, no se ve (Completo).
+         */}
+        <p class="modos__descripcion" id="modos-descripcion">
+          {MODOS.map((m) => (
+            <span class="modos__texto" data-modo-texto={m}>
+              <span class="modos__nombre">{`${NOMBRE_MODO[m]}:`}</span>
+              {` ${DESCRIPCION_MODO[m]}`}
+            </span>
+          ))}
+        </p>
       </div>
     </header>
 
@@ -221,10 +242,18 @@ const chips = (unidad.chips ?? []).map((c) => {
         <h2 class="bloque__titulo" id="la-idea-titulo">
           La idea
         </h2>
+        {/* Cada viñeta con su rótulo («Idea central:», «Costo:»…) en negrita, para escanear. */}
         <ul class="lista">
-          {unidad.idea.map((linea) => (
-            <li>{linea}</li>
-          ))}
+          {unidad.idea.map(partirVineta).map((v) =>
+            v.encabezado === null ? (
+              <li>{v.resto}</li>
+            ) : (
+              <li>
+                <strong>{`${v.encabezado}:`}</strong>
+                {` ${v.resto}`}
+              </li>
+            ),
+          )}
         </ul>
         {chips.length > 0 && (
           <ul class="chips" aria-label="Datos clave">
@@ -477,7 +506,14 @@ const chips = (unidad.chips ?? []).map((c) => {
     border-inline-start: 3px solid transparent;
     border-radius: calc(var(--radio) / 2);
     color: var(--materia-texto);
+    /* Sin subrayado fijo (se escanea mejor); lo dicen la lista, el color y la zona de 44 px. */
+    text-decoration: none;
     text-underline-offset: 0.2em;
+  }
+
+  .unidad__subtemas a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
   }
 
   .unidad__subtemas ol a::before {
@@ -658,6 +694,56 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   /*
+   * Qué muestra el modo activo: una fila entera de los controles, con las tres
+   * líneas en la misma celda (alto fijo, el de la más larga) y solo la del modo
+   * activo visible. «inherit» y no «visible»: mientras el selector espera oculto
+   * a la isla, su línea también. Sigue al selector: sin él (sin JS), no se ve.
+   */
+  .modos__descripcion {
+    display: grid;
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .modos__texto {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  :global(:root:not([data-modo])) .modos__texto[data-modo-texto='completo'],
+  :global(:root[data-modo='esencial']) .modos__texto[data-modo-texto='esencial'],
+  :global(:root[data-modo='repaso']) .modos__texto[data-modo-texto='repaso'] {
+    visibility: inherit;
+  }
+
+  .modos__nombre {
+    color: var(--color-text-dark);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .modos[hidden] ~ .modos__descripcion {
+    display: none;
+  }
+
+  /*
+   * Celular: «Resaltar claves» ya no cabe junto a los modos (botones ≈ 338 px +
+   * 24 + 162 a 375 px) y baja de fila; la línea del modo pasa delante para
+   * quedar pegada a sus botones.
+   */
+  @media (max-width: 36rem) {
+    .modos__descripcion {
+      order: 1;
+    }
+
+    .claves-control {
+      order: 2;
+    }
+  }
+
+  /*
    * «Resaltar claves»: un interruptor (aria-pressed), con la misma pastilla que
    * los modos pero su propia marca: un cuadro que se llena con el amarillo del
    * resaltador y una ✓ al activarse (el estado no depende solo del color).
@@ -736,6 +822,19 @@ const chips = (unidad.chips ?? []).map((c) => {
     text-transform: uppercase;
   }
 
+  /*
+   * «La frase» como cita destacada: tarjeta sutil (surface, sin sombra) con el
+   * filete izquierdo de la materia; se separa del papel sin competir con los
+   * bloques vivos, que sí llevan sombra.
+   */
+  .frase {
+    padding: var(--espacio-4) var(--espacio-5) var(--espacio-5);
+    border: 1px solid var(--color-paper-line);
+    border-inline-start: 4px solid var(--materia-texto);
+    border-radius: var(--radio);
+    background: var(--color-surface);
+  }
+
   .frase__texto {
     margin: 0;
     font-family: var(--fuente-display);
@@ -751,6 +850,11 @@ const chips = (unidad.chips ?? []).map((c) => {
 
   .lista li + li {
     margin-block-start: var(--espacio-2);
+  }
+
+  /* El rótulo de cada viñeta de «La idea» (partirVineta), con el peso fuerte del sistema. */
+  .lista strong {
+    font-weight: var(--peso-texto-fuerte);
   }
 
   .chips {
@@ -844,13 +948,39 @@ const chips = (unidad.chips ?? []).map((c) => {
     font-weight: var(--peso-texto-fuerte);
   }
 
-  .teoria :global(:is(p, ul, ol, table, pre, figure, .definicion, .nota)) {
+  /*
+   * El dibujo de la memoria pone sus propios márgenes (memoria.css): este
+   * margen de párrafo empataba con sus reglas y, al ir después, les ganaba (16 px
+   * bajo cada marco, «Vacío…» y cabecera de bloque). :where() deja la
+   * especificidad como estaba para el resto de los bloques.
+   */
+  .teoria :global(:is(p, ul, ol, table, pre, figure, .definicion, .nota):where(:not(.memoria *))) {
     margin-block: 0 var(--espacio-4);
   }
 
   .teoria :global(code) {
     font-family: var(--fuente-codigo);
     font-size: 0.875em;
+  }
+
+  /*
+   * Código en línea en la prosa (párrafos, listas, tablas, definiciones, notas y
+   * claves): una cápsula sutil, en surface con filete, que en claro y en noche es
+   * más clara que el papel; el texto conserva su color (≥ 4,5:1 sobre surface,
+   * test). Fuera: el código en bloque y los bloques con fondo propio o de código
+   * (simulador, Estudio, código completo, fórmulas y dibujo de la memoria).
+   */
+  .teoria
+    :global(
+      :not(pre) > code:where(:not(:is(.sim, .estudio, .bloque-codigo, .formula, .memoria) *))
+    ) {
+    padding: 0.2em 0.35em;
+    border: 1px solid var(--color-paper-line);
+    border-radius: calc(var(--radio) / 3);
+    background: var(--color-surface);
+    box-decoration-break: clone;
+    /* Un trozo más ancho que la columna (a 320 px, «intercambiarReferencia(int&») se parte. */
+    overflow-wrap: break-word;
   }
 
   /* Código: fondo ink y mono (DESIGN.md §4.4). */
@@ -965,6 +1095,12 @@ const chips = (unidad.chips ?? []).map((c) => {
    */
   @media (scripting: enabled) {
     .modos[hidden] {
+      display: grid;
+      visibility: hidden;
+    }
+
+    /* Su línea descriptiva, igual: ocupa su sitio, invisible, hasta que la isla lo muestra. */
+    .modos[hidden] ~ .modos__descripcion {
       display: grid;
       visibility: hidden;
     }
@@ -1162,6 +1298,9 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     .modos,
+    .modos__descripcion,
+    /* También si se imprime antes de que corra la isla (gana a la regla de scripting). */
+    .modos[hidden] ~ .modos__descripcion,
     .claves-control,
     .esquinas,
     .unidad__subtemas .unidad__inicio,
@@ -1189,7 +1328,9 @@ const chips = (unidad.chips ?? []).map((c) => {
     }
 
     .modos__opcion[aria-pressed='true'],
-    .chip {
+    .chip,
+    .frase,
+    .teoria :global(:not(pre) > code) {
       background: none;
       color: var(--color-text-dark);
     }

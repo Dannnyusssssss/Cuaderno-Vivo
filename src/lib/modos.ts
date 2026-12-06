@@ -16,6 +16,16 @@ export const NOMBRE_MODO: Readonly<Record<Modo, string>> = {
 };
 
 /**
+ * Qué muestra cada modo, en una línea, bajo los botones (y en el aviso al
+ * cambiar). Debe coincidir con los `data-modos` de PaginaUnidad.astro (test).
+ */
+export const DESCRIPCION_MODO: Readonly<Record<Modo, string>> = {
+  completo: 'toda la unidad: la teoría entera, el papel, la práctica y las tarjetas.',
+  esencial: 'la idea, lo básico de cada subtema y los errores típicos; sin práctica ni tarjetas.',
+  repaso: 'la frase, lo que tienes que recordar y las tarjetas; sin teoría.',
+};
+
+/**
  * `cuaderno:v1:modo`: el modo de lectura, igual para todas las unidades.
  * «completo» es también lo que se ve sin JavaScript.
  */

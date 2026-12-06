@@ -55,12 +55,19 @@
   margin-block-end: 0;
 }
 
-/* --- Lista «Claves de este subtema» (la genera el build) --- */
+/*
+ * --- Lista «Claves de este subtema» (la genera el build) ---
+ * Tarjeta elevada discreta: la superficie y la sombra ligera de los bloques
+ * vivos, sin su banda de cabecera (no es algo que se experimente). Así no flota
+ * sobre el papel debajo de la nota adhesiva.
+ */
 .claves-subtema {
   margin-block: var(--espacio-6);
-  padding-block: var(--espacio-3) var(--espacio-4);
-  border-block-start: 1px solid var(--color-paper-line);
-  border-block-end: 1px solid var(--color-paper-line);
+  padding: var(--espacio-4) var(--espacio-5);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-ligera);
 }
 
 .claves-subtema__titulo {
@@ -138,6 +145,14 @@
   box-decoration-break: clone;
 }
 
+/*
+ * El código en línea de una clave deja ver el resaltador: sin esto, su cápsula
+ * (surface, PaginaUnidad.astro) tapaba el amarillo. Conserva el filete.
+ */
+:root[data-resaltar-claves] .teoria .clave code {
+  background: transparent;
+}
+
 /* Impresión: siempre en tinta plena y sin fondos. */
 @media print {
   :root[data-resaltar-claves]
@@ -152,5 +167,10 @@
   :root[data-resaltar-claves] .teoria .clave {
     padding-inline: 0;
     background: none;
+  }
+
+  .claves-subtema {
+    background: none;
+    box-shadow: none;
   }
 }

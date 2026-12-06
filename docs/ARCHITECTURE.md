@@ -244,6 +244,8 @@ flowchart LR
   ve (`data-modos`) y, en la teoría, Esencial deja los títulos y los bloques marcados `esencial`.
   La isla `src/islands/modos.ts` lee el modo guardado (`cuaderno:v1:modo`, `src/lib/modos.ts`),
   lo pone en `<html>`, muestra el selector y, al cambiar de modo, deja al lector en su sección.
+  Bajo los botones, una línea dice qué muestra el modo activo: las tres líneas vienen en el HTML
+  en la misma celda y el CSS deja visible la del modo de `<html>`, así su alto no cambia.
   Todo el contenido está en el HTML: cambiar de modo no descarga nada. Para que aplicar el modo
   guardado no mueva lo que ya se ve, con JavaScript el cuerpo de la unidad espera invisible a la
   isla (con respaldo en CSS a los 1,5 s); sin JavaScript se ve todo en modo Completo. Por eso su
