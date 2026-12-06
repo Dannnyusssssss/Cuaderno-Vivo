@@ -7,7 +7,9 @@ import {
   CLAVE_MODO,
   MODOS,
   NOMBRE_MODO,
+  TOPE_FUENTES_ANCLA_MS,
   cabeceraVisible,
+  esperarFuentes,
   seccionDelLector,
 } from '../src/lib/modos.ts';
 import { type Almacen, borrarTodo, claveCompleta, escribir, leer } from '../src/lib/storage.ts';
@@ -120,8 +122,43 @@ describe('cabeceraVisible', () => {
   });
 });
 
+// Hito 4 P3: al llegar con un ancla, el cuerpo espera también a las fuentes.
+describe('esperarFuentes', () => {
+  it('solo con un ancla y mientras alguna fuente siga cargando', () => {
+    expect(esperarFuentes('#0-4', 'loading')).toBe(true);
+    expect(esperarFuentes('#0-4', 'loaded')).toBe(false);
+    expect(esperarFuentes('', 'loading')).toBe(false);
+    // «#» solo no es un ancla.
+    expect(esperarFuentes('#', 'loading')).toBe(false);
+    expect(esperarFuentes('#0-4', 'otra cosa')).toBe(false);
+    // Sin document.fonts (undefined), no se espera.
+    expect(esperarFuentes('#0-4', undefined)).toBe(false);
+  });
+
+  it('el tope no pasa del respaldo CSS que muestra el cuerpo (si no, se vería antes de ir al ancla)', () => {
+    const pagina = readFileSync('src/components/PaginaUnidad.astro', 'utf8');
+    const respaldo = /animation: mostrar-cuerpo 0s ([\d.]+)s forwards;/.exec(pagina);
+    expect(respaldo, 'respaldo CSS del cuerpo').not.toBeNull();
+    expect(TOPE_FUENTES_ANCLA_MS).toBeLessThanOrEqual(Number(respaldo?.[1]) * 1000);
+  });
+
+  it('el tope es corto y finito: el cuerpo nunca se queda oculto', () => {
+    expect(Number.isInteger(TOPE_FUENTES_ANCLA_MS)).toBe(true);
+    expect(TOPE_FUENTES_ANCLA_MS).toBeGreaterThan(0);
+    expect(TOPE_FUENTES_ANCLA_MS).toBeLessThanOrEqual(1500);
+  });
+});
+
 describe('isla de modos', () => {
   const ISLA = readFileSync('src/islands/modos.ts', 'utf8');
+
+  it('con ancla espera a las fuentes con tope, y marca el modo listo una sola vez', () => {
+    expect(ISLA).toContain("'fonts' in document ? document.fonts.status : undefined");
+    expect(ISLA).toContain('esperarFuentes(location.hash, estadoFuentes)');
+    expect(ISLA).toContain('window.setTimeout(mostrar, TOPE_FUENTES_ANCLA_MS)');
+    expect(ISLA).toContain('document.fonts.ready.then(');
+    expect(ISLA).toMatch(/if \(mostrado\) return;\s*mostrado = true;/);
+  });
 
   it('no arma HTML ni toca el almacenamiento por fuera de storage.ts', () => {
     for (const prohibido of [

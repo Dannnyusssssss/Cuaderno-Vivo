@@ -8,14 +8,18 @@
 // Los scripts de módulo son diferidos: para que aplicar el modo guardado no mueva
 // lo que ya se veía, el CSS de la página mantiene invisible el cuerpo de la
 // unidad hasta que esta isla marca <html data-modo-listo> (con respaldo CSS a
-// los 1,5 s si la isla no corre).
+// los 1,5 s si la isla no corre). Al llegar con un ancla, la marca espera
+// además a las fuentes, con tope. El build precarga este módulo y lo que
+// importa (src/integraciones/precarga-modos.ts), para que llegue pronto.
 
 import {
   CLAVE_MODO,
   DESCRIPCION_MODO,
   MODOS,
   NOMBRE_MODO,
+  TOPE_FUENTES_ANCLA_MS,
   cabeceraVisible,
+  esperarFuentes,
   seccionDelLector,
   type Modo,
 } from '../lib/modos.ts';
@@ -94,9 +98,27 @@ if (control !== null) {
     });
   }
   control.hidden = false;
-  irAlAncla();
-  // El modo ya está aplicado: el CSS muestra el cuerpo de la unidad.
-  raiz.dataset['modoListo'] = '';
+  // El modo ya está aplicado: marcarlo hace que el CSS muestre el cuerpo. Una
+  // sola vez (la espera de las fuentes y su tope pueden llegar los dos).
+  let mostrado = false;
+  const mostrar = (): void => {
+    if (mostrado) return;
+    mostrado = true;
+    irAlAncla();
+    raiz.dataset['modoListo'] = '';
+  };
+  // Con un ancla, el cuerpo espera también a las fuentes (con tope): si no, su
+  // llegada recoloca lo que hay encima del ancla (lib/modos.ts, esperarFuentes).
+  const estadoFuentes = 'fonts' in document ? document.fonts.status : undefined;
+  if (esperarFuentes(location.hash, estadoFuentes)) {
+    const tope = window.setTimeout(mostrar, TOPE_FUENTES_ANCLA_MS);
+    void document.fonts.ready.then(() => {
+      window.clearTimeout(tope);
+      mostrar();
+    });
+  } else {
+    mostrar();
+  }
 
   // Otra pestaña cambió o borró el modo: se relee (validado) y se aplica.
   window.addEventListener('storage', (evento) => {

@@ -20,6 +20,11 @@ import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
 import { CLASE_TOKEN } from '../../src/lib/tokenizador-cpp.ts';
 import { SANGRIA_MAXIMA } from '../../src/lib/lineas-cpp.ts';
+import {
+  cierreEstatico,
+  MARCA_MODOS,
+  modulosDePagina,
+} from '../../src/integraciones/precarga-modos.ts';
 
 const DIST = join(process.cwd(), 'dist');
 
@@ -1209,5 +1214,44 @@ describe('escaneabilidad de la página de unidad', () => {
       'Cuándo no:',
       'Costo:',
     ]);
+  });
+});
+
+// Hito 4 P3: cada página con la isla de modos precarga su módulo y todo lo que
+// importa de forma estática, justo tras la meta de la CSP (LCP con ancla).
+describe('precarga de la isla de modos', () => {
+  it.each(paginasDeUnidad)('%s: modulepreload del módulo de modos y su cierre estático', (p) => {
+    const html = leerTexto(DIST, p);
+    const prefijo = '/Cuaderno-Vivo/_astro/';
+    const leer = (n: string): string => readFileSync(join(DIST, '_astro', n), 'utf8');
+    const entrada = modulosDePagina(html, prefijo).find((n) => leer(n).includes(MARCA_MODOS));
+    expect(entrada, 'módulo de la isla de modos').toBeDefined();
+    const esperado = cierreEstatico(entrada ?? '', leer).map((n) => prefijo + n);
+    expect(esperado.length).toBeGreaterThan(1);
+    const precargas = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(
+      (m) => m[1],
+    );
+    expect(precargas).toEqual(esperado);
+    // Comprobación independiente de la regex de la integración: todo "./x.js" que
+    // cite cada chunk precargado, salvo los import() dinámicos, también se precarga.
+    for (const h of precargas) {
+      const codigo = leer((h ?? '').slice(prefijo.length));
+      for (const m of codigo.matchAll(/(import\(\s*)?["']\.\/([^"']+\.js)["']/g)) {
+        if (m[1] !== undefined) continue;
+        expect(precargas, `${h ?? ''} cita ./${m[2] ?? ''}`).toContain(prefijo + (m[2] ?? ''));
+      }
+    }
+    for (const h of precargas)
+      expect(existsSync(join(DIST, (h ?? '').slice('/Cuaderno-Vivo/'.length)))).toBe(true);
+    // Justo después de la meta de la CSP (quedan bajo su política) y antes de las hojas.
+    expect(html).toMatch(
+      /<meta http-equiv="content-security-policy"[^>]*><link rel="modulepreload"/,
+    );
+    expect(html.indexOf('rel="modulepreload"')).toBeLessThan(html.indexOf('rel="stylesheet"'));
+  });
+
+  it('las páginas sin la isla de modos no precargan nada', () => {
+    for (const p of paginas.map(normalizarRuta).filter((x) => !PAGINA_UNIDAD.test(x)))
+      expect(leerTexto(DIST, p), p).not.toContain('rel="modulepreload"');
   });
 });

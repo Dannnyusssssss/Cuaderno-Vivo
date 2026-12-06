@@ -7,6 +7,7 @@ import { paginaDeEstilos } from './src/integraciones/pagina-estilos.ts';
 import { mdxCerrado } from './src/integraciones/mdx-cerrado.ts';
 import { anclasSubtema } from './src/integraciones/anclas-subtema.ts';
 import { clavesSubtema } from './src/integraciones/claves-subtema.ts';
+import { precargaModos } from './src/integraciones/precarga-modos.ts';
 
 // Directivas de la política de seguridad de contenido que se suman a las que
 // Astro genera con hashes (script-src y style-src). Solo recursos propios.
@@ -27,7 +28,9 @@ export default defineConfig({
   base: SITE.base,
   output: 'static',
   // El contenido MDX solo puede usar Markdown y los componentes registrados.
-  integrations: [mdx(), paginaDeEstilos()],
+  // Al terminar el build, cada página con la isla de modos precarga su módulo y
+  // sus importaciones estáticas (LCP al entrar por un ancla, Hito 4 P3).
+  integrations: [mdx(), paginaDeEstilos(), precargaModos()],
   // Sin barra de desarrollo: algunas de sus secciones consultan servicios externos.
   devToolbar: { enabled: false },
   markdown: {

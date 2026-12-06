@@ -36,6 +36,27 @@ export const CLAVE_MODO: DefinicionClave<Modo> = {
   porDefecto: 'completo',
 };
 
+/**
+ * Hasta cuánto (ms) espera el cuerpo de la unidad a las fuentes cuando la página
+ * llega con un ancla (Hito 4 P3); pasado el tope se muestra igual. No pasa del
+ * respaldo CSS que muestra el cuerpo aunque la isla no corra (1,5 s en
+ * PaginaUnidad.astro, test): con más, el CSS lo mostraría antes de ir al ancla.
+ */
+export const TOPE_FUENTES_ANCLA_MS = 1500;
+
+/**
+ * Si el cuerpo debe esperar a las fuentes antes de mostrarse: solo al llegar con
+ * un ancla (#1-3-2) y mientras alguna fuente siga cargando. Por qué: con
+ * `font-display: swap`, la llegada de cada fuente recoloca el texto de toda la
+ * página; arriba no se nota, pero con un ancla mueve todo lo que queda encima y
+ * Chrome lo cuenta como desplazamiento (CLS 0,35 medido). `estadoFuentes` es
+ * `document.fonts.status` («loading» o «loaded»), o undefined si el navegador
+ * no tiene `document.fonts` (entonces no se espera).
+ */
+export function esperarFuentes(hash: string, estadoFuentes: string | undefined): boolean {
+  return hash.length > 1 && estadoFuentes === 'loading';
+}
+
 export interface Cabecera {
   readonly id: string;
   /** Distancia del borde superior de la cabecera al borde superior de la ventana (px). */

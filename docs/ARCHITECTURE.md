@@ -24,7 +24,7 @@ src/
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria), sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
-  integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema y páginas de desarrollo
+  integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
@@ -291,7 +291,12 @@ flowchart LR
    guardada, y al imprimir siempre se usa el modo claro. `src/config/contraste.ts` lista los
    pares de los dos modos y un test los mide con los tokens que de verdad aplica la hoja.
 5. **Salida.** Astro genera páginas HTML con la política de seguridad de contenido en un `<meta>`,
-   con los hashes de sus propios scripts y estilos.
+   con los hashes de sus propios scripts y estilos. Al terminar, `src/integraciones/precarga-modos.ts`
+   añade a cada página de unidad, justo después de esa `<meta>`, un `<link rel="modulepreload">`
+   para el módulo de los modos de lectura y para cada archivo que importa de forma estática: el
+   cuerpo de la unidad espera a que ese módulo aplique el modo guardado, y así no depende de una
+   cadena de peticiones. Si la página llega con un ancla, el cuerpo espera también a las fuentes
+   (con un tope de 3 s), para que su llegada no mueva lo que hay encima del ancla.
 
 ## Ejercicios de C++
 
