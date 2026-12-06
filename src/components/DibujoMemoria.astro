@@ -28,17 +28,29 @@ interface Props {
    * teclado): así no se llenan los puntos de referencia de «Pila» y «Heap».
    */
   regiones?: boolean;
+  /**
+   * false: sin la zona del heap (el escenario no usa new en ningún paso); la
+   * pila ocupa todo el ancho.
+   */
+  heap?: boolean;
+  /**
+   * false: «Pila» y «Heap» como texto, no como encabezados. Para los dibujos que
+   * ya van bajo su propio encabezado (los momentos de la cara estática del
+   * simulador): así el índice de encabezados no repite «Pila» una y otra vez.
+   */
+  encabezados?: boolean;
 }
 
-const { paso, regiones = true } = Astro.props;
+const { paso, regiones = true, heap = true, encabezados = true } = Astro.props;
 const cambios = new Set(paso.cambios);
 const Zona = regiones ? 'section' : 'div';
 const rol = regiones ? undefined : 'group';
+const Titulo = encabezados ? 'h4' : 'p';
 ---
 
-<div class="memoria">
+<div class={heap ? 'memoria' : 'memoria memoria--sin-heap'}>
   <Zona class="memoria__zona memoria__pila" role={rol} aria-label="Pila">
-    <h4 class="memoria__titulo">Pila</h4>
+    <Titulo class="memoria__titulo">Pila</Titulo>
     {paso.pila.map((marco) => (
       <div class="marco">
         <p class="marco__funcion">{marco.funcion}</p>
@@ -101,53 +113,55 @@ const rol = regiones ? undefined : 'group';
     ))}
   </Zona>
 
-  <Zona class="memoria__zona memoria__heap" role={rol} aria-label="Heap">
-    <h4 class="memoria__titulo">Heap</h4>
-    {paso.heap.length === 0 ? (
-      <p class="memoria__vacio">Vacío: todavía no se usó new.</p>
-    ) : (
-      <ul class="memoria__bloques">
-        {paso.heap.map((b) => (
-          <li
-            class="bloque"
-            data-id={b.id}
-            data-estado={estadoBloque(paso, b)}
-            data-cambio={cambios.has(b.id) ? '' : undefined}
-            data-error={errorDeBloque(paso, b.id) !== undefined ? '' : undefined}
-          >
-            <p class="bloque__cabecera">
-              <span class="bloque__dir">{hex(b.dir)}</span>
-              <span class="bloque__tipo">{b.tipo}</span>
-            </p>
-            <dl class="bloque__campos">
-              {b.campos.map((c) => (
-                <div
-                  class="campo"
-                  data-id={c.id}
-                  data-cambio={cambios.has(c.id) ? '' : undefined}
-                  data-estado={estadoValor(paso, c.id, c.valor)}
-                >
-                  <dt>{c.nombre}</dt>
-                  {/* Los punteros de un bloque liberado ya no cuentan (como la flecha). */}
-                  <dd data-puntero={!b.liberado && esPuntero(c.valor) ? '' : undefined}>
-                    {textoDeValor(c.valor)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {errorDeBloque(paso, b.id) !== undefined && (
-              <p class="etiqueta etiqueta--error">{errorDeBloque(paso, b.id)}</p>
-            )}
-            {estadoBloque(paso, b) !== 'vivo' && (
-              <p
-                class={`etiqueta ${estadoBloque(paso, b) === 'liberado' ? '' : 'etiqueta--error'}`}
-              >
-                {estadoBloque(paso, b) === 'liberado' ? 'liberado' : '✗ fuga'}
+  {heap && (
+    <Zona class="memoria__zona memoria__heap" role={rol} aria-label="Heap">
+      <Titulo class="memoria__titulo">Heap</Titulo>
+      {paso.heap.length === 0 ? (
+        <p class="memoria__vacio">Vacío: todavía no se usó new.</p>
+      ) : (
+        <ul class="memoria__bloques">
+          {paso.heap.map((b) => (
+            <li
+              class="bloque"
+              data-id={b.id}
+              data-estado={estadoBloque(paso, b)}
+              data-cambio={cambios.has(b.id) ? '' : undefined}
+              data-error={errorDeBloque(paso, b.id) !== undefined ? '' : undefined}
+            >
+              <p class="bloque__cabecera">
+                <span class="bloque__dir">{hex(b.dir)}</span>
+                <span class="bloque__tipo">{b.tipo}</span>
               </p>
-            )}
-          </li>
-        ))}
-      </ul>
-    )}
-  </Zona>
+              <dl class="bloque__campos">
+                {b.campos.map((c) => (
+                  <div
+                    class="campo"
+                    data-id={c.id}
+                    data-cambio={cambios.has(c.id) ? '' : undefined}
+                    data-estado={estadoValor(paso, c.id, c.valor)}
+                  >
+                    <dt>{c.nombre}</dt>
+                    {/* Los punteros de un bloque liberado ya no cuentan (como la flecha). */}
+                    <dd data-puntero={!b.liberado && esPuntero(c.valor) ? '' : undefined}>
+                      {textoDeValor(c.valor)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {errorDeBloque(paso, b.id) !== undefined && (
+                <p class="etiqueta etiqueta--error">{errorDeBloque(paso, b.id)}</p>
+              )}
+              {estadoBloque(paso, b) !== 'vivo' && (
+                <p
+                  class={`etiqueta ${estadoBloque(paso, b) === 'liberado' ? '' : 'etiqueta--error'}`}
+                >
+                  {estadoBloque(paso, b) === 'liberado' ? 'liberado' : '✗ fuga'}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Zona>
+  )}
 </div>

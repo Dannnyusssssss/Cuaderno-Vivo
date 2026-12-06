@@ -62,7 +62,7 @@ export function montarSimulador(raiz: HTMLElement): void {
 
   const controles = raiz.querySelector<HTMLElement>('[data-sim-controles]');
   const mensaje = raiz.querySelector<HTMLElement>('[data-sim-mensaje]');
-  // La celda del mensaje (con las copias que reservan su alto): la pausa la tapa entera.
+  // La celda del mensaje (con sus avisos): la pausa la tapa entera.
   const celdaMensaje = mensaje?.closest<HTMLElement>('[data-sim-mensaje-celda]') ?? null;
   const anuncio = raiz.querySelector<HTMLElement>('[data-sim-anuncio]');
   const listaAvisos = raiz.querySelector<HTMLElement>('[data-sim-avisos]');
@@ -83,7 +83,7 @@ export function montarSimulador(raiz: HTMLElement): void {
   const opcionesPausa = [...raiz.querySelectorAll<HTMLButtonElement>('[data-sim-pausa-opcion]')];
   const radiosModo = [...raiz.querySelectorAll<HTMLInputElement>('[data-sim-modo]')];
   const ayudasModo = [...raiz.querySelectorAll<HTMLElement>('[data-sim-modo-ayuda]')];
-  // Una nota del Guiado por cada variante con pausas (el build reserva su alto).
+  // Una nota del Guiado por cada variante con pausas.
   const notasGuia = [...raiz.querySelectorAll<HTMLElement>('[data-sim-guia]')];
   const conPausas = variantes.some((v) => v.pausas !== undefined);
   if (
@@ -134,6 +134,8 @@ export function montarSimulador(raiz: HTMLElement): void {
   let pasos: Paso[] = [];
   /** Línea de cada paso (para saber cuál es el primero de una línea). */
   let lineasDePasos: number[] = [];
+  /** Si algún paso usa el heap (new); si no, el dibujo no lleva su zona (como en el build). */
+  let usaHeap = true;
   let actual = 0;
   let temporizador: number | undefined;
   /** Modo «Lápiz / Sin pista»: el mensaje de cada paso se tapa hasta «Ver pista». No se guarda. */
@@ -242,7 +244,7 @@ export function montarSimulador(raiz: HTMLElement): void {
     anterior?.setAttribute('aria-disabled', String(alInicio));
     siguiente?.setAttribute('aria-disabled', String(alFinal));
     actualizarGuia();
-    dibujarPaso(lienzo, paso);
+    dibujarPaso(lienzo, paso, usaHeap);
     seguirLinea();
     dibujarFlechas(lienzo);
   }
@@ -250,7 +252,7 @@ export function montarSimulador(raiz: HTMLElement): void {
   /**
    * Guiado: bajo el mensaje, la nota de la variante con la pregunta clave del paso
    * y su respuesta escrita (sin frenar) o, entre preguntas, en qué líneas salen.
-   * Solo cambia el texto: el alto lo reservó el build con los mismos textos.
+   * Solo cambia la nota cuando cambia de pregunta; su alto es el de su texto.
    */
   function actualizarGuia(): void {
     const pausa =
@@ -261,8 +263,7 @@ export function montarSimulador(raiz: HTMLElement): void {
       nota.hidden = !elegida;
       const viva = nota.querySelector<HTMLElement>('[data-sim-guia-viva]');
       if (!elegida || viva === null) continue;
-      // Solo si cambia: con nodos nuevos, la respuesta que sube o baja dentro de la
-      // nota no cuenta como algo que se movió (la nota no cambia de alto).
+      // Solo si cambia de pregunta: en los pasos entre una y otra, la nota no se toca.
       const clave = pausa === undefined ? 'entre' : String(pausa.linea);
       if (viva.dataset['nota'] === clave) continue;
       viva.dataset['nota'] = clave;
@@ -395,6 +396,7 @@ export function montarSimulador(raiz: HTMLElement): void {
   function usarPasos(nuevos: Paso[]): void {
     pasos = nuevos;
     lineasDePasos = nuevos.map((p) => p.linea);
+    usaHeap = nuevos.some((p) => p.heap.length > 0);
     pausasVistas.clear();
   }
 

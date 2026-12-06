@@ -15,6 +15,11 @@
   gap: var(--espacio-4);
 }
 
+/* Sin heap (el escenario no usa new): la pila sola, en todo el ancho. */
+.memoria.memoria.memoria--sin-heap {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /*
  * Pila y Heap con color propio (DESIGN.md §2, «Superficies y memoria»), fijo en
  * todas las materias: fondo suave, filete superior de 3 px y el título en su
@@ -36,7 +41,8 @@
   background: var(--color-heap);
 }
 
-.memoria.memoria .memoria__titulo {
+/* Con la zona delante: también como <p> gana a los márgenes de párrafo de la teoría. */
+.memoria.memoria .memoria__zona > .memoria__titulo {
   margin: 0;
   color: var(--color-stack-accent);
   font-size: 0.875rem;

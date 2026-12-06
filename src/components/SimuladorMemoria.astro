@@ -22,17 +22,15 @@ import {
   esIdEscenarioMemoria,
   type Variante,
 } from '../engines/escenarios/index.ts';
-import { ErrorEscenario, generarPasos, type Paso } from '../engines/memoria.ts';
+import { generarPasos } from '../engines/memoria.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { leerArchivo } from '../lib/ejercicios-cpp.ts';
 import { lineasResaltadas, sangriaDe } from '../lib/lineas-cpp.ts';
-import { TEXTO_TAPADO, textosDeAvisos } from '../lib/dibujo-memoria.ts';
+import { textosDeAvisos } from '../lib/dibujo-memoria.ts';
 import { validarRelleno } from '../lib/relleno.ts';
 import {
   ETIQUETA_ENTRE_PREGUNTAS,
   MODO_INICIAL,
-  etiquetaGuia,
-  respuestaGuia,
   textoEntrePreguntas,
   validarPausas,
 } from '../lib/pausas.ts';
@@ -144,42 +142,15 @@ const variantes = lista.map((v) => {
       { titulo: `Al terminar (${String(pasos.length)} pasos)`, paso: final },
     ],
     total: pasos.length,
-    // Lo que dice cada paso con los datos de ejemplo y con los extremos de «Tus datos»
-    // (todos al mínimo y todos al máximo: los números más largos), para reservar su alto.
-    textos: [
-      ...pasos,
-      ...(datos === undefined
-        ? []
-        : [datos.min, datos.max].flatMap((n): Paso[] => {
-            try {
-              return generarPasos(v.construir(Array.from({ length: datos.cantidad }, () => n)));
-            } catch (e) {
-              // Unos datos que el escenario no admite no se pueden escribir: nada que reservar.
-              if (e instanceof ErrorEscenario) return [];
-              throw e;
-            }
-          })),
-    ].map((p) => ({ mensaje: p.mensaje, avisos: textosDeAvisos(p) })),
+    // Sin new en ningún paso, el dibujo no lleva la zona del heap (la isla aplica
+    // la misma regla a los pasos que genera).
+    usaHeap: pasos.some((p) => p.heap.length > 0),
   };
 });
 const primera = variantes[0];
 if (primera === undefined) throw new Error(`SimuladorMemoria «${escenario}»: sin variantes.`);
 const id = `sim-${escenario}`;
 const conPausas = variantes.some((v) => v.pausas.length > 0);
-/**
- * Lo que puede decir el bloque bajo los controles: el mensaje y los avisos de
- * cada paso de cada variante (con sus datos de ejemplo), también con el mensaje
- * tapado de «Lápiz». Sus copias invisibles reservan el alto: cambiar de paso no
- * mueve la nota, el dibujo ni el código.
- */
-const textosPosibles = [
-  ...new Map(
-    variantes
-      .flatMap((v) => v.textos)
-      .flatMap((t) => [t, { mensaje: TEXTO_TAPADO, avisos: t.avisos }])
-      .map((t) => [JSON.stringify(t), t] as const),
-  ).values(),
-];
 /** «Cómo recorrerlo»: nombre y ayuda de cada modo (DESIGN.md §5). */
 const MODOS = [
   {
@@ -332,21 +303,13 @@ const MODOS = [
       >
         Reproducir
       </button>
+      <!-- Recordatorio de las flechas, solo con ratón (el pie dice los atajos completos). -->
+      <p class="sim__teclas" aria-hidden="true">
+        <kbd>←</kbd> <kbd>→</kbd> pasos
+      </p>
     </div>
     <div class="sim__anuncio" aria-live="polite" data-sim-anuncio>
       <div class="sim__mensaje-celda" data-sim-mensaje-celda>
-        {textosPosibles.map((t) => (
-          <div class="sim__paso-texto sim__mensaje-medida" aria-hidden="true">
-            <p class="sim__mensaje">{t.mensaje}</p>
-            {t.avisos.length > 0 && (
-              <ul class="sim__avisos">
-                {t.avisos.map((a) => (
-                  <li class="etiqueta etiqueta--error">{`✗ ${a}`}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
         <div class="sim__paso-texto">
           <p class="sim__mensaje" data-sim-mensaje>
             {primera.inicial.mensaje}
@@ -384,9 +347,9 @@ const MODOS = [
           </div>
         </div>
       )}
-      {/* Modo Guiado: la nota se ve siempre (en Guiado) y con alto fijo. Las copias
-          invisibles de cada nota ocupan la misma celda: el alto es el de la más larga
-          y la nota a la vista (que la isla escribe con los mismos textos) no mueve nada. */}
+      {/* Modo Guiado: la nota se ve siempre (en Guiado). Nace con la de entre preguntas,
+          la misma que la isla escribe al montar (sin salto); al llegar a una pregunta
+          clave crece lo que mida su texto, sin hueco reservado. */}
       {variantes
         .filter((v) => v.pausas.length > 0)
         .map((v, i) => (
@@ -396,17 +359,6 @@ const MODOS = [
             data-entre-preguntas={textoEntrePreguntas(v.pausas)}
             hidden={i > 0 ? true : undefined}
           >
-            <div class="sim__guia-nota sim__guia-medida" aria-hidden="true">
-              <p class="sim__pausa-etiqueta">{ETIQUETA_ENTRE_PREGUNTAS}</p>
-              <p class="sim__guia-respuesta">{textoEntrePreguntas(v.pausas)}</p>
-            </div>
-            {v.pausas.map((p) => (
-              <div class="sim__guia-nota sim__guia-medida" aria-hidden="true">
-                <p class="sim__pausa-etiqueta">{etiquetaGuia(p)}</p>
-                <p class="sim__pausa-pregunta">{p.pregunta}</p>
-                <p class="sim__guia-respuesta">{respuestaGuia(p)}</p>
-              </div>
-            ))}
             <div class="sim__guia-nota" data-sim-guia-viva data-nota="entre">
               <p class="sim__pausa-etiqueta">{ETIQUETA_ENTRE_PREGUNTAS}</p>
               <p class="sim__guia-respuesta">{textoEntrePreguntas(v.pausas)}</p>
@@ -428,8 +380,9 @@ const MODOS = [
             <h4 class="sim__variante-titulo">{v.titulo}</h4>
             {v.momentos.map((m) => (
               <>
-                <p class="sim__estado-titulo">{m.titulo}</p>
-                <DibujoMemoria paso={m.paso} />
+                {/* El momento es el encabezado; «Pila» y «Heap» van como texto bajo él. */}
+                <h4 class="sim__estado-titulo">{m.titulo}</h4>
+                <DibujoMemoria paso={m.paso} heap={v.usaHeap} encabezados={false} />
                 <p class="sim__explicacion">{m.paso.mensaje}</p>
                 {textosDeAvisos(m.paso).length > 0 && (
                   <ul class="sim__avisos">
@@ -467,7 +420,7 @@ const MODOS = [
           </div>
           <!-- El dibujo del paso 1 ya en el build: la isla lo reemplaza sin cambiar el alto. -->
           <div class="sim__vivo" data-sim-vivo>
-            <DibujoMemoria paso={v.inicial} />
+            <DibujoMemoria paso={v.inicial} heap={v.usaHeap} />
           </div>
         </div>
 
@@ -922,6 +875,35 @@ const MODOS = [
     gap: var(--espacio-2);
   }
 
+  /*
+   * «← → pasos»: recordatorio de las flechas junto a la reproducción, solo con
+   * ratón y desde 48rem (en táctil no hay teclado; sin JS, los controles no se ven).
+   */
+  /* .sim delante: gana a los márgenes de párrafo de la teoría. */
+  .sim .sim__teclas {
+    display: none;
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .sim__teclas kbd {
+    padding: 0 0.4em;
+    border: 1px solid var(--color-paper-line);
+    border-block-end-width: 2px;
+    border-radius: calc(var(--radio) / 2);
+    background: var(--color-surface);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 48.0625rem) {
+    .sim .sim__teclas {
+      display: block;
+    }
+  }
+
   .sim__contador {
     flex: none;
     min-inline-size: 7.5em;
@@ -935,17 +917,17 @@ const MODOS = [
     accent-color: var(--materia-texto);
   }
 
+  /*
+   * Alto mínimo de dos líneas: los mensajes cortos no hacen saltar lo de abajo;
+   * uno más largo (o con avisos) crece lo que mida, sin hueco reservado.
+   */
   .sim__mensaje {
     min-block-size: 3.3em;
     margin: 0;
     font-size: var(--texto-cuerpo);
   }
 
-  /*
-   * El mensaje con sus avisos y las copias invisibles de todo lo que puede decir
-   * cada paso, en la misma celda: el alto es el del más largo y cambiar de paso
-   * no mueve nada debajo.
-   */
+  /* El mensaje con sus avisos (la pausa de Practicar tapa la celda entera). */
   .sim__mensaje-celda {
     display: grid;
     grid-template-areas: 'mensaje';
@@ -958,10 +940,6 @@ const MODOS = [
     align-content: start;
     justify-items: start;
     gap: var(--espacio-2);
-  }
-
-  .sim__mensaje-medida {
-    visibility: hidden;
   }
 
   /* Modo «Lápiz / Sin pista»: el texto de la pista tapada va atenuado. */
@@ -981,10 +959,14 @@ const MODOS = [
     display: none;
   }
 
-  /* --- Dibujo y código lado a lado; en celular, el código encima del dibujo --- */
+  /*
+   * --- Memoria (~42 %) y código (~58 %) lado a lado; en celular, el código encima ---
+   * La columna de memoria apila la pila y el heap (si lo hay): el código gana
+   * ancho y los tramos de «Ver:» caben en una fila.
+   */
   .sim__escena {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 21fr) minmax(0, 29fr);
     gap: var(--espacio-5);
     align-items: start;
   }
@@ -1036,6 +1018,11 @@ const MODOS = [
   .sim__tramos-titulo {
     color: var(--color-muted-paper);
     font-size: 0.875rem;
+  }
+
+  /* Más estrechos que los demás botones: hasta cuatro tramos caben en una fila. */
+  .sim__tramo {
+    padding-inline: var(--espacio-3);
   }
 
   /*
@@ -1271,23 +1258,11 @@ const MODOS = [
     margin: 0;
   }
 
-  /*
-   * Modo Guiado: todas las notas en la misma celda; las copias, invisibles, solo
-   * dan el alto. La respuesta va escrita con su ✓.
-   */
-  .sim__guia {
-    grid-template-areas: 'nota';
-  }
-
+  /* Modo Guiado: la nota de la variante; la respuesta va escrita con su ✓. */
   .sim__guia-nota {
     display: grid;
-    grid-area: nota;
     align-content: start;
     gap: var(--espacio-3);
-  }
-
-  .sim__guia-medida {
-    visibility: hidden;
   }
 
   /* .sim delante: gana a los márgenes de párrafo de la teoría. */
@@ -1382,7 +1357,10 @@ const MODOS = [
     font: inherit;
   }
 
-  /* Desde 48rem, la fila principal y la de reproducción comparten fila. */
+  /*
+   * Desde 48rem, la fila principal y la de reproducción comparten fila, y la
+   * columna de memoria apila la pila sobre el heap (en celular van lado a lado).
+   */
   @media (min-width: 48.0625rem) {
     .sim__controles {
       grid-template-areas:
@@ -1390,6 +1368,10 @@ const MODOS = [
         'barra barra'
         'anuncio anuncio';
       grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .sim__dibujo :global(.memoria.memoria) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

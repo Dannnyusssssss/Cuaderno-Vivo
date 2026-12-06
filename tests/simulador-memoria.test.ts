@@ -429,7 +429,7 @@ describe('SimuladorMemoria: pausas de predicción y modos (Hito 3.3 A2, 3.4 B)',
     expect(anuncio.indexOf('data-sim-mensaje')).toBeLessThan(anuncio.indexOf('data-sim-guia'));
   });
 
-  it('el mensaje del paso no cambia de alto: copias invisibles de todos los mensajes posibles', async () => {
+  it('el mensaje del paso sin copias invisibles: alto mínimo de dos líneas y crece lo que mida (Hito 3.5 A)', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'memoria-basica' },
     });
@@ -437,40 +437,26 @@ describe('SimuladorMemoria: pausas de predicción y modos (Hito 3.3 A2, 3.4 B)',
       html.indexOf('data-sim-mensaje-celda'),
       html.indexOf('data-sim-avisos'),
     );
-    const copias =
-      celda.match(/class="sim__paso-texto sim__mensaje-medida" aria-hidden="true"/g) ?? [];
-    // Uno por paso distinto (24 pasos con los datos de ejemplo), también con el de «Lápiz».
-    expect(copias.length).toBeGreaterThan(10);
-    expect(celda).toContain('Pista tapada: anota en tu papel');
-    // Con los avisos de su paso: la lista ✗ que aparece bajo el mensaje también está reservada.
-    const cadena = await contenedor.renderToString(SimuladorMemoria, {
-      props: { escenario: 'nodo-cadena' },
-    });
-    const celdaCadena = cadena.slice(
-      cadena.indexOf('data-sim-mensaje-celda'),
-      cadena.indexOf('data-sim-avisos'),
-    );
-    expect(celdaCadena).toMatch(
-      /sim__mensaje-medida" aria-hidden="true"[^>]*>[\s\S]*?<li class="etiqueta etiqueta--error"[^>]*>✗ /,
-    );
+    // Un solo texto en la celda: el del paso 1, el mismo que la isla escribe al montar.
+    expect(celda.match(/class="sim__paso-texto"/g) ?? []).toHaveLength(1);
+    expect(celda).not.toContain('aria-hidden="true"');
+    expect(celda).not.toContain('Pista tapada: anota en tu papel');
     expect(celda).toMatch(/data-sim-mensaje[^-][^>]*>\s*Se crea x \(int\) en la pila/);
-    expect(COMPONENTE).toMatch(/\.sim__mensaje-medida \{\s*visibility: hidden;/);
-    // La pausa de Practicar tapa la celda entera (no deja el hueco de las copias).
+    expect(COMPONENTE).not.toContain('sim__mensaje-medida');
+    expect(COMPONENTE).toMatch(/\.sim__mensaje \{\s*min-block-size: 3\.3em;/);
+    // La pausa de Practicar tapa la celda entera.
     expect(ISLA).toContain('celdaMensaje.hidden = true;');
-    expect(ISLA).toContain("from '../lib/dibujo-memoria.ts'");
   });
 
-  it('la nota del Guiado no cambia de alto: una copia invisible por nota, con los mismos textos', async () => {
+  it('la nota del Guiado sin copias invisibles: nace con la de entre preguntas (Hito 3.5 A)', async () => {
     const html = await contenedor.renderToString(SimuladorMemoria, {
       props: { escenario: 'memoria-basica' },
     });
     const nota = html.slice(html.indexOf('data-sim-guia='), html.indexOf('data-sim-panel'));
-    // La de entre preguntas y una por pausa (memoria-basica tiene 3), invisibles y fuera del árbol accesible.
-    const copias = nota.match(/class="sim__guia-nota sim__guia-medida" aria-hidden="true"/g) ?? [];
-    expect(copias).toHaveLength(1 + 3);
-    expect(nota).toContain('Pregunta clave · Línea ');
+    expect(nota.match(/class="sim__guia-nota"/g) ?? []).toHaveLength(1);
+    expect(nota).not.toContain('aria-hidden="true"');
     expect(nota).toMatch(/Salen con su respuesta al llegar a las líneas \d+, \d+ y \d+\./);
-    // La nota a la vista empieza igual que la copia de entre preguntas.
+    // La nota a la vista es la de entre preguntas (la isla escribe la misma al montar).
     const viva = nota.slice(nota.indexOf('data-sim-guia-viva'));
     expect(viva).toMatch(/^data-sim-guia-viva[^>]*data-nota="entre"/);
     expect(viva).toMatch(/>Preguntas clave</);
@@ -481,10 +467,67 @@ describe('SimuladorMemoria: pausas de predicción y modos (Hito 3.3 A2, 3.4 B)',
     // Los párrafos que crea la isla no llevan el ámbito de Astro: sus estilos van con :global.
     expect(COMPONENTE).toContain('.sim :global(.sim__pausa-etiqueta)');
     expect(COMPONENTE).toContain('.sim .sim__guia-nota > :global(p)');
-    // Todas en la misma celda; las copias solo dan el alto.
-    expect(COMPONENTE).toMatch(/\.sim__guia-nota \{[^}]*grid-area: nota;/);
-    expect(COMPONENTE).toMatch(/\.sim__guia-medida \{\s*visibility: hidden;/);
+    expect(COMPONENTE).not.toContain('sim__guia-medida');
     expect(COMPONENTE).toContain(".sim:not([data-recorrido='guiado']) .sim__guia");
+  });
+
+  it('heap condicional: sin new en ningún paso, ni el dibujo del build ni la isla pintan el heap (Hito 3.5 A)', async () => {
+    const intercambio = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'intercambio' },
+    });
+    expect(intercambio).not.toContain('memoria__heap');
+    expect(intercambio).toContain('memoria memoria--sin-heap');
+    expect(intercambio).toContain('memoria__pila');
+    // En la cara estática, el momento es el encabezado y «Pila» va como texto: el índice
+    // de encabezados no encadena «Pila», «Pila»… (en la viva sigue siendo h4).
+    const estatico = intercambio.slice(
+      intercambio.indexOf('data-sim-estatico'),
+      intercambio.indexOf('data-sim-vivo'),
+    );
+    expect(estatico).toMatch(/<h4 class="sim__estado-titulo"[^>]*>Al empezar<\/h4>/);
+    expect(estatico).toMatch(/<p class="memoria__titulo"[^>]*>Pila<\/p>/);
+    expect(estatico).not.toMatch(/<h4 class="memoria__titulo"/);
+    const vivo = intercambio.slice(intercambio.indexOf('data-sim-vivo'));
+    expect(vivo).toMatch(/<h4 class="memoria__titulo"[^>]*>Pila<\/h4>/);
+    const basica = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'memoria-basica' },
+    });
+    // Estado inicial, final y el dibujo vivo del paso 1: los tres con su heap.
+    expect((basica.match(/class="memoria__zona memoria__heap"/g) ?? []).length).toBe(3);
+    expect(basica).not.toContain('memoria--sin-heap');
+    // La isla aplica la misma regla a los pasos que genera.
+    expect(ISLA).toContain('usaHeap = nuevos.some((p) => p.heap.length > 0);');
+    expect(ISLA).toContain('dibujarPaso(lienzo, paso, usaHeap);');
+    const dibujo = readFileSync('src/islands/dibujo-memoria.ts', 'utf8');
+    expect(dibujo).toContain("conHeap ? 'memoria' : 'memoria memoria--sin-heap'");
+    expect(readFileSync('src/styles/memoria.css', 'utf8')).toMatch(
+      /\.memoria\.memoria\.memoria--sin-heap \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+  });
+
+  it('escritorio: memoria ~42 % y código ~58 %, pila sobre heap; recordatorio de flechas solo con ratón (Hito 3.5 A)', async () => {
+    expect(COMPONENTE).toMatch(
+      /\.sim__escena \{[^}]*grid-template-columns: minmax\(0, 21fr\) minmax\(0, 29fr\);/,
+    );
+    expect(COMPONENTE).toMatch(
+      /@media \(min-width: 48\.0625rem\) \{[\s\S]*?\.sim__dibujo :global\(\.memoria\.memoria\) \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+    const html = await contenedor.renderToString(SimuladorMemoria, {
+      props: { escenario: 'intercambio' },
+    });
+    // Dentro de los controles (sin JS no se ven) y fuera del árbol accesible: el pie
+    // ya dice los atajos con palabras.
+    const controles = html.slice(
+      html.indexOf('data-sim-controles'),
+      html.indexOf('data-sim-anuncio'),
+    );
+    expect(controles).toMatch(
+      /<p class="sim__teclas"[^>]*aria-hidden="true"[^>]*>\s*<kbd[^>]*>←<\/kbd>\s*<kbd[^>]*>→<\/kbd>/,
+    );
+    expect(COMPONENTE).toMatch(
+      /@media \(hover: hover\) and \(pointer: fine\) and \(min-width: 48\.0625rem\) \{\s*\.sim \.sim__teclas \{\s*display: block;/,
+    );
+    expect(COMPONENTE).toMatch(/\.sim \.sim__teclas \{\s*display: none;/);
   });
 
   it('sin JS: cada pregunta con sus opciones a la vista y la respuesta plegada', async () => {
@@ -550,11 +593,10 @@ describe('SimuladorMemoria: pausas de predicción y modos (Hito 3.3 A2, 3.4 B)',
     expect(ISLA).toContain(
       "modo === 'guiado' ? pausaGuiada(lineasDePasos, actual, variante?.pausas) : undefined;",
     );
-    // Los textos de la nota salen de las mismas funciones que usa el build para reservar el alto.
+    // Los textos de la nota salen de las funciones de src/lib/pausas.ts; la de entre
+    // preguntas, la misma en el build y en la isla.
     expect(ISLA).toContain('etiquetaGuia(pausa)');
     expect(ISLA).toContain('respuestaGuia(pausa)');
-    expect(COMPONENTE).toContain('{etiquetaGuia(p)}');
-    expect(COMPONENTE).toContain('{respuestaGuia(p)}');
     expect(COMPONENTE).toContain('{textoEntrePreguntas(v.pausas)}');
     expect(ISLA).toContain("raiz.dataset['recorrido'] = nuevo;");
     // Reproducir se queda el doble en el paso con la pregunta clave a la vista.

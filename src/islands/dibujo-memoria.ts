@@ -30,10 +30,13 @@ function marcar(nodo: HTMLElement, id: string, cambios: ReadonlySet<string>): vo
   if (cambios.has(id)) nodo.dataset['cambio'] = '';
 }
 
-/** Pinta el paso dentro de `contenedor` (reemplaza lo anterior). */
-export function dibujarPaso(contenedor: HTMLElement, paso: Paso): void {
+/**
+ * Pinta el paso dentro de `contenedor` (reemplaza lo anterior). Con `conHeap`
+ * en false (el escenario no usa new en ningún paso) no pinta la zona del heap.
+ */
+export function dibujarPaso(contenedor: HTMLElement, paso: Paso, conHeap = true): void {
   const cambios = new Set(paso.cambios);
-  const memoria = el('div', 'memoria');
+  const memoria = el('div', conHeap ? 'memoria' : 'memoria memoria--sin-heap');
 
   const pila = el('section', 'memoria__zona memoria__pila');
   pila.setAttribute('aria-label', 'Pila');
@@ -138,7 +141,8 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso): void {
     heap.append(lista);
   }
 
-  memoria.append(pila, heap);
+  if (conHeap) memoria.append(pila, heap);
+  else memoria.append(pila);
   contenedor.replaceChildren(memoria, crearSvg());
 }
 
@@ -212,7 +216,12 @@ export function dibujarFlechas(contenedor: HTMLElement): void {
     const haciaLaDerecha = b.left >= a.right;
     const x2 = (haciaLaDerecha ? b.left : b.right) - base.left;
     const y2 = b.top + Math.min(b.height / 2, 14) - base.top;
-    const curva = Math.max(24, Math.abs(x2 - x1) / 2);
+    // Hacia un destino de arriba o de abajo (la pila sobre el heap), la curva sale
+    // más cuanto más lejos va: las flechas largas pasan por fuera de las cortas.
+    const curva = Math.max(
+      Math.abs(x2 - x1) / 2,
+      haciaLaDerecha ? 24 : 24 + Math.min(Math.abs(y2 - y1) / 12, 24),
+    );
     const c1 = x1 + curva;
     const c2 = haciaLaDerecha ? x2 - curva : x2 + curva;
     const colgante = origen.closest('[data-estado="colgante"]') !== null;
