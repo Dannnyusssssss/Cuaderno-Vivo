@@ -24,7 +24,7 @@ src/
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
   engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói), sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
-  integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, precarga de los modos y páginas de desarrollo
+  integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
@@ -293,7 +293,11 @@ flowchart LR
 2. **Código C++.** El componente `Codigo` lee el archivo real de `cpp/` en el build y lo resalta
    con un tokenizador propio (`src/lib/tokenizador-cpp.ts`), que asigna clases en vez de estilos.
    Los colores de esas clases viven en una sola hoja global, `src/styles/codigo.css`, que importa
-   cada componente que muestra código (bloque de código, línea por línea, simulador y trazas).
+   cada componente que muestra código (bloque de código, línea por línea, simulador y trazas) y la
+   página de unidad. Los bloques escritos en el propio Markdown o MDX (` ```cpp `) toman las
+   mismas clases con un plugin del procesador (`src/integraciones/codigo-cpp.ts`), porque el
+   resaltado incluido en Astro pone estilos en línea que la CSP bloquea; un bloque solo puede ser
+   `cpp` o `text`, y cualquier otro lenguaje (o ninguno) detiene el build.
    Lo que se muestra es exactamente lo que se compila y se prueba. La vista con corchetes la
    genera `src/lib/notacion-cpp.ts` desde los tokens (`*(a + i)` → `a[i]`, sin tocar cadenas ni
    comentarios); `src/pages/descargas/` publica cada archivo, y su vista con corchetes si cambia,

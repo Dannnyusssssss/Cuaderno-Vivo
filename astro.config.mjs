@@ -7,6 +7,7 @@ import { paginaDeEstilos } from './src/integraciones/pagina-estilos.ts';
 import { mdxCerrado } from './src/integraciones/mdx-cerrado.ts';
 import { anclasSubtema } from './src/integraciones/anclas-subtema.ts';
 import { clavesSubtema } from './src/integraciones/claves-subtema.ts';
+import { codigoCpp } from './src/integraciones/codigo-cpp.ts';
 import { precargaModos } from './src/integraciones/precarga-modos.ts';
 
 // Directivas de la política de seguridad de contenido que se suman a las que
@@ -36,13 +37,15 @@ export default defineConfig({
   markdown: {
     // Los títulos de subtema llevan el id de su número («1.3.2» → #1-3-2). Tras
     // el registro cerrado, se revisan <Clave> y <Critico> y se añade a cada
-    // subtema con claves su lista «Claves de este subtema».
+    // subtema con claves su lista «Claves de este subtema». Los bloques ```cpp
+    // toman color con el tokenizador propio (solo se admiten cpp y text).
     processor: satteri({
       mdastPlugins: [mdxCerrado, clavesSubtema],
-      hastPlugins: [anclasSubtema],
+      hastPlugins: [anclasSubtema, codigoCpp],
     }),
-    // El resaltado de código lo hace un tokenizador propio con clases:
-    // los resaltadores incluidos usan estilos en línea que la CSP bloquea.
+    // El resaltado de código lo hace un tokenizador propio con clases (también
+    // el de los bloques del Markdown, plugin codigo-cpp): los resaltadores
+    // incluidos usan estilos en línea que la CSP bloquea.
     syntaxHighlight: false,
   },
   security: {
