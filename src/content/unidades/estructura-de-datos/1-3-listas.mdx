@@ -15,7 +15,7 @@ idea:
 sinChips: 'Una lista no es un algoritmo con una sola complejidad: cada operación tiene la suya (O(1) en el primer nodo, O(n) para buscar o llegar a una posición). La tabla de 1.3.2 las compara con un arreglo.'
 trampas:
   - error: 'Re-enlazar en el orden equivocado.'
-    explicacion: 'Síntoma: después de insertar, la lista muestra solo hasta el nodo nuevo, o el programa se cuelga en mostrar porque el nuevo se apunta a sí mismo. aux->setSig(nuevo) pisó la única dirección del resto, y nuevo->setSig(aux->getSig()) copió la del propio nuevo. Corrección: primero nuevo->setSig(aux->getSig()), después aux->setSig(nuevo). Míralo en «¿Y si re-enlazo en el orden equivocado?» (1.3.2).'
+    explicacion: 'Síntoma: después de insertar, mostrar no termina nunca (5 -> 7 -> 7 -> 7… sin parar) porque el nuevo se apunta a sí mismo, y los nodos que seguían a aux quedan perdidos. aux->setSig(nuevo) pisó la única dirección del resto, y nuevo->setSig(aux->getSig()) copió la del propio nuevo. Corrección: primero nuevo->setSig(aux->getSig()), después aux->setSig(nuevo). Míralo en «¿Y si re-enlazo en el orden equivocado?» (1.3.2).'
   - error: 'Recorrer la lista moviendo primero en vez de un auxiliar.'
     explicacion: 'Síntoma: después de mostrar o buscar, la lista aparece vacía o le faltan nodos. Con primero = primero->getSig(); la lista pierde su cabeza en cada vuelta y los nodos que quedan atrás ya no se pueden liberar (fuga). Corrección: Nodo* aux = primero; y avanzar con aux. En un método const, el compilador no deja cambiar primero.'
   - error: 'Olvidar el caso de la lista vacía.'
@@ -56,7 +56,7 @@ practica:
           porque: 'Arranca en el segundo nodo: si el valor va entre el primero y el segundo, aux ya lo pasó; y con un solo nodo, aux empieza en NULL y el while lo desreferencia.'
         - codigo: 'nuevo->setSig(aux);'
           porque: 'El nuevo apuntaría a aux, que va antes que él: aux apunta al nuevo y el nuevo a aux, un ciclo de dos nodos, y el resto de la lista queda sin nadie que llegue a él.'
-      explicacion: 'Primero el caso que cambia primero: con la lista vacía o un valor menor que el primero, insertarInicio hace todo y se sale. Si no, aux arranca en el primero y avanza mientras el siguiente sea menor o igual: se detiene en el último que no es mayor. Recién entonces se crea el nodo y se re-enlaza en el orden de siempre: el nuevo toma el siguiente de aux y después aux apunta al nuevo. Al final, un nodo más.'
+      explicacion: 'Primero, el caso que cambia primero: si la lista está vacía o el valor es menor que el primero, llamo a insertarInicio y salgo. Si no, arranco aux en el primero y lo avanzo mientras el siguiente sea menor o igual: se detiene en el último que no es mayor. Recién entonces creo el nodo y re-enlazo en el orden de siempre: el nuevo toma el siguiente de aux y después aux apunta al nuevo. Al final, sumo un nodo a la cantidad.'
     - ejercicio: estructura-de-datos/1-3-listas/polinomios
       archivo: Polinomio.cpp
       funcion: 'Polinomio Polinomio::sumar(const Polinomio& otro) const {'
@@ -70,7 +70,7 @@ practica:
           porque: 'Arranca en el polinomio 0: al agregarle los términos de Q, el resultado sería solo Q y los términos de P se perderían.'
         - codigo: 'Polinomio resultado(otro);'
           porque: 'Arranca como una copia de Q y después le agrega Q otra vez: daría 2Q, no P + Q.'
-      explicacion: 'El resultado empieza como una copia de este polinomio (P), con el constructor de copia: así P no cambia. Después, aux recorre los términos de otro (Q) y cada uno se agrega al resultado con agregarTermino, que lo pone en su lugar, lo junta con el de su exponente o lo quita si se anulan. Al final se devuelve el resultado por valor.'
+      explicacion: 'Empiezo el resultado como una copia de este polinomio (P), con el constructor de copia: así P no cambia. Después recorro con aux los términos de otro (Q) y agrego cada uno al resultado con agregarTermino, que lo pone en su lugar, lo junta con el de su exponente o lo quita si se anulan. Al final devuelvo el resultado por valor.'
   huecos:
     - { ejercicio: estructura-de-datos/1-3-listas/lista-simple, archivo: ListaSimple.cpp }
     - { ejercicio: estructura-de-datos/1-3-listas/lista-doble, archivo: ListaDoble.cpp }
@@ -145,8 +145,8 @@ practica:
 propuestos:
   - ejercicio: estructura-de-datos/1-3-listas/lista-simple
     antes:
-      entra: 'Entran opciones de un menú y números de -99 a 99 (y una posición). Sale la lista después de cada cambio: 5 -> 8 -> 3 -> NULL.'
-      memoria: 'En la pila, el objeto lista (primero y cantidad). En el heap, un nodo por número, cada uno con dato y sig. Cada new de un nodo tiene su delete en eliminar o en vaciar.'
+      entra: 'Entran opciones de un menú, números enteros y, para insertar en una posición, la posición. Sale la lista después de cada cambio: 5 -> 8 -> 3 -> NULL.'
+      memoria: 'En la pila, el objeto lista (primero y cantidad). En el heap, un nodo por número, cada uno con dato y sig. Cada new de un nodo tiene su delete en las operaciones de eliminar o en vaciar.'
       trampa: 'Re-enlazar al revés al insertar en una posición, y olvidar los casos de la lista vacía y del primer nodo (anterior en NULL).'
       dibujo: 'primero en la pila con una flecha al primer nodo; cada nodo, una caja con dato y sig, y el último sig en NULL.'
       figura: nodo-cadena
@@ -166,7 +166,7 @@ propuestos:
       estructura: 'Todo recorrido es: aux = ultimo->getSig(); do { … aux = aux->getSig(); } while (aux != ultimo->getSig());. avanzar es una sola línea: ultimo = ultimo->getSig();.'
   - ejercicio: estructura-de-datos/1-3-listas/polinomios
     pistas:
-      papel: 'Escribe 3x^4 + 2x - 5 como una fila de cajas (3, 4) -> (2, 1) -> (-5, 0). Suma a mano (−2, 1): se encuentra el exponente 1, los coeficientes dan 0 y la caja sale.'
+      papel: 'Escribe 3x^4 + 2x - 5 como una fila de cajas (3, 4) -> (2, 1) -> (-5, 0). Suma a mano (-2, 1): se encuentra el exponente 1, los coeficientes dan 0 y la caja sale.'
       memoria: 'Polinomio es dueño de sus términos: destructor, constructor de copia y operator= con copia profunda. sumar devuelve un Polinomio por valor, y por eso la copia tiene que ser profunda.'
       estructura: 'agregarTermino es insertarOrdenado de mayor a menor con anterior y aux, más dos casos: el exponente ya está (se suman los coeficientes) y la suma da 0 (el término sale). sumar copia *this y le agrega cada término de otro.'
 quiz:
@@ -176,29 +176,29 @@ quiz:
         'O(1), igual que en un arreglo: se calcula la dirección',
         'O(i): hay que pasar por los i nodos anteriores siguiendo sig',
         'O(log n), con búsqueda binaria',
-        'O(n²)',
+        'O(n): siempre se recorre la lista entera',
       ]
     correcta: 1
-    explicacion: 'Los nodos están sueltos por el heap: no hay una fórmula para la dirección del nodo i, como *(a + i) en un arreglo. Solo se llega siguiendo sig desde primero, uno por uno. Por eso la búsqueda binaria no sirve en una lista enlazada.'
-  - pregunta: 'Para insertar nuevo después de aux, ¿qué pasa si se escribe aux->setSig(nuevo); antes de nuevo->setSig(aux->getSig());?'
+    explicacion: 'Los nodos están sueltos por el heap: no hay una fórmula para la dirección del nodo i, como *(a + i) en un arreglo. Solo se llega siguiendo sig desde primero, uno por uno. Por eso la búsqueda binaria no tiene sentido en una lista enlazada: llegar a la mitad ya cuesta O(n).'
+  - pregunta: 'En insertarInicio, ¿qué pasa si primero = nuevo; va antes de nuevo->setSig(primero);?'
     opciones:
       [
-        'Nada: el resultado es el mismo en cualquier orden',
+        'Funciona igual: el nuevo queda primero y apunta al resto',
         'El nuevo queda al final de la lista',
-        'El nuevo se apunta a sí mismo y lo que seguía a aux queda sin nadie que llegue a él',
-        'No compila',
+        'El nuevo se apunta a sí mismo y todos los nodos que había quedan perdidos',
+        'No compila: primero es un atributo privado',
       ]
     correcta: 2
-    explicacion: 'Después de aux->setSig(nuevo), aux->getSig() ya es el nuevo: la segunda línea hace que el nuevo se apunte a sí mismo. La dirección del resto estaba solo en aux->sig y se pisó: esos nodos son una fuga. Compila sin avisos: el compilador no sabe qué significa cada puntero.'
+    explicacion: 'Después de primero = nuevo, primero ya guarda la dirección del nuevo, y nuevo->setSig(primero) hace que se apunte a sí mismo. La única dirección de la cadena anterior estaba en primero y se pisó: todos esos nodos son una fuga. Compila: dentro de un método de la lista, primero es su atributo y se puede usar aunque sea privado.'
   - pregunta: 'En una lista doble, se elimina un nodo que tiene vecinos a los dos lados. ¿Qué enlaces hay que cambiar?'
     opciones:
       [
         'Solo el sig del de la izquierda',
-        'El sig del de la izquierda y el ant del de la derecha',
         'El ant y el sig del nodo que se elimina',
         'primero y ultimo',
+        'El sig del de la izquierda y el ant del de la derecha',
       ]
-    correcta: 1
+    correcta: 3
     explicacion: 'Cada enlace existe dos veces: de ida (sig) y de vuelta (ant). El de la izquierda tiene que saltar a la derecha, y el de la derecha volver a la izquierda. Los punteros del nodo que se va no importan: se libera. primero y ultimo solo cambian si el nodo era un extremo.'
   - pregunta: '¿Por qué ListaCircular guarda ultimo en vez de primero?'
     opciones:
@@ -211,9 +211,15 @@ quiz:
     correcta: 0
     explicacion: 'El primero es ultimo->getSig(): un paso. Con solo primero, para llegar al último habría que dar toda la vuelta (O(n)), y el último hace falta para cerrar el círculo cada vez que se inserta al inicio. Sí hay un primero: es el que sigue al último.'
   - pregunta: 'En una lista circular con un solo nodo, ¿a dónde apunta su sig?'
-    opciones: ['A NULL', 'A sí mismo', 'A ultimo, que es otro nodo', 'A basura: no se inicializa']
-    correcta: 1
-    explicacion: 'El último apunta al primero, y con un nodo los dos son el mismo: su sig apunta a sí mismo. Si fuera NULL, la lista dejaría de ser circular y los recorridos con do / while lo desreferenciarían. ultimo es un puntero de la lista, no otro nodo.'
+    opciones:
+      [
+        'A NULL',
+        'A un segundo nodo que se crea para cerrar el círculo',
+        'A sí mismo',
+        'A basura: no se inicializa',
+      ]
+    correcta: 2
+    explicacion: 'El último apunta al primero, y con un nodo los dos son el mismo: su sig apunta a sí mismo. Si fuera NULL, la lista dejaría de ser circular y los recorridos con do / while lo desreferenciarían. No hace falta un segundo nodo: el círculo más chico tiene uno.'
   - pregunta: 'main hace ListaSimple b = a; con una lista a de 3 nodos y después termina. ¿Qué pasa?'
     opciones:
       [
@@ -231,12 +237,12 @@ quiz:
   - pregunta: 'En eliminar(valor) de la lista simple, el valor está en el primer nodo. ¿Qué se cambia para sacarlo de la cadena?'
     opciones:
       [
-        'anterior->setSig(aux->getSig())',
         'primero = aux->getSig()',
+        'anterior->setSig(aux->getSig())',
         'aux = aux->getSig()',
         'Nada: basta con delete aux',
       ]
-    correcta: 1
+    correcta: 0
     explicacion: 'Si aux es el primero, no hay nodo anterior (anterior es NULL): quien lo apunta es primero, y primero pasa al segundo. anterior->setSig desreferenciaría NULL. Mover aux no cambia la lista, y delete sin re-enlazar deja a primero colgante.'
 recordar:
   - 'Un nodo guarda un dato y la dirección del siguiente (y en la doble, la del anterior); la lista solo guarda dónde empieza la cadena (primero) y, si conviene, dónde termina (ultimo).'
@@ -258,7 +264,7 @@ tarjetas:
   - pregunta: '¿Cómo se elimina el nodo aux de una lista simple?'
     respuesta: 'Se puentea: anterior->setSig(aux->getSig()) (o primero = aux->getSig() si era el primero), y después delete aux. Hace falta llevar anterior en el recorrido.'
   - pregunta: '¿Cuánto cuesta cada operación de la lista simple?'
-    respuesta: 'Insertar o quitar el primero: O(1). Insertar al final, en una posición u ordenado, quitar el último, eliminar un valor, buscar y mostrar: O(n), porque hay que recorrer.'
+    respuesta: 'Insertar o quitar el primero: O(1). Insertar al final, en una posición u ordenado, quitar el último, eliminar un valor, buscar y mostrar: O(n) en el peor caso, porque hay que recorrer (si lo buscado está al principio, terminan antes).'
   - pregunta: '¿Qué agrega la lista doble y qué cuesta?'
     respuesta: 'Cada nodo tiene ant además de sig, y la lista guarda ultimo: se recorre de ida y de vuelta, se inserta al final en O(1) y se elimina sin llevar anterior. Cuesta un puntero más por nodo y cuidar dos enlaces por cambio.'
   - pregunta: 'Al eliminar aux de una lista doble, ¿qué dos cosas se arreglan?'
@@ -342,8 +348,8 @@ antes, porque el propio nodo sabe quién lo precede.
 <Critico>
 
 En la lista doble **cada enlace existe dos veces**: si `a->sig` apunta a `b`, `b->ant` apunta a
-`a`. Toda operación que cambia uno tiene que cambiar el otro. Si falta uno, de ida la lista se ve
-bien y de vuelta está rota.
+`a`. Toda operación que cambia uno tiene que cambiar el otro. Si falta uno, un recorrido se ve bien
+y el otro está roto.
 
 </Critico>
 
@@ -401,7 +407,7 @@ solo (`ultimo` vuelve a `NULL`), y «¿Y si la recorro esperando NULL?».
 
 </Figura>
 
-Practica este tema en Práctica: [ListaDoble con NodoDoble (intermedio)](#propuesto-estructura-de-datos-1-3-listas-lista-doble) y [ListaCircular con un solo puntero (examen)](#propuesto-estructura-de-datos-1-3-listas-lista-circular).
+Practica este tema en Práctica: [ListaDoble con NodoDoble: ida y vuelta (intermedio)](#propuesto-estructura-de-datos-1-3-listas-lista-doble) y [ListaCircular con un solo puntero: ultimo (examen)](#propuesto-estructura-de-datos-1-3-listas-lista-circular).
 
 ## 1.3.2 Operaciones básicas
 
@@ -466,24 +472,24 @@ siguiente, y recién entonces `delete aux;`.
 
 </Esencial>
 
-<Figura pie="El costo de cada operación de ListaSimple con n nodos (primero y cantidad, sin puntero al último)." esencial>
+<Figura pie="Costo en el peor caso de cada operación de ListaSimple con n nodos (sin puntero al último). Si lo buscado está al principio, buscar, eliminar e insertar ordenado terminan antes." esencial>
 
-| Operación                                | Costo | Por qué                                 |
-| ---------------------------------------- | ----- | --------------------------------------- |
-| `insertarInicio`, `eliminarInicio`       | O(1)  | Solo cambia `primero`                   |
-| `insertarFinal`, `eliminarFinal`         | O(n)  | Hay que llegar al último o al penúltimo |
-| `insertarOrdenado`, `insertarEnPosicion` | O(n)  | Hay que llegar al lugar                 |
-| `eliminar(valor)`, `buscar`              | O(n)  | Búsqueda secuencial                     |
-| `mostrar`, `vaciar`                      | O(n)  | Visitan todos los nodos                 |
-| `estaVacia`, `getCantidad`               | O(1)  | Leen un atributo                        |
+| Operación                                | Peor caso | Por qué                                 |
+| ---------------------------------------- | --------- | --------------------------------------- |
+| `insertarInicio`, `eliminarInicio`       | O(1)      | Solo cambia `primero`                   |
+| `insertarFinal`, `eliminarFinal`         | O(n)      | Hay que llegar al último o al penúltimo |
+| `insertarOrdenado`, `insertarEnPosicion` | O(n)      | Hay que llegar al lugar                 |
+| `eliminar(valor)`, `buscar`              | O(n)      | Búsqueda secuencial                     |
+| `mostrar`, `vaciar`                      | O(n)      | Visitan todos los nodos                 |
+| `estaVacia`, `getCantidad`               | O(1)      | Leen un atributo                        |
 
 </Figura>
 
 ### La clase completa, línea por línea
 
 Recorre `ListaSimple.cpp`: cada operación tiene su cabecera y, dentro, sus pasos. Los re-enlaces
-de `insertarEnPosicion` (líneas 78 y 79) y el puenteo de `eliminar` (líneas 126 a 131) son el
-núcleo de examen.
+de `insertarEnPosicion` (líneas 78 y 79) y el puenteo de `eliminar` (líneas 126 a 130) son las
+líneas más importantes del núcleo de examen.
 
 <Estudio estudio="lista-simple-cpp" esencial />
 
@@ -541,8 +547,10 @@ Algunos usos:
 
 Un polinomio como 3x⁴ + 2x − 5 se guarda como una lista de términos, cada uno con su coeficiente
 y su exponente, ordenados de **mayor a menor exponente** y sin dos con el mismo exponente:
-(3, 4) → (2, 1) → (−5, 0). El x³ y el x², que valen 0, no ocupan nada. Para sumar dos polinomios,
-se copia el primero y se le agregan, uno por uno, los términos del segundo.
+(3, 4) → (2, 1) → (−5, 0). Los términos de x³ y x², con coeficiente 0, no ocupan nada.
+`agregarTermino(coef, exp)` mete un término en su lugar, lo junta con el del mismo exponente o lo
+quita si se anula; para sumar dos polinomios, se copia el primero y se le agregan, uno por uno,
+los términos del segundo.
 
 </Esencial>
 
@@ -559,8 +567,8 @@ se copia el primero y se le agregan, uno por uno, los términos del segundo.
 
 <Critico>
 
-`sumar` devuelve un `Polinomio` **por valor**: el polinomio se copia. Sin copia profunda, la copia
-y el original compartirían los términos y se liberarían dos veces. Por eso `Polinomio` tiene
+`sumar` empieza copiando `*this` con el constructor de copia y devuelve el resultado **por
+valor**, que `main` guarda con `operator=`. Sin copia profunda, las copias y el original compartirían los términos y se liberarían dos veces. Por eso `Polinomio` tiene
 destructor, constructor de copia y `operator=` (la regla de tres de la Unidad 0).
 
 </Critico>

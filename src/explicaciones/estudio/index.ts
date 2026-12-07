@@ -13,10 +13,10 @@ import { ESTUDIO_LISTA_DOBLE_CPP } from './lista-doble-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_CPP } from './lista-simple-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_H } from './lista-simple-h.ts';
 import { ESTUDIO_NODO_CPP } from './nodo-cpp.ts';
+import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
 import { ESTUDIO_NODO_MAIN } from './nodo-main.ts';
 import { ESTUDIO_NODO_UML } from './nodo-uml.ts';
-import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_POLINOMIO_CPP } from './polinomio-cpp.ts';
 
 export type DefinicionEstudio = DefinicionEstudioCodigo | DefinicionEstudioUml;

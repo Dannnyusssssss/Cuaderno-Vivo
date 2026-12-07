@@ -526,7 +526,7 @@ export const ESTUDIO_LISTA_SIMPLE_CPP: DefinicionEstudioCodigo = {
         'El recorrido de siempre: mientras haya nodo, compara; si coincide, devuelve dónde está; si no, avanza y cuenta.',
       mas: {
         porque:
-          'En una lista no se puede saltar a la mitad como en un arreglo (`*(a + i)`): para llegar al nodo i hay que pasar por los i anteriores. Por eso no hay búsqueda binaria en una lista enlazada.',
+          'En una lista no se puede saltar a la mitad como en un arreglo (`*(a + i)`): para llegar al nodo i hay que pasar por los i anteriores. Por eso la búsqueda binaria no tiene sentido en una lista enlazada: llegar a la mitad ya cuesta O(n).',
       },
     },
     {

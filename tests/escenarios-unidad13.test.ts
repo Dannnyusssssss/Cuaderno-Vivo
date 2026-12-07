@@ -52,6 +52,13 @@ const ultimo = (pasos: readonly Paso[]): Paso => {
   if (p === undefined) throw new Error('sin pasos');
   return p;
 };
+/** Las líneas anotadas del archivo de cada escenario. */
+const anotadas13 = (id: IdLista): Readonly<Record<number, string>> =>
+  ({
+    'lista-simple': LINEAS_LISTA_SIMPLE,
+    'lista-doble': LINEAS_LISTA_DOBLE,
+    'lista-circular': LINEAS_LISTA_CIRCULAR,
+  })[id];
 const estado = (r: OperacionModelo<Lista, unknown>): readonly number[] => {
   if (!r.ok) throw new Error(`el modelo falló: ${r.motivo}`);
   return r.estado.datos;
@@ -107,19 +114,53 @@ describe('escenarios de la 1.3: atados al código real', () => {
       'ListaDoble.cpp': LINEAS_LISTA_DOBLE,
       'ListaCircular.cpp': LINEAS_LISTA_CIRCULAR,
     };
+    // Además de los datos por defecto, las otras ramas: el valor que no está, las
+    // posiciones de los extremos, un repetido, y el primero y el último.
+    const otrosDatos: Readonly<Record<string, readonly (readonly number[])[]>> = {
+      'lista-simple/insertar-posicion': [
+        [5, 8, 3, 1, 7],
+        [5, 8, 3, 3, 7],
+      ],
+      'lista-simple/eliminar': [
+        [5, 8, 3, 7],
+        [5, 8, 3, 5],
+        [5, 8, 3, 3],
+        [4, 4, 9, 4],
+      ],
+      'lista-doble/eliminar': [
+        [5, 8, 3, 7],
+        [5, 8, 3, 5],
+        [5, 8, 3, 3],
+        [4, 4, 9, 4],
+      ],
+    };
     for (const id of ['lista-simple', 'lista-doble', 'lista-circular'] as const) {
       for (const v of ESCENARIOS_MEMORIA[id].variantes as readonly Variante[]) {
         if (v.codigo.tipo !== 'archivo' || v.datos === undefined) continue;
         const { desde, hasta, archivo } = v.codigo;
-        for (const op of v.construir(v.datos.porDefecto).operaciones) {
-          expect(op.linea, `${id}/${v.id}`).toBeGreaterThanOrEqual(desde);
-          expect(op.linea, `${id}/${v.id}`).toBeLessThanOrEqual(hasta);
-          expect(
-            anotadas[archivo]?.[op.linea],
-            `${id}/${v.id} línea ${String(op.linea)}`,
-          ).toBeDefined();
+        for (const datos of [v.datos.porDefecto, ...(otrosDatos[`${id}/${v.id}`] ?? [])]) {
+          const donde = `${id}/${v.id} con ${datos.join(',')}`;
+          for (const op of v.construir(datos).operaciones) {
+            expect(op.linea, donde).toBeGreaterThanOrEqual(desde);
+            expect(op.linea, donde).toBeLessThanOrEqual(hasta);
+            expect(
+              anotadas[archivo]?.[op.linea],
+              `${donde} línea ${String(op.linea)}`,
+            ).toBeDefined();
+          }
         }
       }
+    }
+  });
+
+  it('el valor que no está termina en el return false de su archivo', () => {
+    for (const [id, linea] of [
+      ['lista-simple', 123],
+      ['lista-doble', 51],
+    ] as const) {
+      const ops = variante(id, 'eliminar').construir([5, 8, 3, 7]).operaciones;
+      expect(ops.at(-1), id).toMatchObject({ op: 'volver', linea });
+      expect(anotadas13(id)[linea], id).toBe('return false;');
     }
   });
 
@@ -232,6 +273,8 @@ describe('la lista final coincide con el modelo', () => {
     expect(datosDelPaso(eliminar, true)).toEqual(
       estado(eliminarInicio(listaCon('circular', [5, 8, 3]))),
     );
+    expect(eliminar.avisos).toEqual([]);
+    expect(eliminar.heap.filter((b) => !b.liberado)).toHaveLength(2);
     const unico = ultimo(generarPasos(variante('lista-circular', 'eliminar-unico').construir([7])));
     const lista = unico.pila[0]?.variables.find((v) => v.nombre === 'lista');
     expect(lista?.forma === 'objeto' && lista.campos[0]).toMatchObject({
@@ -248,6 +291,10 @@ describe('la lista final coincide con el modelo', () => {
       variante('lista-simple', 'insertar-posicion').construir([5, 8, 3, 2, 7]),
     );
     expect(pasos.some((p) => p.mensaje.includes('5 -> 8 -> 7 -> 3 -> NULL'))).toBe(true);
+    const alFinal = generarPasos(
+      variante('lista-simple', 'insertar-posicion').construir([5, 8, 3, 3, 7]),
+    );
+    expect(alFinal.some((p) => p.mensaje.includes('quedó al final'))).toBe(true);
   });
 });
 
@@ -265,6 +312,13 @@ describe('las trampas', () => {
     const sig = siete?.campos.find((c) => c.nombre === 'sig')?.valor;
     expect(sig?.tipo === 'puntero' && sig.dir).toBe(siete?.dir);
     expect(fin.avisos.filter((a) => a.tipo === 'fuga')).toHaveLength(2);
+    // Contraste: con el mismo re-enlace en el orden correcto (7 en la posición 1) no
+    // hay fuga en ningún paso, así que las dos de la trampa no son espurias.
+    const bien = generarPasos(
+      variante('lista-simple', 'insertar-posicion').construir([5, 8, 3, 1, 7]),
+    );
+    expect(bien.flatMap((p) => p.avisos)).toEqual([]);
+    expect(datosDelPaso(ultimo(bien))).toEqual([5, 7, 8, 3]);
   });
 
   it('sin ant: después del delete, el ant del 3 es colgante', () => {

@@ -31,7 +31,7 @@ export const ESTUDIO_LISTA_CIRCULAR_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'constructor',
       corta:
-        'La lista vacía: `ultimo` en `NULL`. Es el único momento en que aparece un `NULL` en una lista circular.',
+        'La lista vacía: `ultimo` en `NULL`. Es el único estado estable con un `NULL` en una lista circular.',
     },
     {
       lineas: [

@@ -75,7 +75,7 @@ int ListaCircular::buscar(int valor) const {
         }
         aux = aux->getSig();
         posicion++;
-    } while (aux != ⟦ultimo->getSig()⟧);
+    } while (aux != ultimo->getSig());
     return -1;
 }
 

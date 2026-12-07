@@ -87,7 +87,7 @@ export const ESTUDIO_NODO_DOBLE_H: DefinicionEstudioCodigo = {
         'Los dos `set` de los enlaces. Para unir `a` y `b` hacen falta dos llamadas: `a->setSig(b)` y `b->setAnt(a)`.',
       mas: {
         como: 'Los parámetros se llaman `anterior` y `siguiente`, no `ant` y `sig`, para no tapar a los atributos (regla del curso).',
-        error:
+        porque:
           'No hay `setDato`: en esta lista, para cambiar un número se elimina y se vuelve a insertar. Una clase muestra solo lo que su lista necesita.',
       },
     },

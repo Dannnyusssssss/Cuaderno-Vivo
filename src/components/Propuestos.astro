@@ -10,7 +10,7 @@ import Pistas from './Pistas.astro';
 import Solucion from './Solucion.astro';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
 import { leerMeta } from '../lib/ejercicios-cpp.ts';
-import { NOMBRE_NIVEL, ordenarPorNivel } from '../lib/propuestos.ts';
+import { NOMBRE_NIVEL, idPropuesto, ordenarPorNivel } from '../lib/propuestos.ts';
 import '../styles/vivo.css';
 
 interface Props {
@@ -32,7 +32,7 @@ const ejercicios = ordenarPorNivel(
       enunciado: meta.enunciado,
       nivel: meta.nivel,
       casos: meta.casos.length,
-      id: `propuesto-${p.ejercicio.replaceAll('/', '-')}`,
+      id: idPropuesto(p.ejercicio),
     };
   }),
   // Del más fácil al más difícil; dentro de un nivel, en el orden del frontmatter.

@@ -13,6 +13,13 @@
 // llamada (no es código que se muestre). Las líneas son las del archivo real; un
 // test comprueba que cada una contiene lo que se espera. Los textos con números
 // salen de los datos (y del modelo de lista), nunca a mano.
+//
+// Fuera de los escenarios, a propósito: en la simple y la doble, la lista vacía y
+// la de un nodo (y la rama `primero == NULL` de insertarFinal), porque «tus
+// datos» siempre arman 3 nodos para que el dibujo muestre un re-enlace con
+// vecinos. Esos bordes se ven en los Estudios de cada .cpp y los prueban los
+// casos del C++ (lista-simple casos 2 y 4, lista-doble caso 2). La circular sí
+// muestra el nodo único, porque ahí cambia la forma (se apunta a sí mismo).
 
 import { ErrorEscenario, type Escenario, type Operacion } from '../memoria.ts';
 import {
@@ -223,8 +230,21 @@ function comprobarDatos(datos: readonly number[], def: DatosVariante, quien: str
     if (!Number.isSafeInteger(d) || d < r.min || d > r.max) {
       throw new ErrorEscenario(`${quien}: dato fuera de rango.`);
     }
-    return d;
+    // -0 pasa los rangos; se guarda como 0 para que el dibujo y el texto digan lo mismo.
+    return d === 0 ? 0 : d;
   });
+}
+
+/** El dato i, ya comprobado: si faltara (otra `cantidad`), el escenario falla en vez de inventar un 0. */
+function dato(datos: readonly number[], i: number): number {
+  const d = datos[i];
+  if (d === undefined) throw new ErrorEscenario(`Falta el dato ${String(i + 1)} del escenario.`);
+  return d;
+}
+
+/** Los tres nodos y el dato que los sigue. */
+function tresYUno(datos: readonly number[]): [number, number, number, number] {
+  return [dato(datos, 0), dato(datos, 1), dato(datos, 2), dato(datos, 3)];
 }
 
 /** 5 -> 8 -> 3 -> NULL */
@@ -255,24 +275,35 @@ function prepararSimple(linea: number, datos: readonly number[]): Operacion[] {
       ],
     },
   ];
-  [...datos].reverse().forEach((d) => {
-    ops.push(
-      {
-        op: 'nuevo',
-        linea,
-        nombre: 'tmp',
-        tipo: 'Nodo',
-        campos: [
-          { nombre: 'dato', valor: { entero: d } },
-          { nombre: 'sig', valor: { variable: 'lista.primero' } },
-        ],
-      },
-      { op: 'asignar', linea, nombre: 'lista.primero', valor: { variable: 'tmp' } },
-    );
+  // En el orden de la lista: el primer dato recibe la primera dirección del heap,
+  // así el dibujo se lee de arriba abajo como la lista (5 -> 8 -> 3).
+  datos.forEach((d, i) => {
+    ops.push({
+      op: 'nuevo',
+      linea,
+      nombre: 'tmp',
+      tipo: 'Nodo',
+      campos: [
+        { nombre: 'dato', valor: { entero: d } },
+        { nombre: 'sig', valor: { nulo: true } },
+      ],
+    });
+    if (i === 0) {
+      ops.push(
+        { op: 'asignar', linea, nombre: 'lista.primero', valor: { variable: 'tmp' } },
+        { op: 'declarar', linea, nombre: 'fin', tipo: 'Nodo*', valor: { variable: 'tmp' } },
+      );
+    } else {
+      ops.push(
+        { op: 'campo', linea, puntero: 'fin', campo: 'sig', valor: { variable: 'tmp' } },
+        { op: 'asignar', linea, nombre: 'fin', valor: { variable: 'tmp' } },
+      );
+    }
   });
   ops.push(
     { op: 'asignar', linea, nombre: 'lista.cantidad', valor: { entero: datos.length } },
     { op: 'fuera', linea, nombre: 'tmp' },
+    { op: 'fuera', linea, nombre: 'fin' },
   );
   return ops.map(agrupado);
 }
@@ -291,7 +322,8 @@ function prepararDoble(linea: number, datos: readonly number[]): Operacion[] {
       ],
     },
   ];
-  [...datos].reverse().forEach((d, i) => {
+  // En el orden de la lista (como la simple): cada nodo nuevo va detrás de ultimo.
+  datos.forEach((d, i) => {
     ops.push({
       op: 'nuevo',
       linea,
@@ -299,22 +331,22 @@ function prepararDoble(linea: number, datos: readonly number[]): Operacion[] {
       tipo: 'NodoDoble',
       campos: [
         { nombre: 'dato', valor: { entero: d } },
-        { nombre: 'ant', valor: { nulo: true } },
-        { nombre: 'sig', valor: { variable: 'lista.primero' } },
+        { nombre: 'ant', valor: i === 0 ? { nulo: true } : { variable: 'lista.ultimo' } },
+        { nombre: 'sig', valor: { nulo: true } },
       ],
     });
     ops.push(
       i === 0
-        ? { op: 'asignar', linea, nombre: 'lista.ultimo', valor: { variable: 'tmp' } }
+        ? { op: 'asignar', linea, nombre: 'lista.primero', valor: { variable: 'tmp' } }
         : {
             op: 'campo',
             linea,
-            puntero: 'lista.primero',
-            campo: 'ant',
+            puntero: 'lista.ultimo',
+            campo: 'sig',
             valor: { variable: 'tmp' },
           },
     );
-    ops.push({ op: 'asignar', linea, nombre: 'lista.primero', valor: { variable: 'tmp' } });
+    ops.push({ op: 'asignar', linea, nombre: 'lista.ultimo', valor: { variable: 'tmp' } });
   });
   ops.push({ op: 'fuera', linea, nombre: 'tmp' });
   return ops.map(agrupado);
@@ -410,11 +442,7 @@ function despues(r: {
 
 /** insertarInicio(valor) con la lista [a, b, c]. */
 export function escenarioInsertarInicio(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, v = 0] = comprobarDatos(
-    entrada,
-    DATOS_LISTA_INSERTAR,
-    'insertarInicio',
-  );
+  const [a, b, c, v] = tresYUno(comprobarDatos(entrada, DATOS_LISTA_INSERTAR, 'insertarInicio'));
   const datos = [a, b, c];
   const queda = despues(insertarInicio(listaCon('simple', datos), v));
   const ops: Operacion[] = [
@@ -436,14 +464,12 @@ export function escenarioInsertarInicio(entrada: readonly number[]): Escenario {
 
 /** insertarEnPosicion(posicion, valor) con la lista [a, b, c] y posición 1 a 3. */
 export function escenarioInsertarPosicion(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, p = 1, v = 0] = comprobarDatos(
-    entrada,
-    DATOS_LISTA_POSICION,
-    'insertarEnPosicion',
-  );
+  const comprobados = comprobarDatos(entrada, DATOS_LISTA_POSICION, 'insertarEnPosicion');
+  const [a, b, c, p] = tresYUno(comprobados);
+  const v = dato(comprobados, 4);
   const datos = [a, b, c];
   const queda = [...datos.slice(0, p), v, ...datos.slice(p)];
-  const anterior = datos[p - 1] ?? 0;
+  const anterior = dato(datos, p - 1);
   const siguiente = datos[p];
   const ops: Operacion[] = [
     ...prepararSimple(63, datos),
@@ -502,7 +528,7 @@ export function escenarioInsertarPosicion(entrada: readonly number[]): Escenario
 
 /** eliminar(valor) con la lista [a, b, c]; el valor puede no estar. */
 export function escenarioEliminarSimple(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, v = 0] = comprobarDatos(entrada, DATOS_LISTA_ELIMINAR, 'eliminar');
+  const [a, b, c, v] = tresYUno(comprobarDatos(entrada, DATOS_LISTA_ELIMINAR, 'eliminar'));
   const datos = [a, b, c];
   const k = datos.indexOf(v);
   const ops: Operacion[] = [
@@ -517,7 +543,7 @@ export function escenarioEliminarSimple(entrada: readonly number[]): Escenario {
       {
         op: 'nota',
         linea: 118,
-        mensaje: `¿aux != NULL && ${String(datos[i] ?? 0)} != ${String(v)}? Sí: todavía no es el que se busca.`,
+        mensaje: `¿aux != NULL && ${String(dato(datos, i))} != ${String(v)}? Sí: todavía no es el que se busca.`,
       },
       { op: 'asignar', linea: 119, nombre: 'anterior', valor: { variable: 'aux' } },
       { op: 'asignar', linea: 120, nombre: 'aux', valor: { campo: 'sig', de: 'aux' } },
@@ -559,7 +585,7 @@ export function escenarioEliminarSimple(entrada: readonly number[]): Escenario {
       {
         op: 'nota',
         linea: 126,
-        mensaje: `¿anterior == NULL? No: anterior es el ${String(datos[k - 1] ?? 0)} y salta por encima de aux.`,
+        mensaje: `¿anterior == NULL? No: anterior es el ${String(dato(datos, k - 1))} y salta por encima de aux.`,
       },
       {
         op: 'campo',
@@ -715,11 +741,7 @@ export const PAUSAS_INSERTAR_POSICION: readonly PausaPrediccion[] = [
 
 /** insertarFinal(valor) con la lista doble [a, b, c]. */
 export function escenarioInsertarFinalDoble(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, v = 0] = comprobarDatos(
-    entrada,
-    DATOS_LISTA_INSERTAR,
-    'insertarFinal',
-  );
+  const [a, b, c, v] = tresYUno(comprobarDatos(entrada, DATOS_LISTA_INSERTAR, 'insertarFinal'));
   const datos = [a, b, c];
   const queda = despues(insertarFinal(listaCon('doble', datos), v));
   const ops: Operacion[] = [
@@ -746,7 +768,7 @@ export function escenarioInsertarFinalDoble(entrada: readonly number[]): Escenar
 
 /** eliminar(valor) con la lista doble [a, b, c]; el valor puede no estar. */
 export function escenarioEliminarDoble(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, v = 0] = comprobarDatos(entrada, DATOS_LISTA_ELIMINAR, 'eliminar');
+  const [a, b, c, v] = tresYUno(comprobarDatos(entrada, DATOS_LISTA_ELIMINAR, 'eliminar'));
   const datos = [a, b, c];
   const k = datos.indexOf(v);
   const ops: Operacion[] = [
@@ -766,7 +788,7 @@ export function escenarioEliminarDoble(entrada: readonly number[]): Escenario {
       {
         op: 'nota',
         linea: 47,
-        mensaje: `¿aux != NULL && ${String(datos[i] ?? 0)} != ${String(v)}? Sí: aux avanza.`,
+        mensaje: `¿aux != NULL && ${String(dato(datos, i))} != ${String(v)}? Sí: aux avanza.`,
       },
       { op: 'asignar', linea: 48, nombre: 'aux', valor: { campo: 'sig', de: 'aux' } },
     );
@@ -934,11 +956,7 @@ export function escenarioSinAnt(): Escenario {
 
 /** insertarFinal(valor) con la lista circular [a, b, c]. */
 export function escenarioInsertarFinalCircular(entrada: readonly number[]): Escenario {
-  const [a = 0, b = 0, c = 0, v = 0] = comprobarDatos(
-    entrada,
-    DATOS_LISTA_INSERTAR,
-    'insertarFinal',
-  );
+  const [a, b, c, v] = tresYUno(comprobarDatos(entrada, DATOS_LISTA_INSERTAR, 'insertarFinal'));
   const datos = [a, b, c];
   const queda = despues(insertarFinal(listaCon('circular', datos), v));
   const ops: Operacion[] = [
@@ -981,7 +999,7 @@ export function escenarioEliminarUnicoCircular(entrada: readonly number[]): Esce
 
 /** Pasos de eliminarInicio() con datos ya comprobados (1 o 3 nodos, según la variante). */
 function eliminarInicioCircular(datos: readonly number[]): Escenario {
-  const [primero = 0] = datos;
+  const primero = dato(datos, 0);
   const queda = despues(eliminarInicio(listaCon('circular', datos)));
   const ops: Operacion[] = [
     ...prepararCircular(44, datos),
@@ -1009,7 +1027,7 @@ function eliminarInicioCircular(datos: readonly number[]): Escenario {
       {
         op: 'nota',
         linea: 49,
-        mensaje: `¿primero == ultimo? No: el ultimo (${String(datos.at(-1) ?? 0)}) salta por encima del ${String(primero)}.`,
+        mensaje: `¿primero == ultimo? No: el ultimo (${String(dato(datos, datos.length - 1))}) salta por encima del ${String(primero)}.`,
       },
       {
         op: 'campo',

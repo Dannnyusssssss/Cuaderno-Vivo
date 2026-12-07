@@ -79,7 +79,7 @@ void ListaDoble::mostrar() const {
 }
 
 void ListaDoble::mostrarAlReves() const {
-    NodoDoble* aux = ⟦ultimo⟧;
+    NodoDoble* aux = ultimo;
     while (aux != NULL) {
         cout << aux->getDato() << " -> ";
         aux = ⟦aux->getAnt()⟧;

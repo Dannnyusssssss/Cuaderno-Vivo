@@ -102,7 +102,7 @@ bool ListaSimple::eliminarFinal() {
     } else {
         // aux se detiene en el penultimo nodo.
         Nodo* aux = primero;
-        while (⟦aux->getSig()->getSig()⟧ != NULL) {
+        while (aux->getSig()->getSig() != NULL) {
             aux = aux->getSig();
         }
         delete aux->getSig();

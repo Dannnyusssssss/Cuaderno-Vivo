@@ -41,7 +41,7 @@ export const ESTUDIO_POLINOMIO_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'constructor',
       corta:
-        'Constructor de copia: términos nuevos en el heap con los mismos valores. Lo usan `Polinomio r(p);` y el `return` por valor.',
+        'Constructor de copia: términos nuevos en el heap con los mismos valores. Lo usan `Polinomio r(p);` y `sumar`, que empieza copiando `*this`.',
       mas: {
         porque:
           'Sin él, C++ copia campo a campo: la copia tendría el mismo `primero` y los dos polinomios compartirían los términos. Al destruirse ambos, cada término se liberaría dos veces.',
