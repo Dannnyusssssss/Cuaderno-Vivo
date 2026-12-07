@@ -1,0 +1,588 @@
+---
+materia: estructura-de-datos
+unidad: '1.3'
+titulo: Listas
+subtemas: ['1.3.1', '1.3.2', '1.3.3']
+revisado: 2026-12-07
+prerrequisitos: ['0', '1.1']
+frase: 'Una lista enlazada es una cadena de nodos en el heap; para cambiarla, primero se engancha lo nuevo y después se suelta lo viejo, sin perder nunca la dirección del resto.'
+idea:
+  - 'Idea central: una lista guarda sus datos en nodos sueltos por el heap, unidos por punteros; la clase lista solo sabe dónde empieza (y a veces dónde termina) la cadena.'
+  - 'Cómo lo ejecuta la computadora: insertar o eliminar no mueve ningún dato; solo cambia a qué dirección apuntan uno o dos punteros.'
+  - 'Cuándo usarla: cuando se inserta y se elimina mucho, sobre todo en los extremos, y no hace falta saltar a la posición i; para eso, un arreglo es mejor.'
+  - 'Costo: insertar o quitar el primero es O(1); buscar, llegar a una posición o al último en una lista simple es O(n), porque hay que recorrer desde el principio.'
+  - 'Trampa principal: re-enlazar en el orden equivocado; se pisa la única dirección del resto de la lista y esos nodos quedan perdidos en el heap.'
+sinChips: 'Una lista no es un algoritmo con una sola complejidad: cada operación tiene la suya (O(1) en el primer nodo, O(n) para buscar o llegar a una posición). La tabla de 1.3.2 las compara con un arreglo.'
+trampas:
+  - error: 'Re-enlazar en el orden equivocado.'
+    explicacion: 'Síntoma: después de insertar, la lista muestra solo hasta el nodo nuevo, o el programa se cuelga en mostrar porque el nuevo se apunta a sí mismo. aux->setSig(nuevo) pisó la única dirección del resto, y nuevo->setSig(aux->getSig()) copió la del propio nuevo. Corrección: primero nuevo->setSig(aux->getSig()), después aux->setSig(nuevo). Míralo en «¿Y si re-enlazo en el orden equivocado?» (1.3.2).'
+  - error: 'Recorrer la lista moviendo primero en vez de un auxiliar.'
+    explicacion: 'Síntoma: después de mostrar o buscar, la lista aparece vacía o le faltan nodos. Con primero = primero->getSig(); la lista pierde su cabeza en cada vuelta y los nodos que quedan atrás ya no se pueden liberar (fuga). Corrección: Nodo* aux = primero; y avanzar con aux. En un método const, el compilador no deja cambiar primero.'
+  - error: 'Olvidar el caso de la lista vacía.'
+    explicacion: 'Síntoma: el programa se cae con la primera inserción al final o al eliminar en una lista vacía. Con primero en NULL, aux = primero; y después aux->getSig() desreferencia un puntero nulo. Corrección: antes de recorrer, if (primero == NULL) con su propio caso; y en las condiciones, aux != NULL antes del &&.'
+  - error: 'Liberar un nodo y después leer su siguiente.'
+    explicacion: 'Síntoma: a veces funciona y a veces el programa se cae o muestra basura. delete aux; aux = aux->getSig(); lee el sig de un bloque que ya no es tuyo (comportamiento indefinido). Corrección: primero guarda la dirección del siguiente (o re-enlaza) y recién después haz delete.'
+  - error: 'En la lista doble, arreglar sig y olvidar ant.'
+    explicacion: 'Síntoma: de ida la lista se ve bien; de vuelta aparece un número que ya se eliminó o el programa se cae. Cada enlace existe dos veces: si izquierda salta a derecha pero derecha no vuelve a izquierda, su ant sigue apuntando al nodo liberado. Corrección: derecha->setAnt(izquierda) (o ultimo = izquierda si era el último). Míralo en «¿Y si olvido el ant del vecino?» (1.3.1).'
+  - error: 'En la lista doble, no actualizar ultimo (o primero) al quitar un extremo.'
+    explicacion: 'Síntoma: el siguiente insertarFinal se cae o engancha el nodo nuevo a uno liberado. Al eliminar el último, ultimo sigue con su dirección: es un puntero colgante. Corrección: si derecha es NULL, ultimo = izquierda; si izquierda es NULL, primero = derecha.'
+  - error: 'Recorrer una lista circular esperando NULL.'
+    explicacion: 'Síntoma: el programa no termina nunca y muestra los mismos números una y otra vez. En un círculo ningún sig es NULL. Corrección: guardar el primero (ultimo->getSig()) y recorrer con do / while hasta volver a él. Míralo en «¿Y si la recorro esperando NULL?» (1.3.1).'
+  - error: 'Eliminar el único nodo de una circular sin dejar ultimo en NULL.'
+    explicacion: 'Síntoma: después de vaciarla, la lista dice que no está vacía y el siguiente mostrar lee memoria liberada. Con un solo nodo, el primero es el último: si se libera y ultimo no pasa a NULL, queda colgante. Corrección: if (primero == ultimo) { ultimo = NULL; } antes del delete.'
+  - error: 'Copiar una lista con ListaSimple b = a;'
+    explicacion: 'Síntoma: el programa se cae al terminar main (doble liberación). La copia que hace C++ por defecto copia primero y cantidad: las dos listas comparten los mismos nodos, y al salir de main cada destructor los libera. Corrección: no copiar las listas de esta unidad (main no lo hace) o escribir la regla de tres, como Polinomio en 1.3.3.'
+papel:
+  - 'Dibuja cada nodo como una caja con dos casillas, dato y sig, y una flecha desde sig hasta la caja siguiente; el último sig es una barra o NULL. La lista, aparte, con primero (y cantidad) y su flecha al primer nodo.'
+  - 'Para insertar, dibuja el nodo nuevo suelto, debajo de la cadena. Traza primero su flecha (nuevo hacia el siguiente) y recién después borra y redibuja la de aux. Si alguna vez un nodo se queda sin flecha que llegue a él, re-enlazaste al revés.'
+  - 'Para eliminar, tacha la flecha que entra al nodo, dibuja la que lo salta y recién después tacha la caja. En la doble son dos flechas que saltan: la de ida y la de vuelta.'
+  - 'En la circular, dibuja los nodos en círculo y una sola flecha desde ultimo. Con un nodo, su flecha sale y vuelve a la misma caja.'
+  - 'Comprobación rápida 1: cuenta las flechas que entran a cada nodo; en una lista simple sana, cada nodo tiene exactamente una (la de primero o la de su anterior).'
+  - 'Comprobación rápida 2: después de cada operación, recorre el dibujo con el dedo desde primero hasta NULL (y en la doble, de ultimo hasta NULL por ant). Si los dos recorridos no dicen los mismos números al revés, falta un enlace.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/1-3-listas/lista-simple
+      archivo: ListaSimple.cpp
+      funcion: 'void ListaSimple::insertarOrdenado(int valor) {'
+      titulo: 'Insertar sin desordenar'
+      consigna: 'Ordena el cuerpo de insertarOrdenado para que la lista siga de menor a mayor y los valores iguales queden después de los que ya estaban. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'while (aux->getSig() != NULL && aux->getSig()->getDato() <= valor) {'
+          despues: 'Nodo* nuevo = new Nodo(valor);'
+        - antes: 'aux->setSig(nuevo);'
+          despues: 'cantidad++;'
+      distractores:
+        - codigo: 'Nodo* aux = primero->getSig();'
+          porque: 'Arranca en el segundo nodo: si el valor va entre el primero y el segundo, aux ya lo pasó; y con un solo nodo, aux empieza en NULL y el while lo desreferencia.'
+        - codigo: 'nuevo->setSig(aux);'
+          porque: 'El nuevo apuntaría a aux, que va antes que él: aux apunta al nuevo y el nuevo a aux, un ciclo de dos nodos, y el resto de la lista queda sin nadie que llegue a él.'
+      explicacion: 'Primero el caso que cambia primero: con la lista vacía o un valor menor que el primero, insertarInicio hace todo y se sale. Si no, aux arranca en el primero y avanza mientras el siguiente sea menor o igual: se detiene en el último que no es mayor. Recién entonces se crea el nodo y se re-enlaza en el orden de siempre: el nuevo toma el siguiente de aux y después aux apunta al nuevo. Al final, un nodo más.'
+    - ejercicio: estructura-de-datos/1-3-listas/polinomios
+      archivo: Polinomio.cpp
+      funcion: 'Polinomio Polinomio::sumar(const Polinomio& otro) const {'
+      titulo: 'La suma de dos polinomios'
+      consigna: 'Ordena el cuerpo de sumar para que devuelva P + Q sin cambiar ni P ni Q. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'Polinomio resultado(*this);'
+          despues: 'Termino* aux = otro.primero;'
+      distractores:
+        - codigo: 'Polinomio resultado;'
+          porque: 'Arranca en el polinomio 0: al agregarle los términos de Q, el resultado sería solo Q y los términos de P se perderían.'
+        - codigo: 'Polinomio resultado(otro);'
+          porque: 'Arranca como una copia de Q y después le agrega Q otra vez: daría 2Q, no P + Q.'
+      explicacion: 'El resultado empieza como una copia de este polinomio (P), con el constructor de copia: así P no cambia. Después, aux recorre los términos de otro (Q) y cada uno se agrega al resultado con agregarTermino, que lo pone en su lugar, lo junta con el de su exponente o lo quita si se anulan. Al final se devuelve el resultado por valor.'
+  huecos:
+    - { ejercicio: estructura-de-datos/1-3-listas/lista-simple, archivo: ListaSimple.cpp }
+    - { ejercicio: estructura-de-datos/1-3-listas/lista-doble, archivo: ListaDoble.cpp }
+    - { ejercicio: estructura-de-datos/1-3-listas/lista-circular, archivo: ListaCircular.cpp }
+    - { ejercicio: estructura-de-datos/1-3-listas/polinomios, archivo: Polinomio.cpp }
+  trazas: [lista-posicion, lista-doble-eliminar]
+  bugs:
+    - ejercicio: estructura-de-datos/1-3-listas/lista-simple
+      archivo: ListaSimple.cpp
+      desde: 99
+      hasta: 108
+      titulo: 'Un último que no se va'
+      pregunta: 'Este tramo es de eliminarFinal. Con 5 -> 8 -> 3 no se cae y devuelve true, pero la lista sigue mostrando 5 -> 8 -> 3 y la cantidad bajó a 2. ¿Qué línea falla?'
+      causa: 'El while pregunta por aux->getSig() en vez de por aux->getSig()->getSig(): aux no se detiene en el penúltimo sino en el último. Entonces delete aux->getSig() libera NULL (no hace nada) y aux->setSig(NULL) deja todo igual. Para quitar el último hay que pararse un nodo antes, en el penúltimo.'
+      lineas:
+        - linea: 99
+          que: 'Pregunta si hay un solo nodo (el primero no tiene siguiente). Con 5 -> 8 -> 3 es falso y se va al else. Es correcta.'
+        - linea: 100
+          que: 'Con un solo nodo, lo libera. Aquí no se ejecuta, y es correcta.'
+        - linea: 101
+          que: 'Con un solo nodo, la lista queda vacía: primero en NULL. Es correcta.'
+        - linea: 102
+          que: 'Con más de un nodo, se busca el penúltimo. Es correcta.'
+        - linea: 104
+          que: 'aux empieza en el primero, como en todo recorrido. Es correcta.'
+        - linea: 106
+          que: 'aux avanza un nodo por vuelta. Es correcta: el problema es cuándo se detiene.'
+        - linea: 108
+          que: 'Libera el nodo que sigue a aux, que debería ser el último. Es correcta si aux está en el penúltimo.'
+    - ejercicio: estructura-de-datos/1-3-listas/lista-doble
+      archivo: ListaDoble.cpp
+      desde: 81
+      hasta: 88
+      titulo: 'Una vuelta muy corta'
+      pregunta: 'Con 5 -> 8 -> 3, mostrar escribe 5 -> 8 -> 3 -> NULL, pero mostrarAlReves escribe solo 5 -> NULL. Los enlaces ant están bien. ¿Qué línea falla?'
+      causa: 'El recorrido de vuelta arranca en primero en vez de en ultimo. El ant del primero es NULL, así que muestra un solo número y termina. De vuelta hay que empezar por el otro extremo: aux = ultimo.'
+      lineas:
+        - linea: 81
+          que: 'La cabecera: mostrarAlReves es const porque solo lee. Es correcta.'
+        - linea: 83
+          que: 'Mientras haya nodo, sigue. Es la condición de siempre y es correcta.'
+        - linea: 84
+          que: 'Escribe el dato del nodo actual. Es correcta.'
+        - linea: 85
+          que: 'De vuelta se avanza por ant, hacia el anterior. Es correcta.'
+        - linea: 87
+          que: 'Al final, el NULL que corta el recorrido. Es correcta.'
+    - ejercicio: estructura-de-datos/1-3-listas/lista-circular
+      archivo: ListaCircular.cpp
+      desde: 70
+      hasta: 79
+      titulo: 'El último nunca se encuentra'
+      pregunta: 'En la circular 5 -> 8 -> 3, buscar(5) da 0 y buscar(8) da 1, pero buscar(3) da -1. Siempre termina. ¿Qué línea falla?'
+      causa: 'El do / while para cuando aux llega a ultimo, antes de compararlo: el último nodo nunca se revisa. La vuelta termina al volver al primero, que es ultimo->getSig(), no al llegar al último.'
+      lineas:
+        - linea: 70
+          que: 'aux empieza en el primero, el que sigue a ultimo. Es correcta.'
+        - linea: 71
+          que: 'El primero está en la posición 0. Es correcta.'
+        - linea: 72
+          que: 'Un do, porque aux ya está en el primero y la primera vuelta tiene que hacerse. Es correcto.'
+        - linea: 73
+          que: 'Compara el dato del nodo actual con el buscado. Es correcta.'
+        - linea: 74
+          que: 'Si coincide, devuelve dónde está. Es correcta.'
+        - linea: 76
+          que: 'aux avanza al siguiente. Es correcta.'
+        - linea: 77
+          que: 'La posición avanza junto con aux. Es correcta.'
+        - linea: 79
+          que: 'Si se dio la vuelta sin encontrarlo, -1. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/1-3-listas/lista-simple
+    antes:
+      entra: 'Entran opciones de un menú y números de -99 a 99 (y una posición). Sale la lista después de cada cambio: 5 -> 8 -> 3 -> NULL.'
+      memoria: 'En la pila, el objeto lista (primero y cantidad). En el heap, un nodo por número, cada uno con dato y sig. Cada new de un nodo tiene su delete en eliminar o en vaciar.'
+      trampa: 'Re-enlazar al revés al insertar en una posición, y olvidar los casos de la lista vacía y del primer nodo (anterior en NULL).'
+      dibujo: 'primero en la pila con una flecha al primer nodo; cada nodo, una caja con dato y sig, y el último sig en NULL.'
+      figura: nodo-cadena
+    pistas:
+      papel: 'Antes de cada método, dibuja la lista con 3 nodos y marca qué flechas cambian. Después prueba el mismo método con la lista vacía y con un solo nodo.'
+      memoria: 'La lista crea cada nodo con new y lo libera con delete al quitarlo; el destructor llama a vaciar. Recorre siempre con un aux: primero solo cambia al insertar o quitar el primero.'
+      estructura: 'Casi todos los métodos tienen la misma forma: el caso especial del primero (o de la vacía), un aux que avanza con while hasta el lugar, y el re-enlace: primero el nuevo, después el viejo.'
+  - ejercicio: estructura-de-datos/1-3-listas/lista-doble
+    pistas:
+      papel: 'Dibuja cada nodo con tres casillas (ant, dato, sig) y las flechas de ida arriba y las de vuelta abajo. En cada operación, cuenta: cada flecha de ida nueva tiene su flecha de vuelta.'
+      memoria: 'primero y ultimo apuntan a nodos del heap; en la lista vacía los dos son NULL, y con un nodo apuntan al mismo. Al quitar un extremo, uno de los dos cambia.'
+      estructura: 'En eliminar: busca aux, guarda izquierda = aux->getAnt() y derecha = aux->getSig(), y escribe dos if: uno para el lado de la izquierda (o primero) y otro para el de la derecha (o ultimo).'
+  - ejercicio: estructura-de-datos/1-3-listas/lista-circular
+    pistas:
+      papel: 'Dibuja los nodos en círculo y una sola flecha desde ultimo. Inserta al inicio y al final en el dibujo: verás que el nuevo queda en el mismo lugar y solo cambia a quién apunta ultimo.'
+      memoria: 'Solo hay un puntero a la lista, ultimo; el primero es ultimo->getSig(). Con un nodo, su sig apunta a sí mismo; al quitarlo, ultimo vuelve a NULL.'
+      estructura: 'Todo recorrido es: aux = ultimo->getSig(); do { … aux = aux->getSig(); } while (aux != ultimo->getSig());. avanzar es una sola línea: ultimo = ultimo->getSig();.'
+  - ejercicio: estructura-de-datos/1-3-listas/polinomios
+    pistas:
+      papel: 'Escribe 3x^4 + 2x - 5 como una fila de cajas (3, 4) -> (2, 1) -> (-5, 0). Suma a mano (−2, 1): se encuentra el exponente 1, los coeficientes dan 0 y la caja sale.'
+      memoria: 'Polinomio es dueño de sus términos: destructor, constructor de copia y operator= con copia profunda. sumar devuelve un Polinomio por valor, y por eso la copia tiene que ser profunda.'
+      estructura: 'agregarTermino es insertarOrdenado de mayor a menor con anterior y aux, más dos casos: el exponente ya está (se suman los coeficientes) y la suma da 0 (el término sale). sumar copia *this y le agrega cada término de otro.'
+quiz:
+  - pregunta: 'En una lista simple de n nodos, ¿cuánto cuesta llegar al nodo de la posición i?'
+    opciones:
+      [
+        'O(1), igual que en un arreglo: se calcula la dirección',
+        'O(i): hay que pasar por los i nodos anteriores siguiendo sig',
+        'O(log n), con búsqueda binaria',
+        'O(n²)',
+      ]
+    correcta: 1
+    explicacion: 'Los nodos están sueltos por el heap: no hay una fórmula para la dirección del nodo i, como *(a + i) en un arreglo. Solo se llega siguiendo sig desde primero, uno por uno. Por eso la búsqueda binaria no sirve en una lista enlazada.'
+  - pregunta: 'Para insertar nuevo después de aux, ¿qué pasa si se escribe aux->setSig(nuevo); antes de nuevo->setSig(aux->getSig());?'
+    opciones:
+      [
+        'Nada: el resultado es el mismo en cualquier orden',
+        'El nuevo queda al final de la lista',
+        'El nuevo se apunta a sí mismo y lo que seguía a aux queda sin nadie que llegue a él',
+        'No compila',
+      ]
+    correcta: 2
+    explicacion: 'Después de aux->setSig(nuevo), aux->getSig() ya es el nuevo: la segunda línea hace que el nuevo se apunte a sí mismo. La dirección del resto estaba solo en aux->sig y se pisó: esos nodos son una fuga. Compila sin avisos: el compilador no sabe qué significa cada puntero.'
+  - pregunta: 'En una lista doble, se elimina un nodo que tiene vecinos a los dos lados. ¿Qué enlaces hay que cambiar?'
+    opciones:
+      [
+        'Solo el sig del de la izquierda',
+        'El sig del de la izquierda y el ant del de la derecha',
+        'El ant y el sig del nodo que se elimina',
+        'primero y ultimo',
+      ]
+    correcta: 1
+    explicacion: 'Cada enlace existe dos veces: de ida (sig) y de vuelta (ant). El de la izquierda tiene que saltar a la derecha, y el de la derecha volver a la izquierda. Los punteros del nodo que se va no importan: se libera. primero y ultimo solo cambian si el nodo era un extremo.'
+  - pregunta: '¿Por qué ListaCircular guarda ultimo en vez de primero?'
+    opciones:
+      [
+        'Porque desde ultimo se llega al primero en un paso, y así insertar al inicio y al final es O(1)',
+        'Porque el primero cambia más seguido que el último',
+        'Porque en una lista circular no hay primero',
+        'Porque primero es una palabra reservada',
+      ]
+    correcta: 0
+    explicacion: 'El primero es ultimo->getSig(): un paso. Con solo primero, para llegar al último habría que dar toda la vuelta (O(n)), y el último hace falta para cerrar el círculo cada vez que se inserta al inicio. Sí hay un primero: es el que sigue al último.'
+  - pregunta: 'En una lista circular con un solo nodo, ¿a dónde apunta su sig?'
+    opciones: ['A NULL', 'A sí mismo', 'A ultimo, que es otro nodo', 'A basura: no se inicializa']
+    correcta: 1
+    explicacion: 'El último apunta al primero, y con un nodo los dos son el mismo: su sig apunta a sí mismo. Si fuera NULL, la lista dejaría de ser circular y los recorridos con do / while lo desreferenciarían. ultimo es un puntero de la lista, no otro nodo.'
+  - pregunta: 'main hace ListaSimple b = a; con una lista a de 3 nodos y después termina. ¿Qué pasa?'
+    opciones:
+      [
+        'b es una copia independiente de a con sus propios 3 nodos',
+        'b queda vacía',
+        'No compila: ListaSimple no tiene constructor de copia',
+        'a y b comparten los mismos nodos, y al terminar los dos destructores los liberan: doble liberación',
+      ]
+    correcta: 3
+    explicacion: 'Sin constructor de copia propio, C++ genera uno que copia campo a campo: b recibe la misma dirección en primero. Compila, pero las dos listas comparten los nodos y cada destructor los libera, la segunda vez sobre memoria ya liberada. Por eso Polinomio, que sí se copia, tiene la regla de tres.'
+  - pregunta: 'El polinomio es 3x^4 + 2x - 5. ¿Cómo queda después de agregarTermino(-2, 1)?'
+    opciones: ['3x^4 + 0x - 5', '3x^4 - 5', '3x^4 + 2x - 2x - 5', '3x^4 + 2x - 7']
+    correcta: 1
+    explicacion: 'El exponente 1 ya está, así que se suman los coeficientes: 2 + (−2) = 0. Un término con coeficiente 0 no se guarda: sale de la lista y se libera. No se crea otro término con el mismo exponente, y el −2 no se suma al término independiente (exponente 0).'
+  - pregunta: 'En eliminar(valor) de la lista simple, el valor está en el primer nodo. ¿Qué se cambia para sacarlo de la cadena?'
+    opciones:
+      [
+        'anterior->setSig(aux->getSig())',
+        'primero = aux->getSig()',
+        'aux = aux->getSig()',
+        'Nada: basta con delete aux',
+      ]
+    correcta: 1
+    explicacion: 'Si aux es el primero, no hay nodo anterior (anterior es NULL): quien lo apunta es primero, y primero pasa al segundo. anterior->setSig desreferenciaría NULL. Mover aux no cambia la lista, y delete sin re-enlazar deja a primero colgante.'
+recordar:
+  - 'Un nodo guarda un dato y la dirección del siguiente (y en la doble, la del anterior); la lista solo guarda dónde empieza la cadena (primero) y, si conviene, dónde termina (ultimo).'
+  - 'Re-enlazar: primero se engancha lo nuevo (nuevo->setSig(aux->getSig())) y después se suelta lo viejo (aux->setSig(nuevo)). Al revés, se pierde el resto de la lista.'
+  - 'Eliminar: primero se puentea el nodo (quien lo apunta pasa a su siguiente) y después se libera. Liberar antes obliga a leer un bloque liberado.'
+  - 'Se recorre con un auxiliar: Nodo* aux = primero; while (aux != NULL) { …; aux = aux->getSig(); }. Mover primero pierde la lista.'
+  - 'Casos de borde de toda operación: la lista vacía, un solo nodo, el primero y el último.'
+  - 'Simple: insertar o quitar el primero es O(1); llegar a una posición, al último o buscar es O(n).'
+  - 'Doble: cada enlace existe dos veces (sig y ant); con ultimo, insertar al final es O(1). Al eliminar, se arreglan los dos lados y, si era un extremo, primero o ultimo.'
+  - 'Circular: el último apunta al primero; se guarda ultimo y el primero es ultimo->getSig(). Se recorre con do / while hasta volver al primero; nunca hay NULL.'
+  - 'Una clase que guarda nodos y se copia necesita la regla de tres (destructor, constructor de copia y operator=), como Polinomio.'
+tarjetas:
+  - pregunta: '¿Qué es una lista enlazada?'
+    respuesta: 'Una secuencia de nodos en el heap, cada uno con un dato y la dirección del siguiente. La clase lista guarda la dirección del primero (primero) y desde ahí se llega a los demás siguiendo sig.'
+  - pregunta: '¿En qué orden se re-enlaza para insertar nuevo después de aux?'
+    respuesta: 'Primero nuevo->setSig(aux->getSig()), para que el nuevo guarde la dirección del resto; después aux->setSig(nuevo). Al revés, el nuevo se apunta a sí mismo y el resto queda perdido.'
+  - pregunta: '¿Por qué se recorre con aux y no con primero?'
+    respuesta: 'Porque primero es la única entrada a la lista: si avanza, los nodos que quedan atrás ya no se pueden alcanzar ni liberar. aux es una copia que se puede mover sin perder nada.'
+  - pregunta: '¿Cómo se elimina el nodo aux de una lista simple?'
+    respuesta: 'Se puentea: anterior->setSig(aux->getSig()) (o primero = aux->getSig() si era el primero), y después delete aux. Hace falta llevar anterior en el recorrido.'
+  - pregunta: '¿Cuánto cuesta cada operación de la lista simple?'
+    respuesta: 'Insertar o quitar el primero: O(1). Insertar al final, en una posición u ordenado, quitar el último, eliminar un valor, buscar y mostrar: O(n), porque hay que recorrer.'
+  - pregunta: '¿Qué agrega la lista doble y qué cuesta?'
+    respuesta: 'Cada nodo tiene ant además de sig, y la lista guarda ultimo: se recorre de ida y de vuelta, se inserta al final en O(1) y se elimina sin llevar anterior. Cuesta un puntero más por nodo y cuidar dos enlaces por cambio.'
+  - pregunta: 'Al eliminar aux de una lista doble, ¿qué dos cosas se arreglan?'
+    respuesta: 'izquierda->setSig(derecha) (o primero = derecha) y derecha->setAnt(izquierda) (o ultimo = izquierda), con izquierda = aux->getAnt() y derecha = aux->getSig(). Después, delete aux.'
+  - pregunta: '¿Qué es una lista circular y cómo se recorre?'
+    respuesta: 'Una lista cuyo último nodo apunta al primero. Se guarda ultimo (el primero es ultimo->getSig()) y se recorre con do / while desde el primero hasta volver a él, porque ningún sig es NULL.'
+  - pregunta: '¿Qué hace avanzar() en la lista circular?'
+    respuesta: 'ultimo = ultimo->getSig(): el que era el primero pasa a ser el último, sin mover ni re-enlazar ningún nodo. Es el turno rotativo.'
+  - pregunta: '¿Cómo se representa un polinomio con una lista?'
+    respuesta: 'Un nodo por término, con coeficiente y exponente, ordenados de mayor a menor exponente y sin dos con el mismo exponente: 3x^4 + 2x - 5 es (3, 4) -> (2, 1) -> (-5, 0).'
+  - pregunta: '¿Por qué Polinomio necesita la regla de tres y ListaSimple no la tiene?'
+    respuesta: 'sumar devuelve un Polinomio por valor, así que se copia: sin copia profunda, dos polinomios compartirían términos y se liberarían dos veces. Las listas de la unidad nunca se copian; copiarlas sería un error.'
+---
+
+## 1.3.1 Tipos de listas
+
+En la Unidad 0 armaste una cadena de tres nodos a mano: cada uno con un dato y la dirección del
+siguiente. Una lista es esa cadena con una clase que la administra.
+
+<Definicion termino="Lista enlazada" esencial>
+  Una secuencia de nodos en el heap, cada uno con un dato y la dirección del siguiente. La clase
+  lista guarda dónde empieza la cadena y ofrece las operaciones: insertar, eliminar, buscar y
+  recorrer.
+</Definicion>
+
+### Con arreglo o con nodos
+
+<Esencial>
+
+Una lista también se puede guardar en un arreglo: los datos van seguidos en memoria y se llega a
+cualquiera con `*(a + i)`. El problema aparece al insertar o quitar en medio, porque hay que
+correr todos los de después, y al llenarse, porque hay que pedir un arreglo más grande y copiarlo
+(lo viste en 1.1.5). Con <Clave significa="Nodos sueltos en el heap unidos por punteros: cada nodo guarda la dirección del siguiente. Insertar o quitar solo cambia punteros.">nodos enlazados</Clave>, cada dato vive en su propio bloque y
+insertar o quitar solo cambia uno o dos punteros: no se mueve ningún dato.
+
+</Esencial>
+
+<Figura pie="La misma secuencia guardada de las dos formas." esencial>
+
+| Pregunta                    | Con arreglo                  | Con nodos enlazados                    |
+| --------------------------- | ---------------------------- | -------------------------------------- |
+| Llegar a la posición i      | O(1): `*(a + i)`             | O(i): seguir `sig` desde `primero`     |
+| Insertar o quitar al inicio | O(n): correr todos           | O(1): cambiar `primero`                |
+| Insertar en medio           | O(n): correr los de después  | O(n) para llegar; O(1) para re-enlazar |
+| Capacidad                   | Fija, o crecer copiando todo | Un nodo por dato, cuando hace falta    |
+| Memoria extra               | La capacidad que no se usa   | Un puntero por nodo (dos en la doble)  |
+
+</Figura>
+
+En esta unidad las listas son de nodos. Hay tres tipos, según los enlaces de cada nodo y cómo se
+cierra la cadena: la simple, la doble y la circular.
+
+### La lista simple
+
+<Esencial>
+
+Cada nodo conoce solo al siguiente, y el último apunta a `NULL`. La clase `ListaSimple` guarda
+dos cosas: `primero`, la dirección del primer nodo, y `cantidad`. El objeto lista es chico y puede
+vivir en la pila de `main`; los nodos están en el heap, y la única flecha que llega a la cadena
+sale de `primero`.
+
+</Esencial>
+
+<Estudio estudio="lista-simple-h" esencial />
+
+Sus operaciones, una por una, son el tema de 1.3.2.
+
+### La lista doble
+
+<Esencial>
+
+En una <Clave significa="Lista cuyos nodos guardan dos direcciones: la del anterior (ant) y la del siguiente (sig). Se recorre de ida y de vuelta.">lista doble</Clave>, cada nodo guarda además la dirección del **anterior**, `ant`. La lista
+guarda `primero` y `ultimo`. Así se puede recorrer de ida (por `sig`, desde `primero`) y de vuelta
+(por `ant`, desde `ultimo`), insertar al final sin recorrer y quitar un nodo sin buscar al de
+antes, porque el propio nodo sabe quién lo precede.
+
+</Esencial>
+
+<Estudio estudio="nodo-doble-h" />
+
+<Critico>
+
+En la lista doble **cada enlace existe dos veces**: si `a->sig` apunta a `b`, `b->ant` apunta a
+`a`. Toda operación que cambia uno tiene que cambiar el otro. Si falta uno, de ida la lista se ve
+bien y de vuelta está rota.
+
+</Critico>
+
+El simulador sigue `ListaDoble.cpp`: `insertarFinal` sin recorrer y `eliminar` con sus dos
+vecinos, `izquierda` y `derecha`. «¿Y si olvido el ant del vecino?» muestra qué queda cuando falta
+el enlace de vuelta.
+
+<SimuladorMemoria escenario="lista-doble" esencial />
+
+<Estudio estudio="lista-doble-cpp" esencial />
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo. El núcleo de examen son las dos
+clases; `main.cpp` muestra la lista de ida y de vuelta tras cada cambio.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-3-listas/lista-doble" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-3-listas/lista-doble" />
+
+### La lista circular
+
+<Esencial>
+
+En una <Clave significa="Lista cuyo último nodo apunta al primero en vez de a NULL: la cadena se cierra en un círculo.">lista circular</Clave>, el último nodo no apunta a `NULL` sino al primero: la cadena se cierra.
+`ListaCircular` guarda un solo puntero, `ultimo`, porque desde él se llega al primero en un paso
+(`ultimo->getSig()`). Con eso, insertar al inicio y al final cuesta O(1), y el nodo nuevo va en el
+mismo lugar en los dos casos: entre el último y el primero.
+
+</Esencial>
+
+<Critico>
+
+En un círculo **no hay ningún `NULL`** al que llegar. Un recorrido arranca en el primero y para al
+**volver** a él, con un `do`/`while`. Y un solo nodo se apunta a sí mismo.
+
+</Critico>
+
+El simulador sigue `ListaCircular.cpp`: `insertarFinal`, `eliminarInicio` con tres nodos y con uno
+solo (`ultimo` vuelve a `NULL`), y «¿Y si la recorro esperando NULL?».
+
+<SimuladorMemoria escenario="lista-circular" esencial />
+
+<Estudio estudio="lista-circular-cpp" esencial />
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-3-listas/lista-circular" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-3-listas/lista-circular" />
+
+<Figura pie="Los tres tipos de lista de la unidad." esencial>
+
+| Tipo     | Enlaces por nodo | La lista guarda      | Fin de la cadena            | Insertar al final |
+| -------- | ---------------- | -------------------- | --------------------------- | ----------------- |
+| Simple   | `sig`            | `primero`            | el último apunta a `NULL`   | O(n)              |
+| Doble    | `ant` y `sig`    | `primero` y `ultimo` | `NULL` en los dos extremos  | O(1)              |
+| Circular | `sig`            | `ultimo`             | el último apunta al primero | O(1)              |
+
+</Figura>
+
+Practica este tema en Práctica: [ListaDoble con NodoDoble (intermedio)](#propuesto-estructura-de-datos-1-3-listas-lista-doble) y [ListaCircular con un solo puntero (examen)](#propuesto-estructura-de-datos-1-3-listas-lista-circular).
+
+## 1.3.2 Operaciones básicas
+
+<PrimeraVictoria id="re-enlazar" />
+
+<Esencial>
+
+Todas las operaciones de una lista son variaciones de dos movimientos: **recorrer** con un puntero
+auxiliar hasta el lugar, y **re-enlazar** uno o dos punteros. Para <Clave significa="Cambiar a qué nodo apunta un puntero (primero, sig o ant) para meter o sacar un nodo de la cadena, sin mover datos.">re-enlazar</Clave> sin perder nada, una
+regla:
+
+1. **Insertar:** primero se engancha lo nuevo (el nodo nuevo apunta a su siguiente) y después se
+   suelta lo viejo (el de antes apunta al nuevo).
+2. **Eliminar:** primero se puentea el nodo (quien lo apunta pasa a apuntar a su siguiente) y
+   después se libera.
+
+</Esencial>
+
+<Critico>
+
+La dirección del resto de la lista está guardada en **un solo lugar**: el `sig` del nodo de antes
+(o `primero`). Si lo pisas antes de copiarla en otro lado, esos nodos quedan en el heap sin nadie
+que llegue a ellos: una fuga que el compilador no avisa.
+
+</Critico>
+
+El simulador sigue `ListaSimple.cpp`. En `insertarEnPosicion`, antes de cada re-enlace se detiene
+y te pide que predigas. «¿Y si re-enlazo en el orden equivocado?» muestra el nodo que se apunta a
+sí mismo y el resto de la lista perdida.
+
+<SimuladorMemoria escenario="lista-simple" esencial />
+
+### Recorrer
+
+<Esencial>
+
+Recorrer es el esqueleto de casi todo: `Nodo* aux = primero;` y, mientras `aux` no sea `NULL`,
+usar el nodo y avanzar con `aux = aux->getSig();`. Se recorre con una copia de `primero`, nunca
+con `primero`: si la cabeza avanza, la lista pierde los nodos que quedan atrás. Según dónde tenga
+que detenerse, la condición cambia:
+
+- **Visitar todos** (`mostrar`, `buscar`): `while (aux != NULL)`.
+- **Detenerse en el último** (`insertarFinal`): `while (aux->getSig() != NULL)`.
+- **Detenerse antes de una posición** (`insertarEnPosicion`): un `for` de `posicion - 1` vueltas.
+- **Llevar el anterior** (`eliminar`): `anterior` sigue a `aux` un paso atrás.
+
+</Esencial>
+
+### Insertar y eliminar
+
+<Esencial>
+
+**Al inicio**, el nuevo apunta al primero y `primero` pasa al nuevo: O(1). **Al final**, `aux`
+llega al último y el último apunta al nuevo: O(n), salvo que la lista guarde `ultimo`.
+**Ordenado** y **en una posición**, `aux` se detiene en el nodo de antes y el nuevo se mete entre
+`aux` y su siguiente. Si el nuevo va primero (lista vacía, valor menor, posición 0), cambia
+`primero`: eso lo resuelve `insertarInicio`.
+
+Para **eliminar** un valor, `aux` lo busca y `anterior` lo sigue. Si no está, no se toca nada. Si
+está, quien lo apuntaba (`anterior` o, si era el primero, `primero`) pasa a apuntar a su
+siguiente, y recién entonces `delete aux;`.
+
+</Esencial>
+
+<Figura pie="El costo de cada operación de ListaSimple con n nodos (primero y cantidad, sin puntero al último)." esencial>
+
+| Operación                                | Costo | Por qué                                 |
+| ---------------------------------------- | ----- | --------------------------------------- |
+| `insertarInicio`, `eliminarInicio`       | O(1)  | Solo cambia `primero`                   |
+| `insertarFinal`, `eliminarFinal`         | O(n)  | Hay que llegar al último o al penúltimo |
+| `insertarOrdenado`, `insertarEnPosicion` | O(n)  | Hay que llegar al lugar                 |
+| `eliminar(valor)`, `buscar`              | O(n)  | Búsqueda secuencial                     |
+| `mostrar`, `vaciar`                      | O(n)  | Visitan todos los nodos                 |
+| `estaVacia`, `getCantidad`               | O(1)  | Leen un atributo                        |
+
+</Figura>
+
+### La clase completa, línea por línea
+
+Recorre `ListaSimple.cpp`: cada operación tiene su cabecera y, dentro, sus pasos. Los re-enlaces
+de `insertarEnPosicion` (líneas 78 y 79) y el puenteo de `eliminar` (líneas 126 a 131) son el
+núcleo de examen.
+
+<Estudio estudio="lista-simple-cpp" esencial />
+
+<Critico>
+
+Antes de dar por buena una operación, pruébala en papel con los **casos de borde**: la lista
+vacía, un solo nodo, el primero y el último. Casi todos los errores de listas viven ahí: un
+`NULL` desreferenciado, un `primero` que no se actualiza o un último que sigue apuntando a un nodo
+liberado.
+
+</Critico>
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo: `Nodo` (el de la Unidad 0),
+`ListaSimple` y un `main.cpp` con un menú que muestra la lista después de cada cambio. El núcleo
+de examen son las dos clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-3-listas/lista-simple" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-3-listas/lista-simple" />
+
+<NotaAdhesiva giro="derecha">
+  Las listas de esta unidad no se copian: `ListaSimple b = a;` copiaría solo `primero` y `cantidad`,
+  y las dos listas compartirían los nodos. Al terminar `main`, cada destructor los liberaría: doble
+  liberación. Si una clase con nodos se copia, necesita la regla de tres, como `Polinomio` en 1.3.3.
+</NotaAdhesiva>
+
+<Margen titulo="std::list">
+  La biblioteca estándar trae `std::list`, una lista doble ya hecha. En el curso no se usa: el
+  objetivo es construir la estructura y entender cada puntero. Verla después te dirá cuánto trabajo
+  te ahorra.
+</Margen>
+
+Practica este tema en Práctica: [ListaSimple: insertar, eliminar, buscar y recorrer (básico)](#propuesto-estructura-de-datos-1-3-listas-lista-simple).
+
+## 1.3.3 Aplicaciones
+
+<Esencial>
+
+Una lista conviene cuando los datos entran y salen mucho y no hace falta saltar a la posición i.
+Algunos usos:
+
+- **Polinomios** con una lista ordenada de términos: solo se guardan los que no son 0.
+- **Turnos rotativos** con una lista circular: el que fue atendido pasa al final moviendo un
+  puntero (`avanzar`).
+- **Pilas y colas** con nodos: las verás en 1.4 y 1.5, y son listas en las que solo se toca un
+  extremo (o los dos).
+- Más adelante, las **listas de adyacencia** de un grafo (2.5) y el **encadenamiento** de una
+  tabla hash (2.3.3).
+
+</Esencial>
+
+### Polinomios con una lista ordenada
+
+<Esencial>
+
+Un polinomio como 3x⁴ + 2x − 5 se guarda como una lista de términos, cada uno con su coeficiente
+y su exponente, ordenados de **mayor a menor exponente** y sin dos con el mismo exponente:
+(3, 4) → (2, 1) → (−5, 0). El x³ y el x², que valen 0, no ocupan nada. Para sumar dos polinomios,
+se copia el primero y se le agregan, uno por uno, los términos del segundo.
+
+</Esencial>
+
+<Figura pie="Lo que hace agregarTermino según el exponente que llega, sobre 3x⁴ + 2x − 5." esencial>
+
+| Se agrega | Qué encuentra      | Qué hace                      | Queda              |
+| --------- | ------------------ | ----------------------------- | ------------------ |
+| 4x²       | No hay exponente 2 | Inserta entre 3x⁴ y 2x        | 3x⁴ + 4x² + 2x − 5 |
+| 5x⁴       | Ya hay exponente 4 | Suma los coeficientes: 3 + 5  | 8x⁴ + 2x − 5       |
+| −2x       | Ya hay exponente 1 | La suma da 0: el término sale | 3x⁴ − 5            |
+| 0x³       | Coeficiente 0      | No hace nada                  | 3x⁴ + 2x − 5       |
+
+</Figura>
+
+<Critico>
+
+`sumar` devuelve un `Polinomio` **por valor**: el polinomio se copia. Sin copia profunda, la copia
+y el original compartirían los términos y se liberarían dos veces. Por eso `Polinomio` tiene
+destructor, constructor de copia y `operator=` (la regla de tres de la Unidad 0).
+
+</Critico>
+
+<Estudio estudio="polinomio-cpp" esencial />
+
+El ejercicio completo es el integrador de la unidad: lee dos polinomios con sus términos en
+cualquier orden, muestra P, Q y P + Q, y los evalúa en un x. El núcleo de examen son
+`agregarTermino`, `sumar` y `evaluar`.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-3-listas/polinomios" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-3-listas/polinomios" />
+
+### Turnos con la lista circular
+
+<Esencial>
+
+En una fila de atención por turnos, el que fue atendido vuelve al final. Con una lista circular
+no hace falta quitar ni insertar: `avanzar()` hace `ultimo = ultimo->getSig();` y el que era el
+primero pasa a ser el último. Ningún nodo se mueve ni se re-enlaza: es O(1).
+
+</Esencial>
+
+Practica este tema en Práctica: [Polinomios con una lista ordenada: sumar y evaluar (reto, integrador de la unidad)](#propuesto-estructura-de-datos-1-3-listas-polinomios).

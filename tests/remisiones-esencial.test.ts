@@ -11,6 +11,7 @@ const UNIDADES = [
   'src/content/unidades/estructura-de-datos/00-bases.mdx',
   'src/content/unidades/estructura-de-datos/1-1-tda.mdx',
   'src/content/unidades/estructura-de-datos/1-2-recursividad.mdx',
+  'src/content/unidades/estructura-de-datos/1-3-listas.mdx',
 ];
 const AVISO = 'modo Completo';
 

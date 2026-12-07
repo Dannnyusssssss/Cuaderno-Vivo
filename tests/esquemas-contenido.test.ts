@@ -411,6 +411,33 @@ describe('unidades', () => {
     expect(conPractica({ huecos, trazas: ['nodo-cadena'], extra: 1 })[0]?.campo).toBe('practica');
   });
 
+  it('practica: hasta 4 códigos con huecos y 3 «Encuentra el bug» (uno por clase de la 1.3)', () => {
+    const conPractica = (practica: unknown) => problemas(esquema, con({ practica }));
+    const huecos = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ejercicio: 'estructura-de-datos/00-bases/nodo-cadena',
+        archivo: `Clase${String(i)}.cpp`,
+      }));
+    const bug = (i: number) => ({
+      ejercicio: 'estructura-de-datos/00-bases/nodo-cadena',
+      archivo: `Clase${String(i)}.cpp`,
+      desde: 1,
+      hasta: 6,
+      titulo: 'Un bug',
+      pregunta: '¿Qué línea falla?',
+      causa: 'La causa.',
+      lineas: [{ linea: 1, que: 'Es correcta.' }],
+    });
+    const bugs = (n: number) => Array.from({ length: n }, (_, i) => bug(i));
+    expect(conPractica({ huecos: huecos(4), trazas: ['nodo-cadena'], bugs: bugs(3) })).toEqual([]);
+    expect(conPractica({ huecos: huecos(5), trazas: ['nodo-cadena'] })).toEqual([
+      { campo: 'practica.huecos', mensaje: 'Como mucho 4 códigos con huecos.' },
+    ]);
+    expect(conPractica({ huecos: huecos(1), trazas: ['nodo-cadena'], bugs: bugs(4) })).toEqual([
+      { campo: 'practica.bugs', mensaje: 'Como mucho 3 «Encuentra el bug».' },
+    ]);
+  });
+
   it('falta la frase → campo «frase»', () => {
     const lista = problemas(esquema, sin('frase'));
     expect(lista).toHaveLength(1);

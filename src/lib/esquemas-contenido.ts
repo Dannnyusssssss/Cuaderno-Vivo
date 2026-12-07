@@ -533,7 +533,8 @@ const camposUnidad = z.strictObject(
             LISTA,
           )
           .min(1, 'Hace falta al menos un código con huecos.')
-          .max(3)
+          // Uno por clase de la unidad: la 1.3 tiene cuatro (tres listas y el polinomio).
+          .max(4, 'Como mucho 4 códigos con huecos.')
           .superRefine(
             sinRepetidos(
               (h: { ejercicio: string; archivo: string }) => `${h.ejercicio}/${h.archivo}`,
@@ -593,7 +594,7 @@ const camposUnidad = z.strictObject(
             ),
             LISTA,
           )
-          .max(2)
+          .max(3, 'Como mucho 3 «Encuentra el bug».')
           .superRefine(
             sinRepetidos(
               // Uno por archivo: el id del bloque sale del ejercicio y el archivo.
