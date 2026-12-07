@@ -1,0 +1,14 @@
+{
+  "titulo": "Primera victoria: enganchar un nodo al principio",
+  "nivel": "basico",
+  "ejemplo": true,
+  "enunciado": "Ejemplo de la teoría de 1.3.2: primero apunta a un nodo con 8; se crea un nodo con 5, se engancha al 8 con nuevo->setSig(primero) y recién después primero pasa al nuevo. Imprime 5 8.",
+  "archivos": ["main.cpp"],
+  "nucleo": [],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Sin entrada: imprime 5 8."
+    }
+  ]
+}

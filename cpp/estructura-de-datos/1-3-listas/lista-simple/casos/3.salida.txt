@@ -1,0 +1,37 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Posicion: Valor: Posicion fuera de rango: elige de 0 a 0.
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Posicion: Valor: Lista (1): 6 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Posicion: Valor: Lista (2): 6 -> 9 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Posicion: Valor: Posicion fuera de rango: elige de 0 a 2.
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Opcion fuera de rango: elige de 0 a 10.
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: 4 no esta en la lista.
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: 
+No hay mas datos.

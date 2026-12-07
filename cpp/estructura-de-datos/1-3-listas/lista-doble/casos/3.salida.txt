@@ -1,0 +1,25 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion fuera de rango: elige de 0 a 5.
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    2 -> NULL
+Vuelta: 2 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    2 -> 2 -> NULL
+Vuelta: 2 -> 2 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    2 -> NULL
+Vuelta: 2 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: 
+No hay mas datos.

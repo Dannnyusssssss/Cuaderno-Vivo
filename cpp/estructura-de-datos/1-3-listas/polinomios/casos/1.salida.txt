@@ -1,0 +1,8 @@
+Polinomio P
+Cuantos terminos (0 a 8): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Polinomio Q
+Cuantos terminos (0 a 8): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): P = 3x^4 + 2x - 5
+Q = x^2 - 2x + 4
+P + Q = 3x^4 + x^2 - 1
+Valor de x (-5 a 5): P(2) = 47
+Q(2) = 4
+(P + Q)(2) = 51

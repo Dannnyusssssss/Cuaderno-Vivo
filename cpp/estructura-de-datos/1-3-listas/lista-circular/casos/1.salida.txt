@@ -1,0 +1,36 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 5 -> (vuelve a 5)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 5 -> 8 -> (vuelve a 5)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 5 -> 8 -> 3 -> (vuelve a 5)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 1 -> 5 -> 8 -> 3 -> (vuelve a 1)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Lista: 5 -> 8 -> 3 -> 1 -> (vuelve a 5)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: 3 esta en la posicion 2.
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Lista: 8 -> 3 -> 1 -> (vuelve a 8)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Lista: 8 -> 3 -> 1 -> (vuelve a 8)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Fin.

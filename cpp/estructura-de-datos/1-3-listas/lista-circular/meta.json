@@ -1,0 +1,195 @@
+{
+  "titulo": "ListaCircular con un solo puntero: ultimo",
+  "nivel": "examen",
+  "enunciado": "Escribe la clase Nodo y la clase ListaCircular, una lista circular simple que solo guarda ultimo (el primero es ultimo->getSig()), cada una en su .h y su .cpp. Inserta al inicio y al final (un solo nodo se apunta a sí mismo), elimina el primero (si era el único, ultimo vuelve a NULL), avanza un turno (el primero pasa al final moviendo solo ultimo), busca la posición de un valor y muestra una vuelta: 5 -> 8 -> 3 -> (vuelve a 5). Ningún recorrido espera un NULL: paran al volver al primero. En main.cpp, un menú con todas las operaciones.",
+  "archivos": ["Nodo.h", "Nodo.cpp", "ListaCircular.h", "ListaCircular.cpp", "main.cpp"],
+  "nucleo": ["ListaCircular"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Inserta 5, 8 y 3 al final y 1 al inicio; avanza un turno, busca 3 (posición 2) y elimina el primero."
+    },
+    {
+      "id": "2",
+      "descripcion": "Eliminar, avanzar y buscar en la vacía; un solo nodo que vuelve a sí mismo, avanza y se elimina; vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de opción, opción 8, un valor repetido (busca el primero), uno que no está y la entrada se acaba.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "Nodo*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "ListaCircular",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "ultimo",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ListaCircular",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ListaCircular",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarInicio",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarFinal",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminarInicio",
+            "parametros": [],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "avanzar",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "buscar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "ListaCircular",
+        "hasta": "Nodo",
+        "rol": "ultimo",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

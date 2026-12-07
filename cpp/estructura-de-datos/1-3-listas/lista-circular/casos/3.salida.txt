@@ -1,0 +1,26 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion fuera de rango: elige de 0 a 7.
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 6 -> (vuelve a 6)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Lista: 6 -> 6 -> (vuelve a 6)
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: 6 esta en la posicion 0.
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: 2 no esta en la lista.
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar el primero
+4. Avanzar un turno  5. Buscar  6. Mostrar  7. Vaciar  0. Salir
+Opcion: 
+No hay mas datos.

@@ -1,0 +1,40 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: Lista (1): 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: Lista (2): 8 -> 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: Lista (3): 8 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Posicion: Valor: Lista (4): 8 -> 7 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: 3 esta en la posicion 3.
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Valor: Lista (3): 7 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Lista (3): 7 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Insertar ordenado
+4. Insertar en posicion  5. Eliminar el primero  6. Eliminar el ultimo
+7. Eliminar un valor  8. Buscar  9. Mostrar  10. Vaciar  0. Salir
+Opcion: Fin.

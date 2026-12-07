@@ -1,0 +1,12 @@
+Polinomio P
+Cuantos terminos (0 a 8): Fuera de rango: escribe un numero de 0 a 8.
+Cuantos terminos (0 a 8): Entrada invalida: escribe un numero entero.
+Cuantos terminos (0 a 8): Coeficiente (-99 a 99): Fuera de rango: escribe un numero de -99 a 99.
+Coeficiente (-99 a 99): Exponente (0 a 6): Fuera de rango: escribe un numero de 0 a 6.
+Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Polinomio Q
+Cuantos terminos (0 a 8): Coeficiente (-99 a 99): Exponente (0 a 6): P = -4x^2
+Q = 4x^2
+P + Q = 0
+Valor de x (-5 a 5): P(0) = 0
+Q(0) = 0
+(P + Q)(0) = 0

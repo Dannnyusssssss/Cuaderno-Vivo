@@ -1,0 +1,8 @@
+Polinomio P
+Cuantos terminos (0 a 8): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Coeficiente (-99 a 99): Exponente (0 a 6): Polinomio Q
+Cuantos terminos (0 a 8): P = x^3 - x
+Q = 0
+P + Q = x^3 - x
+Valor de x (-5 a 5): P(-3) = -24
+Q(-3) = 0
+(P + Q)(-3) = -24

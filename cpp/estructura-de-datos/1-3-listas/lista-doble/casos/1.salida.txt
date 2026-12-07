@@ -1,0 +1,44 @@
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    5 -> NULL
+Vuelta: 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    5 -> 8 -> NULL
+Vuelta: 8 -> 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    3 -> 5 -> 8 -> NULL
+Vuelta: 8 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    3 -> 5 -> 8 -> 9 -> NULL
+Vuelta: 9 -> 8 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    3 -> 5 -> 9 -> NULL
+Vuelta: 9 -> 5 -> 3 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    5 -> 9 -> NULL
+Vuelta: 9 -> 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Ida:    5 -> NULL
+Vuelta: 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Ida:    5 -> NULL
+Vuelta: 5 -> NULL
+
+1. Insertar al inicio  2. Insertar al final  3. Eliminar un valor
+4. Mostrar  5. Vaciar  0. Salir
+Opcion: Fin.

@@ -1,0 +1,220 @@
+{
+  "titulo": "ListaDoble con NodoDoble: ida y vuelta",
+  "nivel": "intermedio",
+  "enunciado": "Escribe la clase NodoDoble (un dato y dos punteros, ant y sig) y la clase ListaDoble (primero y ultimo), cada una en su .h y su .cpp. La lista inserta al inicio y al final (sin recorrer, gracias a ultimo), elimina el primer nodo con un valor arreglando los dos enlaces que lo rodeaban (y primero o ultimo si era un extremo), muestra de ida (por sig) y de vuelta (por ant) y se vacía; el destructor libera todos los nodos. En main.cpp, un menú que muestra la lista de ida y de vuelta tras cada cambio.",
+  "archivos": ["NodoDoble.h", "NodoDoble.cpp", "ListaDoble.h", "ListaDoble.cpp", "main.cpp"],
+  "nucleo": ["NodoDoble", "ListaDoble"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Inserta 5, 8 y 9 al final y 3 al inicio; elimina 8 (en medio), 3 (el primero) y 9 (el último)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Elimina en la vacía; un solo nodo que se inserta y se elimina (primero y ultimo vuelven a NULL); vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de opción, opción 6, un valor repetido (se elimina el primero) y la entrada se acaba.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "NodoDoble",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "ant",
+            "tipo": "NodoDoble*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoDoble*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoDoble",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getAnt",
+            "parametros": [],
+            "retorno": "NodoDoble*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoDoble*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setAnt",
+            "parametros": [
+              {
+                "nombre": "anterior",
+                "tipo": "NodoDoble*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoDoble*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "ListaDoble",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "primero",
+            "tipo": "NodoDoble*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "ultimo",
+            "tipo": "NodoDoble*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ListaDoble",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ListaDoble",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarInicio",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarFinal",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrarAlReves",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "ListaDoble",
+        "hasta": "NodoDoble",
+        "rol": "primero",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "ListaDoble",
+        "hasta": "NodoDoble",
+        "rol": "ultimo",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoDoble",
+        "hasta": "NodoDoble",
+        "rol": "ant",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoDoble",
+        "hasta": "NodoDoble",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

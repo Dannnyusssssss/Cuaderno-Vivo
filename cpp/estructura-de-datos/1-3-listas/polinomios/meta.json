@@ -1,0 +1,241 @@
+{
+  "titulo": "Polinomios con una lista ordenada: sumar y evaluar",
+  "nivel": "reto",
+  "enunciado": "Integrador de la unidad. Escribe la clase Termino (coeficiente, exponente y sig) y la clase Polinomio, una lista de términos con los exponentes de mayor a menor y sin dos con el mismo exponente, cada una en su .h y su .cpp. agregarTermino inserta en su lugar, suma los coeficientes si el exponente ya está y quita el término si se anula (un coeficiente 0 no se agrega); sumar devuelve un Polinomio nuevo; evaluar calcula el valor para x; mostrar escribe 3x^4 + 2x - 5 (0 si no hay términos). Como sumar devuelve por valor, Polinomio cumple la regla de tres. En main.cpp, lee P y Q (0 a 8 términos; coeficientes de -99 a 99 y exponentes de 0 a 6, en cualquier orden), muestra P, Q y P + Q y los evalúa en un x de -5 a 5.",
+  "archivos": ["Termino.h", "Termino.cpp", "Polinomio.h", "Polinomio.cpp", "main.cpp"],
+  "nucleo": ["Polinomio::agregarTermino", "Polinomio::sumar", "Polinomio::evaluar"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "P = 3x^4 + 2x - 5 escrito desordenado y Q = x^2 - 2x + 4: los 2x se anulan en P + Q; evaluados en x = 2."
+    },
+    {
+      "id": "2",
+      "descripcion": "Términos del mismo exponente que se juntan o se anulan en P (queda x^3 - x) y Q sin términos; x = -3.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Cantidades, coeficientes y exponentes fuera de rango, texto, un coeficiente 0 y una suma que da 0; x = 0.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "La entrada se acaba en medio del primer polinomio.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Termino",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "coeficiente",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "exponente",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "Termino*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Termino",
+            "parametros": [
+              {
+                "nombre": "coef",
+                "tipo": "int"
+              },
+              {
+                "nombre": "exp",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCoeficiente",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getExponente",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Termino*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setCoeficiente",
+            "parametros": [
+              {
+                "nombre": "coef",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "Termino*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "Polinomio",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "primero",
+            "tipo": "Termino*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "copiarDe",
+            "parametros": [
+              {
+                "nombre": "otro",
+                "tipo": "const Polinomio&"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "Polinomio",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "Polinomio",
+            "parametros": [
+              {
+                "nombre": "otro",
+                "tipo": "const Polinomio&"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Polinomio",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "operator=",
+            "parametros": [
+              {
+                "nombre": "otro",
+                "tipo": "const Polinomio&"
+              }
+            ],
+            "retorno": "Polinomio&"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacio",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "agregarTermino",
+            "parametros": [
+              {
+                "nombre": "coef",
+                "tipo": "int"
+              },
+              {
+                "nombre": "exp",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "sumar",
+            "parametros": [
+              {
+                "nombre": "otro",
+                "tipo": "const Polinomio&"
+              }
+            ],
+            "retorno": "Polinomio",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "evaluar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Polinomio",
+        "hasta": "Termino",
+        "rol": "primero",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Termino",
+        "hasta": "Termino",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}
