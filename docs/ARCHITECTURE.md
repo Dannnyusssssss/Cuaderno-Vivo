@@ -144,9 +144,14 @@ flowchart LR
   por índice, y su vista (pila, cola o circular) hace que el motor calcule en cada paso los
   marcadores (`tope`, `frente`, `fin`), las celdas que quedan fuera de la estructura y las notas que
   lo dicen por escrito; escribir más allá de la última celda no escribe y deja un aviso de
-  desbordamiento. Las flechas de un bloque del heap a otro que está más arriba (`ant` de una lista
-  doble, la vuelta de una circular) entran más abajo en la cabecera y por un carril más afuera, para
-  no enredarse con las que bajan; su geometría es una función pura (`trazoDeFlecha`) con tests. Un
+  desbordamiento. Un método recibe `this` con la dirección de un objeto de la pila y lee o escribe
+  sus campos a través de él (`primero = nuevo;` dentro de `insertarInicio` es
+  `this->primero = nuevo;`): así el código que se muestra es el del `.cpp` de la clase, con el
+  objeto en el marco de quien llama. Como en C++, dentro del método un nombre que no es local se
+  busca entre los campos del objeto de `this` (`ultimo->setSig(nuevo);`), y en un método `const`
+  esos campos se leen pero no se cambian. Las flechas de un bloque del heap a otro que está más arriba
+  (`ant` de una lista doble, la vuelta de una circular) entran más abajo en la cabecera y por un
+  carril más afuera, para no enredarse con las que bajan; su geometría es una función pura (`trazoDeFlecha`) con tests. Un
   test guarda la huella de los pasos de cada escenario publicado: si el motor crece, los
   publicados no cambian. Factorial y potencia tienen sus constructores con topes en
   `src/engines/escenarios/recursion.ts`, atados a las líneas del ejercicio real de la 1.2, junto

@@ -198,7 +198,9 @@ export interface Paso {
 
 /**
  * Valor de una variable o campo que el escenario escribe. Donde se nombra una
- * variable vale también la ruta «objeto.campo» (un campo de un objeto de la pila).
+ * variable vale también la ruta «objeto.campo» (un campo de un objeto de la pila)
+ * y, dentro de un método, el nombre de un campo del objeto de `this` que no tapa
+ * ninguna variable local (`primero`, `ultimo`), como en C++.
  */
 export type Fuente =
   | { readonly entero: number }
@@ -206,7 +208,10 @@ export type Fuente =
   | { readonly variable: string }
   /** `&x`: la dirección de una variable int de la pila. */
   | { readonly direccionDe: string }
-  /** `p->campo`: un campo del bloque del heap al que apunta `de`. */
+  /**
+   * `p->campo`: un campo del bloque del heap al que apunta `de`, o del objeto de
+   * la pila al que apunta (`this->primero`, escrito `primero` dentro del método).
+   */
   | { readonly campo: string; readonly de: string }
   /**
    * `*a` o `*(v + i)`: el int al que apunta un puntero (una variable de la pila o
@@ -312,7 +317,11 @@ type OperacionBase =
       readonly campos: readonly CampoInicial[];
       readonly destructor?: Destructor;
     }
-  /** `p->sig = q;` o `p->setSig(q);` (escribe un campo del bloque al que apunta p). */
+  /**
+   * `p->sig = q;` o `p->setSig(q);` (escribe un campo del bloque al que apunta p).
+   * Con `this` (un puntero a un objeto de la pila), escribe un campo de ese objeto:
+   * `primero = nuevo;` dentro de un método es `this->primero = nuevo;`.
+   */
   | {
       readonly op: 'campo';
       readonly linea: number;
@@ -696,6 +705,29 @@ function ejecutar(escenario: Escenario): Paso[] {
   };
 
   /**
+   * El campo `nombre` del objeto al que apunta `this` en el marco actual (como hace
+   * C++ con un nombre que no es local dentro de un método), o undefined si no hay
+   * `this`, si no apunta a un objeto vivo o si el objeto no tiene ese campo.
+   * `constante`: el método es const (`this` es `const T*`).
+   */
+  const miembroDeThis = (
+    nombre: string,
+  ): { campo: CampoObjetoMut; constante: boolean } | undefined => {
+    const self = marcoActual().variables.find((x) => x.nombre === 'this');
+    if (self?.forma !== 'simple' || self.valor.tipo !== 'puntero') return undefined;
+    const serie = self.valor.local;
+    const objeto = serie === undefined ? undefined : porSerie(serie)?.v;
+    if (objeto?.forma !== 'objeto') return undefined;
+    if (self.tipo !== `${objeto.tipo}*` && self.tipo !== `const ${objeto.tipo}*`) return undefined;
+    const campo = objeto.campos.find((c) => c.nombre === nombre);
+    return campo === undefined ? undefined : { campo, constante: self.tipo.startsWith('const ') };
+  };
+
+  /** ¿El nombre es una variable del marco actual o un campo del objeto de this? */
+  const nombreExiste = (nombre: string): boolean =>
+    marcoActual().variables.some((v) => v.nombre === nombre) || miembroDeThis(nombre) !== undefined;
+
+  /**
    * Variable simple o campo de objeto detrás de una ruta («a», «otro.datos»), con
    * su texto y, si se llegó por una referencia, la variable original. Con
    * `paraAsignar`, una referencia const no sirve.
@@ -707,6 +739,19 @@ function ejecutar(escenario: Escenario): Paso[] {
   ): { ranura: Ranura; texto: string; porReferencia: VarConLugar | undefined } => {
     const ruta = comprobarRuta(rutaEntrada, donde);
     const [base = '', nombreCampo] = ruta.split('.');
+    // Dentro de un método, un nombre que no es local es un campo del objeto de this.
+    if (nombreCampo === undefined && !marcoActual().variables.some((x) => x.nombre === base)) {
+      const m = miembroDeThis(base);
+      if (m !== undefined) {
+        if (esArregloMut(m.campo))
+          falla(
+            `${donde}: «${base}» es un arreglo del objeto: dentro del método, sus celdas aún no se nombran sin ruta.`,
+          );
+        if (paraAsignar && m.constante)
+          falla(`${donde}: el método es const: no puede cambiar «${base}» del objeto.`);
+        return { ranura: m.campo, texto: base, porReferencia: undefined };
+      }
+    }
     const nombrada = variable(base, donde);
     if (paraAsignar) comprobarEscribible(nombrada, donde);
     const v = resolver(nombrada, donde);
@@ -823,6 +868,44 @@ function ejecutar(escenario: Escenario): Paso[] {
     return e;
   };
 
+  /**
+   * El campo `nombreCampo` de lo que apunta un puntero (`p->campo`): un bloque del
+   * heap o, si el puntero guarda la dirección de un objeto de la pila (`this`),
+   * un campo de valor de ese objeto. Falla si es NULL, si el bloque está liberado,
+   * si el objeto ya no existe o si no tiene ese campo.
+   */
+  const campoApuntado = (
+    rutaPuntero: unknown,
+    nombreCampo: unknown,
+    verbo: 'lee' | 'escribe',
+    donde: string,
+  ): { campo: { readonly id: string; readonly nombre: string; valor: Valor }; texto: string } => {
+    const p = lugar(rutaPuntero, donde);
+    const valor = p.ranura.valor;
+    if (valor.tipo === 'puntero' && valor.dir !== null && valor.local !== undefined) {
+      const objetivo = porSerie(valor.local)?.v;
+      if (objetivo === undefined)
+        falla(`${donde}: «${p.texto}» apunta a un objeto que ya no existe (puntero colgante).`);
+      if (objetivo.forma !== 'objeto')
+        falla(`${donde}: «${p.texto}» no apunta a un objeto con campos.`);
+      if (verbo === 'escribe' && p.ranura.tipo.startsWith('const '))
+        falla(`${donde}: «${p.texto}» es ${p.ranura.tipo}: a través de él no se cambia el objeto.`);
+      const c = objetivo.campos.find((x) => x.nombre === nombreCampo);
+      if (c === undefined) falla(`${donde}: el objeto no tiene ese campo.`);
+      if (esArregloMut(c))
+        falla(`${donde}: «${c.nombre}» es un arreglo: se nombra una de sus celdas, con su índice.`);
+      return { campo: c, texto: `${c.nombre} de ${objetivo.nombre} (por ${p.texto})` };
+    }
+    const b = bloqueDe(valor, p.texto, donde);
+    if (b.liberado)
+      falla(
+        `${donde}: se ${verbo === 'lee' ? 'lee' : 'escribe en'} un bloque liberado (comportamiento indefinido).`,
+      );
+    const c = b.campos.find((x) => x.nombre === nombreCampo);
+    if (c === undefined) falla(`${donde}: el bloque no tiene ese campo.`);
+    return { campo: c, texto: `${c.nombre} del bloque de ${hex(b.dir)}` };
+  };
+
   const leerFuente = (f: Fuente, donde: string): Valor => {
     if (typeof f !== 'object' || (f as unknown) === null) falla(`${donde}: valor mal formado.`);
     if ('entero' in f) return { tipo: 'entero', n: comprobarEntero(f.entero, donde) };
@@ -841,12 +924,7 @@ function ejecutar(escenario: Escenario): Paso[] {
         falla(`${donde}: solo se toma la dirección de un int o de un objeto.`);
       return { tipo: 'puntero', dir: v.dir, local: v.serie };
     }
-    const p = lugar(f.de, donde);
-    const b = bloqueDe(p.ranura.valor, p.texto, donde);
-    if (b.liberado) falla(`${donde}: se lee un bloque liberado (comportamiento indefinido).`);
-    const c = b.campos.find((x) => x.nombre === f.campo);
-    if (c === undefined) falla(`${donde}: el bloque no tiene ese campo.`);
-    return c.valor;
+    return campoApuntado(f.de, f.campo, 'lee', donde).campo.valor;
   };
 
   /** Comprobaciones comunes al declarar cualquier variable en el marco actual. */
@@ -1523,7 +1601,7 @@ function ejecutar(escenario: Escenario): Paso[] {
           valor: leerFuente(c.valor, donde),
         }));
         comprobarNombre(op.nombre, donde);
-        const existe = marcoActual().variables.some((v) => v.nombre === op.nombre);
+        const existe = nombreExiste(op.nombre);
         const b = reservar(op.tipo, false, campos, donde);
         const puntero: Valor = { tipo: 'puntero', dir: b.dir };
         const cambios = [b.id];
@@ -1545,7 +1623,7 @@ function ejecutar(escenario: Escenario): Paso[] {
       }
       case 'nuevoArreglo': {
         const ruta = comprobarRuta(op.nombre, donde);
-        if (ruta.includes('.')) {
+        if (ruta.includes('.') || miembroDeThis(ruta) !== undefined) {
           // datos = new int[n]: el campo ya existe y recibe la dirección.
           const { ranura, texto } = lugar(ruta, donde, true);
           if (ranura.tipo !== 'int*') falla(`${donde}: «${texto}» no es int*.`);
@@ -1569,7 +1647,7 @@ function ejecutar(escenario: Escenario): Paso[] {
         const ruta = comprobarNombre(op.nombre, donde);
         const valor = leerFuente(op.valor, donde);
         if (valor.tipo !== 'entero') falla(`${donde}: new int recibe un entero.`);
-        const existe = marcoActual().variables.some((v) => v.nombre === ruta);
+        const existe = nombreExiste(ruta);
         const dirNueva = siguienteHeap;
         const b = reservar(
           'int',
@@ -1675,21 +1753,12 @@ function ejecutar(escenario: Escenario): Paso[] {
         break;
       }
       case 'campo': {
-        const p = lugar(op.puntero, donde);
-        const b = bloqueDe(p.ranura.valor, p.texto, donde);
-        if (b.liberado)
-          falla(`${donde}: se escribe en un bloque liberado (comportamiento indefinido).`);
-        const c = b.campos.find((x) => x.nombre === op.campo);
-        if (c === undefined) falla(`${donde}: el bloque no tiene ese campo.`);
+        const { campo: c, texto } = campoApuntado(op.puntero, op.campo, 'escribe', donde);
         const valor = leerFuente(op.valor, donde);
         if (valor.tipo !== c.valor.tipo)
           falla(`${donde}: tipos distintos en el campo «${c.nombre}».`);
         c.valor = valor;
-        registrar(
-          op.linea,
-          `El campo ${c.nombre} del bloque de ${hex(b.dir)} ahora guarda ${textoValor(valor)}.`,
-          [c.id],
-        );
+        registrar(op.linea, `El campo ${texto} ahora guarda ${textoValor(valor)}.`, [c.id]);
         break;
       }
       case 'direccion': {
