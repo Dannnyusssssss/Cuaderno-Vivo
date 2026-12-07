@@ -225,9 +225,12 @@ flowchart LR
   cada parte. En celular, la explicación va justo debajo del diagrama.
 - **Bloque de código.** `BloqueCodigo.astro` muestra todos los archivos de un ejercicio (`.h`,
   `.cpp`, `main.cpp`, en el orden de su `meta.json`), marca los que suelen pedirse en el examen
-  y enlaza cada archivo para descargarlo. Sin JavaScript se ven uno debajo de otro; la isla
-  `src/islands/bloque-codigo.ts` los convierte en pestañas con teclado, agrega «Copiar» (solo si
-  el navegador permite escribir en el portapapeles) y el interruptor de notación `*(a + i)` /
+  y enlaza cada archivo para descargarlo. Sin JavaScript (y al imprimir) se ven uno debajo de
+  otro. Con JavaScript, el CSS (`@media screen and (scripting: enabled)`) pinta desde el principio
+  las pestañas, el interruptor y un solo archivo, con el sitio de «Copiar» reservado, así el
+  bloque no cambia de alto al montarse la isla; `src/islands/bloque-codigo.ts` activa las
+  pestañas con teclado, marca el bloque con `data-bloque-listo`, muestra «Copiar» (solo si
+  el navegador permite escribir en el portapapeles) y activa el interruptor de notación `*(a + i)` /
   `a[i]`, que vale para todo el sitio (`cuaderno:v1:notacion`, `src/lib/notacion.ts`). Las dos
   vistas están en el HTML y tienen las mismas líneas: cambiar no descarga nada ni mueve la
   página. El simulador tiene además el modo «Lápiz / Sin pista», que tapa la explicación de cada

@@ -6,7 +6,9 @@
 //   en un bloque cambia todos (también en otras pestañas, por el evento storage).
 //   Las dos vistas tienen las mismas líneas: cambiar no mueve el resto de la página.
 // - Pestañas: la lista de archivos pasa a pestañas ARIA (flechas, Inicio y Fin;
-//   se activa al moverse). Sin JavaScript se ven todos los archivos apilados.
+//   se activa al moverse). Sin JavaScript se ven todos los archivos apilados; con
+//   JavaScript, el CSS ya pinta las pestañas y un solo archivo antes de que esta
+//   isla cargue, y data-bloque-listo le devuelve el mando a los atributos hidden.
 // - Copiar: solo si el navegador permite escribir en el portapapeles; copia el
 //   texto de la vista visible (el mismo del archivo). Nunca lee el portapapeles.
 //
@@ -144,6 +146,7 @@ for (const bloque of bloques) {
   prepararPestanas(bloque);
   prepararNotacion(bloque);
   prepararCopiar(bloque);
+  bloque.dataset['bloqueListo'] = '';
 }
 
 // Si se cambia en otra pestaña del navegador (o se borran los datos del sitio).

@@ -99,6 +99,34 @@ describe('BloqueCodigo', () => {
     expect(paneles.some((p) => p.atributos.has('hidden'))).toBe(false);
   });
 
+  it('con JS, el alto final desde el principio: pestañas, un archivo y el sitio de copiar (P6)', async () => {
+    // La clase que activa las pestañas va solo con 2 archivos o más (con uno, la isla no las monta).
+    const conVarios = etiquetas(await pintar({ ejercicio: RUTA })).find((e) =>
+      e.atributos.has('data-bloque-codigo'),
+    );
+    expect(conVarios?.atributos.get('class')).toContain('bloque-codigo--pestanas');
+    const conUno = etiquetas(
+      await pintar({ ejercicio: 'estructura-de-datos/1-3-listas/primera-victoria' }),
+    ).find((e) => e.atributos.has('data-bloque-codigo'));
+    expect(conUno?.atributos.get('class')).not.toContain('bloque-codigo--pestanas');
+    // Solo en pantalla con scripting: sin JS y al imprimir siguen todos los archivos.
+    const fuente = readFileSync('src/components/BloqueCodigo.astro', 'utf8');
+    const regla = /@media screen and \(scripting: enabled\) \{([\s\S]*?)\n {2}\}\n/.exec(
+      fuente,
+    )?.[1];
+    expect(regla).toBeDefined();
+    expect(regla).toContain('.bloque-codigo--pestanas .bloque-codigo__pestanas[hidden]');
+    expect(regla?.replace(/\s+/g, ' ')).toContain(
+      '.bloque-codigo--pestanas:not([data-bloque-listo]) .bloque-codigo__panel ~ .bloque-codigo__panel { display: none; }',
+    );
+    expect(regla).toMatch(
+      /\[data-copiar\]\[hidden\]\s*\{\s*display: inline-flex;\s*visibility: hidden;/,
+    );
+    // La isla marca cada bloque como listo después de preparar pestañas, notación y copiar.
+    const isla = readFileSync('src/islands/bloque-codigo.ts', 'utf8');
+    expect(isla).toMatch(/prepararCopiar\(bloque\);\s*bloque\.dataset\['bloqueListo'\] = '';/);
+  });
+
   it('sin estilos en línea, copiar oculto hasta la isla y una región viva', async () => {
     const html = await pintar({ ejercicio: RUTA });
     const todas = etiquetas(html);
@@ -165,7 +193,8 @@ describe('BloqueCodigo', () => {
   });
 
   it('«esencial» marca el bloque para el modo Esencial y va sin valor', async () => {
-    const raiz = (html: string) => /<section class="bloque-codigo"[^>]*>/.exec(html)?.[0] ?? '';
+    const raiz = (html: string) =>
+      /<section class="bloque-codigo[^"]*"[^>]*>/.exec(html)?.[0] ?? '';
     expect(raiz(await pintar({ ejercicio: RUTA, esencial: true }))).toContain('data-esencial');
     expect(raiz(await pintar({ ejercicio: RUTA }))).not.toContain('data-esencial');
     expect(raiz(await pintar({ ejercicio: RUTA, esencial: false }))).not.toContain('data-esencial');

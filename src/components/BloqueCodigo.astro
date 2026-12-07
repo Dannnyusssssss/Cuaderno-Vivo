@@ -9,6 +9,12 @@
 // el interruptor (si algún archivo cambia con corchetes) y el botón de copiar
 // (si el navegador permite escribir en el portapapeles).
 //
+// Con JavaScript, el alto final se pinta desde el principio (`scripting: enabled`,
+// como Estudio, Quiz y Parsons): pestañas, interruptor y un solo archivo antes de
+// que la isla cargue, y el sitio del botón de copiar reservado. Así el bloque no
+// se encoge al montarse (con 5 archivos pasaba de ~6800 a ~1000 px y, entrando
+// por un ancla de más abajo, desplazaba toda la vista: CLS 0,93).
+//
 // Prop desde MDX: `ejercicio`, validada con lista blanca por ejercicios-cpp.ts.
 import Codigo from './Codigo.astro';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
@@ -68,7 +74,12 @@ const hayNotacion = archivos.some((a) => a.cambia);
 const titulo = `${base}-titulo`;
 ---
 
-<section class="bloque-codigo" data-bloque-codigo data-esencial={esencial} aria-labelledby={titulo}>
+<section
+  class:list={['bloque-codigo', { 'bloque-codigo--pestanas': archivos.length > 1 }]}
+  data-bloque-codigo
+  data-esencial={esencial}
+  aria-labelledby={titulo}
+>
   <div class="bloque-codigo__cabecera">
     <p class="bloque-codigo__titulo" id={titulo}>
       {uso === 'solucion' ? 'Solución' : 'Código completo'}: {meta.titulo}
@@ -270,6 +281,33 @@ const titulo = `${base}-titulo`;
 
   :global(:root[data-notacion='corchetes']) .bloque-codigo__accion[data-vista='corchetes'] {
     display: inline-flex;
+  }
+
+  /*
+   * Con JavaScript, la cara con pestañas desde el principio (solo en pantalla: al
+   * imprimir siguen todos los archivos). Hasta que la isla marca el bloque como
+   * listo, solo se ve el primer archivo; después mandan los atributos hidden.
+   */
+  @media screen and (scripting: enabled) {
+    .bloque-codigo__notacion[hidden] {
+      display: flex;
+    }
+
+    .bloque-codigo--pestanas .bloque-codigo__pestanas[hidden] {
+      display: flex;
+    }
+
+    .bloque-codigo--pestanas:not([data-bloque-listo])
+      .bloque-codigo__panel
+      ~ .bloque-codigo__panel {
+      display: none;
+    }
+
+    /* El sitio del botón de copiar, reservado: si el navegador no deja copiar, queda vacío. */
+    .bloque-codigo__accion[data-copiar][hidden] {
+      display: inline-flex;
+      visibility: hidden;
+    }
   }
 
   @media print {
