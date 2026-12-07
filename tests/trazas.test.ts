@@ -12,6 +12,7 @@ import { LINEAS_INTERCAMBIO } from '../src/engines/escenarios/intercambio.ts';
 import { LINEAS_ARREGLO_COPIA } from '../src/engines/escenarios/arreglo-copia.ts';
 import { LINEAS_VECTOR } from '../src/engines/escenarios/tda.ts';
 import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
+import { LINEAS_LISTA_DOBLE, LINEAS_LISTA_SIMPLE } from '../src/engines/escenarios/listas.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
@@ -103,6 +104,19 @@ describe('respuestas calculadas por el motor', () => {
     expect(t.preguntas[2]?.errores['NULL']).toMatch(/delete no cambia ningún puntero/);
   });
 
+  it('las trazas de la 1.3: cada respuesta sale del motor (el método sigue en la pila)', () => {
+    expect(prepararTraza('lista-posicion').preguntas.map((p) => p.esperada)).toEqual([
+      '8',
+      '7 3',
+      '5 8 7 3',
+    ]);
+    expect(prepararTraza('lista-doble-eliminar').preguntas.map((p) => p.esperada)).toEqual([
+      '3',
+      '5 3',
+      'COLGANTE',
+    ]);
+  });
+
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
     const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
       'nodo-cadena': LINEAS_NODO_CADENA,
@@ -110,6 +124,8 @@ describe('respuestas calculadas por el motor', () => {
       'arreglo-copia': LINEAS_ARREGLO_COPIA,
       'vector-crece': LINEAS_VECTOR,
       'pila-recursion': TEXTO_LINEAS_RECURSION.cpp,
+      'lista-simple': LINEAS_LISTA_SIMPLE,
+      'lista-doble': LINEAS_LISTA_DOBLE,
     };
     for (const [id, def] of Object.entries(TRAZAS)) {
       const lineas = lineasDe[def.escenario];

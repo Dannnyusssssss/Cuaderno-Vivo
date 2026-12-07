@@ -1,6 +1,8 @@
 // Los escenarios ya publicados (unidades 0, 1.1 y 1.2) no cambian cuando el
 // motor de memoria crece (Hito 5 A: arreglo dentro de un objeto, marcadores,
 // celdas fuera y desbordamiento): sus pasos dan la misma huella que antes.
+// Los de la 1.3 se sumaron a la línea base al crearse (Hito 5 B2): desde ahí,
+// tampoco cambian sin querer.
 import { describe, expect, it } from 'vitest';
 import { generarPasos } from '../src/engines/memoria.ts';
 import { ESCENARIOS_MEMORIA } from '../src/engines/escenarios/index.ts';
@@ -14,6 +16,9 @@ describe('escenarios publicados', () => {
 
   it('no tienen flechas de Heap a Heap hacia arriba (la variante C no los toca)', () => {
     for (const [id, def] of Object.entries(ESCENARIOS_MEMORIA)) {
+      // Las listas de la 1.3 usan la variante C a propósito: ant, la vuelta de la
+      // circular y el nodo nuevo que apunta al que era el primero.
+      if (id.startsWith('lista-')) continue;
       for (const v of def.variantes) {
         const datos: readonly number[] = 'datos' in v ? v.datos.porDefecto : [];
         for (const paso of generarPasos(v.construir(datos))) {

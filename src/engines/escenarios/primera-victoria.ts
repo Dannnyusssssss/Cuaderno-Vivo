@@ -70,6 +70,71 @@ export const PRIMERAS_VICTORIAS = {
       ],
     },
   },
+  're-enlazar': {
+    titulo: 'Engancha un nodo al principio sin perder la lista',
+    codigo: {
+      ejercicio: 'estructura-de-datos/1-3-listas/primera-victoria',
+      archivo: 'main.cpp',
+      desde: 29,
+      hasta: 33,
+    },
+    pasos: [
+      {
+        linea: 'Nodo* primero = new Nodo(8);',
+        pregunta: '¿Qué aparece en el heap y qué guarda primero?',
+        idea: 'primero no es el nodo: guarda la dirección del nodo con 8. Es la única forma de llegar a la lista.',
+      },
+      {
+        linea: 'Nodo* nuevo = new Nodo(5);',
+        pregunta: '¿Ya están enlazados el 5 y el 8?',
+        idea: 'Todavía no: el sig del 5 es NULL. Crear un nodo no lo mete en la lista.',
+      },
+      {
+        linea: 'nuevo->setSig(primero);',
+        pregunta: '¿A dónde apunta ahora el sig del 5?',
+        idea: 'Al 8. El nuevo se engancha primero al resto, que sigue a salvo porque primero todavía lo apunta.',
+      },
+      {
+        linea: 'primero = nuevo;',
+        pregunta: '¿Se perdió el 8?',
+        idea: 'No: el 8 sigue enganchado al 5. Si primero = nuevo fuera antes, nadie apuntaría al 8: se perdería.',
+      },
+      {
+        linea: 'cout << primero->getDato() << " " << primero->getSig()->getDato() << endl;',
+        pregunta: '¿Qué imprime?',
+        idea: 'Imprime 5 8: el nuevo quedó al principio. Ese orden, primero enganchar y después mover primero, es insertarInicio.',
+      },
+    ],
+    escenario: {
+      lineas: 5,
+      funcion: 'main',
+      operaciones: [
+        {
+          op: 'nuevo',
+          linea: 1,
+          nombre: 'primero',
+          tipo: 'Nodo',
+          campos: [
+            { nombre: 'dato', valor: { entero: 8 } },
+            { nombre: 'sig', valor: { nulo: true } },
+          ],
+        },
+        {
+          op: 'nuevo',
+          linea: 2,
+          nombre: 'nuevo',
+          tipo: 'Nodo',
+          campos: [
+            { nombre: 'dato', valor: { entero: 5 } },
+            { nombre: 'sig', valor: { nulo: true } },
+          ],
+        },
+        { op: 'campo', linea: 3, puntero: 'nuevo', campo: 'sig', valor: { variable: 'primero' } },
+        { op: 'asignar', linea: 4, nombre: 'primero', valor: { variable: 'nuevo' } },
+        { op: 'nota', linea: 5, mensaje: 'Imprime 5 8.' },
+      ],
+    },
+  },
 } as const satisfies Readonly<Record<string, PrimeraVictoria>>;
 
 export type IdPrimeraVictoria = keyof typeof PRIMERAS_VICTORIAS;

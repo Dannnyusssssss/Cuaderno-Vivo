@@ -132,6 +132,7 @@ describe('pausas del registro de escenarios', () => {
       ['vector-crece/correcto', 3],
       // Solo dos líneas de factorial se ejecutan con cualquier n (con 0 o 1 no hay vuelta).
       ['pila-recursion/factorial', 2],
+      ['lista-simple/insertar-posicion', 3],
     ]);
   });
 

@@ -467,6 +467,147 @@ export const TRAZAS = {
       },
     ],
   },
+  'lista-posicion': {
+    titulo: 'Traza a mano: insertar el 7 en la posición 2',
+    escenario: 'lista-simple',
+    variante: 'insertar-posicion',
+    datos: [5, 8, 3, 2, 7],
+    guia: {
+      anotar: [
+        'En main, la caja de lista con primero y cantidad; en el marco de insertarEnPosicion, posicion, valor, aux, i y nuevo.',
+        'Una caja por nodo del heap, con su dato y su sig, en el orden de la lista.',
+      ],
+      marcar: [
+        'Cada puntero es una flecha hasta su caja; al cambiar un sig, tacha la flecha vieja antes de dibujar la nueva.',
+        'Marca con un círculo el nodo donde se detiene aux: es el anterior a la posición.',
+      ],
+      comprobaciones: [
+        'Antes de tachar una flecha, otra flecha tiene que llegar al nodo que apuntaba; si no, ese nodo se pierde.',
+        'Al final, siguiendo sig desde primero se pasa por cantidad nodos y se llega a NULL.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 74,
+        consulta: { tipo: 'valor', variable: 'aux' },
+        pista:
+          'El for corre posicion - 1 = 1 vez: aux pasa del 5 al 8, el nodo anterior a la posición 2.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              'Ese es aux antes de la vuelta: la línea 74 ya lo movió una vez. Corrige: sigue el sig del 5.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'Diste una vuelta de más: con posicion 2 el for corre posicion - 1 veces. Corrige: aux tiene que quedar antes del lugar del nuevo.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 78,
+        consulta: { tipo: 'cadena', desde: 'nuevo' },
+        pista:
+          'nuevo->setSig(aux->getSig()) engancha el 7 al 3. El 7 todavía no está en la lista: solo nuevo lo apunta.',
+        errores: [
+          {
+            respuesta: '7',
+            significa:
+              'El sig del 7 ya no es NULL: esta línea lo apuntó al que seguía a aux. Corrige: sigue la flecha nueva hasta el 3.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 79,
+        consulta: { tipo: 'cadena', desde: 'lista.primero' },
+        pista:
+          'aux->setSig(nuevo) cambia el sig del 8 al 7, y el 7 ya apuntaba al 3: nadie quedó suelto.',
+        errores: [
+          {
+            respuesta: '5 8 3',
+            significa:
+              'Falta aplicar la línea 79: el 8 ahora apunta al 7. Corrige: tacha la flecha del 8 al 3 y dibuja la del 8 al 7.',
+          },
+          {
+            respuesta: '5 8 7',
+            significa:
+              'El 7 no es el último: su sig apunta al 3 desde la línea 78. Corrige: sigue también el sig del 7.',
+          },
+        ],
+      },
+    ],
+  },
+  'lista-doble-eliminar': {
+    titulo: 'Traza a mano: eliminar el 8 de la lista doble',
+    escenario: 'lista-doble',
+    variante: 'eliminar',
+    datos: [5, 8, 3, 8],
+    guia: {
+      anotar: [
+        'En main, la caja de lista con primero y ultimo; en el marco de eliminar, valor, aux, izquierda y derecha.',
+        'Una caja por nodo con tres casillas: ant, dato y sig.',
+      ],
+      marcar: [
+        'Dibuja sig con flechas hacia la derecha y ant con flechas hacia la izquierda, de otro color.',
+        'El nodo liberado se tacha con una X; un puntero que todavía llega a él queda colgante.',
+      ],
+      comprobaciones: [
+        'Para cada nodo vivo, el ant de su siguiente es él mismo.',
+        'De ida y de vuelta se leen los mismos datos, en orden contrario.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 55,
+        consulta: { tipo: 'valor', variable: 'derecha' },
+        pista: 'derecha es el sig de aux: el nodo que sigue al 8, el 3.',
+        errores: [
+          {
+            respuesta: '8',
+            significa:
+              'Ese es aux. derecha guarda aux->getSig(), su vecino. Corrige: sigue la flecha sig del 8.',
+          },
+          {
+            respuesta: '5',
+            significa:
+              'El 5 es izquierda (aux->getAnt()). Corrige: derecha sale del sig, no del ant.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 60,
+        consulta: { tipo: 'cadena', desde: 'lista.primero' },
+        pista:
+          'izquierda->setSig(derecha) hace que el 5 salte por encima del 8: de ida ya se lee 5 y 3.',
+        errores: [
+          {
+            respuesta: '5 8 3',
+            significa:
+              'La línea 60 ya cambió el sig del 5. Corrige: tacha la flecha del 5 al 8 y dibuja la del 5 al 3.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 68,
+        consulta: { tipo: 'valor', variable: 'aux' },
+        pista:
+          'delete aux libera el 8, pero aux sigue guardando su dirección: queda colgante hasta que el método termina.',
+        errores: [
+          {
+            respuesta: 'NULL',
+            significa:
+              'delete no cambia ningún puntero. Corrige: aux conserva la dirección del bloque liberado.',
+          },
+          {
+            respuesta: '8',
+            significa:
+              'Ese bloque ya se liberó: leer su dato es un error. Corrige: escribe colgante.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza>;
 
 export type IdTraza = keyof typeof TRAZAS;
