@@ -1,6 +1,7 @@
 // Tests del sitio construido (corren con `npm run test:dist`): el índice lateral
 // de cada unidad lista sus secciones fijas con los modos de su sección y lleva al
-// pie la fila «← anterior · Índice del cuaderno · siguiente →» (DESIGN.md §4.4).
+// pie una lista vertical: «Índice del cuaderno», «← 0 · Antes de empezar» y
+// «1.2 · Recursividad →», las dos últimas solo si existen (DESIGN.md §4.4).
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -52,14 +53,29 @@ describe('índice lateral de las unidades', () => {
       });
     });
 
-    it('lleva al pie la fila entre unidades con el índice del cuaderno', () => {
-      const fila = tramo(indice, 'class="unidad__entre"', '</p>');
-      const enlaces = etiquetas(fila).filter((e) => e.nombre === 'a');
+    it('lleva al pie la lista entre unidades con el índice del cuaderno', () => {
+      const fila = tramo(indice, 'data-entre', '</ul>');
+      const marcas = etiquetas(fila);
+      const enlaces = marcas.filter((e) => e.nombre === 'a');
       const hrefs = enlaces.map((a) => a.atributos.get('href') ?? '');
-      // El índice del cuaderno es el de la materia de la página (…/materias/<slug>/abrir/).
+      // Una lista: cada enlace en su propio <li>, sin texto suelto entre ellos.
+      expect(marcas.filter((e) => e.nombre === 'li')).toHaveLength(enlaces.length);
+      // (El tramo empieza dentro de la etiqueta <ul …>: se quita su resto primero.)
+      expect(
+        fila
+          .replace(/^[^>]*>/, '')
+          .replace(/<li[\s\S]*?<\/li>/g, '')
+          .replace(/<[^>]*>/g, '')
+          .trim(),
+      ).toBe('');
+      // El índice del cuaderno va primero y es el de la materia de la página (…/materias/<slug>/abrir/).
       const materia = /materias\/([a-z0-9-]+)\//.exec(pagina.replaceAll('\\', '/'))?.[1];
       expect(materia, pagina).toBeDefined();
       expect(hrefs.filter((h) => h.endsWith(`/materias/${materia ?? ''}/abrir/`))).toHaveLength(1);
+      expect(hrefs[0] ?? '', pagina).toMatch(new RegExp(`/materias/${materia ?? ''}/abrir/$`));
+      // Orden: índice, anterior (si hay) y siguiente (si hay).
+      const rels = enlaces.slice(1).map((a) => a.atributos.get('rel'));
+      expect(rels).toEqual(['prev', 'next'].filter((r) => rels.includes(r)));
       // La anterior y la siguiente coinciden con las esquinas del final de la página.
       for (const rel of ['prev', 'next']) {
         const enFila = enlaces.find((a) => a.atributos.get('rel') === rel);
@@ -73,9 +89,19 @@ describe('índice lateral de las unidades', () => {
         expect(enFila === undefined, rel).toBe(esquina === undefined);
         expect(enFila?.atributos.get('href'), rel).toBe(esquina?.atributos.get('href'));
         if (enFila !== undefined) {
-          expect(enFila.atributos.get('aria-label') ?? '', rel).toMatch(
-            /^Unidad (anterior|siguiente): /,
-          );
+          const nombre = enFila.atributos.get('aria-label') ?? '';
+          expect(nombre, rel).toMatch(/^Unidad (anterior|siguiente): \S+ \S/);
+          // Lo visible es «número · nombre» (con su flecha), y el nombre accesible lo contiene.
+          const inicio = fila.indexOf(`rel="${rel}"`);
+          const visible = fila
+            .slice(inicio, fila.indexOf('</a>', inicio))
+            .replace(/^[^>]*>/, '')
+            // Flechas y «·» son decorativos (aria-hidden): fuera de la comparación.
+            .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, ' ')
+            .replace(/<[^>]*>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          expect(nombre.replace(/^Unidad (anterior|siguiente): /, ''), rel).toBe(visible);
         }
       }
     });

@@ -227,40 +227,52 @@ const chips = (unidad.chips ?? []).map((c) => {
       <a class="unidad__inicio" href="#contenido">
         ↑ Inicio de la unidad
       </a>
-      {/* Fila compacta entre unidades: la anterior, el índice del cuaderno y la siguiente. */}
-      <p class="unidad__entre">
+      {/*
+       * Entre unidades, en lista vertical (DESIGN.md §4.4): el índice del cuaderno y,
+       * si existen, la anterior y la siguiente con su número y su nombre. El texto de
+       * cada enlace va en un solo span para que, si no cabe, se parta como una línea.
+       */}
+      <ul class="unidad__entre" aria-label="Otras páginas del cuaderno" data-entre>
+        <li>
+          <a href={ruta(`materias/${materia.slug}/abrir/`)}>Índice del cuaderno</a>
+        </li>
         {anterior?.ruta !== undefined && (
-          <a
-            href={ruta(anterior.ruta)}
-            rel="prev"
-            aria-label={`Unidad anterior: ${anterior.numero} ${anterior.titulo}`}
-          >
-            <span aria-hidden="true">← </span>
-            {anterior.numero}
-          </a>
-        )}
-        {anterior?.ruta !== undefined && (
-          <span class="unidad__separador" aria-hidden="true">
-            ·
-          </span>
-        )}
-        <a href={ruta(`materias/${materia.slug}/abrir/`)}>Índice del cuaderno</a>
-        {siguiente?.ruta !== undefined && (
-          <span class="unidad__separador" aria-hidden="true">
-            ·
-          </span>
+          <li>
+            <a
+              href={ruta(anterior.ruta)}
+              rel="prev"
+              aria-label={`Unidad anterior: ${anterior.numero} ${anterior.titulo}`}
+            >
+              <span>
+                <span aria-hidden="true">← </span>
+                <span class="unidad__dato">{anterior.numero}</span>
+                <span class="unidad__separador" aria-hidden="true">
+                  {' · '}
+                </span>
+                {anterior.titulo}
+              </span>
+            </a>
+          </li>
         )}
         {siguiente?.ruta !== undefined && (
-          <a
-            href={ruta(siguiente.ruta)}
-            rel="next"
-            aria-label={`Unidad siguiente: ${siguiente.numero} ${siguiente.titulo}`}
-          >
-            {siguiente.numero}
-            <span aria-hidden="true"> →</span>
-          </a>
+          <li>
+            <a
+              href={ruta(siguiente.ruta)}
+              rel="next"
+              aria-label={`Unidad siguiente: ${siguiente.numero} ${siguiente.titulo}`}
+            >
+              <span>
+                <span class="unidad__dato">{siguiente.numero}</span>
+                <span class="unidad__separador" aria-hidden="true">
+                  {' · '}
+                </span>
+                {siguiente.titulo}
+                <span aria-hidden="true"> →</span>
+              </span>
+            </a>
+          </li>
         )}
-      </p>
+      </ul>
     </nav>
 
     {/*
@@ -692,20 +704,22 @@ const chips = (unidad.chips ?? []).map((c) => {
   }
 
   /*
-   * Fila entre unidades: «← 1.1 · Índice del cuaderno · 1.3 →», con los mismos
-   * enlaces de 44 px del índice; se parte en líneas si no cabe.
+   * Entre unidades, en todos los anchos una lista vertical bajo un filete:
+   * «Índice del cuaderno», «← 1.1 · Tipos de datos abstractos» y «1.3 · Listas →»,
+   * con los mismos enlaces de 44 px del índice. Un nombre largo se parte dentro de
+   * su enlace, sin dejar signos sueltos entre enlaces.
    */
   .unidad__entre {
-    display: flex;
-    flex-wrap: wrap;
-    /* Por la línea base: el «·» queda a la altura del texto de los enlaces. */
-    align-items: baseline;
-    gap: 0 var(--espacio-1);
-    margin: 0;
+    display: grid;
+    gap: var(--espacio-1);
+    margin: var(--espacio-2) 0 0;
+    padding: var(--espacio-2) 0 0;
+    border-block-start: 1px solid var(--color-paper-line);
+    list-style: none;
     font-size: 0.875rem;
   }
 
-  /* El «·» entre enlaces: solo visual (el lector de pantalla lee los nombres completos). */
+  /* El «·» entre número y nombre: solo visual (el lector de pantalla lee el nombre completo). */
   .unidad__separador {
     color: var(--color-muted-paper);
   }
@@ -1416,12 +1430,6 @@ const chips = (unidad.chips ?? []).map((c) => {
     .unidad__secciones a {
       display: flex;
       padding-block: var(--espacio-1);
-    }
-
-    .unidad__entre {
-      margin-block-start: var(--espacio-2);
-      padding-block-start: var(--espacio-2);
-      border-block-start: 1px solid var(--color-paper-line);
     }
 
     .unidad__ir-subtemas {
