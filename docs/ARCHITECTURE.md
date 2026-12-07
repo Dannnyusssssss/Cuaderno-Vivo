@@ -109,12 +109,17 @@ flowchart LR
   y la siguiente. Columna de lectura y, en escritorio, columna del margen.
 - **Ancho y navegación.** Hay un solo índice de subtemas: bajo el encabezado en pantallas
   estrechas y, desde 80rem, en una columna fija (`sticky`) a la izquierda de una rejilla de dos
-  columnas; por debajo de 80rem, un enlace fijo «Subtemas ↑» lleva a él. Los títulos de subtema
-  reciben `tabindex="-1"` (plugin de anclas) para que el foco caiga en ellos al saltar, y
-  `scroll-padding` en `base.css` deja aire arriba y evita que el enlace fijo tape el foco. El
-  código completo, el simulador y «línea por línea» ocupan todo el ancho del contenido; en el
-  simulador, las líneas largas se parten con sangría colgante (`data-sangria`, `codigo.css`). Todo
-  con CSS, sin JavaScript.
+  columnas; por debajo de 80rem, un enlace fijo «Subtemas ↑» lleva a él. Bajo los subtemas lista
+  las secciones fijas de la unidad (errores típicos, papel, práctica, recordar y tarjetas), con
+  los modos de lectura de cada sección tomados de una sola fuente (`src/lib/secciones-unidad.ts`),
+  y al pie una fila con la unidad anterior, el índice del cuaderno y la siguiente. La isla
+  `src/islands/avance-indice.ts` sigue también esas secciones, pero solo cuenta como vistos los
+  subtemas, y mantiene a la vista la entrada actual cuando la columna fija se desplaza por dentro.
+  Los títulos de subtema reciben `tabindex="-1"` (plugin de anclas) para que el foco caiga en
+  ellos al saltar, y `scroll-padding` en `base.css` deja aire arriba y evita que el enlace fijo
+  tape el foco. El código completo, el simulador y «línea por línea» ocupan todo el ancho del
+  contenido; en el simulador, las líneas largas se parten con sangría colgante (`data-sangria`,
+  `codigo.css`). La rejilla, los anchos y los enlaces van con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
   `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas` y `Hanoi`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos

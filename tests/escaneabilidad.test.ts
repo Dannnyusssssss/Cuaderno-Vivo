@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { listarArchivos } from '../scripts/lib/dist.ts';
 import { DESCRIPCION_MODO, MODOS, NOMBRE_MODO } from '../src/lib/modos.ts';
+import { modosDeSeccion } from '../src/lib/secciones-unidad.ts';
 import { MAX_ENCABEZADO, partirVineta } from '../src/lib/vinetas.ts';
 
 const leer = (archivo: string): string => readFileSync(archivo, 'utf8');
@@ -149,8 +150,11 @@ describe('descripción del modo de lectura', () => {
 
   it('dice lo que ocultan los data-modos de la página', () => {
     // Esencial oculta la práctica y las tarjetas; Repaso, la teoría.
-    expect(PAGINA).toMatch(/id="practica"[^>]*data-modos="completo"/);
-    expect(PAGINA).toMatch(/id="tarjetas"[^>]*data-modos="completo repaso"/);
+    // Las secciones fijas toman sus modos de una sola fuente (Hito 5 P2).
+    expect(PAGINA).toMatch(/id="practica"[^>]*data-modos=\{modosDeSeccion\('practica'\)\}/);
+    expect(PAGINA).toMatch(/id="tarjetas"[^>]*data-modos=\{modosDeSeccion\('tarjetas'\)\}/);
+    expect(modosDeSeccion('practica')).toBe('completo');
+    expect(modosDeSeccion('tarjetas')).toBe('completo repaso');
     expect(PAGINA).toMatch(/id="teoria"[^>]*data-modos="completo esencial"/);
     expect(DESCRIPCION_MODO.esencial).toMatch(/sin práctica ni tarjetas/);
     expect(DESCRIPCION_MODO.repaso).toMatch(/sin teoría/);
