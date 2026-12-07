@@ -77,3 +77,35 @@ export function resumenParsons(c: Correccion): string {
   ].filter((p) => p !== '');
   return `✗ Todavía no: ${partes.join(', ')}. Las demás ya están bien.`;
 }
+
+// ---------------------------------------------------------------------------
+// Mover bloques (Hito 5 P5): arrastrar y soltar, y «elegir y tocar el destino».
+// Puras: la isla les pasa posiciones y los lee del DOM.
+
+/**
+ * La lista con el elemento de `desde` movido a `hasta` (los dos, índices de la
+ * lista): queda exactamente en `hasta`. Si alguno está fuera de rango, la misma
+ * lista (copia).
+ */
+export function moverEn<T>(lista: readonly T[], desde: number, hasta: number): T[] {
+  const copia = [...lista];
+  const fuera = (i: number) => !Number.isInteger(i) || i < 0 || i >= lista.length;
+  if (fuera(desde) || fuera(hasta) || desde === hasta) return copia;
+  // Sin desempaquetar: si T admite undefined, también se reinserta.
+  copia.splice(hasta, 0, ...copia.splice(desde, 1));
+  return copia;
+}
+
+/**
+ * Al arrastrar, la ranura donde caería el bloque entre los demás: cuántos de
+ * sus centros (en el orden de la lista, sin el que se arrastra) quedan por
+ * encima del puntero. De 0 (antes de todos) a `centros.length` (después de todos).
+ */
+export function ranuraDeCaida(centros: readonly number[], y: number): number {
+  let ranura = 0;
+  for (const c of centros) {
+    if (c < y) ranura += 1;
+    else break;
+  }
+  return ranura;
+}

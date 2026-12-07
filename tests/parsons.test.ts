@@ -9,6 +9,8 @@ import { aCorchetes } from '../src/lib/notacion-cpp.ts';
 import {
   BLOQUES_TOPE,
   corregirParsons,
+  moverEn,
+  ranuraDeCaida,
   resumenParsons,
   subsecuenciaCreciente,
 } from '../src/lib/parsons-evaluar.ts';
@@ -271,6 +273,104 @@ describe('isla de Parsons', () => {
   it('valida los lugares que lee del HTML y lanza si falta una pieza', () => {
     expect(fuente).toMatch(/LUGAR\.test/);
     expect(fuente).toMatch(/throw new Error\('Parsons: faltan partes/);
+  });
+
+  it('mover con arrastre y con «elegir y tocar»: sin estilos en línea, solo atributos', () => {
+    // La marca de caída y los estados son atributos que pinta el CSS (la CSP prohíbe style).
+    expect(fuente).not.toMatch(/\.style\b|setAttribute\('style'/);
+    for (const atributo of ['data-caer', 'data-arrastrando', 'data-elegido']) {
+      expect(fuente).toContain(atributo);
+    }
+    // Pointer Events (ratón, dedo y lápiz), no el arrastre de HTML (no funciona con el dedo).
+    expect(fuente).toContain("addEventListener('pointerdown'");
+    expect(fuente).not.toMatch(/draggable|dragstart|'drop'/);
+    // Escape cancela; las flechas siguen.
+    expect(fuente).toMatch(/e\.key !== 'Escape'/);
+    expect(fuente).toMatch(/data-mover/);
+  });
+
+  it('con ratón se arrastra desde la fila; con dedo o lápiz, solo desde el agarre', () => {
+    const inicio = fuente.slice(fuente.indexOf("addEventListener('pointerdown'"));
+    const cuerpo = inicio.slice(0, inicio.indexOf('\n  });'));
+    // Los botones (salvo el agarre) nunca empiezan un arrastre.
+    expect(cuerpo).toMatch(/agarre === null && e\.target\.closest\('button'\) !== null\) return;/);
+    // Fuera del ratón, sin agarre no hay arrastre.
+    expect(cuerpo).toMatch(/e\.pointerType !== 'mouse' && agarre === null\) return;/);
+    expect(cuerpo).toMatch(/\(agarre \?\? bloque\)\.setPointerCapture/);
+  });
+});
+
+describe('mover bloques (puras)', () => {
+  it('moverEn deja el elemento exactamente en el lugar pedido', () => {
+    expect(moverEn(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(moverEn(['a', 'b', 'c', 'd'], 0, 3)).toEqual(['b', 'c', 'd', 'a']);
+    expect(moverEn(['a', 'b', 'c', 'd'], 1, 2)).toEqual(['a', 'c', 'b', 'd']);
+    // Tocar una línea de más abajo: la elegida queda en su lugar (y la de abajo sube).
+    expect(moverEn(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('moverEn: mismo lugar, fuera de rango o no entero, la misma lista (copia)', () => {
+    const lista = ['a', 'b'];
+    for (const [d, h] of [
+      [1, 1],
+      [-1, 0],
+      [0, 2],
+      [0.5, 1],
+      [0, -1],
+      [0, Number.NaN],
+      [0, Number.POSITIVE_INFINITY],
+    ] as const) {
+      const r = moverEn(lista, d, h);
+      expect(r).toEqual(lista);
+      expect(r).not.toBe(lista);
+    }
+  });
+
+  it('moverEn también mueve un elemento undefined (no se pierde)', () => {
+    expect(moverEn([undefined, 'b', 'c'], 0, 2)).toEqual(['b', 'c', undefined]);
+  });
+
+  it('ranuraDeCaida cuenta los centros que quedan por encima del puntero', () => {
+    const centros = [100, 200, 300];
+    expect(ranuraDeCaida(centros, 50)).toBe(0);
+    expect(ranuraDeCaida(centros, 150)).toBe(1);
+    expect(ranuraDeCaida(centros, 299)).toBe(2);
+    expect(ranuraDeCaida(centros, 999)).toBe(3);
+    expect(ranuraDeCaida([], 10)).toBe(0);
+    // Un puntero sin coordenada válida no mueve nada de sitio: ranura 0, dentro de rango.
+    expect(ranuraDeCaida(centros, Number.NaN)).toBe(0);
+  });
+});
+
+describe('Parsons.astro: estados al mover', () => {
+  const css = readFileSync('src/components/Parsons.astro', 'utf8').split('<style>')[1] ?? '';
+
+  it('elegida, arrastrando y la marca de caída van después de los estados (ganan su filete)', () => {
+    const despues = (a: string, b: string) => {
+      expect(css.indexOf(a), a).toBeGreaterThan(-1);
+      expect(css.indexOf(b), b).toBeGreaterThan(css.indexOf(a));
+    };
+    for (const estado of ["[data-estado='mal'] {", '[data-descartado] {', '[data-movido] {']) {
+      despues(`.parsons__bloque${estado}`, '.parsons__bloque[data-elegido] {');
+      despues(`.parsons__bloque${estado}`, '.parsons__bloque[data-arrastrando] {');
+    }
+  });
+
+  it('deshabilitado igual en cualquier fila: sin fondo y borde discontinuo', () => {
+    expect(css).toMatch(
+      /\.parsons__boton\[aria-disabled='true'\],\s*\.parsons__boton\[aria-disabled='true'\]:hover \{[^}]*border-style: dashed;[^}]*background: transparent;/,
+    );
+  });
+
+  it('el dedo arrastra solo desde el agarre (touch-action: none ahí y en ningún otro sitio)', () => {
+    expect(css.match(/touch-action: none/g)).toHaveLength(1);
+    expect(css).toMatch(/\.parsons__agarre \{[^}]*touch-action: none;/);
+  });
+
+  it('montado, el cursor de la fila es el de agarrar', () => {
+    expect(css).toMatch(
+      /\.parsons\[data-montado\] \.parsons__bloque\[data-bloque\] \{\s*cursor: grab;/,
+    );
   });
 });
 

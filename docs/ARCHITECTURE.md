@@ -239,7 +239,10 @@ flowchart LR
     ejercicio). Como el simulador, el HTML trae la cara estática (bloques con letras) y la viva con
     los controles inactivos; su isla propia, `src/islands/parsons.ts`, activa «↑», «↓», «No va» y
     «Comprobar», que corrige con `src/lib/parsons-evaluar.ts` (fuera de orden = fuera de la
-    subsecuencia ordenada más larga).
+    subsecuencia ordenada más larga). Los bloques también se mueven arrastrando su agarre «⋮⋮»
+    (Pointer Events, para ratón y dedo) o tocando una línea y después el lugar donde va; las
+    cuentas son puras (`moverEn`, `ranuraDeCaida`) y la marca de caída es un atributo que pinta
+    el CSS, sin estilos en línea.
   - **Huecos** (`Huecos.astro`): se marcan con `⟦…⟧` (nivel 1) y `⟪…⟫` (nivel 2) en
     `<archivo>.huecos`, junto al archivo real de `cpp/`; sin las marcas debe ser idéntico al real
     (lo exigen el build y `check:cpp`), así que se practica lo que se compila. El código lleva el

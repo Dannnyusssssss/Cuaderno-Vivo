@@ -1080,7 +1080,9 @@ describe('práctica', () => {
     expect(lugares.filter((l) => l !== 'no-va')).not.toEqual(['0', '1', '2', '3', '4', '5']);
     // Hasta montar, todos los controles inactivos y fuera del orden de Tab.
     const inactivos = con('data-parsons-inactivo');
-    expect(inactivos).toHaveLength(8 * 3 + 2);
+    // Por bloque: agarre, ↑, ↓ y «No va»; más Comprobar y Empezar de nuevo.
+    expect(inactivos).toHaveLength(8 * 4 + 2);
+    expect(con('data-agarre')).toHaveLength(8);
     expect(
       inactivos.every(
         (e) => e.atributos.get('aria-disabled') === 'true' && e.atributos.get('tabindex') === '-1',

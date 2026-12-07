@@ -119,6 +119,11 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
   </div>
 
   <div class="parsons__vivo" data-parsons-vivo>
+    <p class="parsons__ayuda">
+      Arrastra una línea (en celular, por <span aria-hidden="true">⋮⋮</span>
+      <span class="visualmente-oculto">su agarre</span>), o tócala y toca dónde va. ↑ y ↓ también la
+      mueven.
+    </p>
     <div class="parsons__codigo">
       {cabecera.map((v) => (
         <code class="parsons__lineas parsons__marco" data-vista={v.vista}>
@@ -140,6 +145,18 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
             data-nombre={b.aviso}
             data-porque={b.porque}
           >
+            <button
+              class="parsons__agarre"
+              type="button"
+              data-agarre
+              aria-pressed="false"
+              aria-disabled="true"
+              tabindex="-1"
+              data-parsons-inactivo
+            >
+              <span aria-hidden="true">⋮⋮</span>
+              <span class="visualmente-oculto">Mover «{b.aviso}»</span>
+            </button>
             <span class="parsons__lugar" aria-hidden="true" data-parsons-numero>
               {b.numero}
             </span>
@@ -421,6 +438,64 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
     border-block-start: 1px solid var(--color-ink-soft);
   }
 
+  /*
+   * Bloque vivo: una columna más a la izquierda para el agarre «⋮⋮» (de todo el
+   * alto del bloque: así la zona táctil pasa de 44 px). La estática no lo lleva.
+   */
+  .parsons__bloque[data-bloque] {
+    grid-template-columns: 2rem 2.5ch minmax(0, 1fr);
+    column-gap: 1ch;
+    padding-inline-start: var(--espacio-1);
+  }
+
+  .parsons__ayuda {
+    margin-block: 0 var(--espacio-3);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .parsons__agarre {
+    display: inline-flex;
+    grid-row: 1 / span 3;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radio) / 2);
+    background: transparent;
+    color: var(--color-muted);
+    font-family: var(--fuente-texto);
+    font-size: 1rem;
+    cursor: grab;
+    /* El dedo arrastra la línea, no la página (solo en el agarre). */
+    touch-action: none;
+  }
+
+  .parsons__agarre:hover {
+    border-color: var(--color-muted);
+    color: var(--color-code-base);
+  }
+
+  .parsons__agarre[aria-pressed='true'] {
+    border-color: var(--color-focus-ink);
+    background: var(--color-focus-ink);
+    color: var(--color-ink);
+  }
+
+  .parsons__agarre[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  /* Montado, tocar la línea la elige: sin selección de texto ni menú al mantener. */
+  /* Con ratón, la fila entera se agarra (la isla arrastra desde cualquier parte salvo los botones). */
+  .parsons[data-montado] .parsons__bloque[data-bloque] {
+    cursor: grab;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   .parsons__lugar {
     align-self: start;
     color: var(--color-muted);
@@ -447,15 +522,27 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
     display: none;
   }
 
+  .parsons__bloque[data-bloque] :is(.parsons__botones, .parsons__veredicto) {
+    grid-column: 3;
+  }
+
   @media (min-width: 40rem) {
     .parsons__bloque {
       grid-template-columns: 2.5ch minmax(0, 1fr) auto;
+    }
+
+    .parsons__bloque[data-bloque] {
+      grid-template-columns: 2rem 2.5ch minmax(0, 1fr) auto;
     }
 
     .parsons__botones {
       grid-row: 1;
       grid-column: 3;
       margin-block-start: 0;
+    }
+
+    .parsons__bloque[data-bloque] .parsons__botones {
+      grid-column: 4;
     }
   }
 
@@ -496,9 +583,17 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
     background: var(--color-ink-soft);
   }
 
-  .parsons__boton[aria-disabled='true'] {
-    border-color: var(--color-ink-soft);
-    background: var(--color-ink-soft);
+  /*
+   * Deshabilitado (↑ del primero, ↓ del último y todo antes de montar): igual en
+   * cualquier fila. Sin fondo y con borde discontinuo en muted, que se ve sobre
+   * ink y sobre ink-soft (antes el borde era ink-soft y desaparecía en la fila
+   * resaltada).
+   */
+  .parsons__boton[aria-disabled='true'],
+  .parsons__boton[aria-disabled='true']:hover {
+    border-style: dashed;
+    border-color: var(--color-muted);
+    background: transparent;
     color: var(--color-muted);
     cursor: not-allowed;
   }
@@ -547,6 +642,35 @@ const noVanEnLetras = parsons.distractores.map((b) => letraDe.get(b) ?? '').join
   .parsons__bloque[data-estado='mal'] .parsons__lugar,
   .parsons__bloque[data-estado='mal'] .parsons__veredicto {
     color: var(--color-error-ink);
+  }
+
+  /*
+   * Mover (Hito 5 P5): van después de los estados (descartada, movida, comprobada)
+   * para que su filete gane también en esas líneas; con la misma especificidad, gana
+   * la regla posterior.
+   */
+  /* Elegida para moverla (tocar): filete de 3 px y fondo, como la zona activa. */
+  .parsons__bloque[data-elegido] {
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--color-focus-ink);
+    background: var(--color-ink-soft);
+  }
+
+  /* Arrastrándose: filete discontinuo y fondo; el puntero dice «agarrado». */
+  .parsons__bloque[data-arrastrando] {
+    border-inline-start-style: dashed;
+    border-inline-start-color: var(--color-focus-ink);
+    background: var(--color-ink-soft);
+    cursor: grabbing;
+  }
+
+  /* Dónde caerá: una línea de 3 px en focus-ink encima o debajo del bloque (sin mover nada). */
+  .parsons__bloque[data-caer='antes'] {
+    box-shadow: inset 0 3px 0 var(--color-focus-ink);
+  }
+
+  .parsons__bloque[data-caer='despues'] {
+    box-shadow: inset 0 -3px 0 var(--color-focus-ink);
   }
 
   .parsons__acciones {
