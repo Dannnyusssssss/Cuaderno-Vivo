@@ -22,7 +22,8 @@ import {
   type VariableObjeto,
   type VariableSimple,
 } from '../memoria.ts';
-import { fichasTraza, sinNullFinal } from '../../lib/practica.ts';
+import { recorrerExpresion, type Tarea } from '../expresiones.ts';
+import { fichasExpresion, fichasTraza, PILA_VACIA, sinNullFinal } from '../../lib/practica.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -608,7 +609,7 @@ export const TRAZAS = {
       },
     ],
   },
-} as const satisfies Record<string, DefinicionTraza>;
+} as const satisfies Record<string, DefinicionTraza | DefinicionTrazaExpresion>;
 
 export type IdTraza = keyof typeof TRAZAS;
 
@@ -624,10 +625,139 @@ export interface PreguntaPreparada {
   /** La respuesta dicha con palabras (versión sin JS y tras comprobar). */
   readonly respuesta: string;
   readonly cadena: boolean;
+  /** La respuesta es una expresión o una pila de símbolos (se compara con fichasExpresion). */
+  readonly expresion: boolean;
   readonly pista: string;
   /** Errores típicos: fichas de la respuesta equivocada → qué significa. */
   readonly errores: Readonly<Record<string, string>>;
-  readonly linea: number;
+  /** La línea del código tras la que se pregunta (las trazas de expresión no la tienen). */
+  readonly linea?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Trazas de expresión (1.4.3): «convierte a postfija», «¿qué hay en la pila
+// después del símbolo k?». La respuesta la calcula el motor de expresiones
+// (recorrerExpresion, con su borde de validación), nunca se escribe a mano.
+
+/** Las tareas que admite una traza de expresión (paréntesis no: su respuesta es un sí o un no). */
+export type TareaTrazaExpresion = Extract<Tarea, 'postfija' | 'prefija' | 'evaluar'>;
+
+export interface ConsultaExpresion {
+  readonly tipo: 'expresion';
+  readonly tarea: TareaTrazaExpresion;
+  readonly expresion: string;
+  /** Pregunta por la pila después de leer el símbolo número `simbolo` (desde 1); sin él, por el resultado. */
+  readonly simbolo?: number;
+}
+
+export interface PreguntaTrazaExpresion {
+  readonly consulta: ConsultaExpresion;
+  readonly pista: string;
+  readonly errores?: readonly { readonly respuesta: string; readonly significa: string }[];
+}
+
+export interface DefinicionTrazaExpresion {
+  readonly titulo: string;
+  /** El código que se muestra con números de línea (el tramo del archivo real). */
+  readonly codigo: CodigoVariante;
+  readonly guia: GuiaPapel;
+  readonly preguntas: readonly PreguntaTrazaExpresion[];
+}
+
+const TAREAS_TRAZA: readonly TareaTrazaExpresion[] = ['postfija', 'prefija', 'evaluar'];
+
+/** Cómo se presenta la expresión en el enunciado de cada tarea. */
+const INTRO_TRAZA: Readonly<Record<TareaTrazaExpresion, (e: string) => string>> = {
+  postfija: (e) => `Al convertir «${e}» a postfija`,
+  prefija: (e) => `Al convertir «${e}» a prefija (leyendo de derecha a izquierda)`,
+  evaluar: (e) => `Al evaluar la postfija «${e}»`,
+};
+
+/** La pregunta por el resultado de cada tarea, con cómo escribirlo. */
+const PREGUNTA_RESULTADO: Readonly<Record<TareaTrazaExpresion, (e: string) => string>> = {
+  postfija: (e) =>
+    `Convierte «${e}» a postfija. ¿Cuál es la postfija? Escribe los símbolos separados por espacios (por ejemplo «a b +»).`,
+  prefija: (e) =>
+    `Convierte «${e}» a prefija. ¿Cuál es la prefija (la salida ya invertida)? Escribe los símbolos separados por espacios (por ejemplo «+ a b»).`,
+  evaluar: (e) => `Evalúa la postfija «${e}». ¿Cuál es el resultado? Escribe solo el número.`,
+};
+
+/** Lo que sigue a «Salida invertida → prefija: », «Postfija: » o «Resultado: ». */
+function despuesDeDosPuntos(texto: string): string {
+  const k = texto.lastIndexOf(': ');
+  if (k < 0) throw new Error('traza: el resultado del motor no tiene el formato esperado.');
+  return texto.slice(k + 2);
+}
+
+/** Fichas de una respuesta de expresión; falla si no se puede leer (un dato del repo mal escrito). */
+function fichasDelRepo(texto: string, donde: string): string {
+  const f = fichasExpresion(texto);
+  if (f === null || f === '')
+    throw new Error(`${donde}: «${texto}» no se puede leer como respuesta.`);
+  return f;
+}
+
+/** Prepara una traza de expresión en el build: corre el motor y calcula cada respuesta. */
+export function prepararDefinicionExpresion(
+  def: DefinicionTrazaExpresion,
+  id: string,
+): TrazaPreparada {
+  if (
+    def.codigo.tipo === 'archivo' &&
+    !(def.codigo.desde >= 1 && def.codigo.hasta >= def.codigo.desde)
+  ) {
+    throw new Error(`traza «${id}»: el tramo de código no es válido.`);
+  }
+  if (def.codigo.tipo === 'trampa' && def.codigo.lineas.length === 0) {
+    throw new Error(`traza «${id}»: el código no tiene líneas.`);
+  }
+  if (def.titulo.trim() === '') throw new Error(`traza «${id}»: no tiene título.`);
+  if (def.preguntas.length === 0) throw new Error(`traza «${id}»: no tiene preguntas.`);
+  const preguntas = def.preguntas.map((p, k): PreguntaPreparada => {
+    const en = `traza «${id}», pregunta ${String(k + 1)}`;
+    if (p.pista.trim() === '') throw new Error(`${en}: no tiene pista.`);
+    const c = p.consulta;
+    if (!TAREAS_TRAZA.includes(c.tarea)) throw new Error(`${en}: tarea desconocida.`);
+    const r = recorrerExpresion(c.expresion, c.tarea);
+    if (!r.ok) throw new Error(`${en}: la expresión no pasa el borde: ${r.error}`);
+    if (!r.valor.resultado.ok) {
+      throw new Error(`${en}: la expresión termina con un error: ${r.valor.resultado.texto}`);
+    }
+    const filas = r.valor.filas;
+    let texto: string;
+    let esperada: string;
+    let respuesta: string;
+    if (c.simbolo === undefined) {
+      texto = PREGUNTA_RESULTADO[c.tarea](c.expresion);
+      respuesta = despuesDeDosPuntos(r.valor.resultado.texto);
+      esperada = fichasDelRepo(respuesta, en);
+    } else {
+      // Una fila por símbolo leído y, al final, la fila «fin».
+      const simbolos = filas.filter((f) => f.simbolo !== 'fin').length;
+      if (!Number.isSafeInteger(c.simbolo) || c.simbolo < 1 || c.simbolo > simbolos) {
+        throw new Error(
+          `${en}: la expresión tiene ${String(simbolos)} símbolos; no hay un ${String(c.simbolo)}.`,
+        );
+      }
+      const fila = filas[c.simbolo - 1];
+      if (fila === undefined) throw new Error(`${en}: no hay fila para ese símbolo.`);
+      // En la prefija, «)→(» se lee como «)»: se nombra el carácter de la expresión.
+      const leido = fila.simbolo.split('→')[0] ?? fila.simbolo;
+      texto = `${INTRO_TRAZA[c.tarea](c.expresion)}: después de leer el símbolo ${String(c.simbolo)} («${leido}»), ¿qué hay en la pila, del fondo a la cima? Escribe los símbolos separados por espacios (por ejemplo «${c.tarea === 'evaluar' ? '6 5' : '+ * ('}»), o «vacía».`;
+      respuesta = fila.pila.length === 0 ? 'vacía' : fila.pila.join(' ');
+      esperada = fila.pila.length === 0 ? PILA_VACIA : fichasDelRepo(respuesta, en);
+    }
+    const errores: Record<string, string> = {};
+    for (const e of p.errores ?? []) {
+      const fichas = fichasDelRepo(e.respuesta, en);
+      if (fichas === esperada) throw new Error(`${en}: un error típico es la respuesta correcta.`);
+      if (Object.hasOwn(errores, fichas))
+        throw new Error(`${en}: dos errores típicos dicen lo mismo.`);
+      errores[fichas] = e.significa;
+    }
+    return { texto, esperada, respuesta, cadena: false, expresion: true, pista: p.pista, errores };
+  });
+  return { titulo: def.titulo, guia: def.guia, codigo: def.codigo, preguntas };
 }
 
 /**
@@ -762,7 +892,8 @@ export interface TrazaPreparada {
 
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
-  return prepararDefinicion(TRAZAS[id], id);
+  const def: DefinicionTraza | DefinicionTrazaExpresion = TRAZAS[id];
+  return 'escenario' in def ? prepararDefinicion(def, id) : prepararDefinicionExpresion(def, id);
 }
 
 /** Igual que prepararTraza, para una definición cualquiera (los tests la usan con definiciones rotas). */
@@ -831,7 +962,16 @@ export function prepararDefinicion(def: DefinicionTraza, id: string): TrazaPrepa
         throw new Error(`${en}: dos errores típicos dicen lo mismo.`);
       errores[fichas] = e.significa;
     }
-    return { texto, esperada, respuesta, cadena, pista: p.pista, errores, linea: p.despuesDeLinea };
+    return {
+      texto,
+      esperada,
+      respuesta,
+      cadena,
+      expresion: false,
+      pista: p.pista,
+      errores,
+      linea: p.despuesDeLinea,
+    };
   });
   return { titulo: def.titulo, guia: def.guia, codigo: variante.codigo, preguntas };
 }

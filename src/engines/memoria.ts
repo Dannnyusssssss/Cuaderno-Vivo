@@ -712,7 +712,7 @@ function ejecutar(escenario: Escenario): Paso[] {
    */
   const miembroDeThis = (
     nombre: string,
-  ): { campo: CampoObjetoMut; constante: boolean } | undefined => {
+  ): { campo: CampoObjetoMut; objeto: VarObjetoMut; constante: boolean } | undefined => {
     const self = marcoActual().variables.find((x) => x.nombre === 'this');
     if (self?.forma !== 'simple' || self.valor.tipo !== 'puntero') return undefined;
     const serie = self.valor.local;
@@ -720,7 +720,9 @@ function ejecutar(escenario: Escenario): Paso[] {
     if (objeto?.forma !== 'objeto') return undefined;
     if (self.tipo !== `${objeto.tipo}*` && self.tipo !== `const ${objeto.tipo}*`) return undefined;
     const campo = objeto.campos.find((c) => c.nombre === nombre);
-    return campo === undefined ? undefined : { campo, constante: self.tipo.startsWith('const ') };
+    return campo === undefined
+      ? undefined
+      : { campo, objeto, constante: self.tipo.startsWith('const ') };
   };
 
   /** ¿El nombre es una variable del marco actual o un campo del objeto de this? */
@@ -745,7 +747,7 @@ function ejecutar(escenario: Escenario): Paso[] {
       if (m !== undefined) {
         if (esArregloMut(m.campo))
           falla(
-            `${donde}: «${base}» es un arreglo del objeto: dentro del método, sus celdas aún no se nombran sin ruta.`,
+            `${donde}: «${base}» es un arreglo del objeto: se nombra una de sus celdas, con su índice.`,
           );
         if (paraAsignar && m.constante)
           falla(`${donde}: el método es const: no puede cambiar «${base}» del objeto.`);
@@ -1067,8 +1069,11 @@ function ejecutar(escenario: Escenario): Paso[] {
       : `${c.nombre} = ${textoDeValor(c.valor)}`;
 
   /**
-   * El arreglo dentro de un objeto que nombra una ruta «objeto.campo», o
-   * undefined si la ruta no nombra uno (es otra cosa: un puntero, un int).
+   * El arreglo dentro de un objeto que nombra una ruta «objeto.campo» o, dentro
+   * de un método, el nombre de un arreglo miembro del objeto de this que no tapa
+   * ninguna local (`*(datos + tope) = valor;` en PilaEstatica::apilar); undefined
+   * si no nombra uno (es otra cosa: un puntero, un int). Con `paraAsignar`, una
+   * referencia const o un método const no sirven.
    */
   const arregloDeRuta = (
     rutaEntrada: unknown,
@@ -1077,7 +1082,14 @@ function ejecutar(escenario: Escenario): Paso[] {
   ): { campo: CampoArregloMut; objeto: VarObjetoMut; texto: string } | undefined => {
     const ruta = comprobarRuta(rutaEntrada, donde);
     const [base = '', nombreCampo] = ruta.split('.');
-    if (nombreCampo === undefined) return undefined;
+    if (nombreCampo === undefined) {
+      if (marcoActual().variables.some((x) => x.nombre === base)) return undefined;
+      const m = miembroDeThis(base);
+      if (m === undefined || !esArregloMut(m.campo)) return undefined;
+      if (paraAsignar && m.constante)
+        falla(`${donde}: el método es const: no puede cambiar «${base}» del objeto.`);
+      return { campo: m.campo, objeto: m.objeto, texto: base };
+    }
     const nombrada = marcoActual().variables.find((x) => x.nombre === base);
     if (nombrada === undefined) return undefined;
     const objeto = resolver(nombrada, donde);
@@ -1789,10 +1801,15 @@ function ejecutar(escenario: Escenario): Paso[] {
           if (celda === undefined) {
             // Desbordamiento: esa celda no existe. No se escribe nada; el paso lo dice.
             const tope = enteroDeCampo(a.objeto.campos, 'tope');
+            // `datos[++tope]` (tope aún sin subir) o `tope++; *(datos + tope)` (ya subió).
+            const hasta = `${a.campo.nombre} solo llega hasta [${String(n - 1)}]`;
+            const enPila = a.campo.vista === 'pila' && tope !== undefined;
             const porque =
-              a.campo.vista === 'pila' && tope !== undefined && tope + 1 === indice
-                ? `tope + 1 = ${String(indice)} y ${a.campo.nombre} solo llega hasta [${String(n - 1)}]`
-                : `${a.campo.nombre}[${String(indice)}] no existe; ${a.campo.nombre} solo llega hasta [${String(n - 1)}]`;
+              enPila && tope + 1 === indice
+                ? `tope + 1 = ${String(indice)} y ${hasta}`
+                : enPila && tope === indice
+                  ? `tope = ${String(indice)} y ${hasta}`
+                  : `${a.campo.nombre}[${String(indice)}] no existe; ${hasta}`;
             registrar(
               op.linea,
               `${a.texto}[${String(indice)}] no existe: ${a.campo.nombre} tiene ${String(n)} celdas, de [0] a [${String(n - 1)}]. Escribir ahí pisaría memoria que no es del arreglo (comportamiento indefinido).`,

@@ -95,6 +95,7 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
           data-pregunta
           data-esperada={p.esperada}
           data-cadena={p.cadena ? 'si' : 'no'}
+          data-expresion={p.expresion ? 'si' : 'no'}
         >
           <p class="traza__enunciado" id={`${base}-texto`}>
             {p.texto}
@@ -127,7 +128,9 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
           <details class="traza__respuesta" data-traza-respuesta>
             <summary>Ver la respuesta</summary>
             <p>
-              <strong>Respuesta: {p.respuesta}.</strong> {p.pista}
+              {/* Una respuesta de símbolos va entre comillas: el punto no se pega a un operador. */}
+              <strong>Respuesta: {p.expresion ? `«${p.respuesta}»` : p.respuesta}.</strong>{' '}
+              {p.pista}
             </p>
           </details>
         </li>

@@ -13,6 +13,7 @@
 // textContent y atributos: nada de HTML armado con datos. No se guarda nada.
 
 import {
+  FORMATO_EXPRESION,
   plegarFilas,
   revisarHueco,
   revisarMemoria,
@@ -403,6 +404,7 @@ export function montarTraza(raiz: HTMLElement): void {
     const verPista = pregunta.querySelector<HTMLElement>('[data-accion="pista"]');
     const esperada = pregunta.getAttribute('data-esperada') ?? '';
     const cadena = pregunta.getAttribute('data-cadena') === 'si';
+    const expresion = pregunta.getAttribute('data-expresion') === 'si';
     const errores: Record<string, string> = {};
     for (const li of pregunta.querySelectorAll<HTMLElement>('[data-errores] li')) {
       errores[li.getAttribute('data-fichas') ?? ''] = li.textContent;
@@ -418,13 +420,18 @@ export function montarTraza(raiz: HTMLElement): void {
     if (respuesta !== null) respuesta.hidden = true;
 
     pregunta.querySelector('[data-accion="comprobar"]')?.addEventListener('click', () => {
-      const r = revisarTraza(campo.value, esperada, cadena, errores);
+      const r = revisarTraza(campo.value, esperada, cadena, errores, expresion);
       if (r.estado === 'vacio') {
         campo.removeAttribute('aria-invalid');
         anunciar(resultado, 'Escribe tu respuesta primero (en papel y aquí).');
         return;
       }
       campo.setAttribute('aria-invalid', r.estado === 'mal' ? 'true' : 'false');
+      if (r.ilegible === true) {
+        // Un problema de formato no es un intento: no destapa la pista ni la respuesta.
+        anunciar(resultado, `✗ ${FORMATO_EXPRESION}`, 'mal');
+        return;
+      }
       if (r.estado === 'bien') anunciar(resultado, '✓ Correcto.', 'bien');
       else if (r.significa !== undefined) {
         // El error típico va en el mismo anuncio: qué pasó y cómo se corrige.

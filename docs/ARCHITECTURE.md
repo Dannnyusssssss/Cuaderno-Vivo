@@ -148,7 +148,8 @@ flowchart LR
   sus campos a través de él (`primero = nuevo;` dentro de `insertarInicio` es
   `this->primero = nuevo;`): así el código que se muestra es el del `.cpp` de la clase, con el
   objeto en el marco de quien llama. Como en C++, dentro del método un nombre que no es local se
-  busca entre los campos del objeto de `this` (`ultimo->setSig(nuevo);`), y en un método `const`
+  busca entre los campos del objeto de `this` (`ultimo->setSig(nuevo);`); también las celdas de
+  un arreglo miembro (`*(datos + tope) = valor;` dentro de `apilar`), y en un método `const`
   esos campos se leen pero no se cambian. Las flechas de un bloque del heap a otro que está más arriba
   (`ant` de una lista doble, la vuelta de una circular) entran más abajo en la cabecera y por un
   carril más afuera, para no enredarse con las que bajan; su geometría es una función pura (`trazoDeFlecha`) con tests. Un
@@ -265,7 +266,10 @@ flowchart LR
     fijas del tokenizador.
   - **Quiz** (`Quiz.astro`): cuatro opciones por pregunta; «Comprobar» marca y abre la explicación.
   - **Trazas a mano** (`Traza.astro`, registro `src/engines/trazas/`): preguntas del tipo «después
-    de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Cada
+    de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Las
+    trazas de expresión preguntan por la postfija, la prefija o el valor de una expresión, o por la
+    pila después de leer un símbolo; su respuesta la calcula el motor de expresiones, y la
+    corrección compara los símbolos sin importar los espacios, las comas ni las mayúsculas. Cada
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
   - **Encuentra el bug** (`EncuentraBug.astro`, campo `practica.bugs`, después de las trazas): un
@@ -479,8 +483,9 @@ anterior en cada push y pull request.
   cabecera de una función en `practica.parsons`, con sus distractores y la explicación del orden;
   para «Encuentra el bug», agregar `<archivo>.bug` (el real con una línea cambiada y marcada con
   `⟦culpable⟧`) y nombrarlo en `practica.bugs` con el tramo y qué hace cada línea elegible.
-- **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente, con su guía
-  de papel y sus pistas; las respuestas las calcula el motor.
+- **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente (o, si es de
+  expresión, con su tramo de código y la expresión), con su guía de papel y sus pistas; las
+  respuestas las calcula el motor.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`
   y en `src/components/mdx.ts`. Si no está en las dos listas, el build o los tipos fallan.
 - **Una clave en el navegador:** definirla con su versión y su validador (como

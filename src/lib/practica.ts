@@ -383,25 +383,116 @@ export function sinNullFinal(fichas: string): string {
   return fichas === 'NULL' ? fichas : fichas.endsWith(' NULL') ? fichas.slice(0, -5) : fichas;
 }
 
+/** La ficha de una pila vacía en una traza de expresión («vacía» o «vacia»). */
+export const PILA_VACIA = 'VACÍA';
+
+const esOperadorOParentesis = (c: number) =>
+  c === 43 ||
+  c === 45 ||
+  c === 42 ||
+  c === 47 ||
+  c === 94 ||
+  c === 40 ||
+  c === 41 ||
+  c === 91 ||
+  c === 93 ||
+  c === 123 ||
+  c === 125;
+
+/** Espacios (también el duro y los finos que deja pegar), saltos de línea, coma y «→»: separan. */
+const esSeparadorExpresion = (c: number) =>
+  c === 32 ||
+  c === 9 ||
+  c === 10 ||
+  c === 13 ||
+  c === 44 ||
+  c === 0xa0 ||
+  c === 0x2009 ||
+  c === 0x202f ||
+  c === 0x3000 ||
+  c === 0x2192;
+
+/** Más cifras que esto no caben en un valor del motor (±999 999): se dejan tal cual. */
+const CIFRAS_MAXIMAS = 7;
+
+/**
+ * Respuesta de una traza de expresión en fichas: «a b c d - * +», «+ * (» o un
+ * número. Los espacios (al inicio, al final o dobles), las comas y las flechas
+ * («→» o «->») solo separan; una letra es una ficha (sin distinguir mayúsculas);
+ * un «-» pegado a una cifra es el signo de un número negativo si no va justo
+ * después de un operando («-4», «30 -4»), y en «6-4» separa. «vacía» o «vacia»,
+ * sola, es la pila vacía. Cualquier otro carácter: null (no se puede leer).
+ * Lineal, sin regex.
+ */
+export function fichasExpresion(texto: string): string | null {
+  const limpio = texto.trim().toLowerCase();
+  if (limpio === 'vacía' || limpio === 'vacia') return PILA_VACIA;
+  const fichas: string[] = [];
+  let i = 0;
+  while (i < texto.length) {
+    const c = texto.charCodeAt(i);
+    const anterior = texto.charCodeAt(i - 1);
+    const negativo =
+      c === 45 && esDigito(texto.charCodeAt(i + 1)) && !esLetra(anterior) && !esDigito(anterior);
+    if (esDigito(c) || negativo) {
+      let fin = i + 1;
+      while (fin < texto.length && esDigito(texto.charCodeAt(fin))) fin += 1;
+      const cifras = texto.slice(i, fin);
+      // «-0» y «007» son 0 y 7; una tira enorme queda tal cual (nunca coincide).
+      fichas.push(cifras.length > CIFRAS_MAXIMAS ? cifras : String(Number(cifras) + 0));
+      i = fin;
+    } else if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) {
+      fichas.push(texto.charAt(i).toUpperCase());
+      i += 1;
+    } else if (c === 45 && texto.charCodeAt(i + 1) === 62) {
+      i += 2; // «->» es una flecha: separa
+    } else if (esOperadorOParentesis(c)) {
+      fichas.push(texto.charAt(i));
+      i += 1;
+    } else if (esSeparadorExpresion(c)) {
+      i += 1;
+    } else {
+      return null;
+    }
+  }
+  return fichas.join(' ');
+}
+
+/** Lo que se dice cuando una respuesta de expresión tiene un carácter que no se lee. */
+export const FORMATO_EXPRESION =
+  'Hay un carácter que no se lee. Usa solo letras, números, operadores (+ - * / ^) y paréntesis, separados por espacios.';
+
 export interface ResultadoTraza {
   readonly estado: EstadoHueco;
   /** Si la respuesta es un error típico conocido: qué significa y cómo se corrige. */
   readonly significa?: string;
+  /** La respuesta tiene un carácter que no se lee (no se compara: se dice FORMATO_EXPRESION). */
+  readonly ilegible?: true;
 }
 
 /**
  * Una respuesta de traza contra la esperada (ya en fichas, del build). Si es
- * un error típico registrado, devuelve su explicación.
+ * un error típico registrado, devuelve su explicación. Con `expresion`, la
+ * respuesta se lee con fichasExpresion (operadores y paréntesis cuentan).
  */
 export function revisarTraza(
   escrito: unknown,
   esperada: string,
   cadena: boolean,
   errores: Readonly<Record<string, string>> = {},
+  expresion = false,
 ): ResultadoTraza {
   const valido = validarTextoPractica(escrito, TOPES_PRACTICA.hueco);
   if (!valido.ok) {
     return { estado: typeof escrito === 'string' && escrito.length > 0 ? 'mal' : 'vacio' };
+  }
+  if (expresion) {
+    const leidas = fichasExpresion(valido.valor);
+    if (leidas === '') return { estado: 'vacio' };
+    if (leidas === null) return { estado: 'mal', ilegible: true };
+    if (leidas === esperada) return { estado: 'bien' };
+    const significa = Object.hasOwn(errores, leidas) ? errores[leidas] : undefined;
+    return significa === undefined ? { estado: 'mal' } : { estado: 'mal', significa };
   }
   const leidas = fichasTraza(valido.valor);
   if (leidas === '') return { estado: 'vacio' };
