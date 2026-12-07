@@ -7,6 +7,7 @@
 // (marca sin cerrar, anidada, que cruza de línea, hueco vacío o largo) es un
 // error que detiene el build con su línea.
 
+import { lineasResaltadas, sangriaDe, type Fragmento } from './lineas-cpp.ts';
 import { normalizar } from './practica.ts';
 import { TOPES_PRACTICA } from './validation.ts';
 
@@ -112,4 +113,62 @@ export function huecosDe(textoHuecos: string, textoReal: string): ArchivoHuecos 
     );
   }
   return archivo;
+}
+
+/** Un tramo de una línea con huecos, ya con su color (las clases `c-…` del tokenizador). */
+export type ParteColor =
+  | { readonly tipo: 'texto'; readonly piezas: readonly Fragmento[] }
+  | {
+      readonly tipo: 'hueco';
+      readonly nivel: 1 | 2;
+      readonly respuesta: string;
+      readonly piezas: readonly Fragmento[];
+    };
+
+/** Una línea del archivo con huecos, con color y su sangría colgante (lineas-cpp.ts). */
+export interface LineaColor {
+  readonly partes: readonly ParteColor[];
+  readonly sangria: number;
+}
+
+/**
+ * Las líneas del archivo con huecos, con color. El color sale de tokenizar el
+ * archivo entero (con las respuestas en su sitio), no cada tramo suelto: así un
+ * comentario o una cadena que rodean un hueco conservan su color. Después se
+ * corta cada línea en los mismos tramos que sus segmentos; concatenar las piezas
+ * de una línea da la línea tal cual.
+ */
+export function lineasConColor(archivo: ArchivoHuecos): LineaColor[] {
+  const resaltadas = lineasResaltadas(sinMarcas(archivo));
+  return archivo.lineas.map((segmentos, n) => {
+    // Una cola de fragmentos de la línea que se va consumiendo por longitud.
+    const cola = [...(resaltadas[n] ?? [])];
+    const tomar = (largo: number): Fragmento[] => {
+      const piezas: Fragmento[] = [];
+      let falta = largo;
+      while (falta > 0) {
+        const f = cola.shift();
+        if (f === undefined) throw new ErrorHuecos(`línea ${String(n + 1)}: color descuadrado.`);
+        if (f.texto.length <= falta) {
+          piezas.push(f);
+          falta -= f.texto.length;
+        } else {
+          piezas.push({ texto: f.texto.slice(0, falta), clase: f.clase });
+          cola.unshift({ texto: f.texto.slice(falta), clase: f.clase });
+          falta = 0;
+        }
+      }
+      return piezas;
+    };
+    const partes = segmentos.map((s): ParteColor => {
+      if (s.tipo === 'texto') return { tipo: 'texto', piezas: tomar(s.texto.length) };
+      return {
+        tipo: 'hueco',
+        nivel: s.nivel,
+        respuesta: s.respuesta,
+        piezas: tomar(s.respuesta.length),
+      };
+    });
+    return { partes, sangria: sangriaDe(resaltadas[n] ?? []) };
+  });
 }

@@ -117,54 +117,220 @@ export interface LineaEsperada {
   readonly aceptadas: readonly string[];
 }
 
-export type EstadoLinea = 'bien' | 'mal' | 'neutra';
-
-export interface ResultadoMemoria {
-  readonly lineas: readonly { readonly texto: string; readonly estado: EstadoLinea }[];
-  readonly bien: number;
-  readonly total: number;
-  /** Si el texto no pasó los topes: el mensaje (y nada se corrige). */
-  readonly error?: string;
-}
-
 /** Líneas que no cuentan: vacías, solo comentario o una llave sola. */
 export function lineaNeutra(forma: string): boolean {
   return forma === '' || forma === '{' || forma === '}' || forma === '};';
 }
 
 /**
- * Código escrito de memoria contra el esperado, línea por línea: cada línea que
- * cuenta está «bien» si alguna línea del lector tiene una de sus formas
- * aceptadas (el orden no importa, como en la hoja de papel). Cada línea del
- * lector sirve una sola vez: si el archivo repite una línea, hay que escribirla
- * tantas veces como aparece.
+ * Estado de una fila de la revisión del nivel 3: «bien» (la línea esperada está),
+ * «mal» (en su sitio escribió otra cosa), «falta» (no escribió nada en su sitio),
+ * «sobra» (una línea que no corresponde a ninguna esperada) y «neutra» (llave
+ * sola, vacía o comentario: no cuenta, se muestra como contexto).
+ */
+export type EstadoFila = 'bien' | 'mal' | 'falta' | 'sobra' | 'neutra';
+
+export interface FilaRevision {
+  readonly estado: EstadoFila;
+  /**
+   * Número de la línea esperada en el archivo real (de 1 en adelante). En «sobra», el
+   * de la línea tras la que va (la anterior del rango si va antes de todas; 0 sin rango);
+   * no se muestra, sirve para ordenar.
+   */
+  readonly numero: number;
+  /** Índice de la línea esperada (de 0 en adelante); -1 en «sobra». */
+  readonly esperada: number;
+  /** Lo que escribió el lector en esa línea, sin espacios a los lados (en «bien», «mal» y «sobra»). */
+  readonly escrita?: string;
+}
+
+export interface ResultadoMemoria {
+  readonly filas: readonly FilaRevision[];
+  readonly bien: number;
+  /** Líneas que cuentan en el rango revisado. */
+  readonly total: number;
+  readonly conError: number;
+  readonly faltan: number;
+  readonly deMas: number;
+  /** Si el texto no pasó los topes: el mensaje (y nada se corrige). */
+  readonly error?: string;
+}
+
+/** Un rango de líneas del archivo real (de 1 en adelante, inclusivo). */
+export interface RangoLineas {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
+const SIN_RESULTADO = { filas: [], bien: 0, total: 0, conError: 0, faltan: 0, deMas: 0 } as const;
+
+/**
+ * Código escrito de memoria contra el esperado (el archivo entero o el rango de
+ * una función). Las líneas en blanco, las llaves solas y los comentarios no
+ * cuentan en ningún lado. Las demás se emparejan **en el orden del archivo** con
+ * la subsecuencia común más larga (como un diff): olvidar o añadir una línea no
+ * descuadra el resto. Entre dos líneas emparejadas, lo que sobra de cada lado se
+ * reparte en orden: una esperada con una escrita es «mal» (con lo escrito), una
+ * esperada sola «falta» y una escrita sola «sobra». Cada línea escrita sirve una
+ * sola vez. Tabla de como mucho (líneas del rango) × 300 (el tope de líneas).
  */
 export function revisarMemoria(
   escrito: unknown,
   esperadas: readonly LineaEsperada[],
+  rango?: RangoLineas,
 ): ResultadoMemoria {
   const valido = validarTextoPractica(escrito, TOPES_PRACTICA.memoria);
-  if (!valido.ok) {
-    return { lineas: [], bien: 0, total: 0, error: valido.error };
+  if (!valido.ok) return { ...SIN_RESULTADO, error: valido.error };
+  const desde = Math.max(1, rango?.desde ?? 1) - 1;
+  const hasta = Math.min(esperadas.length, rango?.hasta ?? esperadas.length);
+
+  // Lo que cuenta de cada lado: índices de las esperadas y líneas del lector.
+  const cuentan: number[] = [];
+  for (let i = desde; i < hasta; i += 1) {
+    if ((esperadas[i]?.aceptadas.length ?? 0) > 0) cuentan.push(i);
   }
-  // Cuántas veces escribió el lector cada forma (multiconjunto).
-  const delLector = new Map<string, number>();
-  for (const forma of formasPorLinea(valido.valor)) {
-    if (forma !== '') delLector.set(forma, (delLector.get(forma) ?? 0) + 1);
-  }
-  let bien = 0;
-  let total = 0;
-  const lineas = esperadas.map((l) => {
-    if (l.aceptadas.length === 0) return { texto: l.texto, estado: 'neutra' as const };
-    total += 1;
-    const usada = l.aceptadas.find((a) => (delLector.get(a) ?? 0) > 0);
-    if (usada !== undefined) {
-      delLector.set(usada, (delLector.get(usada) ?? 0) - 1);
-      bien += 1;
-    }
-    return { texto: l.texto, estado: usada === undefined ? ('mal' as const) : ('bien' as const) };
+  const crudas = valido.valor.split('\n');
+  const formas = formasPorLinea(valido.valor);
+  const lector: { forma: string; texto: string }[] = [];
+  formas.forEach((forma, j) => {
+    if (!lineaNeutra(forma)) lector.push({ forma, texto: (crudas[j] ?? '').trim() });
   });
-  return { lineas, bien, total };
+
+  // Sin líneas que cuenten (rango vacío o solo llaves y comentarios) no hay nada que
+  // revisar: un «0 de 0» se leería como acierto.
+  if (cuentan.length === 0) {
+    return { ...SIN_RESULTADO, error: 'Esa parte no tiene líneas de código que revisar.' };
+  }
+  const n = cuentan.length;
+  const m = lector.length;
+  const coincide = (a: number, b: number): boolean =>
+    esperadas[cuentan[a] ?? -1]?.aceptadas.includes(lector[b]?.forma ?? '') ?? false;
+  // L[a][b]: largo de la subsecuencia común de cuentan[a..] y lector[b..].
+  const ancho = m + 1;
+  const L = new Uint16Array((n + 1) * ancho);
+  for (let a = n - 1; a >= 0; a -= 1) {
+    for (let b = m - 1; b >= 0; b -= 1) {
+      L[a * ancho + b] = coincide(a, b)
+        ? (L[(a + 1) * ancho + b + 1] ?? 0) + 1
+        : Math.max(L[(a + 1) * ancho + b] ?? 0, L[a * ancho + b + 1] ?? 0);
+    }
+  }
+
+  // Recorrido: cada esperada que cuenta recibe su fila; las «sobra» se cuelgan detrás.
+  const filaDe = new Map<number, FilaRevision>();
+  const detras = new Map<number, FilaRevision[]>();
+  let anterior = desde - 1;
+  let pendientesE: number[] = [];
+  let pendientesL: number[] = [];
+  const volcar = (): void => {
+    pendientesE.forEach((a, k) => {
+      const i = cuentan[a] ?? 0;
+      const b = pendientesL[k];
+      filaDe.set(
+        i,
+        b === undefined
+          ? { estado: 'falta', numero: i + 1, esperada: i }
+          : { estado: 'mal', numero: i + 1, esperada: i, escrita: lector[b]?.texto ?? '' },
+      );
+    });
+    const ultima = pendientesE.length > 0 ? (cuentan[pendientesE.at(-1) ?? 0] ?? 0) : anterior;
+    const sobran = pendientesL.slice(pendientesE.length).map((b): FilaRevision => ({
+      estado: 'sobra',
+      numero: ultima + 1,
+      esperada: -1,
+      escrita: lector[b]?.texto ?? '',
+    }));
+    if (sobran.length > 0) detras.set(ultima, [...(detras.get(ultima) ?? []), ...sobran]);
+    pendientesE = [];
+    pendientesL = [];
+  };
+  let a = 0;
+  let b = 0;
+  let bien = 0;
+  while (a < n || b < m) {
+    if (
+      a < n &&
+      b < m &&
+      coincide(a, b) &&
+      L[a * ancho + b] === (L[(a + 1) * ancho + b + 1] ?? 0) + 1
+    ) {
+      volcar();
+      const i = cuentan[a] ?? 0;
+      filaDe.set(i, {
+        estado: 'bien',
+        numero: i + 1,
+        esperada: i,
+        escrita: lector[b]?.texto ?? '',
+      });
+      anterior = i;
+      bien += 1;
+      a += 1;
+      b += 1;
+    } else if (b >= m || (a < n && (L[(a + 1) * ancho + b] ?? 0) >= (L[a * ancho + b + 1] ?? 0))) {
+      pendientesE.push(a);
+      a += 1;
+    } else {
+      pendientesL.push(b);
+      b += 1;
+    }
+  }
+  volcar();
+
+  // Filas en el orden del archivo, con las neutras como contexto.
+  const filas: FilaRevision[] = [...(detras.get(desde - 1) ?? [])];
+  for (let i = desde; i < hasta; i += 1) {
+    filas.push(filaDe.get(i) ?? { estado: 'neutra', numero: i + 1, esperada: i });
+    filas.push(...(detras.get(i) ?? []));
+  }
+  const contar = (estado: EstadoFila): number => filas.filter((f) => f.estado === estado).length;
+  return {
+    filas,
+    bien,
+    total: n,
+    conError: contar('mal'),
+    faltan: contar('falta'),
+    deMas: contar('sobra'),
+  };
+}
+
+/** Lo que se dibuja de la revisión: una fila, o un pliegue que esconde varias seguidas. */
+export type ElementoRevision =
+  | { readonly tipo: 'fila'; readonly indice: number }
+  | { readonly tipo: 'pliegue'; readonly desde: number; readonly hasta: number };
+
+/**
+ * Pliega los tramos largos sin errores: cada fila con error («mal», «falta»,
+ * «sobra») queda a la vista con `contexto` filas arriba y abajo; un tramo
+ * escondido de al menos `minimo` filas se vuelve un pliegue (índices inclusivos);
+ * uno más corto se muestra entero (un pliegue de una o dos filas no ahorra nada).
+ */
+export function plegarFilas(
+  filas: readonly FilaRevision[],
+  contexto = 1,
+  minimo = 3,
+): ElementoRevision[] {
+  const visible = filas.map(() => false);
+  filas.forEach((f, i) => {
+    if (f.estado === 'bien' || f.estado === 'neutra') return;
+    for (let k = Math.max(0, i - contexto); k <= Math.min(filas.length - 1, i + contexto); k += 1) {
+      visible[k] = true;
+    }
+  });
+  const elementos: ElementoRevision[] = [];
+  let i = 0;
+  while (i < filas.length) {
+    if (visible[i] === true) {
+      elementos.push({ tipo: 'fila', indice: i });
+      i += 1;
+      continue;
+    }
+    let fin = i;
+    while (fin + 1 < filas.length && visible[fin + 1] !== true) fin += 1;
+    if (fin - i + 1 >= minimo) elementos.push({ tipo: 'pliegue', desde: i, hasta: fin });
+    else for (let k = i; k <= fin; k += 1) elementos.push({ tipo: 'fila', indice: k });
+    i = fin + 1;
+  }
+  return elementos;
 }
 
 // ---------------------------------------------------------------------------

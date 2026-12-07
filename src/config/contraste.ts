@@ -245,6 +245,30 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
       minimo: 4.5,
     })),
   ),
+  // Revisión del nivel 3 de los huecos (Huecos.astro): filas con fondo suave, el 10 %
+  // del color de acierto o de error sobre ink. Código, números de línea, iconos y
+  // «línea faltante» llegan a AA sobre las dos mezclas.
+  ...(
+    [
+      ['código base', '--color-code-base'],
+      ['palabra clave', '--color-code-keyword'],
+      ['tipo', '--color-code-type'],
+      ['texto y carácter', '--color-code-string'],
+      ['número', '--color-code-number'],
+      ['preprocesador', '--color-code-preprocessor'],
+      ['comentario', '--color-code-comment'],
+      ['número de línea y «línea faltante»', '--color-muted'],
+      ['✓', '--color-success-ink'],
+      ['✗', '--color-error-ink'],
+    ] as const
+  ).flatMap(([nombre, token]) =>
+    (['--color-success-ink', '--color-error-ink'] as const).map((color): ParContraste => ({
+      uso: `Revisión de huecos: ${nombre} sobre la fila ${color === '--color-success-ink' ? 'correcta' : 'con error'}`,
+      texto: token,
+      fondo: { mezcla: [color, 10, '--color-ink'] },
+      minimo: 4.5,
+    })),
+  ),
 ];
 
 /**

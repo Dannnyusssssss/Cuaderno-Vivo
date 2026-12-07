@@ -242,8 +242,16 @@ flowchart LR
     subsecuencia ordenada más larga).
   - **Huecos** (`Huecos.astro`): se marcan con `⟦…⟧` (nivel 1) y `⟪…⟫` (nivel 2) en
     `<archivo>.huecos`, junto al archivo real de `cpp/`; sin las marcas debe ser idéntico al real
-    (lo exigen el build y `check:cpp`), así que se practica lo que se compila. Nivel 3: el archivo
-    de memoria, revisado línea por línea sin importar el orden.
+    (lo exigen el build y `check:cpp`), así que se practica lo que se compila. El código lleva el
+    color del tokenizador propio: `lineasConColor` (`src/lib/huecos.ts`) tokeniza el archivo entero
+    y lo corta en los mismos tramos que los huecos, y cada línea se parte con sangría colgante.
+    Nivel 3: el archivo de memoria, o una sola de sus funciones (`funcionesParaPracticar` en
+    `src/lib/tramos-codigo.ts` da sus rangos en el build; aparte de los tramos del simulador, que no
+    cambian). Se revisa en el orden del archivo: `revisarMemoria` empareja las líneas con la
+    subsecuencia común más larga, así que olvidar o añadir una línea no descuadra el resto, y marca
+    cada línea como correcta, con error, faltante o de más. `plegarFilas` pliega los tramos sin
+    errores dejando una línea de contexto. La isla dibuja la revisión con `textContent` y las clases
+    fijas del tokenizador.
   - **Quiz** (`Quiz.astro`): cuatro opciones por pregunta; «Comprobar» marca y abre la explicación.
   - **Trazas a mano** (`Traza.astro`, registro `src/engines/trazas/`): preguntas del tipo «después
     de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Cada

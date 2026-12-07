@@ -9,6 +9,7 @@ import {
   leerRangoTramo,
   contenidoDe,
   funcionesDelArchivo,
+  funcionesParaPracticar,
   textoFuera,
   tramosDelCodigo,
   unirConY,
@@ -224,6 +225,108 @@ describe('leerRangoTramo (lo que lee la isla del botón de tramo)', () => {
       '123456-7',
     ]) {
       expect(leerRangoTramo(malo), String(malo)).toBeNull();
+    }
+  });
+});
+
+describe('funcionesParaPracticar (nivel 3 de los huecos)', () => {
+  const ARCHIVO_CLASE = [
+    '#include "Fraccion.h"',
+    '',
+    'Fraccion::Fraccion() {',
+    '    num = 0;',
+    '}',
+    '',
+    'Fraccion::Fraccion(int numerador, int denominador) {',
+    '    num = numerador;',
+    '}',
+    '',
+    'Fraccion::~Fraccion() {',
+    '}',
+    '',
+    'Fraccion Fraccion::operator+(const Fraccion& otra) const {',
+    '    return otra;',
+    '}',
+    '',
+    'ostream& operator<<(ostream& salida, const Fraccion& f) {',
+    '    return salida;',
+    '}',
+    '',
+    'template <typename T>',
+    'Vector<T>& Vector<T>::operator=(const Vector<T>& otro) {',
+    '    if (this != &otro) {',
+    '        cantidad = 0;',
+    '    }',
+    '    return *this;',
+    '}',
+  ];
+
+  it('reconoce constructores sobrecargados, destructores, operadores y plantillas', () => {
+    expect(
+      funcionesParaPracticar(ARCHIVO_CLASE).map((f) => [f.etiqueta, f.desde, f.hasta]),
+    ).toEqual([
+      ['Fraccion()', 3, 5],
+      ['Fraccion(int numerador, int denominador)', 7, 9],
+      ['~Fraccion()', 11, 12],
+      ['operator+(const Fraccion& otra) const', 14, 16],
+      ['operator<<(ostream& salida, const Fraccion& f)', 18, 20],
+      // Con la línea template de arriba; la llave del if (con sangría) no la cierra.
+      ['operator=(const Vector<T>& otro)', 22, 28],
+    ]);
+  });
+
+  it('no cambia los tramos del simulador: funcionesDelArchivo sigue sin operadores', () => {
+    expect(funcionesDelArchivo(ARCHIVO_CLASE).map((f) => f.nombre)).not.toContain('operator+()');
+  });
+
+  it('solo dos definiciones idénticas detienen el build (tampoco compilarían)', () => {
+    expect(() => funcionesParaPracticar(['int f() {', '}', 'int f() {', '}'])).toThrow(/dos veces/);
+  });
+
+  it('const distingue sobrecargas y la clase distingue métodos iguales de clases distintas', () => {
+    expect(
+      funcionesParaPracticar([
+        'int Pila::tope() {',
+        '}',
+        'int Pila::tope() const {',
+        '}',
+        'void Pila::push(int v) {',
+        '}',
+        'void Cola::push(int v) {',
+        '}',
+      ]).map((f) => f.etiqueta),
+    ).toEqual(['tope()', 'tope() const', 'Pila::push(int v)', 'Cola::push(int v)']);
+  });
+
+  it('reconoce constructores con lista de inicialización (sin confundirla con los parámetros)', () => {
+    expect(
+      funcionesParaPracticar([
+        'Fraccion::Fraccion(int n, int d) : num(n), den(d) {',
+        '}',
+        'Nodo::Nodo(int valor) : dato(valor), sig(NULL) {}',
+        'Pila::Pila() : tope(-1) {',
+        '}',
+      ]).map((f) => [f.etiqueta, f.desde, f.hasta]),
+    ).toEqual([
+      ['Fraccion(int n, int d)', 1, 2],
+      ['Pila()', 4, 5],
+    ]);
+  });
+
+  it('cada archivo con huecos: las funciones no se pisan y la etiqueta no se repite', () => {
+    for (const [ruta, archivo] of [
+      ['estructura-de-datos/1-1-tda/fraccion', 'Fraccion.cpp'],
+      ['estructura-de-datos/1-1-tda/vector', 'Vector.h'],
+      ['estructura-de-datos/1-1-tda/conjunto', 'Conjunto.h'],
+      ['estructura-de-datos/00-bases/arreglo-copia', 'Arreglo.cpp'],
+    ] as const) {
+      const lineas = leerArchivo(ruta, archivo).replace(/\n$/, '').split('\n');
+      const f = funcionesParaPracticar(lineas);
+      expect(f.length, archivo).toBeGreaterThanOrEqual(5);
+      f.forEach((x, i) => {
+        expect(x.desde).toBeLessThanOrEqual(x.hasta);
+        if (i > 0) expect(x.desde, archivo).toBeGreaterThan(f[i - 1]?.hasta ?? 0);
+      });
     }
   });
 });

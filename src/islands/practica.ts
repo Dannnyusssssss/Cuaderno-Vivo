@@ -12,7 +12,18 @@
 // lineal, sin regex) contra respuestas que el build ya dejó normalizadas. Solo
 // textContent y atributos: nada de HTML armado con datos. No se guarda nada.
 
-import { revisarHueco, revisarMemoria, revisarTraza, type LineaEsperada } from '../lib/practica.ts';
+import {
+  plegarFilas,
+  revisarHueco,
+  revisarMemoria,
+  revisarTraza,
+  type FilaRevision,
+  type LineaEsperada,
+  type RangoLineas,
+  type ResultadoMemoria,
+} from '../lib/practica.ts';
+import { CLASE_TOKEN, tokenizar } from '../lib/tokenizador-cpp.ts';
+import { leerRangoTramo } from '../lib/tramos-codigo.ts';
 
 /** Formas aceptadas guardadas por el build en un atributo (separadas por un espacio). */
 function aceptadasDe(el: Element): string[] {
@@ -92,40 +103,227 @@ function montarPanelHuecos(panel: HTMLElement, nivel: number): void {
   });
 }
 
+/** Un elemento con su clase y su texto (siempre textContent: nunca HTML). */
+function elemento(etiqueta: string, clase: string, texto = ''): HTMLElement {
+  const el = document.createElement(etiqueta);
+  if (clase !== '') el.className = clase;
+  if (texto !== '') el.textContent = texto;
+  return el;
+}
+
+/**
+ * Código con color: los tokens del tokenizador propio como texto o como
+ * <span> con una clase de la lista fija (CLASE_TOKEN). La sangría va como
+ * espacios al principio, así la línea partida conserva su sangría colgante.
+ */
+function codigoConColor(texto: string, sangria: number): HTMLElement {
+  // Un bloque (no un span): text-indent, del que depende la sangría colgante, no se aplica en línea.
+  const linea = elemento('div', 'linea-partida');
+  if (sangria > 0) linea.setAttribute('data-sangria', String(sangria));
+  for (const token of tokenizar(' '.repeat(sangria) + texto)) {
+    const clase = CLASE_TOKEN[token.tipo];
+    linea.append(clase === undefined ? token.texto : elemento('span', clase, token.texto));
+  }
+  return linea;
+}
+
+/** «1 línea» / «2 líneas» y parecidos. */
+const cuenta = (n: number, uno: string, varios: string): string =>
+  `${String(n)} ${n === 1 ? uno : varios}`;
+
+/** El resumen de la revisión: «✗ 12 de 49 líneas correctas · 3 con error, 2 faltan, 1 de más.» */
+function resumenMemoria(r: ResultadoMemoria): string {
+  const base = `${String(r.bien)} de ${String(r.total)} líneas correctas`;
+  if (r.bien === r.total && r.deMas === 0) return `✓ ${base}. Muy bien: repítelo mañana.`;
+  const partes = [
+    r.conError > 0 ? `${String(r.conError)} con error` : '',
+    r.faltan > 0 ? `${String(r.faltan)} ${r.faltan === 1 ? 'falta' : 'faltan'}` : '',
+    r.deMas > 0 ? `${String(r.deMas)} de más` : '',
+  ].filter((p) => p !== '');
+  return `✗ ${base} · ${partes.join(', ')}. Revisa las marcadas con ✗.`;
+}
+
+interface Esperada extends LineaEsperada {
+  readonly sangria: number;
+}
+
+/** Sangría que el build dejó en `data-sangria` (par, de 2 a 24); 0 si no hay o no es válida. */
+function sangriaDe(el: Element): number {
+  const n = Number(el.getAttribute('data-sangria') ?? '0');
+  return Number.isInteger(n) && n >= 0 && n <= 24 && n % 2 === 0 ? n : 0;
+}
+
+let siguienteEsperada = 0;
+
+/** Una fila de la revisión: número, ✓ o ✗, el texto para el lector de pantalla y el código. */
+function filaRevision(fila: FilaRevision, esperadas: readonly Esperada[], sangriaPrevia: number) {
+  const li = elemento('li', 'huecos__fila');
+  li.setAttribute('data-estado', fila.estado);
+  const esperada = esperadas[fila.esperada];
+  const sangria = esperada?.sangria ?? sangriaPrevia;
+  const num = elemento('span', 'huecos__num', fila.estado === 'sobra' ? '+' : String(fila.numero));
+  num.setAttribute('aria-hidden', 'true');
+  const icono = elemento(
+    'span',
+    'huecos__icono',
+    fila.estado === 'bien' ? '✓' : fila.estado === 'neutra' ? '' : '✗',
+  );
+  icono.setAttribute('aria-hidden', 'true');
+  const cuerpo = elemento('div', 'huecos__cuerpo');
+  const lector = {
+    bien: `Línea ${String(fila.numero)}, correcta: `,
+    mal: `Línea ${String(fila.numero)}, con error. Escribiste: `,
+    falta: `Línea ${String(fila.numero)}, falta. `,
+    sobra: 'Línea de más: ',
+    neutra: `Línea ${String(fila.numero)}: `,
+  }[fila.estado];
+  cuerpo.append(elemento('span', 'visualmente-oculto', lector));
+  if (fila.estado === 'falta') {
+    cuerpo.append(elemento('span', 'huecos__faltante', 'línea faltante'));
+  } else {
+    cuerpo.append(codigoConColor(fila.escrita ?? esperada?.texto ?? '', sangria));
+  }
+  // En «mal» y «falta», la línea esperada se abre a pedido: la solución no aparece de golpe.
+  if ((fila.estado === 'mal' || fila.estado === 'falta') && esperada !== undefined) {
+    siguienteEsperada += 1;
+    const id = `huecos-esperada-${String(siguienteEsperada)}`;
+    const ver = elemento('button', 'huecos__ver', 'Ver la esperada');
+    ver.setAttribute('type', 'button');
+    ver.setAttribute('aria-expanded', 'false');
+    ver.setAttribute('aria-controls', id);
+    // Para el lector de pantalla, cada botón dice de qué línea es (empieza con el texto visible).
+    const nombreVer = (texto: string): void => {
+      ver.textContent = texto;
+      ver.setAttribute('aria-label', `${texto} (línea ${String(fila.numero)})`);
+    };
+    nombreVer('Ver la esperada');
+    const caja = elemento('div', 'huecos__esperada');
+    caja.id = id;
+    caja.hidden = true;
+    caja.append(elemento('span', 'huecos__esperada-etiqueta', 'Esperada: '));
+    caja.append(codigoConColor(esperada.texto, 0));
+    ver.addEventListener('click', () => {
+      caja.hidden = !caja.hidden;
+      ver.setAttribute('aria-expanded', String(!caja.hidden));
+      nombreVer(caja.hidden ? 'Ver la esperada' : 'Ocultar la esperada');
+    });
+    cuerpo.append(ver, caja);
+  }
+  li.append(num, icono, cuerpo);
+  return { li, sangria };
+}
+
 function montarPanelMemoria(panel: HTMLElement): void {
   const area = panel.querySelector<HTMLTextAreaElement>('textarea[data-memoria]');
   const resultado = panel.querySelector<HTMLElement>('[data-resultado]');
-  const lista = panel.querySelector<HTMLElement>('[data-lineas]');
+  const revision = panel.querySelector<HTMLElement>('[data-revision]');
+  const lista = panel.querySelector<HTMLElement>('[data-filas]');
+  const plegar = panel.querySelector<HTMLInputElement>('input[data-plegar]');
+  const selector = panel.querySelector<HTMLSelectElement>('select[data-que]');
+  const nombre = panel.querySelector<HTMLElement>('[data-que-nombre]');
   const solucion = panel.querySelector<HTMLElement>('[data-solucion]');
-  const esperadas: LineaEsperada[] = [
-    ...panel.querySelectorAll<HTMLElement>('[data-esperadas] li'),
-  ].map((li) => ({ texto: li.textContent, aceptadas: aceptadasDe(li) }));
-  if (area === null || lista === null) return;
+  const esperadas: Esperada[] = [...panel.querySelectorAll<HTMLElement>('[data-esperadas] li')].map(
+    (li) => ({ texto: li.textContent.trim(), aceptadas: aceptadasDe(li), sangria: sangriaDe(li) }),
+  );
+  if (area === null || lista === null || revision === null) return;
+  let ultimo: ResultadoMemoria | undefined;
+
+  /**
+   * El rango elegido en el selector: «Archivo completo» (o sin selector) es el
+   * archivo entero (undefined); un valor que no se entiende es null (no se revisa).
+   */
+  const rangoElegido = (): RangoLineas | undefined | null => {
+    const valor = selector?.value ?? '';
+    return valor === '' ? undefined : leerRangoTramo(valor);
+  };
+
+  const limpiar = (): void => {
+    ultimo = undefined;
+    lista.replaceChildren();
+    revision.hidden = true;
+    anunciar(resultado, '');
+  };
+
+  /** Dibuja la revisión: entera o con los tramos sin errores plegados. */
+  const dibujar = (): void => {
+    if (ultimo === undefined) return;
+    const filas = ultimo.filas;
+    const sangrias: number[] = [];
+    const items = filas.map((f, i) => {
+      const { li, sangria } = filaRevision(f, esperadas, sangrias[i - 1] ?? 0);
+      sangrias.push(sangria);
+      return li;
+    });
+    const elementos =
+      plegar?.checked === false
+        ? filas.map((_, indice) => ({ tipo: 'fila' as const, indice }))
+        : plegarFilas(filas);
+    lista.replaceChildren();
+    for (const e of elementos) {
+      if (e.tipo === 'fila') {
+        const li = items[e.indice];
+        if (li !== undefined) lista.append(li);
+        continue;
+      }
+      const ocultas = items.slice(e.desde, e.hasta + 1);
+      // «sin errores» y no «correctas»: el tramo incluye llaves y comentarios, que no cuentan.
+      const cantidad = cuenta(ocultas.length, 'línea sin errores', 'líneas sin errores');
+      const pliegue = elemento('li', 'huecos__pliegue');
+      const boton = elemento('button', 'huecos__pliegue-boton', `⋯ ${cantidad} — mostrar`);
+      boton.setAttribute('type', 'button');
+      boton.setAttribute('aria-expanded', 'false');
+      boton.addEventListener('click', () => {
+        const abrir = boton.getAttribute('aria-expanded') !== 'true';
+        boton.setAttribute('aria-expanded', String(abrir));
+        boton.textContent = abrir ? `⋯ Ocultar ${cantidad}` : `⋯ ${cantidad} — mostrar`;
+        if (abrir) pliegue.after(...ocultas);
+        else for (const li of ocultas) li.remove();
+      });
+      pliegue.append(boton);
+      lista.append(pliegue);
+    }
+    revision.hidden = false;
+  };
 
   panel.querySelector('[data-accion="revisar-memoria"]')?.addEventListener('click', () => {
-    const r = revisarMemoria(area.value, esperadas);
-    lista.replaceChildren();
+    const rango = rangoElegido();
+    if (rango === null) {
+      // No pasa con el HTML del build; si pasara, mejor decirlo que revisar otra cosa.
+      limpiar();
+      anunciar(resultado, '✗ No se entiende la parte elegida: vuelve a elegirla.', 'mal');
+      return;
+    }
+    const r = revisarMemoria(area.value, esperadas, rango);
     if (r.error !== undefined) {
+      limpiar();
       anunciar(resultado, `✗ ${r.error}`, 'mal');
       return;
     }
-    for (const linea of r.lineas) {
-      const li = document.createElement('li');
-      li.setAttribute('data-estado', linea.estado);
-      const marca = linea.estado === 'bien' ? '✓ ' : linea.estado === 'mal' ? '✗ ' : '  ';
-      li.textContent = `${marca}${linea.texto}`;
-      lista.append(li);
-    }
-    const base = `${String(r.bien)} de ${String(r.total)} líneas`;
-    if (r.bien === r.total) anunciar(resultado, `✓ ${base}. Muy bien: repítelo mañana.`, 'bien');
-    else anunciar(resultado, `✗ ${base}. Revisa las marcadas con ✗ y vuelve a intentarlo.`, 'mal');
+    ultimo = r;
+    dibujar();
+    anunciar(resultado, resumenMemoria(r), r.bien === r.total && r.deMas === 0 ? 'bien' : 'mal');
   });
 
-  // Al editar el texto, la corrección anterior ya no vale.
+  plegar?.addEventListener('change', dibujar);
+
+  // Al editar el texto, la corrección anterior (o el aviso de error) ya no vale.
   area.addEventListener('input', () => {
-    if (lista.childElementCount === 0) return;
-    lista.replaceChildren();
-    anunciar(resultado, '');
+    if (ultimo !== undefined || (resultado?.textContent ?? '') !== '') limpiar();
+  });
+
+  // Cambiar «Colapsar» vuelve a dibujar la revisión: los pliegues y las esperadas
+  // abiertas se cierran (el foco sigue en la casilla).
+
+  // Otra función: la revisión anterior era de otra cosa y se quita; lo escrito se queda.
+  selector?.addEventListener('change', () => {
+    limpiar();
+    if (nombre !== null && selector.selectedIndex >= 0) {
+      const opcion = selector.options[selector.selectedIndex];
+      const archivo = nombre.getAttribute('data-archivo') ?? '';
+      const funcion = opcion?.getAttribute('data-nombre');
+      nombre.textContent =
+        funcion === null || funcion === undefined ? archivo : `${archivo}: ${funcion}`;
+    }
   });
 
   panel.querySelector('[data-accion="solucion"]')?.addEventListener('click', (e) => {

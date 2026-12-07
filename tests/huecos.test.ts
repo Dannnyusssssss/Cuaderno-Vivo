@@ -7,7 +7,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import Huecos from '../src/components/Huecos.astro';
 import { etiquetas } from '../scripts/lib/dist.ts';
 import { leerArchivo, leerHuecosDe, tieneHuecos } from '../src/lib/ejercicios-cpp.ts';
-import { ErrorHuecos, huecosDe, leerHuecos, sinMarcas } from '../src/lib/huecos.ts';
+import { ErrorHuecos, huecosDe, leerHuecos, lineasConColor, sinMarcas } from '../src/lib/huecos.ts';
+import { CLASE_TOKEN } from '../src/lib/tokenizador-cpp.ts';
+import { funcionesParaPracticar } from '../src/lib/tramos-codigo.ts';
 import { revisarHueco } from '../src/lib/practica.ts';
 import { formasAceptadas } from '../src/lib/practica-build.ts';
 import { convertirExpresiones } from '../src/lib/notacion-cpp.ts';
@@ -92,6 +94,46 @@ describe('archivos de huecos de cpp/', () => {
   });
 });
 
+describe('lineasConColor', () => {
+  const CLASES = new Set(Object.values(CLASE_TOKEN));
+  const texto = (piezas: readonly { texto: string }[]) => piezas.map((p) => p.texto).join('');
+
+  it('cada línea, unida, es la línea real; las clases son solo las del tokenizador', () => {
+    for (const [ruta, archivo] of [
+      [RUTA, 'Nodo.cpp'],
+      ['estructura-de-datos/1-1-tda/fraccion', 'Fraccion.cpp'],
+      ['estructura-de-datos/1-1-tda/vector', 'Vector.h'],
+    ] as const) {
+      const h = leerHuecosDe(ruta, archivo);
+      const reales = sinMarcas(h).split('\n');
+      lineasConColor(h).forEach((linea, i) => {
+        expect(
+          linea.partes.map((p) => texto(p.piezas)).join(''),
+          `${archivo}:${String(i + 1)}`,
+        ).toBe(reales[i]);
+        for (const p of linea.partes) {
+          for (const f of p.piezas) {
+            if (f.clase !== undefined) expect(CLASES.has(f.clase), f.clase).toBe(true);
+          }
+        }
+      });
+    }
+  });
+
+  it('el color sale del archivo entero: un hueco dentro de una cadena o un comentario lo conserva', () => {
+    const [linea] = lineasConColor(leerHuecos('x = "⟦ab⟧c"; // ⟪nota⟫ larga\n'));
+    const huecos = linea?.partes.filter((p) => p.tipo === 'hueco') ?? [];
+    expect(huecos.map((p) => p.piezas.map((f) => f.clase))).toEqual([['c-string'], ['c-comment']]);
+    const [primero] = linea?.partes ?? [];
+    expect(primero?.piezas.at(-1)).toEqual({ texto: '"', clase: 'c-string' });
+  });
+
+  it('la sangría de cada línea es la de lineas-cpp (par y con tope)', () => {
+    const lineas = lineasConColor(leerHuecos('a;\n    ⟦b⟧;\n\tc;\n'));
+    expect(lineas.map((l) => l.sangria)).toEqual([0, 4, 4]);
+  });
+});
+
 describe('Huecos (build)', () => {
   let html = '';
   beforeAll(async () => {
@@ -135,6 +177,62 @@ describe('Huecos (build)', () => {
     const lineas = leerArchivo(RUTA, 'Nodo.cpp').replace(/\n$/, '').split('\n');
     const esperadas = todas().filter((e) => e.nombre === 'li' && e.atributos.has('data-aceptadas'));
     expect(esperadas).toHaveLength(lineas.length);
+    // La sangría de cada línea esperada, para dibujar la revisión con su estructura.
+    expect(esperadas.map((e) => e.atributos.get('data-sangria'))).toEqual(
+      lineas.map((l) => {
+        const n = l.length - l.trimStart().length;
+        return n > 0 ? String(n - (n % 2)) : undefined;
+      }),
+    );
+    // El aviso de lo que no importa, siempre a la vista y unido al área.
+    expect(area?.atributos.get('aria-describedby')).toMatch(/-aviso$/);
+    expect(html).toContain(
+      'La sangría, los espacios, las líneas en blanco y los comentarios no importan',
+    );
+    // La revisión nace oculta, con «Colapsar» marcado.
+    expect(
+      todas()
+        .find((e) => e.atributos.has('data-revision'))
+        ?.atributos.has('hidden'),
+    ).toBe(true);
+    expect(
+      todas()
+        .find((e) => e.atributos.has('data-plegar'))
+        ?.atributos.has('checked'),
+    ).toBe(true);
+  });
+
+  it('nivel 3: el selector ofrece el archivo completo y cada función con su rango', () => {
+    const lineas = leerArchivo(RUTA, 'Nodo.cpp').replace(/\n$/, '').split('\n');
+    const opciones = todas().filter((e) => e.nombre === 'option');
+    const funciones = funcionesParaPracticar(lineas);
+    expect(funciones.length).toBeGreaterThanOrEqual(2);
+    expect(opciones.map((o) => o.atributos.get('value'))).toEqual([
+      '',
+      ...funciones.map((f) => `${String(f.desde)}-${String(f.hasta)}`),
+    ]);
+    expect(opciones.slice(1).map((o) => o.atributos.get('data-nombre'))).toEqual(
+      funciones.map((f) => f.etiqueta),
+    );
+    const selector = todas().find((e) => e.nombre === 'select');
+    expect(html).toContain(`for="${selector?.atributos.get('id') ?? ''}"`);
+  });
+
+  it('el código de los tres sitios va con color (clases c-…) y sus líneas se parten', () => {
+    const clases = new Set(Object.values(CLASE_TOKEN));
+    const conColor = todas().filter((e) =>
+      clases.has(e.atributos.get('class')?.split(' ')[0] ?? ''),
+    );
+    expect(conColor.length).toBeGreaterThan(20);
+    const lineas = todas().filter((e) =>
+      (e.atributos.get('class') ?? '').includes('huecos__linea'),
+    );
+    expect(lineas.length).toBeGreaterThan(0);
+    for (const l of lineas) expect(l.atributos.get('class')).toContain('linea-partida');
+    // En el estático y en los dos niveles, la misma línea 5 con su sangría.
+    expect(
+      lineas.filter((l) => l.atributos.get('data-sangria') !== undefined).length,
+    ).toBeGreaterThan(0);
   });
 
   it('una ruta inválida o un archivo sin huecos detienen el build', async () => {
@@ -156,5 +254,22 @@ describe('isla de práctica (reglas)', () => {
   it('corrige con src/lib/practica.ts (topes y recorrido lineal), sin regex propias', () => {
     expect(fuente).toContain("from '../lib/practica.ts'");
     expect(fuente).not.toMatch(/new RegExp|\.match\(|\.replace\(\//);
+  });
+
+  it('pinta lo escrito con el tokenizador propio: solo clases de CLASE_TOKEN y texto', () => {
+    expect(fuente).toContain("from '../lib/tokenizador-cpp.ts'");
+    expect(fuente).toMatch(/CLASE_TOKEN\[token\.tipo\]/);
+    // Ninguna clase ni estilo sale de lo escrito: className solo con constantes o CLASE_TOKEN.
+    expect(fuente).not.toMatch(/\.style\b|setAttribute\('style'|setAttribute\('class'/);
+  });
+
+  it('cambiar de función quita la revisión anterior pero no lo escrito', () => {
+    const cambio = fuente.slice(fuente.indexOf("selector?.addEventListener('change'"));
+    const cuerpo = cambio.slice(0, cambio.indexOf('\n  });'));
+    expect(cuerpo).toContain('limpiar()');
+    expect(cuerpo).not.toMatch(/area\.value\s*=/);
+    // limpiar() tampoco toca el área de texto.
+    const limpiar = fuente.slice(fuente.indexOf('const limpiar'), fuente.indexOf('const dibujar'));
+    expect(limpiar).not.toContain('area');
   });
 });

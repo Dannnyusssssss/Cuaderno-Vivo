@@ -57,6 +57,67 @@ export function funcionesDelArchivo(lineas: readonly string[]): Tramo[] {
   return funciones;
 }
 
+/** Una función que se puede practicar sola en el nivel 3 de los huecos. */
+export interface FuncionPractica extends Tramo {
+  /** Lo que dice el selector: el nombre con sus parámetros, «operator+(const Fraccion& otra)». */
+  readonly etiqueta: string;
+}
+
+/**
+ * Cabecera de una definición de primer nivel para la práctica: como CABECERA,
+ * pero también reconoce destructores (`Clase::~Clase()`) y operadores
+ * (`Clase::operator+`, `operator<<`), con la clase opcional y con plantilla
+ * (`Vector<T>::`), y constructores con lista de inicialización
+ * (`Clase::Clase(int n) : num(n) {`). Los parámetros no llevan paréntesis (así
+ * la lista de inicialización no se confunde con ellos). Como CABECERA, la
+ * cabecera va en una línea con su llave. Va aparte de CABECERA para no cambiar
+ * los tramos del simulador. Grupos: 1 clase, 2 nombre, 3 parámetros, 4 const.
+ * Solo lee archivos del repositorio.
+ */
+const CABECERA_PRACTICA =
+  /^(?:[A-Za-z_][\w<>,*&\s]*?[\s*&])?(?:([A-Za-z_]\w*)(?:<[\w\s,]*>)?::)?(~?[A-Za-z_]\w*|operator\s*(?:\(\)|\[\]|[-+*/%=<>!&|^~]+))\s*\(([^;{}()]*)\)\s*(const\s*)?(?::[^{;]*)?\{\s*(?:\/\/.*)?$/;
+
+/**
+ * Las funciones y métodos definidos en el archivo (de su cabecera a su llave de
+ * cierre, con la línea `template <…>` de arriba si la llevan), para practicar
+ * uno solo en el nivel 3. La etiqueta lleva el nombre, los parámetros y `const`
+ * («getNum() const»); si dos coinciden (métodos iguales de clases distintas en
+ * el mismo archivo), las dos llevan su clase delante. Solo lanza si dos
+ * definiciones son idénticas, que tampoco compilaría.
+ */
+export function funcionesParaPracticar(lineas: readonly string[]): FuncionPractica[] {
+  const halladas: (FuncionPractica & { readonly clase: string })[] = [];
+  for (let i = 0; i < lineas.length; i++) {
+    const m = CABECERA_PRACTICA.exec(lineas[i] ?? '');
+    const nombre = m?.[2];
+    if (nombre === undefined || NO_FUNCION.has(nombre)) continue;
+    const fin = lineas.findIndex((l, j) => j > i && CIERRE.test(l));
+    if (fin === -1) continue;
+    const conPlantilla = i > 0 && /^template\s*</.test(lineas[i - 1] ?? '');
+    const parametros = (m?.[3] ?? '').trim().split(/\s+/).join(' ');
+    const constante = m?.[4] === undefined ? '' : ' const';
+    halladas.push({
+      nombre: `${nombre}()`,
+      etiqueta: `${nombre.split(/\s+/).join('')}(${parametros})${constante}`,
+      clase: m?.[1] ?? '',
+      desde: conPlantilla ? i : i + 1,
+      hasta: fin + 1,
+    });
+    i = fin;
+  }
+  const repetida = (e: string) => halladas.filter((f) => f.etiqueta === e).length > 1;
+  const funciones = halladas.map(({ clase, ...f }) => ({
+    ...f,
+    etiqueta: repetida(f.etiqueta) && clase !== '' ? `${clase}::${f.etiqueta}` : f.etiqueta,
+  }));
+  const etiquetas = funciones.map((f) => f.etiqueta);
+  const doble = etiquetas.find((e, k) => etiquetas.indexOf(e) !== k);
+  if (doble !== undefined) {
+    throw new Error(`funcionesParaPracticar: «${doble}» aparece dos veces.`);
+  }
+  return funciones;
+}
+
 /** «a», «a y b», «a, b y c»; «e» en vez de «y» ante el sonido i («e intercambiarValor()»). */
 export function unirConY(partes: readonly string[]): string {
   if (partes.length <= 1) return partes[0] ?? '';
