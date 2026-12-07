@@ -1,7 +1,7 @@
-// Controles comunes del árbol de llamadas y de las Torres de Hanói (DESIGN.md §5):
-// «← Anterior | Siguiente →», «Reproducir» / «Pausar», ← → con el foco en el
-// bloque (no en el campo de texto) y «tus datos» (un entero validado por quien
-// llama). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
+// Controles comunes del árbol de llamadas, las Torres de Hanói y la pila de
+// expresiones (DESIGN.md §5): «← Anterior | Siguiente →», «Reproducir» / «Pausar»,
+// ← → con el foco en el bloque (no en el campo de texto) y «tus datos» (un entero
+// o una expresión, validados por quien llama). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
 // aquí se activan. Nada arranca solo: «Reproducir» lo pulsa el lector, se para
 // al final y al ocultarse la pestaña.
 
@@ -10,20 +10,24 @@ import type { Resultado } from '../lib/validation.ts';
 /** Cada cuánto avanza «Reproducir» (ms). */
 export const RITMO_REPRODUCIR_MS = 900;
 
-export interface OpcionesControles {
+export interface OpcionesControles<T> {
   /** Cuántos pasos hay (el último paso es `total`). */
   readonly total: () => number;
   /** Pinta el paso (0..total). */
   readonly pintar: (paso: number) => void;
   readonly datos: {
-    readonly validar: (texto: string) => Resultado<number>;
+    readonly validar: (texto: string) => Resultado<T>;
     /** Cambia los datos (ya validados); después se pinta el paso 0. */
-    readonly usar: (valor: number) => void;
+    readonly usar: (valor: T) => void;
+    /** Cómo queda escrito en el campo lo aceptado (por defecto, el valor como texto). */
+    readonly mostrar?: (valor: T, texto: string) => string;
   };
 }
 
 export interface Controles {
   readonly irA: (paso: number) => void;
+  /** Para «Reproducir» (al cambiar de pestaña o de ejemplo). */
+  readonly parar: () => void;
 }
 
 /**
@@ -36,10 +40,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /** Activa los controles de `cara`; undefined si falta alguno (el bloque vuelve a sin JS). */
-export function prepararControles(
+export function prepararControles<T>(
   raiz: HTMLElement,
   cara: HTMLElement,
-  opciones: OpcionesControles,
+  opciones: OpcionesControles<T>,
 ): Controles | undefined {
   const boton = (accion: string) =>
     cara.querySelector<HTMLButtonElement>(`[data-rec-accion="${accion}"]`);
@@ -144,12 +148,12 @@ export function prepararControles(
     }
     errorDatos.textContent = '';
     entrada.removeAttribute('aria-invalid');
-    entrada.value = String(r.valor);
+    entrada.value = opciones.datos.mostrar?.(r.valor, entrada.value) ?? String(r.valor);
     pararReproducir();
     opciones.datos.usar(r.valor);
     irA(0);
   });
 
   irA(0);
-  return { irA };
+  return { irA, parar: pararReproducir };
 }

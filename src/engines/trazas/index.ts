@@ -14,6 +14,7 @@ import {
   type Variante,
 } from '../escenarios/index.ts';
 import {
+  esCampoArreglo,
   generarPasos,
   type Paso,
   type Valor,
@@ -540,6 +541,8 @@ export function buscarValor(paso: Paso, ruta: string): Valor | undefined {
       throw new Error(`traza: «${nombre}» no es un objeto (no tiene campos).`);
     const c = original.campos.find((x) => x.nombre === campo);
     if (c === undefined) throw new Error(`traza: «${nombre}» no tiene el campo «${campo}».`);
+    if (esCampoArreglo(c))
+      throw new Error(`traza: «${nombre}.${campo}» es un arreglo: se pregunta por una celda.`);
     return c.valor;
   }
   return undefined;

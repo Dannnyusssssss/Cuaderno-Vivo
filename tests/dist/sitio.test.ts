@@ -696,11 +696,11 @@ describe('páginas de unidad', () => {
   // Navegación (Hito 3.1 B, DESIGN.md §4.4): un solo índice, fuera del encabezado
   // (la rejilla lo pasa a la columna fija), el enlace fijo lleva a él y cada
   // título de subtema enlazado recibe el foco al saltar (tabindex="-1").
-  it.each(unidades)('%s: un solo índice de subtemas, enlace fijo y títulos enfocables', (p) => {
+  it.each(unidades)('%s: un solo índice de la unidad, enlace fijo y títulos enfocables', (p) => {
     const html = leerTexto(DIST, p);
     const todas = etiquetas(html);
     const indices = todas.filter(
-      (e) => e.nombre === 'nav' && e.atributos.get('aria-label') === 'Subtemas de la unidad',
+      (e) => e.nombre === 'nav' && e.atributos.get('aria-label') === 'Índice de la unidad',
     );
     expect(indices).toHaveLength(1);
     expect(indices[0]?.atributos.get('id')).toBe('subtemas');

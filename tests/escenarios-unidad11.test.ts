@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ErrorEscenario, generarPasos, type Paso } from '../src/engines/memoria.ts';
+import { ErrorEscenario, esCampoArreglo, generarPasos, type Paso } from '../src/engines/memoria.ts';
 import { ESCENARIOS_MEMORIA } from '../src/engines/escenarios/index.ts';
 import {
   CODIGO_CRECER_SIN_DELETE,
@@ -105,7 +105,10 @@ describe('fraccion-suma', () => {
   it('suma queda en main con la fracción simplificada; sin heap ni avisos', () => {
     const conSuma = pasos.find((p) => p.pila[0]?.variables.some((v) => v.nombre === 'suma'));
     const suma = conSuma?.pila[0]?.variables.find((v) => v.nombre === 'suma');
-    const campos = suma?.forma === 'objeto' ? suma.campos.map((c) => c.valor) : [];
+    const campos =
+      suma?.forma === 'objeto'
+        ? suma.campos.map((c) => (esCampoArreglo(c) ? undefined : c.valor))
+        : [];
     expect(campos).toEqual([
       { tipo: 'entero', n: 5 },
       { tipo: 'entero', n: 4 },

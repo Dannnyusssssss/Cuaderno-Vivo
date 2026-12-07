@@ -1,0 +1,343 @@
+/*
+ * Pila de expresiones (DESIGN.md §5, «Pila de expresiones»). Global (con prefijo
+ * de clase) porque la isla crea filas y celdas que no llevan el ámbito del
+ * componente. Los controles (.rec__…) y las dos caras vienen de recursion.css.
+ * Solo tokens de tokens.css.
+ */
+
+.pexp {
+  --vivo-relleno: var(--espacio-5);
+  --vivo-tras-cabecera: 0;
+  display: grid;
+  gap: var(--espacio-3);
+  margin-block: var(--espacio-6);
+  padding: var(--espacio-5);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+.pexp__etiqueta {
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pexp__titulo {
+  font-family: var(--fuente-display);
+  font-weight: var(--peso-texto);
+  font-size: calc(var(--texto-unidad) * 0.75);
+  line-height: 1.15;
+}
+
+/*
+ * Las caras no declaran `display` aquí: lo deciden recursion.css (la viva, oculta
+ * salvo con JS y la isla) y la regla de la estática de abajo. Un `display` en
+ * .pexp__cara, que va después con la misma especificidad, mostraría las dos sin JS.
+ */
+.pexp__cara {
+  gap: var(--espacio-3);
+}
+
+.pexp__estatico {
+  display: grid;
+}
+
+/* Lo que el bloque oculta (otra pestaña, «Convertir a» fuera de Convertir) no ocupa sitio. */
+.pexp [hidden] {
+  display: none;
+}
+
+/*
+ * Sin el margen de párrafo de la teoría (PaginaUnidad: .teoria más :is(), con
+ * especificidad 0,3,0): el bloque separa con gap y «fondo» queda pegado a la pila.
+ */
+.pexp.pexp.pexp :is(p, ol, table) {
+  margin: 0;
+}
+
+/* Pestañas, «Convertir a» y ejemplos: las pastillas del selector de modo (44 px, radio total). */
+.pexp__pastillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.pexp__rotulo,
+.pexp__ayuda {
+  color: var(--color-muted-paper);
+  font-size: 0.875rem;
+}
+
+.pexp__pastilla {
+  min-block-size: var(--zona-tactil);
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio-total);
+  background: var(--color-panel);
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.pexp__pastilla:hover {
+  border-color: var(--materia-texto);
+}
+
+/* Pulsada: como el selector de modo (el borde en materia-texto, que también se ve en noche). */
+.pexp__pastilla[aria-pressed='true'] {
+  border-color: var(--materia-texto);
+  background: var(--materia-oscuro);
+  color: var(--color-text-light);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.pexp__pastilla--chica {
+  padding-inline: var(--espacio-3);
+  font-size: 0.875rem;
+}
+
+/* «Tu expresión»: al pie, con el campo de ancho completo. */
+.pexp__datos {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.pexp__rotulo-entrada {
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+}
+
+.pexp__fila-entrada {
+  display: flex;
+  gap: var(--espacio-2);
+  max-inline-size: 30rem;
+}
+
+/* Base 0: el campo no aporta su ancho intrínseco (unas 20 letras) y nunca desborda. */
+.rec__entrada.pexp__entrada {
+  flex: 1 1 0;
+  inline-size: 0;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+/* La escena: la pila dibujada junto a la tabla desde 48rem; en celular, solo la tabla. */
+.pexp__escena {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+}
+
+.pexp__pila {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .pexp__escena {
+    grid-template-columns: 8rem minmax(0, 1fr);
+  }
+
+  /* Ocupa el alto de la tabla (que ya tiene todas sus filas) y apila desde «fondo». */
+  .pexp__pila {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: start;
+    gap: var(--espacio-1);
+  }
+}
+
+.pexp__pila-rotulo,
+.pexp__fondo {
+  color: var(--color-muted-paper);
+  font-size: 0.8125rem;
+}
+
+.pexp__celdas {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pexp__celda {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.pexp__simbolo {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--espacio-6) + var(--espacio-3));
+  block-size: calc(var(--espacio-6) + var(--espacio-1));
+  border: 1px solid var(--color-text-dark);
+  border-block-start-width: 0;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+}
+
+.pexp__celda:first-child .pexp__simbolo {
+  border-block-start-width: 1px;
+}
+
+.pexp__celda[data-cima] .pexp__simbolo {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.pexp__cima {
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+/* --- Tabla: todas las filas desde el principio (tiene su tamaño final) --- */
+.pexp__tabla-caja {
+  min-inline-size: 0;
+}
+
+.pexp__tabla {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.pexp__tabla th {
+  padding: var(--espacio-1) var(--espacio-2);
+  border-block-end: 1px solid var(--color-muted-paper);
+  color: var(--color-muted-paper);
+  font-family: var(--fuente-texto);
+  font-weight: var(--peso-texto-fuerte);
+  text-align: start;
+}
+
+.pexp__th-nota {
+  font-weight: var(--peso-texto);
+}
+
+.pexp__tabla td {
+  block-size: 1.75rem;
+  padding: var(--espacio-1) var(--espacio-2);
+  border-block-end: 1px solid var(--color-paper-line);
+}
+
+/* La última columna (salida, operación o qué pasa) se parte si no cabe: nunca desplaza. */
+.pexp__tabla td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pexp__tabla td:first-child {
+  color: var(--color-muted-paper);
+}
+
+/* Paso y Símbolo, al ancho justo: el espacio va a Pila y Salida. */
+.pexp__tabla :is(th, td):is(:nth-child(1), :nth-child(2)) {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+
+/* Las filas que faltan: filete punteado. */
+.pexp__tabla tr[data-estado='falta'] td {
+  border-block-end-style: dotted;
+}
+
+/* Su texto ya está, oculto (y fuera del árbol accesible): reserva el alto que tendrá la fila. */
+.pexp__falta {
+  visibility: hidden;
+}
+
+/* La fila del paso: resaltador, negrita y filetes de 2 px (3 px a la izquierda). */
+.pexp__tabla tr[data-estado='actual'] td {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: var(--peso-texto-fuerte);
+  box-shadow:
+    inset 0 2px 0 var(--materia-texto),
+    inset 0 -2px 0 var(--materia-texto);
+}
+
+.pexp__tabla tr[data-estado='actual'] td:first-child {
+  box-shadow:
+    inset 3px 0 0 var(--materia-texto),
+    inset 0 2px 0 var(--materia-texto),
+    inset 0 -2px 0 var(--materia-texto);
+}
+
+.pexp__tabla tr[data-estado='actual'] td:last-child {
+  box-shadow:
+    inset -2px 0 0 var(--materia-texto),
+    inset 0 2px 0 var(--materia-texto),
+    inset 0 -2px 0 var(--materia-texto);
+}
+
+/* La fila del error: en el color de error, negrita, filetes de 3 px y el porqué escrito. */
+.pexp__tabla tr[data-estado='error'] td {
+  color: var(--color-error);
+  font-weight: var(--peso-texto-fuerte);
+  box-shadow:
+    inset 0 3px 0 var(--color-error),
+    inset 0 -3px 0 var(--color-error);
+}
+
+/* En celular, sin la columna Paso: la cuenta ya lo dice encima. */
+@media (max-width: 29.99rem) {
+  .pexp__tabla :is(th, td):first-child {
+    display: none;
+  }
+
+  .pexp__tabla tr[data-estado='actual'] td:nth-child(2) {
+    box-shadow:
+      inset 3px 0 0 var(--materia-texto),
+      inset 0 2px 0 var(--materia-texto),
+      inset 0 -2px 0 var(--materia-texto);
+  }
+}
+
+/* --- Resultado: filete izquierdo de 2 px y mono --- */
+.pexp__resultado {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-inline-start: 2px solid var(--materia-texto);
+  background: var(--color-panel);
+  font-family: var(--fuente-codigo);
+  font-size: 0.9375rem;
+  font-weight: var(--peso-texto-fuerte);
+  overflow-wrap: anywhere;
+}
+
+.pexp__resultado[data-estado='pendiente'] span {
+  color: var(--color-muted-paper);
+  font-weight: var(--peso-texto);
+}
+
+.pexp__resultado[data-estado='error'] {
+  border-inline-start-color: var(--color-error);
+  color: var(--color-error);
+  font-family: var(--fuente-texto);
+}
+
+/* --- Celular --- */
+@media (max-width: 48rem) {
+  .pexp {
+    --vivo-relleno: var(--espacio-3);
+    padding-inline: var(--espacio-3);
+  }
+}
+
+/* --- Impresión: la cara estática, sin fondos --- */
+@media print {
+  .pexp__escena,
+  .pexp__resultado {
+    background: none;
+  }
+}

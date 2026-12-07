@@ -158,6 +158,123 @@ export function validarEnteroEnRango(
 }
 
 // ---------------------------------------------------------------------------
+// Expresiones de la pila (infija, postfija y paréntesis; SECURITY.md §20.2).
+// Texto libre corto: tipo → tope de largo ANTES de recorrer → lista blanca por
+// carácter y por modo. Sin regex sobre la entrada: se recorre carácter por
+// carácter. Lo que no se admite se nombra con su posición; un carácter invisible
+// o de otro alfabeto se muestra como U+XXXX (nunca tal cual).
+
+/** Qué se escribe: una infija (convertir), una postfija (evaluar) o una con paréntesis. */
+export type ModoExpresion = 'infija' | 'postfija' | 'parentesis';
+
+/** Tope de caracteres de una expresión. */
+export const MAX_CARACTERES_EXPRESION = 60;
+
+/** Lo que se admite en cada modo, dicho como ayuda. */
+export const AYUDA_EXPRESION: Readonly<Record<ModoExpresion, string>> = {
+  infija:
+    'Letras sueltas, números de 0 a 999, + - * / ^ y paréntesis ( ) [ ] { }. Sin signo menos delante de un número: escribe (0 - 5).',
+  postfija:
+    'Números de 0 a 999 separados por espacios y + - * / ^, sin paréntesis. Para un número negativo, réstalo: 0 5 -.',
+  parentesis: 'Paréntesis ( ) [ ] { }; lo demás (letras, números, operadores) se salta.',
+};
+
+/** Caracteres tipográficos que se parecen a uno admitido: qué tecla usar en su lugar. */
+const TIPOGRAFICOS: ReadonlyMap<number, string> = new Map([
+  [0x2212, 'usa el guion -'], // − signo menos
+  [0x2010, 'usa el guion -'], // ‐ guion
+  [0x2011, 'usa el guion -'], // ‑ guion que no corta
+  [0x2013, 'usa el guion -'], // – raya corta
+  [0x2014, 'usa el guion -'], // — raya
+  [0x00d7, 'usa el asterisco *'], // ×
+  [0x00b7, 'usa el asterisco *'], // ·
+  [0x22c5, 'usa el asterisco *'], // ⋅
+  [0x2217, 'usa el asterisco *'], // ∗
+  [0x00f7, 'usa la barra /'], // ÷
+  [0x2215, 'usa la barra /'], // ∕
+  [0x02c6, 'usa el acento circunflejo ^'], // ˆ
+  [0x201c, 'escribe la expresión sin comillas'], // “
+  [0x201d, 'escribe la expresión sin comillas'], // ”
+  [0x2018, 'escribe la expresión sin comillas'], // ‘
+  [0x2019, 'escribe la expresión sin comillas'], // ’
+  [0x00ab, 'escribe la expresión sin comillas'], // «
+  [0x00bb, 'escribe la expresión sin comillas'], // »
+  [0x0022, 'escribe la expresión sin comillas'], // "
+  [0x0027, 'escribe la expresión sin comillas'], // '
+]);
+
+const esDigito = (c: number): boolean => c >= 0x30 && c <= 0x39;
+const esLetra = (c: number): boolean => (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+const esOperador = (c: number): boolean =>
+  c === 0x2b || c === 0x2d || c === 0x2a || c === 0x2f || c === 0x5e;
+const esParentesis = (c: number): boolean =>
+  c === 0x28 || c === 0x29 || c === 0x5b || c === 0x5d || c === 0x7b || c === 0x7d;
+
+/** «U+200B» (cuatro cifras como mínimo). */
+export function codigoUnicode(c: number): string {
+  return `U+${c.toString(16).toUpperCase().padStart(4, '0')}`;
+}
+
+/**
+ * Cómo se nombra un carácter en un mensaje: «<» si es ASCII visible o una letra
+ * latina con tilde; si no (invisible, de control, de otro alfabeto, emoji…),
+ * «U+XXXX». Así un carácter que invierte el texto o no se ve nunca se pinta.
+ */
+function nombrarCaracter(c: number): string {
+  const visible = (c >= 0x21 && c <= 0x7e) || TIPOGRAFICOS.has(c) || (c >= 0xc0 && c <= 0xff);
+  return visible ? `«${String.fromCodePoint(c)}»` : `El carácter ${codigoUnicode(c)}`;
+}
+
+/**
+ * Valida una expresión para el modo dado y la devuelve tal cual (el tokenizador
+ * de src/engines/expresiones.ts la recorre después). Errores en lenguaje humano,
+ * con la posición (1 = el primer carácter).
+ */
+export function validarExpresion(entrada: unknown, modo: ModoExpresion): Resultado<string> {
+  // El modo lo pone el código, pero se comprueba igual (lista blanca).
+  if (!Object.hasOwn(AYUDA_EXPRESION, modo)) {
+    throw new Error('Modo de expresión inválido');
+  }
+  if (typeof entrada !== 'string') return error('Escribe una expresión.');
+  // El tope va antes de recorrer nada: un texto enorme no se analiza.
+  if (entrada.length > MAX_CARACTERES_EXPRESION) {
+    return error(
+      `Es demasiado larga: como máximo ${String(MAX_CARACTERES_EXPRESION)} caracteres (tiene ${String(entrada.length)}).`,
+    );
+  }
+  let algo = false;
+  let posicion = 0;
+  for (let i = 0; i < entrada.length; i += 1) {
+    posicion += 1;
+    const c = entrada.codePointAt(i) ?? 0;
+    // Un carácter fuera del plano básico ocupa dos unidades: se salta la segunda.
+    if (c > 0xffff) i += 1;
+    if (c === 0x20) continue;
+    const donde = `(posición ${String(posicion)})`;
+    const pista = TIPOGRAFICOS.get(c);
+    if (pista !== undefined) return error(`${nombrarCaracter(c)} ${donde} no se admite: ${pista}.`);
+    if (modo === 'postfija' && esLetra(c)) {
+      return error(
+        `${nombrarCaracter(c)} ${donde}: para evaluar hacen falta números; una letra no tiene valor.`,
+      );
+    }
+    if (modo === 'postfija' && esParentesis(c)) {
+      return error(`${nombrarCaracter(c)} ${donde}: la postfija no lleva paréntesis.`);
+    }
+    if (esDigito(c) || esLetra(c) || esOperador(c) || esParentesis(c)) {
+      algo = true;
+      continue;
+    }
+    if (c >= 0xc0 && c <= 0xff) {
+      return error(`${nombrarCaracter(c)} ${donde} no se admite: usa letras sin tilde ni ñ.`);
+    }
+    return error(`${nombrarCaracter(c)} ${donde} no se admite. ${AYUDA_EXPRESION[modo]}`);
+  }
+  if (!algo) return error('Escribe una expresión.');
+  return ok(entrada);
+}
+
+// ---------------------------------------------------------------------------
 // Texto de la práctica (huecos, código de memoria, trazas). No se interpreta:
 // solo se compara (src/lib/practica.ts), se muestra con textContent y no se
 // guarda. Aquí solo se ponen topes, sin regex.

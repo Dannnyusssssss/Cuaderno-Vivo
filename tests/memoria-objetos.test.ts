@@ -10,6 +10,7 @@ import {
   DIRECCIONES,
   ErrorEscenario,
   TOPES,
+  esCampoArreglo,
   generarPasos,
   type Escenario,
   type Operacion,
@@ -59,7 +60,7 @@ const referencia = (p: Paso, nombre: string, marco = -1): VariableReferencia => 
 };
 const campo = (o: VariableObjeto, nombre: string) => {
   const c = o.campos.find((x) => x.nombre === nombre);
-  if (c === undefined) throw new Error(`sin campo ${nombre}`);
+  if (c === undefined || esCampoArreglo(c)) throw new Error(`sin campo ${nombre}`);
   return c;
 };
 

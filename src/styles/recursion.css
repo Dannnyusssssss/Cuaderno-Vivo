@@ -1,6 +1,8 @@
 /*
  * Árbol de llamadas y Torres de Hanói (DESIGN.md §5). Global (con prefijo de
  * clase) porque la isla crea elementos que no llevan el ámbito del componente.
+ * Los controles (.rec__…) y las dos caras los comparte también la pila de
+ * expresiones (.pexp, con sus propias reglas en expresiones.css).
  * Solo tokens de tokens.css. Los botones siguen las reglas del simulador.
  */
 
@@ -40,16 +42,18 @@
 
 /* --- Dos caras: la viva con JS desde el principio; la estática sin JS, sin isla y al imprimir --- */
 .arbol__vivo,
-.hanoi__vivo {
+.hanoi__vivo,
+.pexp__vivo {
   display: none;
 }
 
 @media (scripting: enabled) {
-  :is(.arbol, .hanoi):not([data-sin-isla]) :is(.arbol__vivo, .hanoi__vivo) {
+  :is(.arbol, .hanoi, .pexp):not([data-sin-isla]) :is(.arbol__vivo, .hanoi__vivo, .pexp__vivo) {
     display: grid;
   }
 
-  :is(.arbol, .hanoi):not([data-sin-isla]) :is(.arbol__estatico, .hanoi__estatico) {
+  :is(.arbol, .hanoi, .pexp):not([data-sin-isla])
+    :is(.arbol__estatico, .hanoi__estatico, .pexp__estatico) {
     display: none;
   }
 }
@@ -107,7 +111,7 @@
 }
 
 /* Antes de montarse, todo inactivo (también el campo): nada responde todavía. */
-:is(.arbol, .hanoi):not([data-montado]) :is(.rec__boton, .rec__entrada) {
+:is(.arbol, .hanoi, .pexp):not([data-montado]) :is(.rec__boton, .rec__entrada, .pexp__pastilla) {
   border-color: var(--color-paper-line);
   background: var(--color-paper-line);
   box-shadow: none;
@@ -490,11 +494,11 @@
 
 /* --- Impresión: la cara estática, sin fondos ni sombras --- */
 @media print {
-  :is(.arbol, .hanoi) :is(.arbol__vivo, .hanoi__vivo) {
+  :is(.arbol, .hanoi, .pexp) :is(.arbol__vivo, .hanoi__vivo, .pexp__vivo) {
     display: none !important;
   }
 
-  :is(.arbol, .hanoi) :is(.arbol__estatico, .hanoi__estatico) {
+  :is(.arbol, .hanoi, .pexp) :is(.arbol__estatico, .hanoi__estatico, .pexp__estatico) {
     display: grid !important;
   }
 

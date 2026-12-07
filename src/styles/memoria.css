@@ -314,6 +314,148 @@
   margin: var(--espacio-1) 0 0;
 }
 
+/*
+ * Arreglo dentro de un objeto (`int datos[5]` de una pila o una cola estática):
+ * el campo ocupa la fila, con «datos int[5]» arriba y debajo una tira de celdas
+ * pegadas del mismo ancho (como mucho --arreglo-celda), el índice bajo cada una y los
+ * marcadores (tope, frente, fin) cada uno en su fila fija.
+ */
+.memoria.memoria .campo--arreglo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--espacio-1);
+}
+
+.memoria.memoria .arreglo {
+  /* Ancho máximo de una celda: 2,75 rem (cabe «-99» en mono). */
+  --arreglo-celda: calc(var(--espacio-6) + var(--espacio-3));
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* De 1 a 6 celdas (el tope del motor), cada una de --arreglo-celda como mucho. */
+.memoria.memoria .arreglo[data-n='1'] {
+  max-inline-size: var(--arreglo-celda);
+}
+
+.memoria.memoria .arreglo[data-n='2'] {
+  max-inline-size: calc(2 * var(--arreglo-celda));
+}
+
+.memoria.memoria .arreglo[data-n='3'] {
+  max-inline-size: calc(3 * var(--arreglo-celda));
+}
+
+.memoria.memoria .arreglo[data-n='4'] {
+  max-inline-size: calc(4 * var(--arreglo-celda));
+}
+
+.memoria.memoria .arreglo[data-n='5'] {
+  max-inline-size: calc(5 * var(--arreglo-celda));
+}
+
+.memoria.memoria .arreglo[data-n='6'] {
+  max-inline-size: calc(6 * var(--arreglo-celda));
+}
+
+.memoria.memoria .arreglo__celda {
+  display: grid;
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* Filas de marcadores reservadas en todas las celdas (alto fijo por fila). */
+.memoria.memoria .arreglo[data-filas-marca='1'] .arreglo__celda {
+  grid-template-rows: auto auto 1rem;
+}
+
+.memoria.memoria .arreglo[data-filas-marca='2'] .arreglo__celda {
+  grid-template-rows: auto auto 1rem 1rem;
+}
+
+.memoria.memoria .arreglo__valor {
+  position: relative;
+  z-index: 1;
+  display: block;
+  inline-size: 100%;
+  padding: var(--espacio-1) 0;
+  border: 1px solid var(--color-text-dark);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+/* Bordes pegados: cada celda monta 1 px sobre la anterior. */
+.memoria.memoria .arreglo__celda + .arreglo__celda .arreglo__valor {
+  inline-size: calc(100% + 1px);
+  margin-inline-start: -1px;
+}
+
+.memoria.memoria .arreglo__indice {
+  color: var(--color-muted-paper);
+  font-size: 0.75rem;
+}
+
+/* Marcador: escrito, con su flecha, en tinta; una caja de ancho cero centrada que no ensancha la celda. */
+.memoria.memoria .arreglo__marca {
+  display: flex;
+  justify-content: center;
+  gap: 0.25em;
+  inline-size: 0;
+  color: var(--color-text-dark);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.memoria.memoria .arreglo__marca[data-fila='1'] {
+  grid-row: 3;
+}
+
+.memoria.memoria .arreglo__marca[data-fila='2'] {
+  grid-row: 4;
+}
+
+/* Fuera de la estructura: el valor sigue escrito, pero ya no cuenta (la nota lo dice). */
+.memoria.memoria .arreglo__celda[data-fuera] .arreglo__valor {
+  z-index: 0;
+  border-style: dashed;
+  border-color: var(--color-muted-paper);
+  background: transparent;
+  color: var(--color-muted-paper);
+}
+
+/* La celda que cambió: como el resto del dibujo. */
+.memoria.memoria .arreglo__celda[data-cambio] .arreglo__valor {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.memoria.memoria .arreglo__nota {
+  margin: var(--espacio-1) 0 0;
+  color: var(--color-muted-paper);
+  font-family: var(--fuente-texto);
+  font-size: 0.8125rem;
+}
+
+/* Sobre el resaltador (el objeto entero cambió) el texto atenuado no llega a AA: tinta. */
+.memoria.memoria
+  :is(.var, .campo)[data-cambio]
+  :is(.arreglo__indice, .arreglo__nota, .arreglo__celda[data-fuera] .arreglo__valor) {
+  color: var(--color-text-dark);
+}
+
 /* Referencia: otro nombre, sin lugar propio (borde discontinuo y el texto «es …»). */
 .memoria.memoria .var--referencia {
   border-style: dashed;

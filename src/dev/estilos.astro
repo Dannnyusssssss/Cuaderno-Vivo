@@ -20,6 +20,8 @@ import { contraste } from '../lib/contraste.ts';
 import { resolverFondo, resolverTexto, variablesCss } from '../lib/tokens-css.ts';
 import { getCollection } from 'astro:content';
 import { listaDeMaterias } from '../lib/materias.ts';
+import DibujoMemoria from '../components/DibujoMemoria.astro';
+import { generarPasos, type Operacion, type Paso } from '../engines/memoria.ts';
 
 const variables = variablesCss(tokensCss);
 // Las materias salen de sus JSON, en el orden del estante.
@@ -41,6 +43,110 @@ const codigo = ['base', 'keyword', 'type', 'string', 'number', 'preprocessor', '
 const tamanos = ['estante', 'ficha', 'tarjeta', 'menu'] as const;
 const espacios = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 const ED = { materia: 'estructura-de-datos' } as const;
+
+// Estados del dibujo de la memoria del Hito 5 (DESIGN.md §5): un arreglo dentro
+// de un objeto con su marcador, celdas fuera y desbordamiento, y las flechas de
+// una lista doble y una circular (variante C). Generados por el motor real.
+const ultimoPaso = (operaciones: readonly Operacion[]): Paso => {
+  const paso = generarPasos({ lineas: 9, funcion: 'main', operaciones }).at(-1);
+  if (paso === undefined) throw new Error('Página de estilos: escenario sin pasos.');
+  return paso;
+};
+const pila = (n: number): Operacion => ({
+  op: 'objeto',
+  linea: 1,
+  nombre: 'pila',
+  tipo: 'PilaEstatica',
+  campos: [
+    { nombre: 'datos', tipo: 'int', arreglo: n, vista: 'pila' },
+    { nombre: 'tope', tipo: 'int', valor: { entero: -1 } },
+  ],
+});
+const apilar = (tope: number, x: number): Operacion[] => [
+  { op: 'asignar', linea: 2, nombre: 'pila.tope', valor: { entero: tope }, agrupar: true },
+  { op: 'escribir', linea: 2, puntero: 'pila.datos', indice: tope, valor: x },
+];
+const ARREGLOS = [
+  {
+    rotulo: 'PilaEstatica tras apilar 4, 7 y 2',
+    paso: ultimoPaso([pila(5), ...apilar(0, 4), ...apilar(1, 7), ...apilar(2, 2)]),
+  },
+  {
+    rotulo: 'Tras desapilar: el 2 sigue escrito, pero ya no cuenta',
+    paso: ultimoPaso([
+      pila(5),
+      ...apilar(0, 4),
+      ...apilar(1, 7),
+      ...apilar(2, 2),
+      { op: 'asignar', linea: 3, nombre: 'pila.tope', valor: { entero: 1 } },
+    ]),
+  },
+  {
+    rotulo: 'Apilar con la pila llena: desbordamiento',
+    paso: ultimoPaso([
+      pila(2),
+      ...apilar(0, -99),
+      ...apilar(1, 99),
+      { op: 'escribir', linea: 4, puntero: 'pila.datos', indice: 2, valor: 5 },
+    ]),
+  },
+  {
+    rotulo: 'ColaCircular de 6: frente y fin en la misma celda',
+    paso: ultimoPaso([
+      {
+        op: 'objeto',
+        linea: 1,
+        nombre: 'cola',
+        tipo: 'ColaCircular',
+        campos: [
+          {
+            nombre: 'datos',
+            tipo: 'int',
+            arreglo: 6,
+            vista: 'circular',
+            valores: [-99, 7, 2, 9, 1, -13],
+          },
+          { nombre: 'frente', tipo: 'int', valor: { entero: 3 } },
+          { nombre: 'fin', tipo: 'int', valor: { entero: 3 } },
+          { nombre: 'cantidad', tipo: 'int', valor: { entero: 1 } },
+        ],
+      },
+    ]),
+  },
+];
+const nodoDoble = (nombre: string, dato: number): Operacion => ({
+  op: 'nuevo',
+  linea: 1,
+  nombre,
+  tipo: 'NodoDoble',
+  campos: [
+    { nombre: 'ant', valor: { nulo: true } },
+    { nombre: 'dato', valor: { entero: dato } },
+    { nombre: 'sig', valor: { nulo: true } },
+  ],
+});
+const enlazar = (desde: string, campo: string, hasta: string): Operacion => ({
+  op: 'campo',
+  linea: 1,
+  puntero: desde,
+  campo,
+  valor: { variable: hasta },
+});
+const LISTAS = [
+  {
+    rotulo: 'ListaDoble con 3, 5 y 8 (las ant suben por fuera)',
+    paso: ultimoPaso([
+      nodoDoble('n1', 3),
+      nodoDoble('n2', 5),
+      nodoDoble('n3', 8),
+      enlazar('n1', 'sig', 'n2'),
+      enlazar('n2', 'ant', 'n1'),
+      enlazar('n2', 'sig', 'n3'),
+      enlazar('n3', 'ant', 'n2'),
+      { op: 'fuera', linea: 1, nombre: 'n2' },
+    ]),
+  },
+];
 
 const filas = PARES_CONTRASTE.map((par) => {
   const valor = contraste(resolverTexto(variables, par.texto), resolverFondo(variables, par.fondo));
@@ -336,6 +442,22 @@ const filas = PARES_CONTRASTE.map((par) => {
       </p>
     </section>
 
+    <section aria-labelledby="t-memoria" data-tapa="petroleo">
+      <h2 id="t-memoria">Memoria: arreglo dentro de un objeto y flechas de una lista doble</h2>
+      {ARREGLOS.map((a) => (
+        <figure class="memoria-demo">
+          <figcaption>{a.rotulo}</figcaption>
+          <DibujoMemoria paso={a.paso} heap={false} regiones={false} encabezados={false} />
+        </figure>
+      ))}
+      {LISTAS.map((l) => (
+        <figure class="memoria-demo">
+          <figcaption>{l.rotulo}</figcaption>
+          <div class="memoria-demo__lienzo" data-memoria-demo={JSON.stringify(l.paso)}></div>
+        </figure>
+      ))}
+    </section>
+
     <section aria-labelledby="t-ejercicio">
       <h2 id="t-ejercicio">Código y diagrama de un ejercicio</h2>
       <p class="t-cuerpo">
@@ -348,7 +470,56 @@ const filas = PARES_CONTRASTE.map((par) => {
   </div>
 </Abierto>
 
-<style>
+<script>
+  // Solo en desarrollo: la lista doble con la isla real del dibujo y sus flechas.
+  import { dibujarFlechas, dibujarPaso } from '../islands/dibujo-memoria.ts';
+  import type { Paso } from '../engines/memoria.ts';
+
+  for (const lienzo of document.querySelectorAll<HTMLElement>('[data-memoria-demo]')) {
+    const datos = lienzo.dataset['memoriaDemo'];
+    if (datos === undefined) continue;
+    // Dato del build de esta página (solo en desarrollo).
+    dibujarPaso(lienzo, JSON.parse(datos) as Paso, true);
+    dibujarFlechas(lienzo);
+    new ResizeObserver(() => {
+      dibujarFlechas(lienzo);
+    }).observe(lienzo);
+  }
+</script>
+
+<!--
+  Global: es una página solo de desarrollo (sus reglas solo se cargan aquí). Con
+  ámbito, Astro pasaba su atributo a NotaAdhesiva, que lo rechaza por lista blanca.
+-->
+<style is:global>
+  .memoria-demo {
+    display: grid;
+    gap: var(--espacio-2);
+    max-inline-size: 30rem;
+    margin: var(--espacio-5) 0;
+  }
+
+  .memoria-demo__lienzo {
+    position: relative;
+  }
+
+  .memoria-demo__lienzo .memoria__flechas {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .memoria-demo__lienzo .flecha {
+    fill: none;
+    stroke: var(--color-text-dark);
+    stroke-width: 1.5;
+  }
+
+  .memoria-demo__lienzo .flecha__punta {
+    fill: var(--color-text-dark);
+  }
+
   .cabecera {
     padding: var(--espacio-6) var(--espacio-5);
   }

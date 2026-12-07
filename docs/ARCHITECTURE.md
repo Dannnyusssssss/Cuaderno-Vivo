@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói), sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -122,7 +122,7 @@ flowchart LR
   `codigo.css`). La rejilla, los anchos y los enlaces van con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
-  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas` y `Hanoi`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi` y `PilaExpresiones`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -139,7 +139,16 @@ flowchart LR
   etiqueta («factorial(3)») y la línea a la que vuelve; `devolver` muestra «↩ devuelve» en el marco
   y `volver` lleva ese valor a una variable de quien llamó, que el paso marca como recibida. Desde
   cinco marcos, los que esperan se dibujan en una línea (`src/lib/dibujo-memoria.ts`, compartido
-  por el build y la isla). Factorial y potencia tienen sus constructores con topes en
+  por el build y la isla). Un objeto de la pila puede llevar un arreglo estático (`int datos[5]` de
+  una pila o una cola con arreglo): ocupa 4 bytes por celda dentro del objeto, se escribe y se lee
+  por índice, y su vista (pila, cola o circular) hace que el motor calcule en cada paso los
+  marcadores (`tope`, `frente`, `fin`), las celdas que quedan fuera de la estructura y las notas que
+  lo dicen por escrito; escribir más allá de la última celda no escribe y deja un aviso de
+  desbordamiento. Las flechas de un bloque del heap a otro que está más arriba (`ant` de una lista
+  doble, la vuelta de una circular) entran más abajo en la cabecera y por un carril más afuera, para
+  no enredarse con las que bajan; su geometría es una función pura (`trazoDeFlecha`) con tests. Un
+  test guarda la huella de los pasos de cada escenario publicado: si el motor crece, los
+  publicados no cambian. Factorial y potencia tienen sus constructores con topes en
   `src/engines/escenarios/recursion.ts`, atados a las líneas del ejercicio real de la 1.2, junto
   con la trampa de olvidar el caso base. «Tus datos» de una variante puede dar un rango para todos
   los valores o un nombre y un rango por valor (potencia: base y exponente); el rótulo y la
@@ -170,6 +179,28 @@ flowchart LR
   (`src/islands/arbol-llamadas.ts`, `src/islands/hanoi.ts`) comparten los controles de
   `src/islands/controles-recursion.ts` (paso a paso, reproducir, flechas y «tus datos», validados
   con `validarEnteroEnRango`) y pintan con las mismas clases (`src/styles/recursion.css`).
+- **Pila de expresiones.** `src/engines/expresiones.ts` convierte una infija a postfija o a
+  prefija (leyéndola de derecha a izquierda, con los paréntesis cambiados, e invirtiendo la
+  salida), evalúa una postfija con enteros como en C++ (la división trunca; dividir entre cero
+  detiene la evaluación con su porqué) y comprueba paréntesis `()`, `[]` y `{}`, símbolo a símbolo,
+  con la pila y la salida de cada paso. Es la única entrada de texto libre del sitio, así que pasa
+  primero por el borde de `src/lib/validation.ts` (tipo, largo máximo antes de recorrer nada y lista
+  blanca de caracteres por modo; los signos tipográficos se rechazan diciendo qué tecla usar y los
+  caracteres invisibles se nombran por su código) y después por un tokenizador propio que recorre
+  carácter por carácter, sin expresiones regulares sobre el texto, con topes de símbolos,
+  profundidad, valor y pasos. Las cuentas las hace un `switch`: nunca se evalúa texto como código.
+  `PilaExpresiones.astro` pinta las dos caras (la viva en el paso 0, con todas las filas de la
+  tabla: las que faltan llevan su texto oculto y la tabla no cambia de alto al avanzar; la estática,
+  la tabla terminada con su resultado) y su isla (`src/islands/pila-expresiones.ts`) usa los mismos
+  controles que el árbol y Hanói. Lo escrito no se guarda ni va a la URL. Los tests incluyen
+  entradas hostiles, un fuzz determinista que compara contra un evaluador de referencia y un tope
+  de tiempo con las entradas más largas.
+- **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
+  de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
+  lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un
+  estado nuevo o por qué no se pudo (vacía, llena, no está), con los topes que caben en el dibujo
+  del simulador; los escenarios de las unidades los usan para calcular qué pasa con los datos de
+  quien estudia.
 - **Estudio.** `Estudio.astro` muestra un archivo real de un ejercicio y, a su lado, la
   explicación de la parte elegida: una frase corta y «Más teoría» plegado (por qué, cómo
   funciona, memoria y error que evita). Las explicaciones van por tramos (una o varias líneas

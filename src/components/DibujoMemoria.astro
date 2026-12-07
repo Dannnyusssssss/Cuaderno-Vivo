@@ -7,10 +7,17 @@
 // Estados sin depender del color (UI.md §7): cada uno lleva además texto, borde
 // o patrón: «liberado», «fuga», «colgante», «NULL», y lo que cambió en el paso.
 // En la pila: variables simples, objetos (con sus campos) y referencias («a es xr»,
-// sin dirección propia). Sus estilos, en styles/memoria.css (también los usa la isla).
-import { hex, textoDeValor, type Paso } from '../engines/memoria.ts';
+// sin dirección propia). Un arreglo dentro de un objeto (`int datos[5]`) va en su
+// fila: las celdas pegadas con su índice, los marcadores (tope, frente, fin) y,
+// escritas debajo, las celdas que quedan fuera. Sus estilos, en styles/memoria.css
+// (también los usa la isla).
+import { esCampoArreglo, hex, textoDeValor, type Paso } from '../engines/memoria.ts';
 import {
+  errorDeArreglo,
   errorDeBloque,
+  filaDeMarca,
+  filasDeMarcas,
+  rotuloDeArreglo,
   esPuntero,
   estadoBloque,
   estadoValor,
@@ -97,24 +104,76 @@ const Titulo = encabezados ? 'h4' : 'p';
                   </span>
                   {v.forma === 'objeto' && (
                     <dl class="var__campos">
-                      {v.campos.map((c) => (
-                        <div
-                          class="campo"
-                          data-id={c.id}
-                          data-cambio={cambios.has(c.id) ? '' : undefined}
-                          data-estado={estadoValor(paso, c.id, c.valor)}
-                        >
-                          <dt>
-                            {c.nombre} <span class="var__tipo">{c.tipo}</span>
-                          </dt>
-                          <dd data-puntero={esPuntero(c.valor) ? '' : undefined}>
-                            {textoDeValor(c.valor)}
-                          </dd>
-                          {textoAviso(paso, c.id) !== undefined && (
-                            <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
-                          )}
-                        </div>
-                      ))}
+                      {v.campos.map((c) =>
+                        esCampoArreglo(c) ? (
+                          <div
+                            class="campo campo--arreglo"
+                            data-id={c.id}
+                            data-cambio={cambios.has(c.id) ? '' : undefined}
+                          >
+                            <dt>
+                              {c.nombre} <span class="var__tipo">{c.tipo}</span>
+                            </dt>
+                            <dd>
+                              <ol
+                                class="arreglo"
+                                data-n={String(c.celdas.length)}
+                                data-filas-marca={String(filasDeMarcas(c).length)}
+                                aria-label={rotuloDeArreglo(c)}
+                              >
+                                {c.celdas.map((celda, k) => (
+                                  <li
+                                    class="arreglo__celda"
+                                    data-id={celda.id}
+                                    data-fuera={c.fuera.includes(k) ? '' : undefined}
+                                    data-cambio={cambios.has(celda.id) ? '' : undefined}
+                                  >
+                                    <span class="arreglo__valor">{textoDeValor(celda.valor)}</span>
+                                    <span class="arreglo__indice">
+                                      <span class="visualmente-oculto">índice </span>
+                                      {k}
+                                    </span>
+                                    {c.marcas
+                                      .filter((m) => m.indice === k)
+                                      .map((m) => (
+                                        <span
+                                          class="arreglo__marca"
+                                          data-fila={String(filaDeMarca(c, m.nombre))}
+                                        >
+                                          <span aria-hidden="true">↑</span>
+                                          {m.nombre}
+                                        </span>
+                                      ))}
+                                  </li>
+                                ))}
+                              </ol>
+                              {c.notas.map((t) => (
+                                <p class="arreglo__nota">{t}</p>
+                              ))}
+                              {errorDeArreglo(paso, c.id) !== undefined && (
+                                <p class="etiqueta etiqueta--error">{errorDeArreglo(paso, c.id)}</p>
+                              )}
+                            </dd>
+                          </div>
+                        ) : (
+                          <div
+                            class="campo"
+                            data-id={c.id}
+                            data-cambio={cambios.has(c.id) ? '' : undefined}
+                            data-estado={estadoValor(paso, c.id, c.valor)}
+                          >
+                            <dt>
+                              {c.nombre} <span class="var__tipo">{c.tipo}</span>
+                            </dt>
+                            <dd data-puntero={esPuntero(c.valor) ? '' : undefined}>
+                              {textoDeValor(c.valor)}
+                            </dd>
+                            {textoAviso(paso, c.id) !== undefined && (
+                              <span class="etiqueta etiqueta--error">{textoAviso(paso, c.id)}</span>
+                            )}
+                          </div>
+                        ),
+                      )}
                     </dl>
                   )}
                   {textoAviso(paso, v.id) !== undefined && (

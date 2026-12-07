@@ -1,0 +1,328 @@
+---
+// Pila de expresiones (DESIGN.md §5, «Pila de expresiones»; 1.4.3): convertir
+// una infija a postfija o prefija, evaluar una postfija y comprobar paréntesis,
+// símbolo a símbolo, con la tabla Paso | Símbolo | Pila | Salida. Dos caras en el
+// HTML, como el árbol y Hanói: la viva (el CSS la muestra con JS desde el
+// principio, con el ejemplo en el paso 0, todas sus filas y los controles
+// inactivos: al montarse no cambia de alto) y la estática (sin JS, si la isla no
+// carga y al imprimir: la tabla terminada del ejemplo con su resultado). La isla
+// (src/islands/pila-expresiones.ts) se descarga al acercarse. La lógica está en
+// src/engines/expresiones.ts; lo escrito pasa por src/lib/validation.ts.
+import {
+  COLUMNA,
+  EJEMPLOS,
+  MODO_DE_TAREA,
+  NOMBRE_PESTANA,
+  PESTANAS,
+  ROTULO_TABLA,
+  cuentaDePaso,
+  estadoDeFila,
+  mensajeDePaso,
+  recorridoDeEjemplo,
+  resultadoDePaso,
+  tareaDe,
+  textoDeCelda,
+  type Pestana,
+} from '../engines/expresiones.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { AYUDA_EXPRESION, MAX_CARACTERES_EXPRESION } from '../lib/validation.ts';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/expresiones.css';
+
+interface Props {
+  titulo: string;
+  /** La pestaña al empezar (por defecto, «convertir»). */
+  pestana?: Pestana;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'pestana', 'esencial'], 'PilaExpresiones');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'PilaExpresiones (titulo)');
+const pestanaProp: unknown = Astro.props.pestana ?? 'convertir';
+if (typeof pestanaProp !== 'string' || !(PESTANAS as readonly string[]).includes(pestanaProp)) {
+  throw new Error(`PilaExpresiones: pestaña desconocida (${JSON.stringify(pestanaProp)}).`);
+}
+const pestana = pestanaProp as Pestana;
+const esencial = marcaEsencial(Astro.props.esencial, 'PilaExpresiones');
+// Los ids salen del título (dos bloques de una página llevan títulos distintos).
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('PilaExpresiones: el título necesita letras o números.');
+const id = `pexp-${slug}`;
+const tarea = tareaDe(pestana, false);
+const ejemplo = EJEMPLOS[pestana][0];
+if (ejemplo === undefined) throw new Error('PilaExpresiones: la pestaña no tiene ejemplos.');
+// Un ejemplo que no pasa la validación detiene el build.
+const recorrido = recorridoDeEjemplo(ejemplo.expresion, tarea);
+const total = recorrido.filas.length;
+const inicio = resultadoDePaso(recorrido, 0);
+const final = resultadoDePaso(recorrido, total);
+const columnas = ['Paso', 'Símbolo', 'Pila', COLUMNA[tarea]];
+---
+
+<section
+  class="pexp vivo"
+  data-pexp
+  data-pestana={pestana}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="pexp__etiqueta vivo__etiqueta">Experimenta · Pila de expresiones</p>
+    <h3 class="pexp__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="pexp__cara pexp__vivo" data-pexp-cara="vivo">
+    <div class="pexp__pastillas" role="group" aria-label="Qué hacer con la pila">
+      {PESTANAS.map((p) => (
+        <button
+          class="pexp__pastilla"
+          type="button"
+          data-pexp-pestana={p}
+          aria-pressed={p === pestana ? 'true' : 'false'}
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          {NOMBRE_PESTANA[p]}
+        </button>
+      ))}
+    </div>
+    <div
+      class="pexp__pastillas"
+      role="group"
+      aria-labelledby={`${id}-convertir-a`}
+      data-pexp-destino
+      hidden={pestana !== 'convertir'}
+    >
+      <span class="pexp__rotulo" id={`${id}-convertir-a`}>
+        Convertir a:
+      </span>
+      {['postfija', 'prefija'].map((d) => (
+        <button
+          class="pexp__pastilla pexp__pastilla--chica"
+          type="button"
+          data-pexp-prefija={d === 'prefija' ? 'true' : 'false'}
+          aria-pressed={d === 'postfija' ? 'true' : 'false'}
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          {d}
+        </button>
+      ))}
+    </div>
+
+    <div class="rec__controles">
+      <div class="rec__pasos" role="group" aria-label="Paso a paso">
+        <button
+          class="rec__boton"
+          type="button"
+          data-rec-accion="anterior"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          <span aria-hidden="true">←</span> Anterior
+        </button>
+        <button
+          class="rec__boton rec__boton--principal"
+          type="button"
+          data-rec-accion="siguiente"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          Siguiente <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <button
+        class="rec__boton rec__boton--reproducir"
+        type="button"
+        data-rec-accion="reproducir"
+        aria-disabled="true"
+        tabindex="-1"
+      >
+        Reproducir
+      </button>
+    </div>
+    <p class="rec__cuenta" data-rec-cuenta>
+      {cuentaDePaso(recorrido, 0)}
+    </p>
+    <p class="rec__mensaje" data-rec-mensaje aria-live="polite">
+      {mensajeDePaso(recorrido, 0)}
+    </p>
+
+    <div class="pexp__escena">
+      {/* La pila dibujada repite la columna Pila: solo se ve (desde 48rem). */}
+      <div class="pexp__pila" aria-hidden="true">
+        <p class="pexp__pila-rotulo">La pila</p>
+        <ol class="pexp__celdas" data-pexp-celdas></ol>
+        <p class="pexp__fondo">fondo</p>
+      </div>
+      <div class="pexp__tabla-caja">
+        <table class="pexp__tabla" data-pexp-tabla>
+          <caption class="visualmente-oculto" data-pexp-rotulo>
+            {ROTULO_TABLA[tarea]}
+          </caption>
+          <thead>
+            <tr>
+              {columnas.map((c, i) => (
+                <th scope="col" data-pexp-columna={i === 3 ? '' : undefined}>
+                  {c}
+                  {i === 2 && <span class="pexp__th-nota"> (cima →)</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody data-pexp-filas>
+            {/*
+             * Las filas que faltan llevan su texto oculto (visibility: hidden, fuera del
+             * árbol accesible): ocupan lo que ocuparán y la tabla tiene su tamaño final
+             * también en celular, donde la última columna se parte.
+             */}
+            {recorrido.filas.map((f, i) => (
+              <tr data-estado={estadoDeFila(recorrido, i, 0)}>
+                <td>{i + 1}</td>
+                {[f.simbolo, f.pila.join(' '), f.columna].map((t) => (
+                  <td>
+                    <span class="pexp__falta">{textoDeCelda(t)}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="pexp__resultado" data-pexp-resultado data-estado={inicio.estado}>
+      {inicio.etiqueta} <span>{inicio.texto}</span>
+    </p>
+
+    <form class="pexp__datos rec__datos" data-rec-datos novalidate>
+      <label class="pexp__rotulo-entrada" for={`${id}-entrada`}>
+        Tu expresión <span class="rec__tope">(hasta {MAX_CARACTERES_EXPRESION} caracteres)</span>
+      </label>
+      <div class="pexp__fila-entrada">
+        <input
+          class="rec__entrada pexp__entrada"
+          id={`${id}-entrada`}
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          value={ejemplo.expresion}
+          aria-describedby={`${id}-ayuda ${id}-error`}
+          aria-disabled="true"
+          tabindex="-1"
+          data-rec-entrada
+        />
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Usar
+        </button>
+      </div>
+      <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
+      <p class="pexp__ayuda" id={`${id}-ayuda`} data-pexp-ayuda>
+        {AYUDA_EXPRESION[MODO_DE_TAREA[tarea]]}
+      </p>
+      {PESTANAS.map((p) => (
+        <div
+          class="pexp__pastillas"
+          role="group"
+          aria-label="Ejemplos"
+          data-pexp-ejemplos={p}
+          hidden={p !== pestana}
+        >
+          <span class="pexp__rotulo">Ejemplos:</span>
+          {EJEMPLOS[p].map((e, k) => (
+            <button
+              class="pexp__pastilla pexp__pastilla--chica"
+              type="button"
+              data-pexp-ejemplo={String(k)}
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              {e.nombre}
+            </button>
+          ))}
+        </div>
+      ))}
+    </form>
+  </div>
+
+  <div class="pexp__cara pexp__estatico" data-pexp-cara="estatico">
+    <p class="pexp__rotulo">
+      {NOMBRE_PESTANA[pestana]}: <code>{ejemplo.expresion}</code>
+    </p>
+    <div class="pexp__tabla-caja">
+      <table class="pexp__tabla">
+        <caption class="visualmente-oculto">{ROTULO_TABLA[tarea]}</caption>
+        <thead>
+          <tr>
+            {columnas.map((c, i) => (
+              <th scope="col">
+                {c}
+                {i === 2 && <span class="pexp__th-nota"> (cima →)</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {recorrido.filas.map((f, i) => (
+            <tr data-estado={f.error === true ? 'error' : 'hecho'}>
+              <td>{i + 1}</td>
+              <td>{textoDeCelda(f.simbolo)}</td>
+              <td>{textoDeCelda(f.pila.join(' '))}</td>
+              <td>{textoDeCelda(f.columna)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="pexp__resultado" data-estado={final.estado}>
+      {final.texto}
+    </p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-pexp]');
+  // Hasta que la isla se monte, Enter en el campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/pila-expresiones.ts'),
+      (m) => {
+        m.montarPilaExpresiones(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

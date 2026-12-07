@@ -2,9 +2,20 @@
 // src/components/DibujoMemoria.astro, creado con createElement y textContent
 // (nunca HTML en texto), más las flechas de los punteros en un SVG encima.
 
-import { hex, textoDeValor, type Paso, type Valor } from '../engines/memoria.ts';
 import {
+  esCampoArreglo,
+  hex,
+  textoDeValor,
+  type CampoArreglo,
+  type Paso,
+  type Valor,
+} from '../engines/memoria.ts';
+import {
+  errorDeArreglo,
   errorDeBloque,
+  filaDeMarca,
+  filasDeMarcas,
+  rotuloDeArreglo,
   estadoBloque,
   estadoValor,
   estadoVariable,
@@ -15,7 +26,9 @@ import {
   textoDeReferencia,
   textoMarcoCompacto,
   textoRecibido,
+  esHeapQueSube,
   textoRetorno,
+  trazoDeFlecha,
 } from '../lib/dibujo-memoria.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -89,6 +102,10 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso, conHeap = true)
         if (v.forma === 'objeto') {
           const campos = el('dl', 'var__campos');
           for (const c of v.campos) {
+            if (esCampoArreglo(c)) {
+              campos.append(campoArreglo(paso, c, cambios));
+              continue;
+            }
             const campo = el('div', 'campo');
             marcar(campo, c.id, cambios);
             campo.dataset['estado'] = estadoValor(paso, c.id, c.valor);
@@ -175,6 +192,46 @@ export function dibujarPaso(contenedor: HTMLElement, paso: Paso, conHeap = true)
 }
 
 /**
+ * Un arreglo dentro de un objeto: el mismo marcado que DibujoMemoria.astro (la
+ * tira de celdas con su índice, los marcadores en su fila, las notas y el error).
+ */
+function campoArreglo(paso: Paso, c: CampoArreglo, cambios: ReadonlySet<string>): HTMLElement {
+  const campo = el('div', 'campo campo--arreglo');
+  marcar(campo, c.id, cambios);
+  const nombre = el('dt', undefined, `${c.nombre} `);
+  nombre.append(el('span', 'var__tipo', c.tipo));
+  const dd = el('dd');
+  const tira = el('ol', 'arreglo');
+  tira.dataset['n'] = String(c.celdas.length);
+  tira.dataset['filasMarca'] = String(filasDeMarcas(c).length);
+  tira.setAttribute('aria-label', rotuloDeArreglo(c));
+  c.celdas.forEach((celda, k) => {
+    const li = el('li', 'arreglo__celda');
+    marcar(li, celda.id, cambios);
+    if (c.fuera.includes(k)) li.dataset['fuera'] = '';
+    // El índice dice qué es para el lector de pantalla («índice 2»); a la vista, solo el número.
+    const indice = el('span', 'arreglo__indice');
+    indice.append(el('span', 'visualmente-oculto', 'índice '), String(k));
+    li.append(el('span', 'arreglo__valor', textoDeValor(celda.valor)), indice);
+    for (const m of c.marcas.filter((x) => x.indice === k)) {
+      const marca = el('span', 'arreglo__marca');
+      marca.dataset['fila'] = String(filaDeMarca(c, m.nombre));
+      const flecha = el('span', undefined, '↑');
+      flecha.setAttribute('aria-hidden', 'true');
+      marca.append(flecha, m.nombre);
+      li.append(marca);
+    }
+    tira.append(li);
+  });
+  dd.append(tira);
+  for (const t of c.notas) dd.append(el('p', 'arreglo__nota', t));
+  const error = errorDeArreglo(paso, c.id);
+  if (error !== undefined) dd.append(el('p', 'etiqueta etiqueta--error', error));
+  campo.append(nombre, dd);
+  return campo;
+}
+
+/**
  * Un puntero con dirección: data-apunta para su flecha y data-puntero para su
  * color (la misma condición que esPuntero, que usa el dibujo del build).
  */
@@ -237,27 +294,26 @@ export function dibujarFlechas(contenedor: HTMLElement): void {
       ) ??
       [...contenedor.querySelectorAll<HTMLElement>('.var')].find((v) => v.dataset['dir'] === dir);
     if (destino === undefined) continue;
-    const a = origen.getBoundingClientRect();
-    const b = destino.getBoundingClientRect();
-    const x1 = a.right - base.left + 4;
-    const y1 = a.top + a.height / 2 - base.top;
-    const haciaLaDerecha = b.left >= a.right;
-    const x2 = (haciaLaDerecha ? b.left : b.right) - base.left;
-    const y2 = b.top + Math.min(b.height / 2, 14) - base.top;
-    // Hacia un destino de arriba o de abajo (la pila sobre el heap), la curva sale
-    // más cuanto más lejos va: las flechas largas pasan por fuera de las cortas.
-    const curva = Math.max(
-      Math.abs(x2 - x1) / 2,
-      haciaLaDerecha ? 24 : 24 + Math.min(Math.abs(y2 - y1) / 12, 24),
+    const relativa = (r: DOMRect) => ({
+      left: r.left - base.left,
+      right: r.right - base.left,
+      top: r.top - base.top,
+      height: r.height,
+    });
+    const a = relativa(origen.getBoundingClientRect());
+    const b = relativa(destino.getBoundingClientRect());
+    // Variante C: de un bloque del heap a otro que está más arriba (ant, la vuelta de una circular).
+    const bloqueOrigen = origen.closest('.bloque');
+    const heapQueSube = esHeapQueSube(
+      bloqueOrigen !== null,
+      destino.classList.contains('bloque'),
+      bloqueOrigen === destino,
+      b.top,
+      a.top,
     );
-    const c1 = x1 + curva;
-    const c2 = haciaLaDerecha ? x2 - curva : x2 + curva;
     const colgante = origen.closest('[data-estado="colgante"]') !== null;
     const linea = document.createElementNS(SVG, 'path');
-    linea.setAttribute(
-      'd',
-      `M${x1.toFixed(1)},${y1.toFixed(1)} C${c1.toFixed(1)},${y1.toFixed(1)} ${c2.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
-    );
+    linea.setAttribute('d', trazoDeFlecha(a, b, base.width, heapQueSube));
     linea.setAttribute('class', colgante ? 'flecha flecha--colgante' : 'flecha');
     linea.setAttribute('marker-end', `url(#${colgante ? 'punta-colgante' : 'punta'}-${n})`);
     svg.append(linea);

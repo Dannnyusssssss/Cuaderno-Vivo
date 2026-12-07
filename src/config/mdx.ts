@@ -26,6 +26,7 @@ export const COMPONENTES_MDX = [
   'AntesDelTeclado',
   'ArbolLlamadas',
   'Hanoi',
+  'PilaExpresiones',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

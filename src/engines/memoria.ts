@@ -42,6 +42,63 @@ export interface CampoObjeto {
   readonly valor: Valor;
 }
 
+/**
+ * Cómo se lee un arreglo dentro de un objeto: qué campos int del mismo objeto son
+ * sus marcadores y qué celdas cuentan. «pila»: `tope`; «cola» (lineal): `frente`
+ * y `fin`, los dos incluidos; «circular»: `frente`, `fin` y `cantidad`.
+ */
+export type VistaArreglo = 'pila' | 'cola' | 'circular';
+
+/** Los campos int que pide cada vista, en el orden de sus filas de marcadores. */
+export const CAMPOS_DE_VISTA: Readonly<Record<VistaArreglo, readonly string[]>> = {
+  pila: ['tope'],
+  cola: ['frente', 'fin'],
+  circular: ['frente', 'fin', 'cantidad'],
+};
+
+/** Una celda de un arreglo dentro de un objeto. */
+export interface CeldaArreglo {
+  /** Id estable: «main@0.pila.datos[2]». */
+  readonly id: string;
+  readonly valor: Valor;
+}
+
+/** Un marcador bajo una celda: «↑ tope». */
+export interface MarcaArreglo {
+  readonly nombre: string;
+  readonly indice: number;
+}
+
+/**
+ * Arreglo estático dentro de un objeto de la pila (`int datos[5]` de una pila o
+ * una cola estática): ocupa 4 bytes por celda dentro del objeto. Los marcadores,
+ * las celdas fuera y las notas los calcula el motor en cada paso, a partir de
+ * los campos que pide su vista: nunca se escriben a mano.
+ */
+export interface CampoArreglo {
+  /** Id estable: «main@0.pila.datos». */
+  readonly id: string;
+  readonly nombre: string;
+  /** «int[5]». */
+  readonly tipo: string;
+  readonly celdas: readonly CeldaArreglo[];
+  /** Cómo se lee (si se lee como una estructura): de ella salen las filas de marcadores. */
+  readonly vista?: VistaArreglo;
+  /** Marcadores con la celda a la que apuntan, en el orden de su vista. */
+  readonly marcas: readonly MarcaArreglo[];
+  /** Índices fuera de la estructura: su valor sigue escrito, pero ya no cuenta. */
+  readonly fuera: readonly number[];
+  /** Lo que se escribe bajo la tira: la vuelta de la circular y qué celdas quedan fuera. */
+  readonly notas: readonly string[];
+}
+
+export type CampoDeObjeto = CampoObjeto | CampoArreglo;
+
+/** ¿Es un arreglo dentro de un objeto (no un campo con un solo valor)? */
+export function esCampoArreglo(c: CampoDeObjeto): c is CampoArreglo {
+  return 'celdas' in c;
+}
+
 interface VariableComun {
   /** Id estable para los resaltados: «main@0.primero». */
   readonly id: string;
@@ -63,7 +120,7 @@ export interface VariableObjeto extends VariableComun {
   readonly forma: 'objeto';
   /** Dirección de ejemplo del objeto (la de su primer campo). */
   readonly dir: number;
-  readonly campos: readonly CampoObjeto[];
+  readonly campos: readonly CampoDeObjeto[];
 }
 
 /** Una referencia («int& a»): otro nombre para una variable; no tiene dirección propia. */
@@ -111,7 +168,13 @@ export interface Bloque {
   readonly liberado: boolean;
 }
 
-export type TipoAviso = 'colgante' | 'fuga' | 'doble-liberacion' | 'liberacion-incorrecta';
+export type TipoAviso =
+  | 'colgante'
+  | 'fuga'
+  | 'doble-liberacion'
+  | 'liberacion-incorrecta'
+  /** Escribir en una celda que no existe de un arreglo dentro de un objeto. */
+  | 'desbordamiento';
 
 export interface Aviso {
   readonly tipo: TipoAviso;
@@ -145,13 +208,28 @@ export type Fuente =
   | { readonly direccionDe: string }
   /** `p->campo`: un campo del bloque del heap al que apunta `de`. */
   | { readonly campo: string; readonly de: string }
-  /** `*a` o `*(v + i)`: el int al que apunta un puntero (una variable de la pila o un elemento del heap). */
+  /**
+   * `*a` o `*(v + i)`: el int al que apunta un puntero (una variable de la pila o
+   * un elemento del heap). Con la ruta de un arreglo dentro de un objeto
+   * («pila.datos»), su celda `indice`: `datos[tope]`.
+   */
   | { readonly apuntado: string; readonly indice?: number };
 
-/** Campo inicial de un objeto: un valor, o un arreglo nuevo en el heap (`datos = new int[3]`). */
+/**
+ * Campo inicial de un objeto: un valor, un arreglo nuevo en el heap
+ * (`datos = new int[3]`) o un arreglo estático dentro del objeto (`int datos[5]`),
+ * con sus valores (null: sin iniciar; por defecto, todos) y su vista.
+ */
 export type CampoInicial =
   | { readonly nombre: string; readonly tipo: string; readonly valor: Fuente }
-  | { readonly nombre: string; readonly tipo: string; readonly nuevoArreglo: readonly number[] };
+  | { readonly nombre: string; readonly tipo: string; readonly nuevoArreglo: readonly number[] }
+  | {
+      readonly nombre: string;
+      readonly tipo: 'int';
+      readonly arreglo: number;
+      readonly valores?: readonly (number | null)[];
+      readonly vista?: VistaArreglo;
+    };
 
 /** Qué libera el destructor de un objeto: el bloque al que apunta uno de sus campos. */
 export interface Destructor {
@@ -331,6 +409,10 @@ export const TOPES = {
   /** Campos de un bloque del heap o de un objeto de la pila. */
   campos: 6,
   elementosArreglo: 12,
+  /** Celdas de un arreglo dentro de un objeto (a 320 px caben 6 celdas con −99). */
+  celdasObjeto: 6,
+  /** Valor absoluto de una celda de un arreglo dentro de un objeto. */
+  valorCelda: 99,
   lineas: 400,
   mensaje: 300,
   valorAbsoluto: 999_999,
@@ -385,12 +467,34 @@ interface VarSimpleMut extends VarComunMut {
   dir: number;
   valor: Valor;
 }
-interface CampoObjetoMut {
+interface CampoValorMut {
   id: string;
   nombre: string;
   tipo: string;
   valor: Valor;
 }
+interface CampoArregloMut {
+  id: string;
+  nombre: string;
+  /** «int[5]». */
+  tipo: string;
+  /** Dirección de la celda 0 (las demás, 4 bytes más cada una). */
+  dir: number;
+  celdas: { id: string; valor: Valor }[];
+  vista: VistaArreglo | undefined;
+}
+type CampoObjetoMut = CampoValorMut | CampoArregloMut;
+const esArregloMut = (c: CampoObjetoMut): c is CampoArregloMut => 'celdas' in c;
+
+/** Lo que se le pasa a declararObjeto por cada campo (sin ids ni direcciones). */
+type CampoNuevo =
+  | { readonly nombre: string; readonly tipo: string; readonly valor: Valor }
+  | {
+      readonly nombre: string;
+      readonly tipo: string;
+      readonly celdas: readonly Valor[];
+      readonly vista: VistaArreglo | undefined;
+    };
 interface VarObjetoMut extends VarComunMut {
   forma: 'objeto';
   /** Dirección más baja que ocupa (la del objeto). */
@@ -615,6 +719,8 @@ function ejecutar(escenario: Escenario): Paso[] {
     if (v.forma !== 'objeto') falla(`${donde}: «${base}» no es un objeto con campos.`);
     const c = v.campos.find((x) => x.nombre === nombreCampo);
     if (c === undefined) falla(`${donde}: «${base}» no tiene el campo «${nombreCampo}».`);
+    if (esArregloMut(c))
+      falla(`${donde}: «${ruta}» es un arreglo: se nombra una de sus celdas, con su índice.`);
     return { ranura: c, texto: ruta, porReferencia };
   };
 
@@ -722,7 +828,11 @@ function ejecutar(escenario: Escenario): Paso[] {
     if ('entero' in f) return { tipo: 'entero', n: comprobarEntero(f.entero, donde) };
     if ('nulo' in f) return { tipo: 'puntero', dir: null };
     if ('variable' in f) return lugar(f.variable, donde).ranura.valor;
-    if ('apuntado' in f) return leerApuntado(f.apuntado, f.indice, donde).celda.valor;
+    if ('apuntado' in f) {
+      const a = arregloDeRuta(f.apuntado, donde);
+      if (a !== undefined) return leerCelda(a, f.indice ?? 0, donde).celda.valor;
+      return leerApuntado(f.apuntado, f.indice, donde).celda.valor;
+    }
     if ('direccionDe' in f) {
       const v = resolver(variable(comprobarNombre(f.direccionDe, donde), donde), donde);
       // `&x` de un int, o `this` (`&a`): la dirección de un objeto de la pila.
@@ -775,18 +885,43 @@ function ejecutar(escenario: Escenario): Paso[] {
     return v;
   };
 
-  /** Un objeto en la pila: cada campo ocupa un hueco; el objeto está en la dirección más baja. */
+  /**
+   * Un objeto en la pila: cada campo ocupa un hueco (un arreglo, 4 bytes por
+   * celda redondeados al hueco); el objeto está en la dirección más baja y sus
+   * campos van en orden hacia arriba (el primero, en la dirección del objeto).
+   */
   const declararObjeto = (
     nombre: string,
     tipo: string,
-    campos: readonly { nombre: string; tipo: string; valor: Valor }[],
+    campos: readonly CampoNuevo[],
     destructor: Destructor | undefined,
     donde: string,
   ): VarObjetoMut => {
     const marco = prepararDeclaracion(nombre, donde);
     const id = idDe(marco, nombre);
     const tope = siguientePila;
-    const dir = siguientePila - (campos.length - 1) * DIRECCIONES.pilaPaso;
+    const bytes = (c: CampoNuevo): number =>
+      'celdas' in c
+        ? Math.ceil((c.celdas.length * DIRECCIONES.bytesEntero) / DIRECCIONES.pilaPaso) *
+          DIRECCIONES.pilaPaso
+        : DIRECCIONES.pilaPaso;
+    const total = campos.reduce((suma, c) => suma + bytes(c), 0);
+    const dir = siguientePila - total + DIRECCIONES.pilaPaso;
+    let desplazamiento = 0;
+    const camposMut = campos.map((c): CampoObjetoMut => {
+      const idCampo = `${id}.${c.nombre}`;
+      const dirCampo = dir + desplazamiento;
+      desplazamiento += bytes(c);
+      if (!('celdas' in c)) return { id: idCampo, nombre: c.nombre, tipo: c.tipo, valor: c.valor };
+      return {
+        id: idCampo,
+        nombre: c.nombre,
+        tipo: c.tipo,
+        dir: dirCampo,
+        celdas: c.celdas.map((valor, k) => ({ id: `${idCampo}[${String(k)}]`, valor })),
+        vista: c.vista,
+      };
+    });
     const v: VarObjetoMut = {
       forma: 'objeto',
       serie: series++,
@@ -795,7 +930,7 @@ function ejecutar(escenario: Escenario): Paso[] {
       tipo,
       dir,
       tope,
-      campos: campos.map((c) => ({ id: `${id}.${c.nombre}`, ...c })),
+      campos: camposMut,
       destructor,
     };
     siguientePila = dir - DIRECCIONES.pilaPaso;
@@ -836,9 +971,143 @@ function ejecutar(escenario: Escenario): Paso[] {
     return resolver(variable(comprobarNombre(f.variable, donde), donde), donde);
   };
 
-  /** Copia campo a campo (lo que hace C++ si la clase no define su copia): copia superficial. */
-  const camposCopiados = (o: VarObjetoMut) =>
-    o.campos.map((c) => ({ nombre: c.nombre, tipo: c.tipo, valor: c.valor }));
+  /**
+   * Copia campo a campo (lo que hace C++ si la clase no define su copia): copia
+   * superficial de los punteros; un arreglo dentro del objeto se copia celda a celda.
+   */
+  const camposCopiados = (o: VarObjetoMut): CampoNuevo[] =>
+    o.campos.map((c) =>
+      esArregloMut(c)
+        ? { nombre: c.nombre, tipo: c.tipo, celdas: c.celdas.map((x) => x.valor), vista: c.vista }
+        : { nombre: c.nombre, tipo: c.tipo, valor: c.valor },
+    );
+
+  /** «tope = 2» o «datos = {4, 7, ?}». */
+  const textoCampo = (c: CampoObjetoMut): string =>
+    esArregloMut(c)
+      ? `${c.nombre} = {${c.celdas.map((x) => textoDeValor(x.valor)).join(', ')}}`
+      : `${c.nombre} = ${textoDeValor(c.valor)}`;
+
+  /**
+   * El arreglo dentro de un objeto que nombra una ruta «objeto.campo», o
+   * undefined si la ruta no nombra uno (es otra cosa: un puntero, un int).
+   */
+  const arregloDeRuta = (
+    rutaEntrada: unknown,
+    donde: string,
+    paraAsignar = false,
+  ): { campo: CampoArregloMut; objeto: VarObjetoMut; texto: string } | undefined => {
+    const ruta = comprobarRuta(rutaEntrada, donde);
+    const [base = '', nombreCampo] = ruta.split('.');
+    if (nombreCampo === undefined) return undefined;
+    const nombrada = marcoActual().variables.find((x) => x.nombre === base);
+    if (nombrada === undefined) return undefined;
+    const objeto = resolver(nombrada, donde);
+    if (objeto.forma !== 'objeto') return undefined;
+    const campo = objeto.campos.find((x) => x.nombre === nombreCampo);
+    if (campo === undefined || !esArregloMut(campo)) return undefined;
+    if (paraAsignar) comprobarEscribible(nombrada, donde);
+    return { campo, objeto, texto: ruta };
+  };
+
+  /** Índice escrito en una operación: entero de 0 al tope de elementos. */
+  const comprobarIndice = (indice: unknown, donde: string): number => {
+    if (
+      typeof indice !== 'number' ||
+      !Number.isSafeInteger(indice) ||
+      indice < 0 ||
+      indice >= TOPES.elementosArreglo
+    ) {
+      falla(`${donde}: índice fuera de rango.`);
+    }
+    return indice;
+  };
+
+  /** La celda `indice` de un arreglo dentro de un objeto, para leerla (existe y tiene valor). */
+  const leerCelda = (
+    a: { campo: CampoArregloMut; texto: string },
+    indiceEntrada: unknown,
+    donde: string,
+  ): { celda: { id: string; valor: Valor }; indice: number; dir: number } => {
+    const indice = comprobarIndice(indiceEntrada, donde);
+    const celda = a.campo.celdas[indice];
+    if (celda === undefined)
+      falla(`${donde}: ${a.texto}[${String(indice)}] está fuera del arreglo.`);
+    if (celda.valor.tipo === 'entero' && celda.valor.sinIniciar === true)
+      falla(`${donde}: se lee una celda sin inicializar (basura: comportamiento indefinido).`);
+    return { celda, indice, dir: a.campo.dir + indice * DIRECCIONES.bytesEntero };
+  };
+
+  /** Valor de una celda: entero dentro del tope de celdas (para que quepa a 320 px). */
+  const comprobarCelda = (n: unknown, donde: string): number => {
+    const v = comprobarEntero(n, donde);
+    if (Math.abs(v) > TOPES.valorCelda)
+      falla(
+        `${donde}: una celda guarda de ${String(-TOPES.valorCelda)} a ${String(TOPES.valorCelda)}.`,
+      );
+    return v;
+  };
+
+  /** `int datos[5]` dentro de un objeto: capacidad, valores iniciales y vista. */
+  const arregloInicial = (c: CampoInicial & { arreglo: unknown }, donde: string): CampoNuevo => {
+    const { arreglo, valores, vista } = c as {
+      arreglo: unknown;
+      valores?: unknown;
+      vista?: unknown;
+    };
+    if (c.tipo !== 'int') falla(`${donde}: un arreglo dentro de un objeto es de int.`);
+    if (
+      typeof arreglo !== 'number' ||
+      !Number.isSafeInteger(arreglo) ||
+      arreglo < 1 ||
+      arreglo > TOPES.celdasObjeto
+    ) {
+      falla(`${donde}: el arreglo necesita de 1 a ${String(TOPES.celdasObjeto)} celdas.`);
+    }
+    if (
+      vista !== undefined &&
+      (typeof vista !== 'string' || !Object.hasOwn(CAMPOS_DE_VISTA, vista))
+    )
+      falla(`${donde}: vista de arreglo desconocida.`);
+    let celdas: Valor[];
+    if (valores === undefined) {
+      celdas = Array.from({ length: arreglo }, () => ({
+        tipo: 'entero' as const,
+        n: 0,
+        sinIniciar: true as const,
+      }));
+    } else {
+      if (!esLista(valores) || (valores as unknown[]).length !== arreglo)
+        falla(`${donde}: hacen falta ${String(arreglo)} valores (null: sin iniciar).`);
+      celdas = (valores as unknown[]).map((n) =>
+        n === null
+          ? { tipo: 'entero' as const, n: 0, sinIniciar: true as const }
+          : { tipo: 'entero' as const, n: comprobarCelda(n, donde) },
+      );
+    }
+    return {
+      nombre: c.nombre,
+      tipo: `int[${String(arreglo)}]`,
+      celdas,
+      vista: vista as VistaArreglo | undefined,
+    };
+  };
+
+  /**
+   * Un objeto lleva como mucho un arreglo; si tiene vista, el objeto declara los
+   * campos int que pide (tope; frente y fin; o frente, fin y cantidad).
+   */
+  const comprobarVistas = (campos: readonly CampoNuevo[], donde: string): void => {
+    const arreglos = campos.filter((c) => 'celdas' in c);
+    if (arreglos.length > 1) falla(`${donde}: un objeto lleva como mucho un arreglo.`);
+    const a = arreglos[0];
+    if (a === undefined || !('celdas' in a) || a.vista === undefined) return;
+    for (const nombre of CAMPOS_DE_VISTA[a.vista]) {
+      const c = campos.find((x) => x.nombre === nombre);
+      if (c === undefined || 'celdas' in c || c.tipo !== 'int')
+        falla(`${donde}: la vista «${a.vista}» necesita el campo int «${nombre}».`);
+    }
+  };
 
   const reservar = (
     tipo: string,
@@ -993,7 +1262,7 @@ function ejecutar(escenario: Escenario): Paso[] {
           nombre: v.nombre,
           tipo: v.tipo,
           dir: v.dir,
-          campos: v.campos.map((c) => ({ ...c })),
+          campos: v.campos.map((c) => (esArregloMut(c) ? fotoDeArreglo(c, v.campos) : { ...c })),
         };
       case 'referencia': {
         const original = porSerie(v.destino);
@@ -1020,7 +1289,12 @@ function ejecutar(escenario: Escenario): Paso[] {
         v.forma === 'simple'
           ? [{ id: v.id, nombre: v.nombre, valor: v.valor }]
           : v.forma === 'objeto'
-            ? v.campos.map((c) => ({ id: c.id, nombre: `${v.nombre}.${c.nombre}`, valor: c.valor }))
+            ? // Las celdas de un arreglo dentro del objeto son int: no apuntan a nada.
+              v.campos.flatMap((c) =>
+                esArregloMut(c)
+                  ? []
+                  : [{ id: c.id, nombre: `${v.nombre}.${c.nombre}`, valor: c.valor }],
+              )
             : [],
       ),
     );
@@ -1104,7 +1378,8 @@ function ejecutar(escenario: Escenario): Paso[] {
     if (o.destructor !== undefined) {
       const d = o.destructor;
       const c = o.campos.find((x) => x.nombre === d.libera);
-      if (c === undefined) falla(`${donde}: el destructor libera un campo que no existe.`);
+      if (c === undefined || esArregloMut(c))
+        falla(`${donde}: el destructor libera un campo que no existe.`);
       const orden = d.arreglo ? 'delete[]' : 'delete';
       const r = liberarValor(c.valor, d.arreglo, `${o.nombre}.${c.nombre}`, donde);
       if (r.resultado === 'nulo') {
@@ -1156,7 +1431,7 @@ function ejecutar(escenario: Escenario): Paso[] {
             fuente.destructor,
             donde,
           );
-          const detalle = o.campos.map((c) => `${c.nombre} = ${textoValor(c.valor)}`).join(', ');
+          const detalle = o.campos.map(textoCampo).join(', ');
           registrar(
             op.linea,
             `Se crea ${o.nombre} (${o.tipo}) en la pila, en ${hex(o.dir)}, como copia campo a campo de ${fuente.nombre} (copia superficial): ${detalle}.`,
@@ -1195,15 +1470,24 @@ function ejecutar(escenario: Escenario): Paso[] {
           const valores = camposCopiados(fuente);
           destinoObjeto.campos.forEach((c, k) => {
             const nuevo = valores[k];
-            if (nuevo !== undefined) c.valor = nuevo.valor;
+            if (nuevo === undefined) return;
+            // Mismos campos (comprobado arriba): un arreglo recibe las celdas del otro.
+            if (esArregloMut(c) && 'celdas' in nuevo) {
+              c.celdas.forEach((celda, j) => {
+                const v = nuevo.celdas[j];
+                if (v !== undefined) celda.valor = v;
+              });
+            } else if (!esArregloMut(c) && 'valor' in nuevo) {
+              c.valor = nuevo.valor;
+            }
           });
-          const detalle = destinoObjeto.campos
-            .map((c) => `${c.nombre} = ${textoValor(c.valor)}`)
-            .join(', ');
+          const detalle = destinoObjeto.campos.map(textoCampo).join(', ');
           registrar(
             op.linea,
             `${ruta} = ${fuente.nombre} copia campo a campo (copia superficial): ${detalle}.`,
-            destinoObjeto.campos.map((c) => c.id),
+            destinoObjeto.campos.flatMap((c) =>
+              esArregloMut(c) ? c.celdas.map((x) => x.id) : [c.id],
+            ),
           );
           break;
         }
@@ -1311,6 +1595,18 @@ function ejecutar(escenario: Escenario): Paso[] {
         break;
       }
       case 'leer': {
+        const a = arregloDeRuta(op.puntero, donde);
+        if (a !== undefined) {
+          // datos[i] de un arreglo dentro de un objeto: la celda está i * 4 bytes después de datos[0].
+          const { celda, indice, dir } = leerCelda(a, op.indice ?? 0, donde);
+          const i = String(indice);
+          registrar(
+            op.linea,
+            `${a.texto}[${i}] está en ${hex(dir)}, ${String(indice * DIRECCIONES.bytesEntero)} bytes después de ${a.texto}[0]: vale ${textoValor(celda.valor)}.`,
+            [celda.id],
+          );
+          break;
+        }
         const e = leerApuntado(op.puntero, op.indice, donde);
         const n = textoValor(e.celda.valor);
         let mensaje: string;
@@ -1337,10 +1633,11 @@ function ejecutar(escenario: Escenario): Paso[] {
         if (new Set(nombres).size !== nombres.length) falla(`${donde}: campo repetido.`);
         prepararDeclaracion(op.nombre, donde);
         const reservados: BloqueMut[] = [];
-        const campos = op.campos.map((c) => {
+        const campos = op.campos.map((c): CampoNuevo => {
           const tipo: unknown = c.tipo;
           if (typeof tipo !== 'string' || !TIPO_CAMPO.test(tipo))
             falla(`${donde}: tipo de campo no permitido.`);
+          if ('arreglo' in c) return arregloInicial(c, donde);
           let valor: Valor;
           if ('nuevoArreglo' in c) {
             if (tipo !== 'int*') falla(`${donde}: new int[] se guarda en un campo int*.`);
@@ -1361,13 +1658,14 @@ function ejecutar(escenario: Escenario): Paso[] {
             falla(`${donde}: destructor mal formado.`);
           const { libera, arreglo } = destructor as { libera?: unknown; arreglo?: unknown };
           const campo = campos.find((c) => c.nombre === libera);
-          if (!campo?.tipo.endsWith('*'))
+          if (campo === undefined || 'celdas' in campo || !campo.tipo.endsWith('*'))
             falla(`${donde}: el destructor libera un campo puntero del objeto.`);
           if (typeof arreglo !== 'boolean') falla(`${donde}: destructor mal formado.`);
           d = { libera: campo.nombre, arreglo };
         }
+        comprobarVistas(campos, donde);
         const o = declararObjeto(op.nombre, op.tipo, campos, d, donde);
-        const detalle = o.campos.map((c) => `${c.nombre} = ${textoValor(c.valor)}`).join(', ');
+        const detalle = o.campos.map(textoCampo).join(', ');
         const heapTexto = reservados.map((b) => `; ${textoNuevoArreglo(b)}`).join('');
         registrar(
           op.linea,
@@ -1412,6 +1710,43 @@ function ejecutar(escenario: Escenario): Paso[] {
         break;
       }
       case 'escribir': {
+        const a = arregloDeRuta(op.puntero, donde, true);
+        if (a !== undefined) {
+          const indice = comprobarIndice(op.indice ?? 0, donde);
+          // El valor se valida también si la celda no existe (el escenario sigue siendo un dato).
+          const valor = comprobarCelda(op.valor, donde);
+          const n = a.campo.celdas.length;
+          const celda = a.campo.celdas[indice];
+          if (celda === undefined) {
+            // Desbordamiento: esa celda no existe. No se escribe nada; el paso lo dice.
+            const tope = enteroDeCampo(a.objeto.campos, 'tope');
+            const porque =
+              a.campo.vista === 'pila' && tope !== undefined && tope + 1 === indice
+                ? `tope + 1 = ${String(indice)} y ${a.campo.nombre} solo llega hasta [${String(n - 1)}]`
+                : `${a.campo.nombre}[${String(indice)}] no existe; ${a.campo.nombre} solo llega hasta [${String(n - 1)}]`;
+            registrar(
+              op.linea,
+              `${a.texto}[${String(indice)}] no existe: ${a.campo.nombre} tiene ${String(n)} celdas, de [0] a [${String(n - 1)}]. Escribir ahí pisaría memoria que no es del arreglo (comportamiento indefinido).`,
+              [],
+              [
+                {
+                  tipo: 'desbordamiento',
+                  objetivo: a.campo.id,
+                  texto: `desbordamiento: ${porque}.`,
+                },
+              ],
+            );
+            break;
+          }
+          celda.valor = { tipo: 'entero', n: valor };
+          const dir = a.campo.dir + indice * DIRECCIONES.bytesEntero;
+          registrar(
+            op.linea,
+            `${a.texto}[${String(indice)}], en ${hex(dir)}, ahora vale ${String(valor)}.`,
+            [celda.id],
+          );
+          break;
+        }
         const e = elementoApuntado(op.puntero, op.indice, 'escribe', donde);
         const valor = comprobarEntero(op.valor, donde);
         e.celda.valor = { tipo: 'entero', n: valor };
@@ -1639,6 +1974,103 @@ function ejecutar(escenario: Escenario): Paso[] {
     }
   });
   return pasos;
+}
+
+// ---------------------------------------------------------------------------
+// Arreglo dentro de un objeto: marcadores, celdas fuera y notas (DESIGN.md §5,
+// «Estados del simulador de memoria»). Se calculan en cada paso a partir de los
+// campos int que pide la vista: el escenario solo escribe tope, frente o fin.
+
+/** «[3]», «[3] y [4]», «[2] a [4]» o «[0] a [2], [4] y [5]». */
+function textoDeIndices(indices: readonly number[]): string {
+  const grupos: [number, number][] = [];
+  for (const i of indices) {
+    const ultimo = grupos.at(-1);
+    if (ultimo?.[1] === i - 1) ultimo[1] = i;
+    else grupos.push([i, i]);
+  }
+  // Un grupo de tres o más es un rango; uno de dos se nombra celda a celda (sin «y» dentro de otro «y»).
+  return enumerar(
+    grupos.flatMap(([a, b]) =>
+      b - a >= 2
+        ? [`[${String(a)}] a [${String(b)}]`]
+        : a === b
+          ? [`[${String(a)}]`]
+          : [`[${String(a)}]`, `[${String(b)}]`],
+    ),
+  );
+}
+
+/** «a», «a y b», «a, b y c». */
+function enumerar(partes: readonly string[]): string {
+  if (partes.length <= 1) return partes.join('');
+  return `${partes.slice(0, -1).join(', ')} y ${partes.at(-1) ?? ''}`;
+}
+
+/** El valor de un campo int del objeto (undefined si no existe o no tiene valor). */
+function enteroDeCampo(campos: readonly CampoObjetoMut[], nombre: string): number | undefined {
+  const c = campos.find((x) => x.nombre === nombre);
+  if (c === undefined || esArregloMut(c) || c.valor.tipo !== 'entero') return undefined;
+  return c.valor.sinIniciar === true ? undefined : c.valor.n;
+}
+
+/** Qué celdas cuentan según la vista (las demás quedan fuera). */
+function celdasDentro(
+  vista: VistaArreglo,
+  n: number,
+  campos: readonly CampoObjetoMut[],
+): Set<number> {
+  const dentro = new Set<number>();
+  if (vista === 'pila') {
+    const tope = Math.min(enteroDeCampo(campos, 'tope') ?? -1, n - 1);
+    for (let k = 0; k <= tope; k += 1) dentro.add(k);
+  } else if (vista === 'cola') {
+    const frente = Math.max(enteroDeCampo(campos, 'frente') ?? 0, 0);
+    const fin = Math.min(enteroDeCampo(campos, 'fin') ?? -1, n - 1);
+    for (let k = frente; k <= fin; k += 1) dentro.add(k);
+  } else {
+    const frente = enteroDeCampo(campos, 'frente') ?? -1;
+    const cantidad = Math.min(enteroDeCampo(campos, 'cantidad') ?? 0, n);
+    if (frente >= 0 && frente < n) {
+      for (let j = 0; j < cantidad; j += 1) dentro.add((frente + j) % n);
+    }
+  }
+  return dentro;
+}
+
+/** Copia inmutable de un arreglo dentro de un objeto, con lo que dice su vista en este paso. */
+function fotoDeArreglo(c: CampoArregloMut, campos: readonly CampoObjetoMut[]): CampoArreglo {
+  const n = c.celdas.length;
+  const celdas = c.celdas.map((x) => ({ ...x }));
+  if (c.vista === undefined)
+    return { id: c.id, nombre: c.nombre, tipo: c.tipo, celdas, marcas: [], fuera: [], notas: [] };
+  const vista = c.vista;
+  const marcas = CAMPOS_DE_VISTA[vista]
+    .filter((nombre) => nombre !== 'cantidad')
+    .flatMap((nombre) => {
+      const indice = enteroDeCampo(campos, nombre);
+      return indice !== undefined && indice >= 0 && indice < n ? [{ nombre, indice }] : [];
+    });
+  const dentro = celdasDentro(vista, n, campos);
+  const fuera = c.celdas.map((_, k) => k).filter((k) => !dentro.has(k));
+  const notas: string[] = [];
+  if (vista === 'circular') notas.push(`Circular: después de [${String(n - 1)}] sigue [0].`);
+  if (fuera.length > 0) {
+    const estructura = vista === 'pila' ? 'la pila' : 'la cola';
+    const escritos = fuera.flatMap((k) => {
+      const v = c.celdas[k]?.valor;
+      return v?.tipo === 'entero' && v.sinIniciar !== true ? [`el ${String(v.n)}`] : [];
+    });
+    const queda =
+      escritos.length === 0
+        ? ''
+        : escritos.length === 1
+          ? ` (${enumerar(escritos)} sigue escrito; ya no cuenta)`
+          : ` (${enumerar(escritos)} siguen escritos; ya no cuentan)`;
+    const cuales = fuera.length === n ? 'todas, está vacía' : textoDeIndices(fuera);
+    notas.push(`Fuera de ${estructura}: ${cuales}${queda}.`);
+  }
+  return { id: c.id, nombre: c.nombre, tipo: c.tipo, celdas, vista, marcas, fuera, notas };
 }
 
 /** Texto de un valor para mostrarlo («5», «0x120», «NULL»). */
