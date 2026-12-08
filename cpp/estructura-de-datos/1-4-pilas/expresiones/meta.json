@@ -1,0 +1,173 @@
+{
+  "titulo": "Infija a postfija y prefija, y evaluar la postfija",
+  "nivel": "examen",
+  "enunciado": "Escribe la plantilla Pila<T> con nodos (NodoPila<T>) entera en Pila.h y, en Expresion.h y Expresion.cpp, las funciones del conversor y del evaluador. infijaAPostfija lee la infija de izquierda a derecha: los operandos (una letra o un número de 0 a 999) van a la salida; un paréntesis que abre se apila; uno que cierra saca operadores hasta su pareja; un operador saca los de más prioridad y los de igual prioridad salvo con ^, que se asocia por la derecha, y después se apila. infijaAPrefija lee de derecha a izquierda con los paréntesis cambiados, con igual prioridad solo saca el ^ y al final invierte la salida con otra pila. evaluarPostfija apila números y, con cada operador, saca b y después a y apila a op b (división entera; error con división entre cero, exponente fuera de 0..9 o un resultado que pasa de 999 999). infijaValida revisa la infija antes de convertirla. En main.cpp, un menú para convertir y evaluar.",
+  "archivos": ["Pila.h", "Expresion.h", "Expresion.cpp", "main.cpp"],
+  "nucleo": ["prioridad", "infijaAPostfija", "infijaAPrefija", "evaluarPostfija"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Convierte a + b * (c - d), a ^ b ^ c * d y una con números de varias cifras; evalúa 6 2 3 + * 4 - (26) y 2 3 2 ^ ^ (512)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Infijas mal escritas (menos delante, paréntesis cruzados, 4 cifras, () vacío…) y postfijas que fallan (entre cero, faltan o sobran números, pasa de 999 999, exponente 10); -7 / 2 = -3.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de opción, opción 5, sin espacios y con espacios de más, los tres paréntesis, 007 (se escribe 7) y la entrada se acaba antes de la expresión.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Pila",
+        "plantilla": "T",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "tope",
+            "tipo": "NodoPila<T>*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Pila",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Pila",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "apilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "const T&"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desapilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "T&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cima",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "T&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoPila",
+        "plantilla": "T",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "T"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoPila<T>*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoPila",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "const T&"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "T",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoPila<T>*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoPila<T>*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Pila",
+        "hasta": "NodoPila",
+        "rol": "tope",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoPila",
+        "hasta": "NodoPila",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

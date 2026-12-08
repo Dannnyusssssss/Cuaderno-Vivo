@@ -1,0 +1,31 @@
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: a + b * (c - d)
+Postfija: a b c d - * +
+Prefija: + a * b - c d
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: a ^ b ^ c * d
+Postfija: a b c ^ ^ d *
+Prefija: * ^ a ^ b c d
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: 12 + 345 * (6 - 7) / x
+Postfija: 12 345 6 7 - * x / +
+Prefija: + 12 / * 345 - 6 7 x
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 6 2 3 + * 4 -
+Resultado: 26
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 2 3 2 ^ ^
+Resultado: 512
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Fin.

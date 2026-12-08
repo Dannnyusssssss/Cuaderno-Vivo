@@ -1,0 +1,6 @@
+Factorial con la pila de llamadas y con una pila explicita.
+n (de 0 a 6; -1 para salir): factorialRecursivo(4) = 24
+factorialConPila(4) = 24
+n (de 0 a 6; -1 para salir): factorialRecursivo(1) = 1
+factorialConPila(1) = 1
+n (de 0 a 6; -1 para salir): Fin.

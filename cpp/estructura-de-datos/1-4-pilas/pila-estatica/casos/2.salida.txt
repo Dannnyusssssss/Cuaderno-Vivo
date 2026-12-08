@@ -1,0 +1,44 @@
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: Pila (1 de 5, cima primero): 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: Pila (2 de 5, cima primero): 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: Pila (3 de 5, cima primero): 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: Pila (4 de 5, cima primero): 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: Pila (5 de 5, cima primero): 5 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Valor: La pila esta llena: no cabe el 6.
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Sale el 5.
+Pila (4 de 5, cima primero): 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Sale el 4.
+Pila (3 de 5, cima primero): 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Sale el 3.
+Pila (2 de 5, cima primero): 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Sale el 2.
+Pila (1 de 5, cima primero): 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Sale el 1.
+Pila (0 de 5, cima primero): (vacia)
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: La pila esta vacia: no hay nada que desapilar.
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  0. Salir
+Opcion: Fin.

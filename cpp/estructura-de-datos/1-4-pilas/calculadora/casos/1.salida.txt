@@ -1,0 +1,22 @@
+Calculadora: parentesis, postfija y resultado con pilas.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: (2 + 3) * 4
+Parentesis: balanceados.
+Postfija: 2 3 + 4 *
+Resultado: 20
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: { 100 - [ 6 * (2 + 3) ] } / 7
+Parentesis: balanceados.
+Postfija: 100 6 2 3 + * - 7 /
+Resultado: 10
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 2 ^ 3 ^ 2
+Parentesis: balanceados.
+Postfija: 2 3 2 ^ ^
+Resultado: 512
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Fin.

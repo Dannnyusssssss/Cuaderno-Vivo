@@ -1,0 +1,29 @@
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (1 nodo, cima primero): 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (2 nodos, cima primero): 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (3 nodos, cima primero): 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (4 nodos, cima primero): 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (5 nodos, cima primero): 5 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (6 nodos, cima primero): 6 5 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Pila (6 nodos, cima primero): 6 5 4 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 5.
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: 
+No hay mas datos.

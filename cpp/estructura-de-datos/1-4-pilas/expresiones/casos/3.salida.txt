@@ -1,0 +1,31 @@
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 2.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida:   a+b*c-d  
+Postfija: a b c * + d -
+Prefija: - + a * b c d
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: {a * [b + (c - d)]} ^ 2
+Postfija: a b c d - + * 2 ^
+Prefija: ^ * a + b - c d 2
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: 007 * (1 + 02)
+Postfija: 7 1 2 + *
+Prefija: * 7 + 1 2
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida:    7   2 /  
+Resultado: 3
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+No hay mas datos.

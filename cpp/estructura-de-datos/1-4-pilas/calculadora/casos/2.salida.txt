@@ -1,0 +1,83 @@
+Calculadora: parentesis, postfija y resultado con pilas.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: ( [ 2 + 3 ) ]
+Parentesis: ')' no cierra a '[': estan cruzados.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: (2 + 3
+Parentesis: falta cerrar '('.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 2 + * 3
+Parentesis: balanceados.
+Error: falta un operando antes de '*' (posicion 5).
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 8 / (4 - 4)
+Parentesis: balanceados.
+Postfija: 8 4 4 - /
+Error: no se puede dividir entre cero.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: a + 1
+Parentesis: balanceados.
+Postfija: a 1 +
+Error: 'a' (posicion 1) no es un numero ni un operador.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 999 * 999 + 999 * 2
+Parentesis: balanceados.
+Postfija: 999 999 * 999 2 * +
+Resultado: 999999
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 999 * 999 + 999 * 3
+Parentesis: balanceados.
+Postfija: 999 999 * 999 3 * +
+Error: 998001 + 2997 pasa de 999999.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 2 ^ 10
+Parentesis: balanceados.
+Postfija: 2 10 ^
+Error: el exponente va de 0 a 9.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 0 - 7 / 2
+Parentesis: balanceados.
+Postfija: 0 7 2 / -
+Resultado: -3
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 12345 + 1
+Parentesis: balanceados.
+Error: el numero de la posicion 1 tiene mas de 3 cifras (van de 0 a 999).
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 
+Parentesis: escribe una expresion.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 0 ^ 0
+Parentesis: balanceados.
+Postfija: 0 0 ^
+Resultado: 1
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1
+Parentesis: balanceados.
+Error: tiene mas de 30 simbolos.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 1	+ 2
+Parentesis: el caracter de la posicion 2 no se admite.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+Expresion leida: 10+10+10+10+10+10+10+10+10+10+10+10+10+10+10
+Parentesis: balanceados.
+Postfija: 10 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 +
+Error: la postfija tiene mas de 60 caracteres.
+
+Expresion con numeros de 0 a 999 (hasta 60 caracteres; fin para salir):
+No hay mas datos.

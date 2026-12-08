@@ -1,0 +1,85 @@
+{
+  "titulo": "Factorial con una pila explícita",
+  "nivel": "intermedio",
+  "enunciado": "Usa la clase PilaEstatica de 1.4.1 (5 lugares) y escribe en Factorial.h y Factorial.cpp dos funciones que calculan n! para n de 0 a MAX_N (6) y devuelven -1 fuera de ese rango: factorialRecursivo, que se llama a sí misma (cada llamada apila su marco en la pila de llamadas), y factorialConPila, que hace lo mismo con una pila explícita: en la bajada apila n, n - 1, ..., 2 y en la subida desapila y multiplica. En main.cpp, lee n hasta -1 y muestra los dos resultados.",
+  "archivos": ["PilaEstatica.h", "PilaEstatica.cpp", "Factorial.h", "Factorial.cpp", "main.cpp"],
+  "nucleo": ["factorialRecursivo", "factorialConPila"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "4! = 24 y 1! = 1 con las dos funciones."
+    },
+    {
+      "id": "2",
+      "descripcion": "0! = 1, 6! = 720 (la pila llena con 6, 5, 4, 3 y 2), 7 y -5 fuera de rango, y 2! = 2.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, 3! = 6 y la entrada se acaba.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "PilaEstatica",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "datos", "tipo": "int[MAX_PILA]" },
+          { "visibilidad": "-", "nombre": "tope", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "PilaEstatica", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLlena",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "apilar",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desapilar",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cima",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

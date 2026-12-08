@@ -1,0 +1,136 @@
+{
+  "titulo": "PilaDinamica: apilar y desapilar con nodos",
+  "nivel": "intermedio",
+  "enunciado": "Escribe la clase Nodo (un dato y un puntero al siguiente) y la clase PilaDinamica (tope, que apunta al nodo de la cima, y cantidad), cada una en su .h y su .cpp. apilar crea un nodo, lo engancha sobre la cima y lo vuelve la cima; desapilar guarda la cima en aux, deja su dato en el parámetro por referencia, baja tope al siguiente y libera aux (false si está vacía). También cima, estaVacia, getCantidad, vaciar y mostrar, que escribe de la cima al fondo: 3 8 5; el destructor libera todos los nodos. En main.cpp, un menú para apilar, desapilar, ver la cima, mostrar y vaciar.",
+  "archivos": ["Nodo.h", "Nodo.cpp", "PilaDinamica.h", "PilaDinamica.cpp", "main.cpp"],
+  "nucleo": ["Nodo", "PilaDinamica"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Apila 5, 8 y 3; la cima es 3; desapila el 3 y el 8; apila el 7; muestra 7 5."
+    },
+    {
+      "id": "2",
+      "descripcion": "Un solo nodo: apila el 4 y lo desapila; desapilar y ver la cima en la pila vacía; apila 1, 2 y 3 y vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Más de 5 datos (la dinámica no se llena), texto en vez de número, opción 6 y la entrada se acaba en medio con nodos en la pila.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "PilaDinamica",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "tope", "tipo": "Nodo*" },
+          { "visibilidad": "-", "nombre": "cantidad", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "PilaDinamica", "parametros": [] },
+          { "visibilidad": "+", "nombre": "~PilaDinamica", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "apilar",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desapilar",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cima",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          { "visibilidad": "+", "nombre": "vaciar", "parametros": [], "retorno": "void" },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "dato", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "sig", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [{ "nombre": "siguiente", "tipo": "Nodo*" }],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "PilaDinamica",
+        "hasta": "Nodo",
+        "rol": "tope",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

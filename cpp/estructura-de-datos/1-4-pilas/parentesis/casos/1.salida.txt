@@ -1,0 +1,20 @@
+Revisa si los parentesis ( ) [ ] { } estan balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: { a * [ b + (c - d) ] }
+Balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: (a + b) * (c - d)
+Balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: ( [ ) ]
+No balanceados: ')' no cierra a '[': estan cruzados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: ( ( a + b )
+No balanceados: falta cerrar '('.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Fin.

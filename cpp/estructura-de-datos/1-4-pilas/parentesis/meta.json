@@ -1,0 +1,173 @@
+{
+  "titulo": "Verificador de paréntesis balanceados",
+  "nivel": "basico",
+  "enunciado": "Usa la plantilla Pila<T> de 1.4.3 (Pila.h) y escribe en Parentesis.h y Parentesis.cpp la función balanceados: recorre el texto, salta letras, números y operadores, apila cada paréntesis que abre ( [ { y, con cada uno que cierra, desapila y comprueba que sea su pareja. Falla, con el motivo, si uno cierra y no hay nada abierto, si están cruzados (como en ( [ ) ]) o si al final la pila no queda vacía. En main.cpp, lee expresiones hasta fin y dice si están balanceados.",
+  "archivos": ["Pila.h", "Parentesis.h", "Parentesis.cpp", "main.cpp"],
+  "nucleo": ["balanceados"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "{ a * [ b + (c - d) ] } y (a + b) * (c - d) balanceados; ( [ ) ] cruzados; ( ( a + b ) sin cerrar."
+    },
+    {
+      "id": "2",
+      "descripcion": "Sin paréntesis, uno que cierra sin abrir, 11 abiertos a la vez, {[()]}{[()]}, solo espacios, un % y (a + b]; la entrada se acaba sin fin.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Un solo par de corchetes y la entrada se acaba sin fin.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Pila",
+        "plantilla": "T",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "tope",
+            "tipo": "NodoPila<T>*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Pila",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Pila",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "apilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "const T&"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desapilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "T&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cima",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "T&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoPila",
+        "plantilla": "T",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "T"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoPila<T>*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoPila",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "const T&"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "T",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoPila<T>*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoPila<T>*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Pila",
+        "hasta": "NodoPila",
+        "rol": "tope",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoPila",
+        "hasta": "NodoPila",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

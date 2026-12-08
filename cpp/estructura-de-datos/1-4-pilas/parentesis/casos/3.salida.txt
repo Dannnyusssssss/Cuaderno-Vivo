@@ -1,0 +1,8 @@
+Revisa si los parentesis ( ) [ ] { } estan balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: [x]
+Balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+No hay mas datos.

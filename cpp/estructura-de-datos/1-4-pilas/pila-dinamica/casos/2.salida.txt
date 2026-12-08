@@ -1,0 +1,28 @@
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (1 nodo, cima primero): 4
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 4.
+Pila (0 nodos, cima primero): (vacia)
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: La pila esta vacia: no hay nada que desapilar.
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: La pila esta vacia: no tiene cima.
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (1 nodo, cima primero): 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (2 nodos, cima primero): 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Pila (3 nodos, cima primero): 3 2 1
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Pila (0 nodos, cima primero): (vacia)
+
+1. Apilar  2. Desapilar  3. Ver la cima  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Fin.

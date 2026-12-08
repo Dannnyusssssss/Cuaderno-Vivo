@@ -1,0 +1,78 @@
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: a +
+Error: falta un operando al final.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: -5 + 3
+Error: falta un operando antes de '-' (posicion 1): sin menos delante de un numero, escribe (0 - 5).
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: (a + b]
+Error: ']' (posicion 7) no cierra a '('.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: a + b)
+Error: ')' (posicion 6) cierra y no hay nada abierto.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: 1234 + 1
+Error: el numero de la posicion 1 tiene mas de 3 cifras (van de 0 a 999).
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: ()
+Error: falta un operando antes de ')' (posicion 2).
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Infija con letras o numeros (hasta 60 caracteres):
+Infija leida: a b
+Error: falta un operador antes de 'b' (posicion 3).
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 8 4 4 - /
+Error: no se puede dividir entre cero.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 6 2
+Error: sobran numeros: falta un operador.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: +
+Error: '+' (posicion 1) necesita dos numeros: falta un numero antes.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 999 999 *
+Resultado: 998001
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 999 999 * 2 *
+Error: 998001 * 2 pasa de 999999.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 2 10 ^
+Error: el exponente va de 0 a 9.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 0 7 - 2 /
+Resultado: -3
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Postfija con numeros separados por espacios (hasta 60 caracteres):
+Postfija leida: 6 a +
+Error: 'a' (posicion 3) no es un numero ni un operador.
+
+1. Convertir una infija a postfija y prefija  2. Evaluar una postfija  0. Salir
+Opcion: Fin.

@@ -1,0 +1,6 @@
+Factorial con la pila de llamadas y con una pila explicita.
+n (de 0 a 6; -1 para salir): Entrada invalida: escribe un numero entero.
+n (de 0 a 6; -1 para salir): factorialRecursivo(3) = 6
+factorialConPila(3) = 6
+n (de 0 a 6; -1 para salir): 
+No hay mas datos.

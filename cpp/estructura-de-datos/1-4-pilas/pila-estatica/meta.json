@@ -1,0 +1,112 @@
+{
+  "titulo": "PilaEstatica: apilar y desapilar en un arreglo",
+  "nivel": "basico",
+  "enunciado": "Escribe la clase PilaEstatica en PilaEstatica.h y PilaEstatica.cpp: un arreglo estático datos de MAX_PILA (5) enteros dentro del objeto y tope, el índice de la cima (-1 si está vacía). apilar sube tope y escribe en esa celda (false si está llena); desapilar deja la cima en su parámetro por referencia y baja tope (false si está vacía): el dato sigue escrito, pero ya no cuenta. También cima, estaVacia, estaLlena, getCantidad y mostrar, que escribe de la cima al fondo: 3 8 5. En main.cpp, un menú para apilar, desapilar, ver la cima y mostrar.",
+  "archivos": ["PilaEstatica.h", "PilaEstatica.cpp", "main.cpp"],
+  "nucleo": ["PilaEstatica"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Apila 5, 8 y 3; la cima es 3; desapila el 3 y apila el 7; muestra 7 8 5."
+    },
+    {
+      "id": "2",
+      "descripcion": "Llena los 5 lugares y el sexto no entra; desapila los 5 y desapilar otra vez avisa que está vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Cima, mostrar y desapilar con la pila vacía, texto en vez de número, opción 9 y la entrada se acaba en medio.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "PilaEstatica",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "datos",
+            "tipo": "int[MAX_PILA]"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "tope",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "PilaEstatica",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLlena",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "apilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desapilar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cima",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

@@ -1,0 +1,32 @@
+Revisa si los parentesis ( ) [ ] { } estan balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: a + b
+Balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: )
+No balanceados: ')' (posicion 1) cierra y no hay nada abierto.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: ((((((((((( a )))))))))))
+No balanceados: tiene mas de 10 parentesis abiertos a la vez.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: {[()]}{[()]}
+Balanceados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido:    
+No balanceados: escribe una expresion.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: 2 % 3
+No balanceados: el caracter de la posicion 3 no se admite.
+
+Expresion (hasta 60 caracteres; fin para salir):
+Texto leido: (a + b]
+No balanceados: ']' no cierra a '(': estan cruzados.
+
+Expresion (hasta 60 caracteres; fin para salir):
+No hay mas datos.
