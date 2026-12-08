@@ -91,6 +91,30 @@ import {
   escenarioRecorrerConNull,
   escenarioSinAnt,
 } from './listas.ts';
+import {
+  CODIGO_APILAR_DINAMICA,
+  CODIGO_APILAR_ESTATICA,
+  CODIGO_DESAPILAR_DINAMICA,
+  CODIGO_DESAPILAR_ESTATICA,
+  CODIGO_FACTORIAL_CON_PILA,
+  CODIGO_FACTORIAL_RECURSIVO,
+  CODIGO_SIN_ESTA_LLENA,
+  CODIGO_TOPE_ANTES_QUE_AUX,
+  DATOS_FACTORIAL_PILA,
+  DATOS_PILA_APILAR,
+  DATOS_PILA_DESAPILAR,
+  PAUSAS_DESAPILAR_DINAMICA,
+  PAUSAS_DESAPILAR_ESTATICA,
+  PAUSAS_FACTORIAL_CON_PILA,
+  escenarioApilarDinamica,
+  escenarioApilarEstatica,
+  escenarioDesapilarDinamica,
+  escenarioDesapilarEstatica,
+  escenarioFactorialConPila,
+  escenarioFactorialRecursivo,
+  escenarioSinEstaLlena,
+  escenarioTopeAntesQueAux,
+} from './pilas.ts';
 
 /**
  * Tramo de relleno de un código de archivo (lectura y validación de datos con
@@ -416,6 +440,78 @@ export const ESCENARIOS_MEMORIA = {
         titulo: '¿Y si la recorro esperando NULL?',
         codigo: { tipo: 'trampa', lineas: CODIGO_RECORRER_CON_NULL },
         construir: () => escenarioRecorrerConNull(),
+      },
+    ],
+  },
+  'pila-estatica': {
+    titulo: 'La pila estática en la memoria: el arreglo y tope',
+    variantes: [
+      {
+        id: 'apilar',
+        titulo: 'apilar(valor)',
+        codigo: { tipo: 'archivo', ...CODIGO_APILAR_ESTATICA },
+        datos: DATOS_PILA_APILAR,
+        construir: escenarioApilarEstatica,
+      },
+      {
+        id: 'desapilar',
+        titulo: 'desapilar(x)',
+        codigo: { tipo: 'archivo', ...CODIGO_DESAPILAR_ESTATICA },
+        datos: DATOS_PILA_DESAPILAR,
+        pausas: PAUSAS_DESAPILAR_ESTATICA,
+        construir: escenarioDesapilarEstatica,
+      },
+      {
+        id: 'sin-esta-llena',
+        titulo: '¿Y si apilo sin mirar si está llena?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_SIN_ESTA_LLENA },
+        construir: () => escenarioSinEstaLlena(),
+      },
+    ],
+  },
+  'pila-dinamica': {
+    titulo: 'La pila dinámica en la memoria: nodos y tope',
+    variantes: [
+      {
+        id: 'apilar',
+        titulo: 'apilar(valor)',
+        codigo: { tipo: 'archivo', ...CODIGO_APILAR_DINAMICA },
+        datos: DATOS_PILA_APILAR,
+        construir: escenarioApilarDinamica,
+      },
+      {
+        id: 'desapilar',
+        titulo: 'desapilar(x)',
+        codigo: { tipo: 'archivo', ...CODIGO_DESAPILAR_DINAMICA },
+        datos: DATOS_PILA_DESAPILAR,
+        pausas: PAUSAS_DESAPILAR_DINAMICA,
+        construir: escenarioDesapilarDinamica,
+      },
+      {
+        id: 'tope-antes-que-aux',
+        titulo: '¿Y si muevo tope antes de guardar aux?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_TOPE_ANTES_QUE_AUX },
+        construir: () => escenarioTopeAntesQueAux(),
+      },
+    ],
+  },
+  'factorial-pila': {
+    titulo: 'Factorial: la pila de llamadas junto a una pila explícita',
+    variantes: [
+      {
+        id: 'recursivo',
+        titulo: 'factorialRecursivo(n)',
+        codigo: { tipo: 'archivo', ...CODIGO_FACTORIAL_RECURSIVO },
+        datos: DATOS_FACTORIAL_PILA,
+        construir: escenarioFactorialRecursivo,
+      },
+      {
+        id: 'con-pila',
+        titulo: 'factorialConPila(n)',
+        codigo: { tipo: 'archivo', ...CODIGO_FACTORIAL_CON_PILA },
+        datos: DATOS_FACTORIAL_PILA,
+        pausas: PAUSAS_FACTORIAL_CON_PILA,
+        construir: escenarioFactorialConPila,
       },
     ],
   },

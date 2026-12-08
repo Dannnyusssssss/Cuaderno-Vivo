@@ -23,6 +23,8 @@ const CON_VARIANTE_C = new Set([
   'lista-circular:insertar-final',
   'lista-circular:eliminar-inicio',
   'lista-circular:recorrer-con-null',
+  // 1.4: el nodo nuevo de apilar se crea después de la cima y apunta a ella.
+  'pila-dinamica:apilar',
 ]);
 
 type Variante = (typeof ESCENARIOS_MEMORIA)[keyof typeof ESCENARIOS_MEMORIA]['variantes'][number];

@@ -265,6 +265,8 @@ describe('los escenarios sin recursión no cambian', () => {
       // La pila de la 1.2 es justamente la recursión (tests/escenarios-unidad12.test.ts).
       if (nombre === 'pila-recursion') continue;
       for (const v of def.variantes) {
+        // factorialRecursivo de la 1.4 también es recursión (tests/escenarios-unidad14.test.ts).
+        if (nombre === 'factorial-pila' && v.id === 'recursivo') continue;
         const datos = 'datos' in v ? v.datos.porDefecto : [];
         const pasos = generarPasos(v.construir(datos));
         for (const p of pasos) {

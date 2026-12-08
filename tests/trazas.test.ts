@@ -13,6 +13,7 @@ import { LINEAS_ARREGLO_COPIA } from '../src/engines/escenarios/arreglo-copia.ts
 import { LINEAS_VECTOR } from '../src/engines/escenarios/tda.ts';
 import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
 import { LINEAS_LISTA_DOBLE, LINEAS_LISTA_SIMPLE } from '../src/engines/escenarios/listas.ts';
+import { LINEAS_FACTORIAL_PILA } from '../src/engines/escenarios/pilas.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
@@ -25,6 +26,7 @@ import {
   TRAZAS,
   valoresDelBloque,
   type DefinicionTraza,
+  type DefinicionTrazaExpresion,
 } from '../src/engines/trazas/index.ts';
 import { fichasTraza, revisarTraza, sinNullFinal } from '../src/lib/practica.ts';
 import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
@@ -117,6 +119,15 @@ describe('respuestas calculadas por el motor', () => {
     ]);
   });
 
+  it('la traza de factorial con pila de la 1.4: cada respuesta sale del motor', () => {
+    // Tres respuestas distintas: si dos preguntas leyeran la misma variable, se notaría.
+    expect(prepararTraza('factorial-con-pila').preguntas.map((p) => p.esperada)).toEqual([
+      '1',
+      '2',
+      '6',
+    ]);
+  });
+
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
     const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
       'nodo-cadena': LINEAS_NODO_CADENA,
@@ -126,8 +137,13 @@ describe('respuestas calculadas por el motor', () => {
       'pila-recursion': TEXTO_LINEAS_RECURSION.cpp,
       'lista-simple': LINEAS_LISTA_SIMPLE,
       'lista-doble': LINEAS_LISTA_DOBLE,
+      'factorial-pila': LINEAS_FACTORIAL_PILA,
     };
-    for (const [id, def] of Object.entries(TRAZAS)) {
+    // Las trazas de expresión no tienen escenario de memoria (tests/trazas-expresion.test.ts).
+    const todas: [string, DefinicionTraza | DefinicionTrazaExpresion][] = Object.entries(TRAZAS);
+    const deMemoria = todas.filter((e): e is [string, DefinicionTraza] => 'escenario' in e[1]);
+    expect(deMemoria.length).toBeGreaterThanOrEqual(8);
+    for (const [id, def] of deMemoria) {
       const lineas = lineasDe[def.escenario];
       if (lineas === undefined) throw new Error(`${id}: escenario sin tabla de líneas en el test`);
       for (const p of def.preguntas) {

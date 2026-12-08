@@ -124,7 +124,7 @@ describe('pausas del registro de escenarios', () => {
     ),
   );
 
-  it('los escenarios aprobados tienen sus pausas (tres, o dos en factorial), y ningún otro', () => {
+  it('los escenarios aprobados tienen sus pausas (tres; dos en factorial y en las pilas de la 1.4), y ningún otro', () => {
     expect(conPausas.map((c) => [c.id, c.v.pausas?.length])).toEqual([
       ['nodo-cadena/correcto', 3],
       ['memoria-basica/correcto', 3],
@@ -133,6 +133,10 @@ describe('pausas del registro de escenarios', () => {
       // Solo dos líneas de factorial se ejecutan con cualquier n (con 0 o 1 no hay vuelta).
       ['pila-recursion/factorial', 2],
       ['lista-simple/insertar-posicion', 3],
+      // 1.4: dos por variante (desapilar en las dos pilas; factorialConPila con cualquier n).
+      ['pila-estatica/desapilar', 2],
+      ['pila-dinamica/desapilar', 2],
+      ['factorial-pila/con-pila', 2],
     ]);
   });
 

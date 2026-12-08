@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   prepararDefinicionExpresion,
+  TRAZAS,
   type DefinicionTrazaExpresion,
   type PreguntaTrazaExpresion,
 } from '../src/engines/trazas/index.ts';
@@ -340,5 +341,21 @@ describe('isla y componente: la traza de expresión llega a revisarTraza', () =>
   });
   it('la respuesta de símbolos va entre comillas en «Ver la respuesta»', () => {
     expect(componente).toContain('p.expresion ? `«${p.respuesta}»` : p.respuesta');
+  });
+});
+
+describe('trazas de expresión registradas', () => {
+  it('cada pregunta de pila de una prefija avisa en la pista que los paréntesis se leen cambiados', () => {
+    let vistas = 0;
+    for (const def of Object.values(TRAZAS)) {
+      if ('escenario' in def) continue;
+      for (const p of def.preguntas) {
+        if (p.consulta.tarea === 'prefija' && 'simbolo' in p.consulta) {
+          vistas += 1;
+          expect(p.pista).toMatch(/cambiad/);
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThanOrEqual(1);
   });
 });

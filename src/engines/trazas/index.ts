@@ -609,6 +609,178 @@ export const TRAZAS = {
       },
     ],
   },
+  'factorial-con-pila': {
+    titulo: 'Traza a mano: 4! con una pila explícita',
+    escenario: 'factorial-pila',
+    variante: 'con-pila',
+    datos: [4],
+    guia: {
+      anotar: [
+        'En el marco de factorialConPila: n, resultado y valor; y la caja de pila con sus 5 celdas (datos[0] a datos[4]) y tope.',
+        'Debajo de las celdas, el índice de cada una; tope empieza en -1.',
+      ],
+      marcar: [
+        'Al apilar, sube tope una celda y escribe el número en ella; marca la cima con una flecha.',
+        'Al desapilar, baja tope y tacha la celda con una raya suave: el número sigue escrito, pero ya no cuenta.',
+      ],
+      comprobaciones: [
+        'Al terminar la bajada, la cima es el 2: es el último que entró.',
+        'Al terminar la subida, tope vuelve a -1 y resultado es 4 · 3 · 2 = 24.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 24,
+        vez: 2,
+        consulta: { tipo: 'valor', variable: 'pila.tope' },
+        pista:
+          'tope empieza en -1 y cada pila.apilar lo sube una vez: después de apilar el 4 y el 3 vale 1, el índice de la celda del 3.',
+        errores: [
+          {
+            respuesta: '2',
+            significa:
+              'Ese es cuántos datos hay. tope es el índice de la cima, y los índices empiezan en 0. Corrige: tope = cantidad - 1.',
+          },
+          {
+            respuesta: '-1',
+            significa:
+              'Ese es tope con la pila vacía, antes de apilar. Corrige: súbelo una vez por cada apilar.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 30,
+        consulta: { tipo: 'valor', variable: 'valor' },
+        pista:
+          'El primer desapilar saca la cima: el 2, el último que entró. Sale primero lo último, como vuelve primero la última llamada recursiva.',
+        errores: [
+          {
+            respuesta: '4',
+            significa:
+              'El 4 fue el primero en entrar: está en el fondo y sale último. Corrige: una pila saca primero la cima.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 31,
+        vez: 2,
+        consulta: { tipo: 'valor', variable: 'resultado' },
+        pista:
+          'resultado empieza en 1 y en cada vuelta se multiplica por lo que sale: 1 · 2 = 2 y después 2 · 3 = 6.',
+        errores: [
+          {
+            respuesta: '24',
+            significa:
+              'Ese es el resultado final, tras la tercera vuelta. Corrige: la pregunta es en la segunda; todavía falta el 4.',
+          },
+          {
+            respuesta: '12',
+            significa:
+              'Multiplicaste 4 · 3: tomaste los números en el orden en que entraron. Corrige: salen al revés, primero el 2 y después el 3.',
+          },
+        ],
+      },
+    ],
+  },
+  expresion: {
+    titulo: 'Traza a mano: a * (b + c) - d a postfija y a prefija',
+    codigo: {
+      tipo: 'archivo',
+      ejercicio: 'estructura-de-datos/1-4-pilas/expresiones',
+      archivo: 'Expresion.cpp',
+      desde: 169,
+      hasta: 264,
+    },
+    guia: {
+      anotar: [
+        'Tres columnas: el símbolo que se lee, la pila de operadores (del fondo a la cima) y la salida.',
+        'Para la prefija, escribe antes la expresión al revés: d - ( c + b ) * a, con cada paréntesis cambiado por el otro.',
+      ],
+      marcar: [
+        'Cuando un operador saca a otro de la pila, táchalo en la pila y escríbelo en la salida.',
+        'Un paréntesis que cierra saca todo hasta su pareja; los dos paréntesis se tachan y nunca van a la salida.',
+      ],
+      comprobaciones: [
+        'Al final la pila queda vacía y la salida tiene todas las letras y todos los operadores, sin paréntesis.',
+        'En la postfija las letras quedan en el mismo orden que en la infija: a, b, c, d.',
+      ],
+    },
+    preguntas: [
+      {
+        consulta: {
+          tipo: 'expresion',
+          tarea: 'postfija',
+          expresion: 'a * (b + c) - d',
+          simbolo: 5,
+        },
+        pista:
+          'El ( se apiló encima del *, y dentro de un paréntesis no se saca nada: el + se apila encima del (.',
+        errores: [
+          {
+            respuesta: '* +',
+            significa:
+              'Falta el (: también va a la pila y se queda hasta que llega su ). Corrige: el + queda encima del (.',
+          },
+          {
+            respuesta: '+',
+            significa:
+              'El + no saca al * porque entre los dos está el (: dentro de un paréntesis no sale nada. Corrige: deja el * y el ( debajo.',
+          },
+        ],
+      },
+      {
+        consulta: { tipo: 'expresion', tarea: 'postfija', expresion: 'a * (b + c) - d' },
+        pista:
+          'El ) saca el +; el - saca al *, que tiene más prioridad; al final sale el -. Queda a b c + * d -.',
+        errores: [
+          {
+            respuesta: 'a b c + d - *',
+            significa:
+              'El * salió al final: cuando llega el -, el * de la cima tiene más prioridad y sale antes de apilar el -.',
+          },
+          {
+            respuesta: 'a b + c * d -',
+            significa:
+              'Se ignoró el paréntesis: b + c va junto y se calcula antes de multiplicar. Corrige: el + sale cuando llega el ).',
+          },
+        ],
+      },
+      {
+        consulta: {
+          tipo: 'expresion',
+          tarea: 'prefija',
+          expresion: 'a * (b + c) - d',
+          simbolo: 3,
+        },
+        pista:
+          'Al leer de derecha a izquierda, los paréntesis se leen cambiados: el ) hace de ( y se apila encima del -. En la pila nunca hay un ).',
+        errores: [
+          {
+            respuesta: '- )',
+            significa:
+              'Al leer al revés, el ) se apila como (: hace de paréntesis que abre. Corrige: escribe ( encima del -.',
+          },
+          {
+            respuesta: '-',
+            significa:
+              'El ) también entra en la pila (cambiado por un (). Corrige: queda encima del -.',
+          },
+        ],
+      },
+      {
+        consulta: { tipo: 'expresion', tarea: 'prefija', expresion: 'a * (b + c) - d' },
+        pista:
+          'Al revés la salida queda d c b + a * -; invertida, - * a + b c d. El operador va antes de sus dos operandos.',
+        errores: [
+          {
+            respuesta: 'd c b + a * -',
+            significa:
+              'Esa es la salida antes de invertirla. Corrige: el último paso de la prefija es leerla al revés.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza | DefinicionTrazaExpresion>;
 
 export type IdTraza = keyof typeof TRAZAS;
