@@ -8,6 +8,7 @@ import type { DefinicionEstudioUml } from '../../lib/estudio-uml.ts';
 import { ESTUDIO_ARREGLO_CPP } from './arreglo-cpp.ts';
 import { ESTUDIO_ARREGLO_H } from './arreglo-h.ts';
 import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
+import { ESTUDIO_FACTORIAL_CPP } from './factorial-cpp.ts';
 import { ESTUDIO_LISTA_CIRCULAR_CPP } from './lista-circular-cpp.ts';
 import { ESTUDIO_LISTA_DOBLE_CPP } from './lista-doble-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_CPP } from './lista-simple-cpp.ts';
@@ -17,6 +18,11 @@ import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
 import { ESTUDIO_NODO_MAIN } from './nodo-main.ts';
 import { ESTUDIO_NODO_UML } from './nodo-uml.ts';
+import { ESTUDIO_PARENTESIS_CPP } from './parentesis-cpp.ts';
+import { ESTUDIO_PILA_DINAMICA_CPP } from './pila-dinamica-cpp.ts';
+import { ESTUDIO_PILA_ESTATICA_CPP } from './pila-estatica-cpp.ts';
+import { ESTUDIO_PILA_ESTATICA_H } from './pila-estatica-h.ts';
+import { ESTUDIO_PILA_H } from './pila-h.ts';
 import { ESTUDIO_POLINOMIO_CPP } from './polinomio-cpp.ts';
 
 export type DefinicionEstudio = DefinicionEstudioCodigo | DefinicionEstudioUml;
@@ -35,6 +41,12 @@ export const ESTUDIOS = {
   'lista-doble-cpp': ESTUDIO_LISTA_DOBLE_CPP,
   'lista-circular-cpp': ESTUDIO_LISTA_CIRCULAR_CPP,
   'polinomio-cpp': ESTUDIO_POLINOMIO_CPP,
+  'pila-estatica-h': ESTUDIO_PILA_ESTATICA_H,
+  'pila-estatica-cpp': ESTUDIO_PILA_ESTATICA_CPP,
+  'pila-dinamica-cpp': ESTUDIO_PILA_DINAMICA_CPP,
+  'pila-h': ESTUDIO_PILA_H,
+  'factorial-cpp': ESTUDIO_FACTORIAL_CPP,
+  'parentesis-cpp': ESTUDIO_PARENTESIS_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;

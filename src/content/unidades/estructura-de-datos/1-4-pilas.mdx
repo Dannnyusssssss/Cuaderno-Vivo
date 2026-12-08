@@ -1,0 +1,668 @@
+---
+materia: estructura-de-datos
+unidad: '1.4'
+titulo: Pilas
+subtemas: ['1.4.1', '1.4.2', '1.4.3', '1.4.4', '1.4.5']
+revisado: 2026-12-07
+prerrequisitos: ['0', '1.1', '1.2', '1.3']
+frase: 'Una pila solo se toca por arriba: lo último que entra es lo primero que sale, y por eso sirve para todo lo que se cierra en el orden inverso al que se abrió.'
+idea:
+  - 'Idea central: una pila guarda datos uno encima de otro y solo deja tocar el de arriba, la cima: se apila encima y se desapila desde arriba (LIFO, el último que entra es el primero que sale).'
+  - 'Cómo lo ejecuta la computadora: en un arreglo, tope es el índice de la cima y apilar sube una celda; con nodos, tope apunta al nodo de arriba y apilar es insertar al inicio de una lista.'
+  - 'Cuándo usarla: cuando lo último que se abrió es lo primero que hay que cerrar: paréntesis, operadores pendientes de una expresión, llamadas que esperan, deshacer.'
+  - 'Costo: apilar, desapilar y mirar la cima cuestan O(1) en las dos representaciones; convertir o evaluar una expresión de n símbolos, O(n).'
+  - 'Trampa principal: perder la cima. En la estática, escribir fuera del arreglo por no mirar si está llena; en la dinámica, mover tope antes de guardar el nodo que hay que liberar.'
+sinChips: 'Una pila no es un algoritmo con una sola complejidad: apilar, desapilar y cima son O(1) en las dos representaciones, y convertir o evaluar una expresión de n símbolos es O(n). La tabla de 1.4.2 las compara.'
+trampas:
+  - error: 'Apilar en la pila estática sin mirar si está llena.'
+    explicacion: 'Síntoma: el programa muestra números que nadie apiló o se cae lejos de la pila. Con tope en 4, tope++ lo deja en 5 y *(datos + 5) escribe fuera del arreglo, sobre otra variable. Corrección: if (estaLlena()) { return false; } antes de tocar tope. Míralo en «¿Y si apilo sin mirar si está llena?» (1.4.1).'
+  - error: 'Escribir estaLlena como tope == MAX_PILA.'
+    explicacion: 'Síntoma: el sexto apilar dice que entró y la pila muestra un dato de más o basura. tope es el índice de la cima: con MAX_PILA lugares, la última celda es la MAX_PILA - 1. Corrección: return tope == MAX_PILA - 1;.'
+  - error: 'Mezclar las dos formas de llevar tope.'
+    explicacion: 'Síntoma: se pierde el primer dato o se lee una celda vacía. Si tope empieza en -1, es el índice de la cima: apilar hace tope++ y después escribe. Si empieza en 0, es la primera celda libre: se escribe y después tope++. Cada forma tiene sus propias condiciones de vacía y llena; corrección: elegir una y no mezclarlas.'
+  - error: 'Desapilar sin mirar si la pila está vacía.'
+    explicacion: 'Síntoma: el programa se cae o devuelve basura al desapilar de más. En la estática se lee *(datos - 1); en la dinámica, tope es NULL y tope->getDato() lo desreferencia. Corrección: if (estaVacia()) { return false; } y, quien llama, if (pila.desapilar(x)).'
+  - error: 'En la pila dinámica, mover tope antes de guardar la cima en aux.'
+    explicacion: 'Síntoma: la pila parece funcionar, pero la memoria crece sin parar (fuga) o se libera el nodo equivocado. Después de tope = tope->getSig(); nadie guarda la dirección del nodo de arriba. Corrección: Nodo* aux = tope; antes de mover tope, y delete aux; al final. Míralo en «¿Y si muevo tope antes de guardar aux?» (1.4.2).'
+  - error: 'Al evaluar una postfija, sacar primero a y después b.'
+    explicacion: 'Síntoma: las sumas y productos salen bien, pero 9 3 - da -6 y 8 2 / da 0. El primero que sale de la pila es el operando de la derecha (b). Corrección: desapilar b, después a, y apilar a - b o a / b.'
+  - error: 'En la conversión, no sacar los operadores de igual prioridad (o sacarlos también con ^).'
+    explicacion: 'Síntoma: a / b * c sale a b c * /, que es a / (b * c), o 2 ^ 3 ^ 2 sale 2 3 ^ 2 ^, que da 64 y no 512. + - * / se asocian por la izquierda: con igual prioridad, el de la pila sale antes de apilar el nuevo. ^ se asocia por la derecha: no saca a otro ^.'
+  - error: 'Olvidar vaciar la pila al terminar la conversión.'
+    explicacion: 'Síntoma: a + b * c sale a b c, sin operadores. Los que siguen en la pila al acabar la infija también van a la salida, de la cima al fondo. Corrección: después del recorrido, while (pila.desapilar(cima)) y cada uno a la salida.'
+  - error: 'Revisar los paréntesis contándolos en vez de usar una pila.'
+    explicacion: 'Síntoma: ( [ ) ] se da por bueno. Contar dice cuántos abren y cuántos cierran, no en qué orden. Con una pila, el ) encuentra [ en la cima: están cruzados. Y al final, la pila tiene que quedar vacía: si queda algo, se abrió y no se cerró.'
+papel:
+  - 'La pila estática, como una columna de 5 casillas con los índices 0 a 4 de abajo arriba y una flecha «tope» a la casilla de la cima (debajo de la 0 si está vacía). Al desapilar, baja la flecha y no borres el número: queda escrito, pero fuera de la pila.'
+  - 'La pila dinámica, como cajas una sobre otra: tope arriba con su flecha a la caja de la cima, y cada caja con una flecha a la de abajo; la del fondo, a NULL. Para apilar, dibuja la caja nueva y su flecha hacia la cima vieja antes de mover tope.'
+  - 'Para convertir, una tabla con tres columnas: Símbolo, Pila y Salida, una fila por símbolo. Escribe la pila del fondo a la cima, de izquierda a derecha, y mira solo el último de la fila: es la cima.'
+  - 'Para la prefija, escribe primero la infija al revés con los paréntesis cambiados, convierte como siempre (con igual prioridad solo sale ^) y, al final, invierte la salida.'
+  - 'Para evaluar, al lado de cada operador anota «b =» con lo que sale primero y «a =» con lo que sale después, y la cuenta a op b. Al final debe quedar un solo número.'
+  - 'Para la recursión con pila, dos columnas: a la izquierda los marcos de la pila de llamadas, a la derecha la pila explícita. En la bajada crecen las dos igual; en la subida, cada multiplicación es un marco que vuelve y un número que sale.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/1-4-pilas/pila-dinamica
+      archivo: PilaDinamica.cpp
+      funcion: 'bool PilaDinamica::desapilar(int& valor) {'
+      titulo: 'Quitar la cima sin perderla'
+      consigna: 'Ordena el cuerpo de desapilar para que deje el dato de la cima en valor y libere su nodo sin fugas. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'valor = aux->getDato();'
+          despues: 'tope = tope->getSig();'
+        - antes: 'tope = tope->getSig();'
+          despues: 'delete aux;'
+        - antes: 'delete aux;'
+          despues: 'cantidad--;'
+      distractores:
+        - codigo: 'Nodo* aux = tope->getSig();'
+          porque: 'aux quedaría en el nodo de abajo, no en la cima: el dato y el delete serían los de otro nodo, y el de arriba quedaría perdido.'
+        - codigo: 'delete tope;'
+          porque: 'Si va antes de bajar tope, tope->getSig() lee un nodo liberado; si va después, libera el nodo que ahora es la cima. El que se libera es el que guardó aux.'
+      explicacion: 'Primero miro si está vacía: sin cima no hay nada que dar. Después guardo la cima en aux, porque voy a mover tope y necesito su dirección para liberarla. Dejo su dato en valor mientras el nodo existe y bajo tope al nodo de abajo. Recién entonces libero aux: aux y tope apuntaban al mismo nodo, y después del delete, tope->getSig() leería memoria liberada. Al final, un nodo menos y devuelvo true.'
+    - ejercicio: estructura-de-datos/1-4-pilas/factorial-pila
+      archivo: Factorial.cpp
+      funcion: 'int factorialConPila(int n) {'
+      titulo: 'El factorial sin recursión'
+      consigna: 'Ordena el cuerpo de factorialConPila para que calcule n! con la pila: primero la bajada, que apila, y después la subida, que desapila y multiplica. Dos líneas no van: márcalas con «No va».'
+      juntar:
+        - ['int resultado = 1;', 'int valor = 0;']
+      ordenDelCurso:
+        - antes: 'while (n > 1) {'
+          despues: 'int resultado = 1;'
+      distractores:
+        - codigo: 'pila.desapilar(valor);'
+          porque: 'Un desapilar suelto antes de la subida saca el 2 sin multiplicarlo: con n = 4 daría 12 y no 24. Cada número que sale tiene que multiplicarse, y eso lo hace el while.'
+        - codigo: 'return valor;'
+          porque: 'valor es el último número que salió de la pila (el 2, o 0 si no se apiló nada), no el producto. Lo que se devuelve es resultado.'
+      explicacion: 'Primero el rango: fuera de 0 a 6, -1. Creo la pila y, en la bajada, apilo n mientras sea mayor que 1, como cada llamada recursiva apilaba su marco. Justo antes de la subida, donde se usan, preparo resultado en 1 y valor para recibir cada número. En la subida desapilo hasta vaciarla y multiplico; al final devuelvo el producto.'
+  huecos:
+    - { ejercicio: estructura-de-datos/1-4-pilas/pila-estatica, archivo: PilaEstatica.cpp }
+    - { ejercicio: estructura-de-datos/1-4-pilas/pila-dinamica, archivo: PilaDinamica.cpp }
+    - { ejercicio: estructura-de-datos/1-4-pilas/expresiones, archivo: Expresion.cpp }
+    - { ejercicio: estructura-de-datos/1-4-pilas/parentesis, archivo: Parentesis.cpp }
+  trazas: [factorial-con-pila, expresion]
+  bugs:
+    - ejercicio: estructura-de-datos/1-4-pilas/pila-dinamica
+      archivo: PilaDinamica.cpp
+      desde: 67
+      hasta: 75
+      titulo: 'El fondo que no se ve'
+      pregunta: 'Este tramo es de mostrar. Con la pila 3 8 5 (el 3 en la cima) escribe 3 8 y nunca el 5; con un solo nodo no escribe nada. Los nodos están bien enlazados. ¿Qué línea falla?'
+      causa: 'El while pregunta por aux->getSig() en vez de por aux: se detiene al llegar al nodo del fondo, antes de escribirlo. Para visitar todos los nodos, la condición es aux != NULL, como en todo recorrido.'
+      lineas:
+        - linea: 67
+          que: 'aux empieza en la cima, que es el primer nodo. Es correcta.'
+        - linea: 69
+          que: 'Escribe el dato del nodo actual. Es correcta.'
+        - linea: 70
+          que: 'Pregunta si hay otro nodo después, solo para poner un espacio entre los números. Es correcta.'
+        - linea: 71
+          que: 'El espacio entre dos números. Es correcta.'
+        - linea: 73
+          que: 'aux baja al nodo siguiente. Es correcta.'
+        - linea: 75
+          que: 'El salto de línea al final. Es correcta.'
+    - ejercicio: estructura-de-datos/1-4-pilas/expresiones
+      archivo: Expresion.cpp
+      desde: 61
+      hasta: 69
+      titulo: 'Una división que pierde'
+      pregunta: 'Con esta prioridad, a * b + c sale bien (a b * c +), pero a - b + c sale a b c + -, que es a - (b + c). ¿Qué línea falla?'
+      causa: 'La línea pregunta por + en vez de por /: el + toma la prioridad 2 de * y el / cae en la 1 de -. Entonces + le gana a -, y * a /, y las cuentas se agrupan al revés. * y / valen 2; + y - valen 1.'
+      lineas:
+        - linea: 61
+          que: 'La cabecera: recibe un operador y devuelve su prioridad. Es correcta.'
+        - linea: 62
+          que: '^ es el de más prioridad. Es correcta.'
+        - linea: 63
+          que: 'Devuelve 3 para ^. Es correcta.'
+        - linea: 66
+          que: 'Devuelve 2 para los que pasaron la pregunta de arriba. Es correcta si la pregunta lo es.'
+        - linea: 68
+          que: 'Lo que queda, + y -, vale 1. Es correcta si la pregunta de arriba dejó pasar solo + y -.'
+    - ejercicio: estructura-de-datos/1-4-pilas/parentesis
+      archivo: Parentesis.cpp
+      desde: 39
+      hasta: 46
+      titulo: 'Un cierre que nunca llega'
+      pregunta: 'Con (a + b) dice «falta cerrar (», y con (a + b) * c dice que está balanceado. ¿Qué línea falla?'
+      causa: 'El for llega solo hasta n - 2: el último carácter nunca se lee. Si es un paréntesis que cierra, su pareja queda en la pila y dice «falta cerrar»; si es una letra, no se nota. Para leer el texto entero, i < n.'
+      lineas:
+        - linea: 39
+          que: 'La pila de los que abren. Es correcta.'
+        - linea: 40
+          que: 'cima recibe lo que sale de la pila. Es correcta.'
+        - linea: 41
+          que: 'Cuenta los paréntesis para el tope de 30. Es correcta.'
+        - linea: 42
+          que: 'Marca si hay algo escrito además de espacios. Es correcta.'
+        - linea: 44
+          que: 'Lee el carácter i. Es correcta.'
+        - linea: 45
+          que: 'Si no es un espacio, hay algo escrito. Es correcta.'
+        - linea: 46
+          que: 'Lo marca. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/1-4-pilas/pila-estatica
+    pistas:
+      papel: 'Dibuja las 5 casillas y la flecha tope debajo de la 0. Apila 5, 8 y 3 moviendo la flecha, desapila una vez y mira qué queda escrito arriba. Después prueba apilar con las 5 llenas.'
+      memoria: 'Todo vive dentro del objeto: el arreglo de 5 enteros y tope. No hay new ni delete; desapilar no borra nada, solo baja tope.'
+      estructura: 'apilar: si está llena, false; si no, tope++ y *(datos + tope) = valor. desapilar: si está vacía, false; si no, valor = *(datos + tope) y tope--. mostrar recorre de tope a 0.'
+  - ejercicio: estructura-de-datos/1-4-pilas/pila-dinamica
+    pistas:
+      papel: 'Dibuja tres cajas una sobre otra con sus flechas hacia abajo y tope arriba. Apila un número dibujando la caja nueva y su flecha antes de mover tope; desapila tachando la flecha de tope antes de tachar la caja.'
+      memoria: 'Cada apilar hace un new y cada desapilar un delete. El destructor llama a vaciar, que libera los que queden. aux guarda la cima antes de mover tope.'
+      estructura: 'apilar es insertarInicio de la lista simple: nuevo->setSig(tope); tope = nuevo;. desapilar es eliminarInicio: aux = tope, valor = aux->getDato(), tope = tope->getSig(), delete aux.'
+  - ejercicio: estructura-de-datos/1-4-pilas/expresiones
+    pistas:
+      papel: 'Convierte a + b * (c - d) con la tabla Símbolo | Pila | Salida antes de escribir código, y evalúa 6 2 3 + * 4 - anotando b y a en cada operador. Haz la prefija escribiendo la infija al revés.'
+      memoria: 'Pila<char> guarda operadores y paréntesis; Pila<int>, números; Pila<string>, la salida de la prefija para invertirla. Cada Pila libera sus nodos en su destructor.'
+      estructura: 'Un while sobre la infija con un if por tipo de símbolo: cifras (el número entero a la salida), letra, abre, cierra (desapila hasta su pareja) y operador (while con la cima y prioridad, después apilar). Al final, vaciar la pila.'
+  - ejercicio: estructura-de-datos/1-4-pilas/factorial-pila
+    antes:
+      entra: 'Entra un n de 0 a 6 (y -1 para terminar). Salen dos resultados iguales: n! con la recursiva y con la pila, o -1 fuera de rango.'
+      memoria: 'factorialRecursivo apila un marco por llamada en la pila de llamadas. factorialConPila tiene un solo marco, con una PilaEstatica local de 5 enteros: no hay heap.'
+      trampa: 'Empezar resultado en 0, apilar también el 1 (con n = 6 ya no cabe) y olvidar que con n = 0 o 1 no se apila nada.'
+      dibujo: 'Los marcos de factorial(3) en el caso base: cada uno con su n esperando. factorialConPila guarda esos mismos n (3 y 2) en su pila explícita.'
+      figura: pila-factorial
+    pistas:
+      papel: 'Para n = 4, dibuja la pila de llamadas de factorialRecursivo y, al lado, la pila explícita con 4, 3 y 2. Marca en qué orden salen y qué vale resultado después de cada multiplicación.'
+      memoria: 'La pila explícita es una PilaEstatica local: vive en el marco de factorialConPila y desaparece al volver. Apila a lo sumo 5 números porque el 1 no se apila.'
+      estructura: 'Dos while: el de la bajada, while (n > 1) { apilar n; n--; }, y el de la subida, while (pila.desapilar(valor)) con resultado = resultado * valor.'
+  - ejercicio: estructura-de-datos/1-4-pilas/parentesis
+    pistas:
+      papel: 'Lee { a * [ b + (c - d) ] } de izquierda a derecha con una columna para la pila: cada uno que abre, al final; cada uno que cierra tacha el último si es su pareja. Repite con ( [ ) ] y con ( ( a + b ).'
+      memoria: 'Una Pila<char> local con los que abren; su destructor libera lo que quede si se sale antes con un error.'
+      estructura: 'Un for con tres casos: lo que se salta (continue), el que abre (apilar) y el que cierra (desapilar y comparar con aperturaDe). Al terminar, si la pila tiene algo, falta cerrar.'
+  - ejercicio: estructura-de-datos/1-4-pilas/calculadora
+    pistas:
+      papel: 'Haz a mano { 100 - [ 6 * (2 + 3) ] } / 7: revisa los paréntesis, conviértela a postfija y evalúala. Anota en qué paso fallaría 8 / (4 - 4).'
+      memoria: 'Tres pilas en tres funciones: Pila<char> para los paréntesis, Pila<char> para los operadores y Pila<int> para los números. Ninguna sale de su función.'
+      estructura: 'En main, para cada línea: if (!balanceados) → motivo; else if (!infijaValida) → motivo; else postfija = infijaAPostfija; if (evaluarPostfija) → resultado; else → motivo.'
+quiz:
+  - pregunta: 'Se apilan 5, 8 y 3, en ese orden, y después se desapila dos veces. ¿Qué queda en la cima?'
+    opciones: ['8', '5', '3', 'Nada: la pila queda vacía']
+    correcta: 1
+    explicacion: 'Sale primero el último que entró, el 3, y después el 8. Queda solo el 5, que es la cima y el fondo a la vez. La pila nunca saca el primero que entró mientras haya otros encima.'
+  - pregunta: 'En la PilaEstatica de la unidad (MAX_PILA = 5), tope vale 4. ¿Qué hace apilar(7)?'
+    opciones:
+      [
+        'Escribe el 7 en datos[5] y devuelve true',
+        'Pisa la cima con el 7 y devuelve true',
+        'Devuelve false y no cambia nada: la pila está llena',
+        'Sube tope a 5 y devuelve false',
+      ]
+    correcta: 2
+    explicacion: 'Con tope en 4, la cima ocupa la última celda (MAX_PILA - 1): estaLlena es verdadero y apilar devuelve false antes de tocar tope. Sin esa pregunta escribiría en datos[5], fuera del arreglo. No pisa la cima: una pila nunca reemplaza datos.'
+  - pregunta: '¿Cuál es la postfija de a - b * c?'
+    opciones: ['a b c * -', 'a b - c *', 'a b c - *', '- a * b c']
+    correcta: 0
+    explicacion: 'b * c se hace antes que la resta, así que en la postfija el * va antes que el -: a b c * -. a b - c * sería (a - b) * c, y - a * b c es la prefija.'
+  - pregunta: 'Al evaluar la postfija 9 3 -, ¿qué resultado da?'
+    opciones: ['-6', '3', '27', '6']
+    correcta: 3
+    explicacion: 'Se apilan 9 y 3. Con el -, el primero que sale es el de la derecha, b = 3, y después a = 9: se apila a - b = 6. Sacarlos al revés da 3 - 9 = -6, el error típico.'
+  - pregunta: '¿Cuál es la prefija de a / b - c?'
+    opciones: ['/ - a b c', '- / a b c', 'a b / c -', '- a / b c']
+    correcta: 1
+    explicacion: 'La división va primero y la resta usa su resultado: la resta es la operación de afuera y en la prefija va delante, seguida de / a b y de c. - a / b c sería a - (b / c), y a b / c - es la postfija.'
+  - pregunta: 'En la conversión a postfija, ¿por qué un ^ no saca de la pila a otro ^ de igual prioridad?'
+    opciones:
+      [
+        'Porque ^ tiene la menor prioridad',
+        'Porque ^ nunca se apila',
+        'Porque el evaluador no admite dos ^ seguidos',
+        'Porque ^ se asocia por la derecha: a ^ b ^ c es a ^ (b ^ c)',
+      ]
+    correcta: 3
+    explicacion: 'Si el primer ^ saliera, la postfija sería a b ^ c ^, que es (a ^ b) ^ c. Como se asocia por la derecha, se queda en la pila y sale después del segundo: a b c ^ ^. ^ tiene la mayor prioridad, se apila como los demás y el evaluador admite 2 3 2 ^ ^ (512).'
+  - pregunta: '¿Qué dice el verificador de paréntesis de ( [ ) ]?'
+    opciones:
+      [
+        'Balanceado: dos abren y dos cierran',
+        'Falta cerrar el (',
+        'El ) encuentra [ en la cima: están cruzados',
+        'El ) cierra sin nada abierto',
+      ]
+    correcta: 2
+    explicacion: 'Se apilan ( y [. El ) desapila la cima, que es [, y no es su pareja: están cruzados, y el verificador se detiene ahí. Contar abre y cierra daría «balanceado». Sí había algo abierto: el problema es el orden.'
+  - pregunta: 'En factorialConPila(5), ¿qué números se apilan y en qué orden salen?'
+    opciones:
+      [
+        'Se apilan 5, 4, 3 y 2, y salen 2, 3, 4 y 5',
+        'Se apilan 5, 4, 3, 2 y 1, y salen 5, 4, 3, 2 y 1',
+        'Se apilan 1, 2, 3, 4 y 5, y salen 5, 4, 3, 2 y 1',
+        'Se apilan 5, 4, 3 y 2, y salen 5, 4, 3 y 2',
+      ]
+    correcta: 0
+    explicacion: 'La bajada apila mientras n > 1: 5, 4, 3 y 2 (el 1 no hace falta). En la subida sale primero el último que entró, el 2, y el 5 sale al final, igual que los marcos de la recursiva, que vuelven en orden inverso al de las llamadas.'
+  - pregunta: 'En la PilaEstatica, ¿qué pasa con el dato de la cima al desapilar?'
+    opciones:
+      [
+        'Se borra: la celda queda en 0',
+        'Se libera con delete',
+        'Sigue escrito en su celda, pero queda fuera de la pila',
+        'Se mueve al fondo de la pila',
+      ]
+    correcta: 2
+    explicacion: 'desapilar copia el dato en valor y baja tope; la celda no se toca. Como está por encima de tope, ya no cuenta, y el próximo apilar la pisa. No hay delete porque el arreglo no está en el heap.'
+recordar:
+  - 'Una pila es LIFO: se apila y se desapila solo por la cima; el medio y el fondo no se tocan.'
+  - 'Estática: un arreglo de MAX_PILA dentro del objeto y tope, el índice de la cima (-1 vacía, MAX_PILA - 1 llena). Apilar: tope++ y escribir. Desapilar: leer y tope--; el dato queda escrito, pero fuera.'
+  - 'Dinámica: nodos en el heap y tope apunta al de arriba. Apilar es insertar al inicio; desapilar guarda la cima en aux, baja tope y libera aux.'
+  - 'apilar, desapilar y cima cuestan O(1) en las dos. La estática se llena; la dinámica crece y libera cada nodo.'
+  - 'Prioridad: ^ vale 3, * y / valen 2, + y - valen 1. Con igual prioridad sale el de la pila, salvo con ^, que se asocia por la derecha.'
+  - 'Infija a postfija: el operando va a la salida; el que abre se apila; el que cierra saca hasta su pareja; el operador saca los de más prioridad (y los de igual, salvo ^) y se apila; al final se vacía la pila.'
+  - 'Prefija: se lee de derecha a izquierda con los paréntesis cambiados, con igual prioridad solo sale ^, y al final se invierte la salida.'
+  - 'Evaluar postfija: el número se apila; el operador saca b, después a, y apila a op b. Al final queda un solo número.'
+  - 'Paréntesis: el que abre se apila; el que cierra desapila y tiene que encontrar a su pareja; al final, la pila vacía.'
+  - 'Recursión con pila: lo que guardaba cada marco se apila en la bajada y se desapila en la subida, en orden inverso.'
+tarjetas:
+  - pregunta: '¿Qué es una pila?'
+    respuesta: 'Una estructura en la que los datos se ponen uno encima de otro y solo se toca el de arriba, la cima: LIFO, el último que entra es el primero que sale. Sus operaciones son apilar, desapilar y cima.'
+  - pregunta: '¿Qué guarda la PilaEstatica y qué vale tope?'
+    respuesta: 'Un arreglo de MAX_PILA enteros dentro del objeto y tope, el índice de la cima: -1 con la pila vacía, MAX_PILA - 1 con la pila llena. La cantidad es tope + 1.'
+  - pregunta: '¿Cómo se apila y se desapila en la PilaEstatica?'
+    respuesta: 'Apilar: si está llena, false; si no, tope++ y *(datos + tope) = valor. Desapilar: si está vacía, false; si no, valor = *(datos + tope) y tope--. El dato desapilado sigue escrito, pero queda fuera.'
+  - pregunta: '¿Qué guarda la PilaDinamica y por qué no tiene estaLlena?'
+    respuesta: 'tope, la dirección del nodo de la cima, y cantidad; cada nodo apunta al de abajo y el del fondo a NULL. Crece con un new por dato mientras haya heap: no tiene una capacidad fija.'
+  - pregunta: '¿En qué orden se desapila en la PilaDinamica?'
+    respuesta: 'Nodo* aux = tope; valor = aux->getDato(); tope = tope->getSig(); delete aux;. aux guarda la cima antes de mover tope; si no, no habría forma de liberarla.'
+  - pregunta: '¿Qué es la notación postfija y para qué sirve?'
+    respuesta: 'El operador va después de sus dos operandos: a + b es a b +. No necesita paréntesis ni prioridades: se evalúa de izquierda a derecha con una pila. Por eso los compiladores y las calculadoras la usan.'
+  - pregunta: '¿Qué hace un operador al convertir de infija a postfija?'
+    respuesta: 'Mientras la cima sea un operador de más prioridad, o de igual prioridad y el nuevo no sea ^, la saca a la salida. Después se apila él.'
+  - pregunta: '¿Cómo se convierte a prefija con la misma pila?'
+    respuesta: 'Se lee la infija de derecha a izquierda con los paréntesis cambiados; con igual prioridad solo sale ^; al final se invierte la salida. a + b * c da + a * b c.'
+  - pregunta: '¿Cómo se evalúa una postfija?'
+    respuesta: 'Se lee de izquierda a derecha: cada número se apila; cada operador desapila b (el de la derecha), después a, y apila a op b. Al final, la pila tiene un solo número: el resultado.'
+  - pregunta: '¿Cómo se comprueba que los paréntesis están balanceados?'
+    respuesta: 'Con una pila: el que abre se apila; el que cierra desapila y tiene que ser su pareja (si no, están cruzados; si la pila estaba vacía, cierra sin abrir). Al final, la pila tiene que quedar vacía.'
+  - pregunta: '¿Qué tiene que ver la recursión con una pila?'
+    respuesta: 'Cada llamada recursiva apila su marco en la pila de llamadas y se desapila al volver. Toda recursión puede escribirse con una pila explícita: se apila lo que guardaba cada marco y se desapila en la subida.'
+  - pregunta: '¿Por qué Pila<T> va entera en el .h?'
+    respuesta: 'Porque es una plantilla: el compilador genera Pila<char> o Pila<int> donde se usa, y para eso necesita ver la implementación. En un .cpp aparte, el enlazador no encontraría los métodos.'
+---
+
+## 1.4.1 Representación en memoria estática y dinámica
+
+Una pila de platos: se pone uno encima de otro y se saca el de arriba. Nunca se saca uno del medio
+sin sacar antes los de encima.
+
+<Definicion termino="Pila" esencial>
+  Una estructura en la que los datos se guardan uno encima de otro y solo se toca el de arriba, la
+  cima. Lo último que entra es lo primero que sale (LIFO, del inglés *last in, first out*). Se apila
+  encima y se desapila desde arriba.
+</Definicion>
+
+<Esencial>
+
+Una pila se puede guardar de dos formas, como una lista: en un **arreglo** o con **nodos**. En las
+dos hace falta saber dónde está la cima; esa marca se llama <Clave significa="La marca de la cima: en la pila estática, el índice de la celda de arriba (-1 si está vacía); en la dinámica, la dirección del nodo de arriba (NULL si está vacía).">tope</Clave>.
+
+</Esencial>
+
+### La pila estática: un arreglo y tope
+
+<Esencial>
+
+`PilaEstatica` guarda un arreglo de `MAX_PILA` enteros **dentro del objeto** y el índice de la
+cima, `tope`. Con la pila vacía, `tope` vale -1; con un dato, 0; con la pila llena, `MAX_PILA - 1`.
+Las celdas de 0 a `tope` son la pila; las de arriba no cuentan, aunque guarden un número. No hay
+`new` ni `delete`: si el objeto está en la pila de `main`, el arreglo también.
+
+</Esencial>
+
+<Estudio estudio="pila-estatica-h" esencial />
+
+<Critico>
+
+En la pila estática, **desapilar no borra**: baja `tope` y el dato sigue escrito en su celda,
+fuera de la pila. Y apilar con la pila llena escribe **fuera del arreglo**: hay que preguntar
+`estaLlena()` antes de subir `tope`.
+
+</Critico>
+
+El simulador sigue `PilaEstatica.cpp` con el arreglo dentro del objeto `pila` de `main`. En
+`desapilar` se detiene para que predigas qué recibe `valor` y qué queda en la celda. «¿Y si apilo
+sin mirar si está llena?» muestra el `tope` que pasa a 5 y la escritura fuera del arreglo.
+
+<SimuladorMemoria escenario="pila-estatica" esencial />
+
+<Estudio estudio="pila-estatica-cpp" esencial />
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo, con un `main.cpp` que tiene un menú
+para apilar, desapilar, ver la cima y mostrar. El núcleo de examen es la clase entera.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-4-pilas/pila-estatica" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-4-pilas/pila-estatica" />
+
+### La pila dinámica: nodos y tope
+
+<Esencial>
+
+`PilaDinamica` guarda sus datos en **nodos del heap**, el `Nodo` de 1.3: cada uno con un dato y la
+dirección del de abajo; el del fondo apunta a `NULL`. `tope` es la dirección del nodo de la cima.
+Es una lista simple en la que solo se toca el primero: apilar es insertar al inicio y desapilar es
+eliminar al inicio. No tiene capacidad: crece con un `new` por dato.
+
+</Esencial>
+
+<Figura pie="Las dos representaciones de la misma pila (5 en el fondo, 3 en la cima)." esencial>
+
+| Pregunta              | Estática (arreglo)                       | Dinámica (nodos)                   |
+| --------------------- | ---------------------------------------- | ---------------------------------- |
+| Dónde viven los datos | En el arreglo, dentro del objeto         | En nodos sueltos por el heap       |
+| Qué es `tope`         | El índice de la cima: 2                  | La dirección del nodo del 3        |
+| Pila vacía            | `tope == -1`                             | `tope == NULL`                     |
+| Capacidad             | Fija: `MAX_PILA`; puede llenarse         | Sin tope: crece mientras haya heap |
+| Memoria               | Siempre `MAX_PILA` enteros, se usen o no | Un dato y un puntero por elemento  |
+| Al desapilar          | El dato queda escrito, fuera de la pila  | El nodo se libera con `delete`     |
+
+</Figura>
+
+<NotaAdhesiva giro="izquierda">
+  Hay dos costumbres para `tope` en un arreglo: el índice de la cima (empieza en -1, como aquí) o la
+  primera celda libre (empieza en 0). Las dos funcionan, pero cambian el orden de `tope++` y la
+  escritura, y las condiciones de vacía y llena. Elige una y no las mezcles.
+</NotaAdhesiva>
+
+Practica este tema en Práctica: [PilaEstatica: apilar y desapilar en un arreglo (básico)](#propuesto-estructura-de-datos-1-4-pilas-pila-estatica).
+
+## 1.4.2 Operaciones básicas
+
+<Esencial>
+
+Toda pila tiene las mismas operaciones, con cualquier representación:
+
+- **`apilar(valor)`**: pone `valor` encima de la cima. En la estática devuelve `false` si está
+  llena.
+- **`desapilar(valor)`**: quita la cima y deja su dato en `valor`, un parámetro por referencia.
+  Devuelve `false` si está vacía.
+- **`cima(valor)`**: deja en `valor` el dato de arriba sin quitarlo.
+- **`estaVacia()`** y, solo en la estática, **`estaLlena()`**.
+
+`desapilar` y `cima` devuelven `bool` en vez del dato: con la pila vacía no hay ningún número
+correcto que devolver, y quien llama pregunta primero, `if (pila.desapilar(x))`.
+
+</Esencial>
+
+### Apilar y desapilar con nodos
+
+<Esencial>
+
+En la dinámica, **apilar** crea el nodo, lo engancha sobre la cima (`nuevo->setSig(tope)`) y
+después lo vuelve la cima (`tope = nuevo`): la regla de re-enlazar de 1.3. **Desapilar** guarda la
+cima en `aux`, deja su dato en `valor`, baja `tope` al nodo de abajo y recién entonces libera
+`aux`.
+
+</Esencial>
+
+<Critico>
+
+En `desapilar`, **`aux` se guarda antes de mover `tope`**. La dirección del nodo de la cima está
+en un solo lugar: si `tope` baja primero, ese nodo queda en el heap sin nadie que llegue a él (una
+fuga), y el `delete` ya no tiene a quién liberar.
+
+</Critico>
+
+El simulador sigue `PilaDinamica.cpp`: `apilar` y `desapilar` con los nodos en el heap, y «¿Y si
+muevo tope antes de guardar aux?», donde el nodo de la cima queda perdido.
+
+<SimuladorMemoria escenario="pila-dinamica" esencial />
+
+<Estudio estudio="pila-dinamica-cpp" esencial />
+
+<Figura pie="Costo de cada operación con n datos en la pila." esencial>
+
+| Operación                          | Estática               | Dinámica               |
+| ---------------------------------- | ---------------------- | ---------------------- |
+| `apilar`                           | O(1); `false` si llena | O(1); un `new`         |
+| `desapilar`                        | O(1); nada se borra    | O(1); un `delete`      |
+| `cima`, `estaVacia`, `getCantidad` | O(1)                   | O(1)                   |
+| `estaLlena`                        | O(1)                   | No existe              |
+| `mostrar`                          | O(n)                   | O(n)                   |
+| `vaciar` (y el destructor)         | No la tiene            | O(n): libera cada nodo |
+
+</Figura>
+
+Aquí tienes el ejercicio completo: `Nodo`, `PilaDinamica` y un `main.cpp` con un menú para apilar,
+desapilar, ver la cima, mostrar y vaciar. El núcleo de examen son las dos clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-4-pilas/pila-dinamica" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-4-pilas/pila-dinamica" />
+
+<Margen titulo="std::stack">
+  La biblioteca estándar trae `std::stack`, una pila ya hecha. En el curso no se usa: el objetivo es
+  construirla y entender `tope`. Verla después te dirá cuánto trabajo te ahorra.
+</Margen>
+
+Practica este tema en Práctica: [PilaDinamica: apilar y desapilar con nodos (intermedio)](#propuesto-estructura-de-datos-1-4-pilas-pila-dinamica).
+
+## 1.4.3 Notación infija, prefija y postfija
+
+<Esencial>
+
+Una misma cuenta se puede escribir de tres formas, según dónde va el operador:
+
+- La <Clave significa="El operador va entre sus dos operandos: a + b. Necesita paréntesis y prioridades para saber qué se hace primero.">notación infija</Clave> lo pone entre los operandos, `a + b`. Es la que escribimos.
+- La <Clave significa="El operador va después de sus dos operandos: a b +. No necesita paréntesis y se evalúa de izquierda a derecha con una pila.">notación postfija</Clave> lo pone después, `a b +`.
+- La <Clave significa="El operador va antes de sus dos operandos: + a b. Tampoco necesita paréntesis.">notación prefija</Clave> lo pone antes, `+ a b`.
+
+La postfija y la prefija **no necesitan paréntesis ni prioridades**: el orden de los símbolos ya
+dice qué se hace primero. Por eso un programa convierte la infija a postfija y después la evalúa,
+las dos cosas con una pila.
+
+</Esencial>
+
+<Figura pie="La misma expresión en las tres notaciones." esencial>
+
+| Infija            | Postfija        | Prefija         |
+| ----------------- | --------------- | --------------- |
+| `a + b`           | `a b +`         | `+ a b`         |
+| `a + b * c`       | `a b c * +`     | `+ a * b c`     |
+| `(a + b) * c`     | `a b + c *`     | `* + a b c`     |
+| `a + b * (c - d)` | `a b c d - * +` | `+ a * b - c d` |
+| `a ^ b ^ c`       | `a b c ^ ^`     | `^ a ^ b c`     |
+
+</Figura>
+
+### Prioridad y asociatividad
+
+<Esencial>
+
+En la infija, `^` se hace antes que `*` y `/`, y estos antes que `+` y `-`. Entre dos de igual
+prioridad, `+ - * /` se agrupan **por la izquierda** (`a / b * c` es `(a / b) * c`) y `^` **por la
+derecha** (`a ^ b ^ c` es `a ^ (b ^ c)`).
+
+</Esencial>
+
+<Figura pie="La prioridad que devuelve prioridad() y cómo se agrupan dos iguales." esencial>
+
+| Operador | Prioridad | Dos seguidos                                  |
+| -------- | --------- | --------------------------------------------- |
+| `^`      | 3         | Por la derecha: `a ^ b ^ c` = `a ^ (b ^ c)`   |
+| `*` `/`  | 2         | Por la izquierda: `a / b * c` = `(a / b) * c` |
+| `+` `-`  | 1         | Por la izquierda: `a - b + c` = `(a - b) + c` |
+
+</Figura>
+
+### De infija a postfija
+
+<Esencial>
+
+Se lee la infija de izquierda a derecha con una pila de operadores y una salida. Los operandos
+nunca esperan; los operadores esperan en la pila a que se sepa si va antes otro.
+
+</Esencial>
+
+<Figura pie="Qué hace infijaAPostfija con cada símbolo que lee." esencial>
+
+| Se lee                       | Qué hace                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Un operando (letra o número) | Va directo a la salida                                                                                                                |
+| `(`, `[` o `{`               | Se apila                                                                                                                              |
+| `)`, `]` o `}`               | Saca operadores a la salida hasta su pareja; la pareja se descarta                                                                    |
+| Un operador                  | Mientras la cima sea un operador de más prioridad, o de igual prioridad y el nuevo no sea `^`, la saca a la salida. Después, se apila |
+| El fin de la infija          | Saca a la salida todo lo que quede en la pila, de la cima al fondo                                                                    |
+
+</Figura>
+
+<Critico>
+
+Con **igual prioridad**, el operador de la pila **sale** antes de apilar el nuevo (por eso
+`a / b * c` da `a b / c *`), **salvo con `^`**, que se queda (por eso `a ^ b ^ c` da `a b c ^ ^`).
+
+</Critico>
+
+El bloque recorre la conversión símbolo por símbolo con la tabla Símbolo | Pila | Salida. Prueba
+el ejemplo de clase y escribe tus propias expresiones; en «Evaluar postfija», el resultado de una
+postfija con números.
+
+<PilaExpresiones titulo="Convertir y evaluar" pestana="convertir" esencial />
+
+### La prefija con la misma pila
+
+<Esencial>
+
+Para la prefija se usa el mismo algoritmo **leyendo de derecha a izquierda**, con dos cambios: los
+paréntesis se leen cambiados (un `)` hace de apertura) y, con igual prioridad, solo sale `^`. Al
+terminar, la salida está al revés: se invierte. En el bloque, elige «Convertir a: prefija».
+
+</Esencial>
+
+### Evaluar una postfija
+
+<Esencial>
+
+Se lee la postfija de izquierda a derecha con una pila de números: cada número se apila; cada
+operador **saca `b`** (el de la derecha), **después `a`**, y apila `a op b`. Al final, la pila
+tiene un solo número: el resultado. Si falta un número para un operador, o sobra alguno al final,
+la postfija estaba mal escrita.
+
+</Esencial>
+
+### La pila del ejercicio, para cualquier tipo
+
+Las expresiones usan tres pilas distintas: de caracteres (operadores y paréntesis), de números y,
+para invertir la prefija, de textos. En vez de escribir tres clases, `Pila<T>` es la pila dinámica
+de 1.4.2 como plantilla (1.1.2), entera en su `.h`.
+
+<Estudio estudio="pila-h" />
+
+El ejercicio completo trae `Pila.h`, las funciones de `Expresion.cpp` (validar la infija,
+convertir a postfija y a prefija, y evaluar la postfija) y un `main.cpp` con un menú. El núcleo de
+examen son `prioridad`, `infijaAPostfija`, `infijaAPrefija` y `evaluarPostfija`; las líneas 169 a
+264 de `Expresion.cpp` son las dos conversiones.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-4-pilas/expresiones" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-4-pilas/expresiones" />
+
+Practica este tema en Práctica: [Infija a postfija y prefija, y evaluar la postfija (examen)](#propuesto-estructura-de-datos-1-4-pilas-expresiones).
+
+## 1.4.4 Recursividad con ayuda de pilas
+
+<Esencial>
+
+En 1.2 viste que cada llamada recursiva apila su **marco** en la pila de llamadas, con sus
+parámetros, y que al volver se desapila. Esa pila la maneja el programa; se puede hacer lo mismo a
+mano con una pila explícita: en la **bajada** se apila lo que guardaba cada marco y en la
+**subida** se desapila y se hace la cuenta que el marco hacía al volver. Así, toda recursión se
+puede escribir sin llamadas recursivas.
+
+</Esencial>
+
+<Figura pie="El factorial de 3 con las dos pilas." esencial>
+
+| Momento   | Pila de llamadas (`factorialRecursivo`) | Pila explícita (`factorialConPila`)      |
+| --------- | --------------------------------------- | ---------------------------------------- |
+| Bajada    | Un marco por llamada: n = 3, 2 y 1      | Se apilan 3 y 2                          |
+| Caso base | `n <= 1` devuelve 1                     | `while (n > 1)` termina; `resultado = 1` |
+| Subida    | Cada marco multiplica al volver: 2, 6   | Salen 2 y 3; `resultado`: 2, 6           |
+| Al final  | Vuelve a `main` con 6                   | Devuelve 6; la pila local desaparece     |
+
+</Figura>
+
+El simulador muestra las dos funciones con el mismo n: `factorialRecursivo` con un marco por
+llamada y `factorialConPila` con su `PilaEstatica` dentro de un solo marco. Cambia n en «Tus
+datos» (de 0 a 6).
+
+<SimuladorMemoria escenario="factorial-pila" esencial />
+
+<Estudio estudio="factorial-cpp" esencial />
+
+<Critico>
+
+La pila explícita tiene **capacidad**: `MAX_N` es `MAX_PILA + 1` porque se apilan n, n - 1, …, 2,
+a lo sumo 5 números. La pila de llamadas también tiene un límite, pero el programa no avisa: se
+cae (desbordamiento de pila).
+
+</Critico>
+
+El ejercicio completo usa la `PilaEstatica` de 1.4.1 (su diagrama de clases es el de esa clase:
+las dos funciones del factorial son libres) y un `main.cpp` que lee n hasta -1 y muestra los dos
+resultados.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-4-pilas/factorial-pila" esencial />
+
+Practica este tema en Práctica: [Factorial con una pila explícita (intermedio)](#propuesto-estructura-de-datos-1-4-pilas-factorial-pila).
+
+## 1.4.5 Aplicaciones
+
+<Esencial>
+
+Una pila sirve siempre que lo último que se abrió es lo primero que hay que cerrar:
+
+- **Paréntesis balanceados** y las **expresiones** de 1.4.3: compiladores y calculadoras.
+- **Deshacer** en un editor y **Atrás** en un navegador: la última acción es la primera que se
+  revierte.
+- La **pila de llamadas** de todo programa (1.2 y 1.4.4).
+- Más adelante, el **recorrido en profundidad** de un grafo (2.5) y la búsqueda con vuelta atrás,
+  como salir de un laberinto.
+
+</Esencial>
+
+### Paréntesis balanceados
+
+<Esencial>
+
+Un texto tiene sus paréntesis <Clave significa="Cada paréntesis que abre tiene su pareja que cierra, del mismo tipo y en orden: el último que abrió es el primero que se cierra.">balanceados</Clave> si cada uno que abre se cierra con su pareja y
+en orden. Con una pila: el que abre se apila; el que cierra desapila y tiene que encontrar a su
+pareja en la cima. Falla si cierra con la pila vacía, si la cima no es su pareja (cruzados, como
+`( [ ) ]`) o si al terminar queda algo en la pila (sin cerrar).
+
+</Esencial>
+
+<Critico>
+
+**Contar no alcanza**: `( [ ) ]` tiene dos que abren y dos que cierran, y está mal. Solo la pila
+ve el orden. Y recorrer todo sin error tampoco: al final, la pila tiene que estar **vacía**.
+
+</Critico>
+
+<PilaExpresiones titulo="¿Están balanceados?" pestana="parentesis" esencial />
+
+<Estudio estudio="parentesis-cpp" esencial />
+
+El ejercicio completo usa la misma `Pila<T>` de 1.4.3 (su diagrama de clases es el de allí) y un
+`main.cpp` que lee expresiones hasta el fin de la entrada y dice si están balanceadas.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-4-pilas/parentesis" esencial />
+
+### Una calculadora con pilas
+
+<Esencial>
+
+Una calculadora junta toda la unidad: lee una infija con números, revisa sus paréntesis con una
+`Pila<char>`, la pasa a postfija con otra y la evalúa con una `Pila<int>`. Se detiene en el primer
+paso que falla y dice por qué: paréntesis cruzados, una infija mal escrita o una división entre
+cero.
+
+</Esencial>
+
+Es el integrador de la unidad: su enunciado, sus pistas y su solución están en la Práctica.
+
+Practica este tema en Práctica: [Verificador de paréntesis balanceados (básico)](#propuesto-estructura-de-datos-1-4-pilas-parentesis) y [Calculadora con pilas: paréntesis, postfija y resultado (reto, integrador de la unidad)](#propuesto-estructura-de-datos-1-4-pilas-calculadora).

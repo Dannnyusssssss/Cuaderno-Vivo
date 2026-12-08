@@ -48,11 +48,16 @@ describe.each(unidades)('%s: enlaces a la Práctica', (archivo) => {
   });
 });
 
-describe('la 1.3 enlaza a sus cuatro propuestos', () => {
+describe.each([
+  ['1-3-listas.mdx', 4],
+  ['1-4-pilas.mdx', 6],
+])('%s enlaza a todos sus propuestos', (archivo, cuantos) => {
   it('desde el final de sus subtemas', () => {
-    const mdx = readFileSync(`${CARPETA}/1-3-listas.mdx`, 'utf8');
+    const mdx = readFileSync(`${CARPETA}/${archivo}`, 'utf8');
     const anclas = [...mdx.matchAll(/\(#(propuesto-[^)]+)\)/g)].map((m) => m[1]);
-    expect(new Set(anclas)).toEqual(new Set(propuestosDe(mdx).map(idPropuesto)));
+    const propuestos = propuestosDe(mdx);
+    expect(propuestos).toHaveLength(cuantos);
+    expect(new Set(anclas)).toEqual(new Set(propuestos.map(idPropuesto)));
   });
 });
 

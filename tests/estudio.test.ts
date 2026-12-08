@@ -187,7 +187,7 @@ describe('registro de Estudios', () => {
     }
   });
 
-  it('cubre los archivos de la Unidad 0 y de la 1.3, con toda línea de código en un tramo', () => {
+  it('cubre los archivos de la Unidad 0, de la 1.3 y de la 1.4, con toda línea de código en un tramo', () => {
     const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
       esEstudioUml(def) ? [] : [[id, def] as const],
     );
@@ -203,6 +203,12 @@ describe('registro de Estudios', () => {
       'ListaDoble.cpp',
       'ListaCircular.cpp',
       'Polinomio.cpp',
+      'PilaEstatica.h',
+      'PilaEstatica.cpp',
+      'PilaDinamica.cpp',
+      'Pila.h',
+      'Factorial.cpp',
+      'Parentesis.cpp',
     ]);
     for (const [id, def] of deCodigo) {
       const { filas } = prepararEstudioCodigo(def, id);
