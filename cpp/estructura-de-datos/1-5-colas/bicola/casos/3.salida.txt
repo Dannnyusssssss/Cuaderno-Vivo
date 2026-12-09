@@ -1,0 +1,56 @@
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (1 nodo), del frente al fin: 1
+Del fin al frente: 1
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (2 nodos), del frente al fin: 2 1
+Del fin al frente: 1 2
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (3 nodos), del frente al fin: 3 2 1
+Del fin al frente: 1 2 3
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (4 nodos), del frente al fin: 4 3 2 1
+Del fin al frente: 1 2 3 4
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (5 nodos), del frente al fin: 5 4 3 2 1
+Del fin al frente: 1 2 3 4 5
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (6 nodos), del frente al fin: 6 5 4 3 2 1
+Del fin al frente: 1 2 3 4 5 6
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 7.
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (7 nodos), del frente al fin: 6 5 4 3 2 1 -999
+Del fin al frente: -999 1 2 3 4 5 6
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (8 nodos), del frente al fin: 6 5 4 3 2 1 -999 999
+Del fin al frente: 999 -999 1 2 3 4 5 6
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Sale del final el 999.
+Bicola (7 nodos), del frente al fin: 6 5 4 3 2 1 -999
+Del fin al frente: -999 1 2 3 4 5 6
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: 
+No hay mas datos.

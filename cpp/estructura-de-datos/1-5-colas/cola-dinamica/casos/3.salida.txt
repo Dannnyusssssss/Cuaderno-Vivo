@@ -1,0 +1,39 @@
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (1 nodo; frente 10, fin 10): 10
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (2 nodos; frente 10, fin 20): 10 20
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (3 nodos; frente 10, fin 30): 10 20 30
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (4 nodos; frente 10, fin 40): 10 20 30 40
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (5 nodos; frente 10, fin 50): 10 20 30 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (6 nodos; frente 10, fin 60): 10 20 30 40 50 60
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (7 nodos; frente 10, fin 70): 10 20 30 40 50 60 70
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 5.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 10.
+Cola (6 nodos; frente 20, fin 70): 20 30 40 50 60 70
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (7 nodos; frente 20, fin -999): 20 30 40 50 60 70 -999
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (8 nodos; frente 20, fin 999): 20 30 40 50 60 70 -999 999
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: 
+No hay mas datos.

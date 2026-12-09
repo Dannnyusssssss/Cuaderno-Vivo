@@ -1,0 +1,92 @@
+Cada operacion se hace en las dos colas, con los mismos datos.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 10 en [0].
+Circular: entra el 10 en [0].
+Lineal   (frente 0, fin 0, 1 de 5): 10
+Circular (frente 0, fin 0, 1 de 5): 10
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 20 en [1].
+Circular: entra el 20 en [1].
+Lineal   (frente 0, fin 1, 2 de 5): 10 20
+Circular (frente 0, fin 1, 2 de 5): 10 20
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 30 en [2].
+Circular: entra el 30 en [2].
+Lineal   (frente 0, fin 2, 3 de 5): 10 20 30
+Circular (frente 0, fin 2, 3 de 5): 10 20 30
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 40 en [3].
+Circular: entra el 40 en [3].
+Lineal   (frente 0, fin 3, 4 de 5): 10 20 30 40
+Circular (frente 0, fin 3, 4 de 5): 10 20 30 40
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 50 en [4].
+Circular: entra el 50 en [4].
+Lineal   (frente 0, fin 4, 5 de 5): 10 20 30 40 50
+Circular (frente 0, fin 4, 5 de 5): 10 20 30 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: esta llena: no cabe el 60.
+Circular: esta llena: no cabe el 60.
+Lineal   (frente 0, fin 4, 5 de 5): 10 20 30 40 50
+Circular (frente 0, fin 4, 5 de 5): 10 20 30 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 10.
+Circular: sale el 10.
+Lineal   (frente 1, fin 4, 4 de 5): 20 30 40 50
+Circular (frente 1, fin 4, 4 de 5): 20 30 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 20.
+Circular: sale el 20.
+Lineal   (frente 2, fin 4, 3 de 5): 30 40 50
+Circular (frente 2, fin 4, 3 de 5): 30 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 30.
+Circular: sale el 30.
+Lineal   (frente 3, fin 4, 2 de 5): 40 50
+Circular (frente 3, fin 4, 2 de 5): 40 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 40.
+Circular: sale el 40.
+Lineal   (frente 4, fin 4, 1 de 5): 50
+Circular (frente 4, fin 4, 1 de 5): 50
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 50.
+Circular: sale el 50.
+Lineal   (frente 5, fin 4, 0 de 5): (vacia)
+Circular (frente 0, fin 4, 0 de 5): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: no cabe el 4: fin ya esta en [4] aunque hay 5 celdas libres delante.
+Circular: entra el 4 en [0].
+Lineal   (frente 5, fin 4, 0 de 5): (vacia)
+Circular (frente 0, fin 0, 1 de 5): 4
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: esta vacia: no hay nada que desencolar.
+Circular: sale el 4.
+Lineal   (frente 5, fin 4, 0 de 5): (vacia)
+Circular (frente 1, fin 0, 0 de 5): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: esta vacia: no hay nada que desencolar.
+Circular: esta vacia: no hay nada que desencolar.
+Lineal   (frente 5, fin 4, 0 de 5): (vacia)
+Circular (frente 1, fin 0, 0 de 5): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: esta vacia: no tiene frente.
+Circular: esta vacia: no tiene frente.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Fin.

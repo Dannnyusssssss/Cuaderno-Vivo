@@ -1,0 +1,431 @@
+{
+  "titulo": "Turnos: atención con prioridad y sala de espera",
+  "nivel": "reto",
+  "enunciado": "Integrador de la unidad. Con ColaCircular (1.5.1) y ColaPrioridad (1.5.4), escribe la clase Banco en Banco.h y Banco.cpp: los clientes normales esperan en una ColaCircular de 5 sillas y los que tienen prioridad, en una ColaPrioridad (0 es el más urgente y pasa primero). Cada cliente recibe un número de turno: 1, 2, 3… llegaNormal devuelve el turno o -1 si la sala está llena (ese cliente no consume número); llegaConPrioridad devuelve el turno; atender saca primero al de prioridad menor y, si no hay ninguno, al primero de la sala, y deja su turno y su prioridad (-1 si era normal). También getEsperando, getAtendidos y mostrar. En main.cpp, un menú para que llegue un cliente normal o con prioridad (de 0 a 9), atender y mostrar; al salir, cuántos se atendieron y cuántos quedaron.",
+  "archivos": [
+    "ColaCircular.h",
+    "ColaCircular.cpp",
+    "NodoPrioridad.h",
+    "NodoPrioridad.cpp",
+    "ColaPrioridad.h",
+    "ColaPrioridad.cpp",
+    "Banco.h",
+    "Banco.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["Banco", "ColaPrioridad::encolar"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Llegan 1 y 2 normales, 3 con prioridad 3, 4 normal y 5 con prioridad 0; pasan el 5, el 3 y el 1; quedan 2 y 4 en la sala."
+    },
+    {
+      "id": "2",
+      "descripcion": "Cinco normales llenan la sala y el sexto no recibe turno; el 6, con prioridad 2, pasa antes que el 1; el 7 entra en la silla del 1 (la sala da la vuelta); se atiende a todos.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Atender y mostrar sin nadie, texto en vez de número, opción 9, prioridad 12 rechazada y la entrada se acaba al pedir la prioridad.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Banco",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "normales",
+            "tipo": "ColaCircular"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "preferentes",
+            "tipo": "ColaPrioridad"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "siguienteTurno",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "atendidos",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Banco",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "llegaNormal",
+            "parametros": [],
+            "retorno": "int"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "llegaConPrioridad",
+            "parametros": [
+              {
+                "nombre": "prioridad",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "atender",
+            "parametros": [
+              {
+                "nombre": "turno",
+                "tipo": "int&"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getEsperando",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getAtendidos",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "ColaCircular",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "datos",
+            "tipo": "int[MAX_CIRCULAR]"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fin",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ColaCircular",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLlena",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFrente",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFin",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "ColaPrioridad",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "NodoPrioridad*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ColaPrioridad",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ColaPrioridad",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoPrioridad",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "prioridad",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoPrioridad*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoPrioridad",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              },
+              {
+                "nombre": "urgencia",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getPrioridad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoPrioridad*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoPrioridad*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Banco",
+        "hasta": "ColaCircular",
+        "rol": "normales",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "1"
+      },
+      {
+        "tipo": "composicion",
+        "desde": "Banco",
+        "hasta": "ColaPrioridad",
+        "rol": "preferentes",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "1"
+      },
+      {
+        "tipo": "composicion",
+        "desde": "ColaPrioridad",
+        "hasta": "NodoPrioridad",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoPrioridad",
+        "hasta": "NodoPrioridad",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

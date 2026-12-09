@@ -1,0 +1,60 @@
+Cada operacion se hace en las dos colas, con los mismos datos.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 5 en [0].
+Circular: entra el 5 en [0].
+Lineal   (frente 0, fin 0, 1 de 5): 5
+Circular (frente 0, fin 0, 1 de 5): 5
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 8 en [1].
+Circular: entra el 8 en [1].
+Lineal   (frente 0, fin 1, 2 de 5): 5 8
+Circular (frente 0, fin 1, 2 de 5): 5 8
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 3 en [2].
+Circular: entra el 3 en [2].
+Lineal   (frente 0, fin 2, 3 de 5): 5 8 3
+Circular (frente 0, fin 2, 3 de 5): 5 8 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 5.
+Circular: sale el 5.
+Lineal   (frente 1, fin 2, 2 de 5): 8 3
+Circular (frente 1, fin 2, 2 de 5): 8 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el 8.
+Circular: sale el 8.
+Lineal   (frente 2, fin 2, 1 de 5): 3
+Circular (frente 2, fin 2, 1 de 5): 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 7 en [3].
+Circular: entra el 7 en [3].
+Lineal   (frente 2, fin 3, 2 de 5): 3 7
+Circular (frente 2, fin 3, 2 de 5): 3 7
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 9 en [4].
+Circular: entra el 9 en [4].
+Lineal   (frente 2, fin 4, 3 de 5): 3 7 9
+Circular (frente 2, fin 4, 3 de 5): 3 7 9
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: no cabe el 1: fin ya esta en [4] aunque hay 2 celdas libres delante.
+Circular: entra el 1 en [0].
+Lineal   (frente 2, fin 4, 3 de 5): 3 7 9
+Circular (frente 2, fin 0, 4 de 5): 3 7 9 1
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal   (frente 2, fin 4, 3 de 5): 3 7 9
+Circular (frente 2, fin 0, 4 de 5): 3 7 9 1
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: al frente esta el 3.
+Circular: al frente esta el 3.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Fin.

@@ -1,0 +1,33 @@
+Sale primero el numero de prioridad menor: 0 es el mas urgente.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (1 nodo, en el orden en que saldran): 5(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (2 nodos, en el orden en que saldran): 8(p0) 5(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (3 nodos, en el orden en que saldran): 8(p0) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (4 nodos, en el orden en que saldran): 8(p0) 9(p1) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (5 nodos, en el orden en que saldran): 8(p0) 4(p0) 9(p1) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Al frente esta el 8 (prioridad 0).
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 8 (prioridad 0).
+Cola (4 nodos, en el orden en que saldran): 4(p0) 9(p1) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 4 (prioridad 0).
+Cola (3 nodos, en el orden en que saldran): 9(p1) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Cola (3 nodos, en el orden en que saldran): 9(p1) 5(p2) 3(p2)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Fin.

@@ -1,0 +1,218 @@
+{
+  "titulo": "ColaPrioridad: el número menor sale primero",
+  "nivel": "examen",
+  "enunciado": "Escribe la clase NodoPrioridad (un dato, su prioridad y un puntero al siguiente) y la clase ColaPrioridad (frente y cantidad), cada una en su .h y su .cpp. La prioridad va de 0 a 9 y el número menor es la mayor prioridad: 0 es el más urgente y sale primero. encolar inserta en orden: si es más urgente que el primero (o la cola está vacía), el nuevo pasa a ser el frente; si no, avanza mientras el siguiente tenga prioridad menor o igual y lo engancha ahí, así que entre iguales sale antes el que llegó antes (false si la prioridad no va de 0 a 9). desencolar quita el del frente y deja su dato y su prioridad en los parámetros por referencia. También verFrente, estaVacia, getCantidad, vaciar y mostrar, en el orden en que saldrán: 8(p0) 4(p0) 9(p1); el destructor libera todos los nodos. En main.cpp, un menú que pide la prioridad de 0 a 9 y la vuelve a pedir si no está en ese rango.",
+  "archivos": [
+    "NodoPrioridad.h",
+    "NodoPrioridad.cpp",
+    "ColaPrioridad.h",
+    "ColaPrioridad.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["NodoPrioridad", "ColaPrioridad"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Encola 5 con prioridad 2, 8 con 0, 3 con 2, 9 con 1 y 4 con 0: quedan 8 4 9 5 3 (el 4 detrás del 8 y el 3 detrás del 5, porque llegaron después); salen el 8 y el 4."
+    },
+    {
+      "id": "2",
+      "descripcion": "Desencolar y ver el frente con la cola vacía; prioridades 10 y -1 rechazadas; tres datos con la misma prioridad salen en el orden de llegada; uno con prioridad 9 va al final; vaciar.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número (en la opción y en el valor), opción 7, los valores 999 con prioridad 9 y -999 con prioridad 0, y la entrada se acaba al pedir la prioridad.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "ColaPrioridad",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "NodoPrioridad*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ColaPrioridad",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ColaPrioridad",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              },
+              {
+                "nombre": "prioridad",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoPrioridad",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "prioridad",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoPrioridad*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoPrioridad",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              },
+              {
+                "nombre": "urgencia",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getPrioridad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoPrioridad*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoPrioridad*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "ColaPrioridad",
+        "hasta": "NodoPrioridad",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoPrioridad",
+        "hasta": "NodoPrioridad",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

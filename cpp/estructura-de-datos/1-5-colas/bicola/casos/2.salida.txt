@@ -1,0 +1,64 @@
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: La bicola esta vacia: no hay nada que sacar.
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: La bicola esta vacia: no hay nada que sacar.
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: La bicola esta vacia: no tiene extremos.
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (1 nodo), del frente al fin: 4
+Del fin al frente: 4
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Sale del final el 4.
+Bicola (0 nodos), del frente al fin: (vacia)
+Del fin al frente: (vacia)
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (1 nodo), del frente al fin: 9
+Del fin al frente: 9
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Sale del frente el 9.
+Bicola (0 nodos), del frente al fin: (vacia)
+Del fin al frente: (vacia)
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (1 nodo), del frente al fin: 1
+Del fin al frente: 1
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (2 nodos), del frente al fin: 1 2
+Del fin al frente: 2 1
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Valor: Bicola (3 nodos), del frente al fin: 1 2 3
+Del fin al frente: 3 2 1
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Se liberaron todos los nodos.
+Bicola (0 nodos), del frente al fin: (vacia)
+Del fin al frente: (vacia)
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Bicola (0 nodos), del frente al fin: (vacia)
+Del fin al frente: (vacia)
+
+1. Insertar al frente  2. Insertar al final  3. Sacar del frente  4. Sacar del final
+5. Ver los extremos  6. Mostrar  7. Vaciar  0. Salir
+Opcion: Fin.

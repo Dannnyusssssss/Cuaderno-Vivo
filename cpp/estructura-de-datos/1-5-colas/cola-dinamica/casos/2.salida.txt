@@ -1,0 +1,32 @@
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: La cola esta vacia: no hay nada que desencolar.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: La cola esta vacia: no tiene frente.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (1 nodo; frente 4, fin 4): 4
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 4.
+Cola (0 nodos): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (1 nodo; frente 1, fin 1): 1
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (2 nodos; frente 1, fin 2): 1 2
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (3 nodos; frente 1, fin 3): 1 2 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Se liberaron todos los nodos.
+Cola (0 nodos): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Cola (0 nodos): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Fin.

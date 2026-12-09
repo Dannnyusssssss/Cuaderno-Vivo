@@ -1,0 +1,219 @@
+{
+  "titulo": "ColaDinamica: encolar y desencolar con nodos",
+  "nivel": "intermedio",
+  "enunciado": "Escribe la clase Nodo (un dato y un puntero al siguiente) y la clase ColaDinamica (frente, que apunta al primero; fin, que apunta al último; y cantidad), cada una en su .h y su .cpp. encolar crea un nodo y lo engancha detrás de fin (si estaba vacía, también es el frente) y lo vuelve el último; desencolar guarda frente en aux, deja su dato en el parámetro por referencia, mueve frente al siguiente, pone fin en NULL si la cola quedó vacía y libera aux (false si está vacía). También verFrente, verFin, estaVacia, getCantidad, vaciar y mostrar, que escribe del frente al fin: 5 8 3; el destructor libera todos los nodos. En main.cpp, un menú para encolar, desencolar, ver el frente, mostrar y vaciar.",
+  "archivos": ["Nodo.h", "Nodo.cpp", "ColaDinamica.h", "ColaDinamica.cpp", "main.cpp"],
+  "nucleo": ["Nodo", "ColaDinamica"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Encola 5, 8 y 3; el frente es 5; desencola los tres en el orden en que entraron; la cola queda vacía y encolar el 7 lo vuelve frente y fin."
+    },
+    {
+      "id": "2",
+      "descripcion": "Desencolar y ver el frente con la cola vacía; un solo nodo: encola el 4 y lo desencola (frente y fin vuelven a NULL); encola 1, 2 y 3 y vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Más de 5 datos (la dinámica no se llena), texto en vez de número, opción 9, los valores -999 y 999, y la entrada se acaba en medio con nodos en la cola.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "ColaDinamica",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "Nodo*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fin",
+            "tipo": "Nodo*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "ColaDinamica",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ColaDinamica",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFin",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "Nodo*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "ColaDinamica",
+        "hasta": "Nodo",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "ColaDinamica",
+        "hasta": "Nodo",
+        "rol": "fin",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

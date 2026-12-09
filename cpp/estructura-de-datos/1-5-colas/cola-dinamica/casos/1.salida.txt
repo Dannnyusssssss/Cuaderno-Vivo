@@ -1,0 +1,33 @@
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (1 nodo; frente 5, fin 5): 5
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (2 nodos; frente 5, fin 8): 5 8
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (3 nodos; frente 5, fin 3): 5 8 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Al frente esta el 5.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 5.
+Cola (2 nodos; frente 8, fin 3): 8 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 8.
+Cola (1 nodo; frente 3, fin 3): 3
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Sale el 3.
+Cola (0 nodos): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Cola (1 nodo; frente 7, fin 7): 7
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Cola (1 nodo; frente 7, fin 7): 7
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Fin.

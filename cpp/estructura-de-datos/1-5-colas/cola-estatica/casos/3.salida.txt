@@ -1,0 +1,41 @@
+Cada operacion se hace en las dos colas, con los mismos datos.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: esta vacia: no tiene frente.
+Circular: esta vacia: no tiene frente.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: esta vacia: no hay nada que desencolar.
+Circular: esta vacia: no hay nada que desencolar.
+Lineal   (frente 0, fin -1, 0 de 5): (vacia)
+Circular (frente 0, fin -1, 0 de 5): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal   (frente 0, fin -1, 0 de 5): (vacia)
+Circular (frente 0, fin -1, 0 de 5): (vacia)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 4.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el -99 en [0].
+Circular: entra el -99 en [0].
+Lineal   (frente 0, fin 0, 1 de 5): -99
+Circular (frente 0, fin 0, 1 de 5): -99
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: Lineal: entra el 99 en [1].
+Circular: entra el 99 en [1].
+Lineal   (frente 0, fin 1, 2 de 5): -99 99
+Circular (frente 0, fin 1, 2 de 5): -99 99
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Lineal: sale el -99.
+Circular: sale el -99.
+Lineal   (frente 1, fin 1, 1 de 5): 99
+Circular (frente 1, fin 1, 1 de 5): 99
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  0. Salir
+Opcion: Valor: 
+No hay mas datos.

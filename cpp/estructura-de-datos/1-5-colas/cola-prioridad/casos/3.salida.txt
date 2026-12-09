@@ -1,0 +1,19 @@
+Sale primero el numero de prioridad menor: 0 es el mas urgente.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 5.
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (1 nodo, en el orden en que saldran): 999(p9)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (2 nodos, en el orden en que saldran): -999(p0) 999(p9)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Entrada invalida: escribe un numero entero.
+Valor: Prioridad (0 = la mas urgente, 9 = la menos): Cola (3 nodos, en el orden en que saldran): -999(p0) 5(p4) 999(p9)
+
+1. Encolar  2. Desencolar  3. Ver el frente  4. Mostrar  5. Vaciar  0. Salir
+Opcion: Valor: Prioridad (0 = la mas urgente, 9 = la menos): 
+No hay mas datos.

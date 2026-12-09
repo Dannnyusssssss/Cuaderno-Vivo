@@ -1,0 +1,173 @@
+{
+  "titulo": "ColaLineal y ColaCircular: la misma secuencia en las dos",
+  "nivel": "intermedio",
+  "enunciado": "Escribe ColaLineal y ColaCircular, cada una en su .h y su .cpp, con un arreglo estático datos de 5 enteros dentro del objeto. En la lineal, frente empieza en 0 y fin en -1; encolar sube fin y escribe en esa celda (false si fin ya está en la última) y desencolar deja el del frente en su parámetro por referencia y sube frente (false si está vacía): las celdas que quedan delante de frente no se vuelven a usar. En la circular, además, cantidad; fin y frente avanzan con (indice + 1) % 5, así que después de la celda 4 sigue la 0, y llena o vacía se decide con cantidad. Las dos con verFrente, estaVacia, estaLlena, getCantidad, getFrente, getFin y mostrar (del frente al fin: 3 7 9 1). En main.cpp, un menú que hace cada operación en las dos colas y muestra sus índices para compararlas.",
+  "archivos": ["ColaLineal.h", "ColaLineal.cpp", "ColaCircular.h", "ColaCircular.cpp", "main.cpp"],
+  "nucleo": ["ColaLineal", "ColaCircular"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Encola 5, 8 y 3, desencola dos y encola 7, 9 y 1: la lineal no acepta el 1 aunque tiene 2 celdas libres delante; la circular lo pone en [0] y muestra 3 7 9 1."
+    },
+    {
+      "id": "2",
+      "descripcion": "Llena las dos (el sexto no entra), las vacía y encola el 4: la lineal está vacía y aun así dice que no cabe; la circular lo pone en [0]. Desencolar y ver el frente con las dos vacías.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Ver el frente, desencolar y mostrar con las dos vacías, texto en vez de número, opción 9, los valores -99 y 99, y la entrada se acaba en medio.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "ColaLineal",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "datos", "tipo": "int[MAX_LINEAL]" },
+          { "visibilidad": "-", "nombre": "frente", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "fin", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "ColaLineal", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLlena",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFrente",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFin",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "ColaCircular",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "datos", "tipo": "int[MAX_CIRCULAR]" },
+          { "visibilidad": "-", "nombre": "frente", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "fin", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "cantidad", "tipo": "int" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "ColaCircular", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaLlena",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFrente",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getFin",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [{ "nombre": "valor", "tipo": "int&" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

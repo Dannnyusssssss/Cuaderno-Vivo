@@ -1,0 +1,39 @@
+Pasan primero los turnos con prioridad (0 = el mas urgente); los normales
+esperan en una sala de 5 sillas.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Turno 1 (normal): espera en la sala.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Turno 2 (normal): espera en la sala.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Prioridad (0 = la mas urgente, 9 = la menos): Turno 3 (prioridad 3): espera.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Turno 4 (normal): espera en la sala.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Prioridad (0 = la mas urgente, 9 = la menos): Turno 5 (prioridad 0): espera.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Con prioridad: 5(p0) 3(p3)
+Normales: 1 2 4
+Esperando: 5; atendidos: 0.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Pasa el turno 5 (prioridad 0).
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Pasa el turno 3 (prioridad 3).
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Pasa el turno 1 (normal).
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Con prioridad: (vacia)
+Normales: 2 4
+Esperando: 2; atendidos: 3.
+
+1. Llega un cliente normal  2. Llega un cliente con prioridad  3. Atender  4. Mostrar  0. Salir
+Opcion: Fin. Atendidos: 3; quedaron 2 esperando.

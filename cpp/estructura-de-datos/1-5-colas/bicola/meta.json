@@ -1,0 +1,267 @@
+{
+  "titulo": "Bicola: entrar y salir por los dos extremos",
+  "nivel": "examen",
+  "enunciado": "Con la clase NodoDoble (un dato y punteros ant y sig), escribe la clase Bicola en Bicola.h y Bicola.cpp: frente apunta al primero, fin al último y cantidad dice cuántos hay. insertarFrente e insertarFin crean un nodo y lo enganchan por los dos lados (si estaba vacía, el nodo es frente y fin a la vez); eliminarFrente y eliminarFin guardan el extremo en aux, dejan su dato en el parámetro por referencia, mueven el extremo, cortan el enlace que apuntaba al que sale (o ponen el otro extremo en NULL si quedó vacía) y lo liberan; las cuatro sin recorrer la bicola. También verFrente, verFin, estaVacia, getCantidad, vaciar, mostrar (7 5 8) y mostrarAlReves (8 5 7); el destructor libera todos los nodos. En main.cpp, un menú con las cuatro operaciones que muestra la bicola de ida y de vuelta tras cada cambio.",
+  "archivos": ["NodoDoble.h", "NodoDoble.cpp", "Bicola.h", "Bicola.cpp", "main.cpp"],
+  "nucleo": ["NodoDoble", "Bicola"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Inserta 5 y 8 al final y 7 al frente (7 5 8); saca el 8 del final y el 7 del frente; inserta 2 al frente; los extremos son 2 y 5."
+    },
+    {
+      "id": "2",
+      "descripcion": "Sacar de los dos lados y ver los extremos con la bicola vacía; un solo nodo que sale por el final y otro que sale por el frente (los dos extremos vuelven a NULL); inserta 1, 2 y 3 al final y vacía.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Seis nodos insertados al frente, texto en vez de número, opción 8, los valores -999 y 999 al final, sacar del final y la entrada se acaba en medio con nodos en la bicola.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Bicola",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "NodoDoble*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fin",
+            "tipo": "NodoDoble*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cantidad",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Bicola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Bicola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getCantidad",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertarFin",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminarFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminarFin",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFrente",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "verFin",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int&"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "vaciar",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrarAlReves",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoDoble",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "ant",
+            "tipo": "NodoDoble*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoDoble*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoDoble",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getAnt",
+            "parametros": [],
+            "retorno": "NodoDoble*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoDoble*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setAnt",
+            "parametros": [
+              {
+                "nombre": "anterior",
+                "tipo": "NodoDoble*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoDoble*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Bicola",
+        "hasta": "NodoDoble",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Bicola",
+        "hasta": "NodoDoble",
+        "rol": "fin",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoDoble",
+        "hasta": "NodoDoble",
+        "rol": "ant",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoDoble",
+        "hasta": "NodoDoble",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}
