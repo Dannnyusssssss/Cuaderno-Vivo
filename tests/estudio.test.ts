@@ -187,7 +187,7 @@ describe('registro de Estudios', () => {
     }
   });
 
-  it('cubre los archivos de la Unidad 0, de la 1.3 y de la 1.4, con toda línea de código en un tramo', () => {
+  it('cubre los archivos de la Unidad 0, de la 1.3, de la 1.4 y de la 1.5, con toda línea de código en un tramo', () => {
     const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
       esEstudioUml(def) ? [] : [[id, def] as const],
     );
@@ -209,6 +209,11 @@ describe('registro de Estudios', () => {
       'Pila.h',
       'Factorial.cpp',
       'Parentesis.cpp',
+      'ColaCircular.h',
+      'ColaCircular.cpp',
+      'ColaDinamica.cpp',
+      'Bicola.cpp',
+      'ColaPrioridad.cpp',
     ]);
     for (const [id, def] of deCodigo) {
       const { filas } = prepararEstudioCodigo(def, id);
@@ -472,6 +477,16 @@ describe('las unidades usan los Estudios que las motivaron', () => {
         'pila-h',
         'factorial-cpp',
         'parentesis-cpp',
+      ],
+    ],
+    [
+      '1-5-colas.mdx',
+      [
+        'cola-circular-h',
+        'cola-circular-cpp',
+        'cola-dinamica-cpp',
+        'bicola-cpp',
+        'cola-prioridad-cpp',
       ],
     ],
   ])('%s usa sus Estudios, todos registrados y en orden de lectura', (archivo, esperados) => {

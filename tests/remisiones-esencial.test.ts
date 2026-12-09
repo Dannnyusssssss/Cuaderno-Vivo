@@ -13,6 +13,7 @@ const UNIDADES = [
   'src/content/unidades/estructura-de-datos/1-2-recursividad.mdx',
   'src/content/unidades/estructura-de-datos/1-3-listas.mdx',
   'src/content/unidades/estructura-de-datos/1-4-pilas.mdx',
+  'src/content/unidades/estructura-de-datos/1-5-colas.mdx',
 ];
 const AVISO = 'modo Completo';
 

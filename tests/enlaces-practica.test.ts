@@ -51,6 +51,7 @@ describe.each(unidades)('%s: enlaces a la Práctica', (archivo) => {
 describe.each([
   ['1-3-listas.mdx', 4],
   ['1-4-pilas.mdx', 6],
+  ['1-5-colas.mdx', 5],
 ])('%s enlaza a todos sus propuestos', (archivo, cuantos) => {
   it('desde el final de sus subtemas', () => {
     const mdx = readFileSync(`${CARPETA}/${archivo}`, 'utf8');

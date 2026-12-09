@@ -1,0 +1,556 @@
+---
+materia: estructura-de-datos
+unidad: '1.5'
+titulo: Colas
+subtemas: ['1.5.1', '1.5.2', '1.5.3', '1.5.4']
+revisado: 2026-12-08
+prerrequisitos: ['1.3', '1.4']
+frase: 'Una cola entra por el fin y sale por el frente: el primero que llega es el primero que se atiende, salvo en la de prioridad, donde sale antes el número menor (0 es el más urgente).'
+idea:
+  - 'Idea central: una cola guarda los datos en el orden en que llegan: entran por el fin y salen por el frente (FIFO, el primero que entra es el primero que sale), como la fila de un banco.'
+  - 'Cómo lo ejecuta la computadora: en un arreglo, frente y fin son índices que avanzan con (i + 1) % MAX y dan la vuelta; con nodos, frente apunta al primero y fin al último.'
+  - 'Cuándo usarla: cuando hay que atender en orden de llegada: turnos, la impresora, los procesos que esperan la CPU; si unos son más urgentes que otros, una cola de prioridad.'
+  - 'Costo: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola; en la cola de prioridad, encolar es O(n) porque busca su lugar.'
+  - 'Trampa principal: perder un extremo. En la lineal, las celdas que deja frente; en la circular, avanzar sin el módulo; con nodos, dejar fin colgante al sacar el último.'
+sinChips: 'Una cola no es un algoritmo con una sola complejidad: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola, y en la de prioridad encolar es O(n) porque busca su lugar. La tabla de 1.5.3 las compara.'
+trampas:
+  - error: 'Usar una cola lineal en un arreglo y esperar que vuelva a usar las celdas que quedan libres delante.'
+    explicacion: 'Síntoma: después de encolar 5 datos y desencolar 2, encolar devuelve false aunque hay 2 celdas libres. En la lineal, frente y fin solo avanzan: las celdas que deja frente no se vuelven a usar, y la cola se «llena» cuando fin llega a la última. Corrección: la cola circular, donde después de la última celda sigue la 0.'
+  - error: 'En la cola circular, avanzar fin con fin++ en vez de fin = (fin + 1) % MAX_CIRCULAR.'
+    explicacion: 'Síntoma: la cola funciona hasta la vuelta y después escribe fuera del arreglo o pisa otra variable. Con fin en 4, fin++ lo deja en 5 y *(datos + 5) sale del arreglo. El módulo hace que después de la 4 venga la 0. Lo mismo vale para frente al desencolar. Míralo en «¿Y si avanzo fin sin el módulo?» (1.5.1).'
+  - error: 'Decidir si la cola circular está vacía o llena comparando frente con fin.'
+    explicacion: 'Síntoma: la cola llena se da por vacía (o al revés) y se pierden todos los datos. Con la cola vacía y con la llena, fin queda justo detrás de frente: (fin + 1) % MAX_CIRCULAR == frente en los dos casos. Corrección: llevar cantidad (vacía si es 0, llena si es MAX_CIRCULAR), como ColaCircular, o dejar siempre una celda sin usar.'
+  - error: 'Desencolar sin mirar si la cola está vacía.'
+    explicacion: 'Síntoma: el programa devuelve un número viejo o se cae al desencolar de más. En la circular se lee una celda que ya salió y cantidad queda en -1; en la dinámica, frente es NULL y frente->getDato() lo desreferencia. Corrección: if (estaVacia()) { return false; } y, quien llama, if (cola.desencolar(x)).'
+  - error: 'En la cola dinámica, no poner fin en NULL al sacar el último nodo.'
+    explicacion: 'Síntoma: todo parece andar hasta que un método usa fin sin mirar frente y lee o escribe en memoria liberada. Al sacar el último, frente queda en NULL pero fin sigue con la dirección del nodo liberado: queda colgante. Corrección: if (frente == NULL) { fin = NULL; } antes del delete. Míralo en «¿Y si no pongo fin en NULL al sacar el último?» (1.5.1).'
+  - error: 'En la bicola, sacar por un extremo y no cortar el enlace del nuevo extremo hacia el que sale.'
+    explicacion: 'Síntoma: después de eliminarFin, mostrar escribe un número de más o se cae. El nuevo último todavía apunta con sig al nodo que se liberó: un puntero colgante. Corrección: fin->setSig(NULL) al sacar por el fin y frente->setAnt(NULL) al sacar por el frente. Míralo en «¿Y si no corto el sig del nuevo último?» (1.5.2).'
+  - error: 'En la cola de prioridad, tomar el número mayor como el más urgente.'
+    explicacion: 'Síntoma: el cliente con prioridad 9 se atiende antes que el de prioridad 0. En esta unidad, y en el ejercicio, el número menor es la mayor prioridad: 0 es el más urgente y sale primero; 9 es el menos urgente. Corrección: el nuevo pasa delante de otro si su número es menor (<).'
+  - error: 'En la cola de prioridad, pasar al frente con <= o avanzar con < (en vez de pasar con < y avanzar con <=).'
+    explicacion: 'Síntoma: los urgentes salen bien, pero entre dos de la misma prioridad sale antes el último que llegó: 4(p2) y después 6(p2) salen 6 4. La cola deja de ser estable. Corrección: el nuevo pasa al frente solo si es más urgente que el primero (<) y avanza mientras el siguiente sea igual o más urgente (<=).'
+  - error: 'En la cola de prioridad, insertar delante del primero sin mover frente.'
+    explicacion: 'Síntoma: el más urgente nunca se atiende y la memoria crece. nuevo->setSig(frente) engancha el nuevo delante, pero si frente no pasa a apuntarlo, nadie llega a él: queda en fuga. Corrección: nuevo->setSig(frente); frente = nuevo;. Míralo en «¿Y si inserto delante sin mover frente?» (1.5.4).'
+  - error: 'Copiar una cola con nodos o un Banco: ColaDinamica b = a;, pasarla por valor o copiar el Banco.'
+    explicacion: 'Síntoma: el programa se cae al terminar o al volver de la función (doble liberación). La copia que hace C++ por defecto copia frente, fin y cantidad: las dos colas comparten los mismos nodos y cada destructor los libera. Banco guarda su ColaPrioridad por valor: copiarlo copia su frente. Corrección: pasarlas por referencia (ColaDinamica& c) y no copiarlas; si hiciera falta, la regla de tres.'
+papel:
+  - 'La cola lineal, como una fila de 5 casillas con los índices 0 a 4 y dos flechas: frente debajo del primero y fin debajo del último. Al desencolar, tacha la casilla de frente y mueve la flecha: las tachadas no se vuelven a usar.'
+  - 'La circular, con las mismas 5 casillas y una flecha de la 4 a la 0, y al lado un recuadro con cantidad. Cada avance es (i + 1) % 5: anota la cuenta junto a la flecha que se mueve.'
+  - 'La cola con nodos, como cajas en fila de izquierda a derecha: frente a la primera y fin a la última. Para encolar, dibuja la caja nueva, la flecha desde la última y recién después mueve fin. Al sacar la única caja, tacha las dos flechas.'
+  - 'La bicola, con dos flechas por caja: sig hacia la derecha y ant hacia la izquierda. Al sacar por un extremo, tacha primero la flecha del nuevo extremo que apuntaba a la caja que sale.'
+  - 'La cola de prioridad, como valor(pN) en el orden en que saldrán, recordando que el número menor sale primero. Para encolar, recorre de izquierda a derecha hasta el primero con un número mayor que el del nuevo: el nuevo va justo antes; entre iguales, detrás.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/1-5-colas/cola-prioridad
+      archivo: ColaPrioridad.cpp
+      funcion: 'bool ColaPrioridad::encolar(int valor, int prioridad) {'
+      titulo: 'El más urgente, adelante'
+      consigna: 'Ordena el cuerpo de encolar para que la cola quede en el orden en que saldrán: el número menor es el más urgente (0 sale primero) y, entre iguales, el que llegó antes. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'if (estaVacia() || prioridad < frente->getPrioridad()) {'
+          despues: 'cantidad++;'
+      distractores:
+        - codigo: 'int urgencia = frente->getPrioridad();'
+          porque: 'Con la cola vacía, frente es NULL y esta línea lo desreferencia. La comparación con el primero ya va dentro del if, después de preguntar estaVacia().'
+        - codigo: 'delete nuevo;'
+          porque: 'Liberaría el nodo que se acaba de enganchar: la cola quedaría apuntando a memoria liberada. Encolar crea un nodo y no libera ninguno; eso lo hace desencolar.'
+      explicacion: 'Primero el rango: fuera de 0 a 9 no se crea nada. Después el nodo nuevo, porque el if lo usa. El if decide dónde va: si no hay nadie o es más urgente que el primero (número menor), al frente; si no, aux avanza mientras el siguiente sea igual o más urgente y el nuevo queda detrás. Al final, un nodo más y true. Contar después de enganchar es el orden del curso: al revés también funcionaría, pero así hay una sola solución.'
+    - ejercicio: estructura-de-datos/1-5-colas/bicola
+      archivo: Bicola.cpp
+      funcion: 'bool Bicola::eliminarFin(int& valor) {'
+      titulo: 'Salir por detrás sin recorrer'
+      consigna: 'Ordena el cuerpo de eliminarFin para que deje el dato del último en valor, deje la bicola bien enlazada y libere el nodo sin fugas. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'valor = aux->getDato();'
+          despues: 'fin = fin->getAnt();'
+        - antes: 'if (fin == NULL) {'
+          despues: 'delete aux;'
+        - antes: 'delete aux;'
+          despues: 'cantidad--;'
+      distractores:
+        - codigo: 'delete fin;'
+          porque: 'Antes de retroceder fin, libera el nodo y fin->getAnt() lee memoria liberada; después, libera el nuevo último, que sigue en la bicola. El que se libera es el que guardó aux.'
+        - codigo: 'fin->setAnt(NULL);'
+          porque: 'Cortaría el ant del nuevo último, que tiene que seguir apuntando al penúltimo: de vuelta, la bicola terminaría ahí. El enlace que se corta es su sig, que apuntaba al que sale.'
+      explicacion: 'Primero miro si está vacía. Guardo el último en aux, porque voy a mover fin y necesito su dirección para liberarlo, y dejo su dato en valor. fin retrocede al penúltimo; si no queda nadie, frente también va a NULL, y si quedan nodos, el nuevo último corta su sig. Recién entonces libero aux, cuento uno menos y devuelvo true. Dejar valor antes de mover fin, cortar antes del delete y contar al final es el orden del curso: así hay una sola solución.'
+  huecos:
+    - { ejercicio: estructura-de-datos/1-5-colas/cola-estatica, archivo: ColaCircular.cpp }
+    - { ejercicio: estructura-de-datos/1-5-colas/cola-dinamica, archivo: ColaDinamica.cpp }
+    - { ejercicio: estructura-de-datos/1-5-colas/bicola, archivo: Bicola.cpp }
+    - { ejercicio: estructura-de-datos/1-5-colas/cola-prioridad, archivo: ColaPrioridad.cpp }
+  trazas: [cola-circular, cola-prioridad]
+  bugs:
+    - ejercicio: estructura-de-datos/1-5-colas/cola-estatica
+      archivo: ColaCircular.cpp
+      desde: 66
+      hasta: 74
+      titulo: 'Los que nunca se escriben'
+      pregunta: 'Este tramo es de mostrar. Con 3 7 9 1 recién encolados escribe bien; tras un desencolar escribe 7 9 en vez de 7 9 1, y tras otro, una línea vacía. Los índices y cantidad están bien. ¿Qué línea falla?'
+      causa: 'El for cuenta desde frente: k no es un índice, es cuántos datos van escritos. Con frente en 1 y cantidad 3 da solo 2 vueltas, y con frente en 2 y cantidad 2, ninguna. El índice que recorre y da la vuelta es i; k va de 0 a cantidad - 1.'
+      lineas:
+        - linea: 66
+          que: 'i empieza en la celda de frente, el primero que sale. Es correcta.'
+        - linea: 68
+          que: 'Escribe el dato de la celda i. Es correcta.'
+        - linea: 69
+          que: 'Pregunta si queda otro por escribir, solo para poner un espacio entre los números. Es correcta si k cuenta desde 0.'
+        - linea: 70
+          que: 'El espacio entre dos números. Es correcta.'
+        - linea: 72
+          que: 'i pasa a la celda siguiente y, después de la 4, vuelve a la 0. Es correcta.'
+        - linea: 74
+          que: 'El salto de línea al final. Es correcta.'
+    - ejercicio: estructura-de-datos/1-5-colas/cola-dinamica
+      archivo: ColaDinamica.cpp
+      desde: 26
+      hasta: 34
+      titulo: 'El del medio se pierde'
+      pregunta: 'Este tramo es de encolar. Al encolar 5 y 8 la cola muestra 5 8, pero al encolar después el 3 muestra 5 3: el 8 desaparece y su nodo sigue en el heap. ¿Qué línea falla?'
+      causa: 'El nuevo se engancha detrás de frente, el primero, y no detrás de fin, el último. Con uno o dos nodos no se nota, porque el primero es el último o su vecino; con tres, el primero salta al nuevo y el del medio queda sin nadie que lo apunte: una fuga. Es fin->setSig(nuevo).'
+      lineas:
+        - linea: 26
+          que: 'Crea el nodo nuevo con su dato y sig en NULL. Es correcta.'
+        - linea: 27
+          que: 'Pregunta si la cola está vacía. Es correcta.'
+        - linea: 29
+          que: 'Con la cola vacía, el nuevo es también el primero. Es correcta.'
+        - linea: 30
+          que: 'El caso con nodos. Es correcta.'
+        - linea: 33
+          que: 'El nuevo pasa a ser el último. Es correcta.'
+        - linea: 34
+          que: 'Un nodo más. Es correcta.'
+    - ejercicio: estructura-de-datos/1-5-colas/bicola
+      archivo: Bicola.cpp
+      desde: 132
+      hasta: 140
+      titulo: 'De vuelta, uno solo'
+      pregunta: 'Este tramo es de mostrarAlReves. Con la bicola 7 5 8 (de ida) tendría que escribir 8 5 7, pero escribe solo el 8 y un espacio. Los ant y sig están bien enlazados. ¿Qué línea falla?'
+      causa: 'aux avanza con getSig, hacia adelante: desde el último, el siguiente es NULL y el while termina después de escribir el primero. De vuelta se avanza con getAnt, el mismo puntero que pregunta el if de arriba.'
+      lineas:
+        - linea: 132
+          que: 'aux empieza en el último. Es correcta.'
+        - linea: 133
+          que: 'Sigue mientras haya un nodo. Es correcta.'
+        - linea: 134
+          que: 'Escribe el dato del nodo actual. Es correcta.'
+        - linea: 135
+          que: 'Pregunta si hay otro antes, solo para poner un espacio. Es correcta.'
+        - linea: 136
+          que: 'El espacio entre dos números. Es correcta.'
+        - linea: 140
+          que: 'El salto de línea al final. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/1-5-colas/cola-estatica
+    pistas:
+      papel: 'Dibuja dos filas de 5 casillas, una para cada cola, con las flechas frente y fin. Encola 5 números en las dos, desencola 2 e intenta encolar otro: en la lineal no entra; en la circular, fin da la vuelta a la 0.'
+      memoria: 'Todo vive dentro de cada objeto: el arreglo de 5 enteros y los índices. No hay new ni delete; desencolar no borra nada, solo mueve frente.'
+      estructura: 'Lineal: encolar hace fin++ y escribe; desencolar lee y hace frente++; vacía si fin < frente. Circular: fin = (fin + 1) % MAX_CIRCULAR y frente igual, con cantidad para vacía y llena.'
+  - ejercicio: estructura-de-datos/1-5-colas/cola-dinamica
+    pistas:
+      papel: 'Dibuja tres cajas en fila con frente y fin. Encola una cuarta dibujando la flecha desde la última antes de mover fin, y desencola hasta vaciarla: al sacar la última, tacha las dos flechas.'
+      memoria: 'Cada encolar hace un new y cada desencolar un delete. aux guarda el primero antes de mover frente. Con la cola vacía, frente y fin son NULL; el destructor llama a vaciar.'
+      estructura: 'encolar: if (estaVacia()) frente = nuevo; else fin->setSig(nuevo); y en los dos casos fin = nuevo. desencolar: aux = frente, valor, frente = frente->getSig(), si frente quedó NULL fin = NULL, delete aux.'
+  - ejercicio: estructura-de-datos/1-5-colas/bicola
+    pistas:
+      papel: 'Dibuja 7 5 8 como cajas con flechas sig a la derecha y ant a la izquierda. Inserta un número por cada lado y saca uno por cada lado, tachando en cada caso las dos flechas que cambian.'
+      memoria: 'Un new por inserción y un delete por eliminación. aux guarda el extremo que sale; el nuevo extremo corta su enlace hacia él antes del delete. Si queda vacía, frente y fin a NULL.'
+      estructura: 'Cuatro métodos simétricos sin while. insertarFrente: nuevo->setSig(frente) y frente->setAnt(nuevo). eliminarFin: aux = fin, fin = fin->getAnt(), y fin->setSig(NULL) o frente = NULL.'
+  - ejercicio: estructura-de-datos/1-5-colas/cola-prioridad
+    pistas:
+      papel: 'Escribe 5(p1) 8(p3) 3(p3) y encola a mano un 4 con prioridad 0, un 7 con prioridad 3 y un 2 con prioridad 9. Recuerda: el número menor es el más urgente; entre iguales, el nuevo va detrás.'
+      memoria: 'Un nodo por dato, con su prioridad. encolar hace un new y no libera nada; desencolar libera el primero. No hace falta fin: el nuevo no siempre va al final.'
+      estructura: 'if (estaVacia() || prioridad < frente->getPrioridad()) al frente; si no, aux = frente y while (aux->getSig() != NULL && aux->getSig()->getPrioridad() <= prioridad) avanza; después, insertar detrás de aux.'
+  - ejercicio: estructura-de-datos/1-5-colas/turnos
+    pistas:
+      papel: 'Haz una tabla con dos columnas, Normales y Con prioridad. Llegan un normal, uno con prioridad 4, otro normal y uno con prioridad 0: anota cada turno y atiende cuatro veces. Los de prioridad pasan primero y, entre ellos, el número menor.'
+      memoria: 'Banco guarda sus dos colas por valor: normales (5 enteros dentro del objeto) y preferentes (nodos en el heap, que libera su destructor). Banco no hace new ni delete.'
+      estructura: 'llegaNormal: turno = siguienteTurno; si normales.encolar(turno) falla, -1 sin sumar; si no, siguienteTurno++. atender: primero preferentes.desencolar; si no hay, normales.desencolar con prioridad -1.'
+quiz:
+  - pregunta: 'Se encolan 5, 8 y 3, en ese orden, y después se desencola una vez. ¿Cuál queda al frente?'
+    opciones: ['3', '8', '5', 'Ninguno: la cola queda vacía']
+    correcta: 1
+    explicacion: 'Sale primero el que entró primero, el 5, y el siguiente en la fila es el 8. El 3, el último que entró, sigue al fin. Que saliera el 3 sería una pila, no una cola.'
+  - pregunta: 'En la ColaLineal de la unidad (MAX_LINEAL = 5) se encolan 5 datos y se desencolan 2. ¿Qué hace encolar(7)?'
+    opciones:
+      [
+        'Escribe el 7 en la celda 0 y devuelve true',
+        'Corre los 3 datos al principio y escribe el 7',
+        'Devuelve false: fin ya está en la última celda, aunque hay 2 libres delante',
+        'Escribe el 7 en datos[5] y devuelve true',
+      ]
+    correcta: 2
+    explicacion: 'En la lineal, frente y fin solo avanzan: fin está en 4 y estaLlena pregunta fin == MAX_LINEAL - 1. Las 2 celdas que dejó frente ya no se usan. Correr los datos costaría O(n) en cada desencolar; volver a la celda 0 es lo que hace la circular.'
+  - pregunta: 'En la ColaCircular de la unidad (MAX_CIRCULAR = 5), frente vale 4 y cantidad 1. Después de desencolar, ¿cuánto valen frente y cantidad?'
+    opciones:
+      [
+        'frente 0 y cantidad 0',
+        'frente 5 y cantidad 0',
+        'frente 4 y cantidad 0',
+        'frente 0 y cantidad 1',
+      ]
+    correcta: 0
+    explicacion: 'frente avanza con el módulo: (4 + 1) % 5 = 0, y hay un dato menos. frente 5 saldría del arreglo, que es lo que evita el módulo. La cola queda vacía porque cantidad es 0, aunque frente y fin ya no valgan lo del principio.'
+  - pregunta: '¿Por qué ColaCircular lleva el atributo cantidad?'
+    opciones:
+      [
+        'Para no tener que usar el módulo',
+        'Para que mostrar sepa en qué celda empezar',
+        'Porque getFin no puede devolver -1',
+        'Porque con la cola vacía y con la llena, fin queda justo detrás de frente: los índices solos no las distinguen',
+      ]
+    correcta: 3
+    explicacion: 'Si se encolan 5 en una cola vacía, fin da toda la vuelta y queda justo detrás de frente, igual que al principio. Con cantidad, vacía es 0 y llena es 5. El módulo se sigue usando y mostrar empieza en frente.'
+  - pregunta: 'Una ColaDinamica tiene un solo nodo, con el 7. Después de desencolar(x), ¿cómo quedan frente, fin y el nodo?'
+    opciones:
+      [
+        'frente en NULL y fin sigue en el nodo del 7',
+        'frente y fin en NULL, y el nodo del 7 liberado',
+        'frente en el nodo del 7 y fin en NULL',
+        'Los dos en el nodo del 7, que queda sin dato',
+      ]
+    correcta: 1
+    explicacion: 'frente pasa al siguiente, que es NULL; como la cola quedó vacía, fin también va a NULL, y después se libera el nodo (x vale 7). Si fin siguiera en el nodo, quedaría colgante: es la trampa de 1.5.1.'
+  - pregunta: 'Si ColaDinamica no tuviera el puntero fin, ¿cuánto costaría encolar con n datos en la cola?'
+    opciones:
+      ['O(1)', 'O(log n)', 'O(n): habría que recorrer hasta el último para engancharse', 'O(n²)']
+    correcta: 2
+    explicacion: 'El nuevo va detrás del último, y sin fin hay que llegar a él desde frente, nodo a nodo. Con fin, encolar es O(1). Desencolar es O(1) en los dos casos, porque sale el primero.'
+  - pregunta: 'Una bicola tiene 7 5 8 (de frente a fin). Se hace insertarFrente(2) y después eliminarFin(x). ¿Cómo queda y cuánto vale x?'
+    opciones: ['2 7 5, con x = 8', '7 5 8 2, con x = 2', '2 7 5 8, con x = 8', '7 5, con x = 8']
+    correcta: 0
+    explicacion: 'insertarFrente pone el 2 delante: 2 7 5 8. eliminarFin quita el último, el 8, y lo deja en x: 2 7 5. Las dos operaciones son O(1) gracias a los punteros de los dos extremos y a ant.'
+  - pregunta: 'Una cola de prioridad (0 es la más urgente) tiene 4(p2) 9(p5). Llega el 6 con prioridad 2. ¿Cómo queda?'
+    opciones: ['6(p2) 4(p2) 9(p5)', '4(p2) 9(p5) 6(p2)', '9(p5) 6(p2) 4(p2)', '4(p2) 6(p2) 9(p5)']
+    correcta: 3
+    explicacion: 'El 6 no pasa delante del 4 porque tienen la misma prioridad (pasa con <), y avanza mientras el siguiente sea igual o más urgente: queda detrás del 4 y delante del 9, que tiene el número mayor (menos urgente). Entre iguales sale antes el que llegó antes.'
+  - pregunta: 'En el Banco del integrador llegan, en este orden, un cliente normal (turno 1), otro normal (turno 2) y uno con prioridad 7 (turno 3). ¿A quién atiende primero?'
+    opciones:
+      [
+        'Al turno 1: llegó primero',
+        'Al turno 2',
+        'Al turno 3: los que tienen prioridad pasan antes que cualquier normal, aunque su número sea 7',
+        'A nadie: espera a que haya uno con prioridad 0',
+      ]
+    correcta: 2
+    explicacion: 'atender mira primero la ColaPrioridad: si tiene a alguien, sale el de número menor, sea cual sea. El 7 es poco urgente entre los preferentes, pero ningún normal pasa antes. Los normales salen en orden de llegada cuando no queda ningún preferente.'
+recordar:
+  - 'Una cola es FIFO: se encola por el fin y se desencola por el frente; el medio no se toca.'
+  - 'Lineal en un arreglo: frente y fin solo avanzan; las celdas que deja frente no se vuelven a usar y la cola se «llena» con celdas libres delante.'
+  - 'Circular: fin = (fin + 1) % MAX y frente igual; después de la última celda sigue la 0. Vacía o llena se decide con cantidad, no con los índices.'
+  - 'Dinámica: frente apunta al primero y fin al último. Encolar engancha detrás de fin (en la cola vacía, el nuevo también es el frente); al sacar el último, fin = NULL.'
+  - 'Bicola: entra y sale por los dos extremos en O(1) con nodos dobles; al sacar, el nuevo extremo corta su enlace hacia el que sale.'
+  - 'Cola de prioridad: el número menor es el más urgente (0 sale primero). Se inserta en orden: pasa al frente con <, avanza con <=; entre iguales, el que llegó antes.'
+  - 'Encolar y desencolar cuestan O(1), salvo encolar en la de prioridad, que es O(n). desencolar y verFrente devuelven bool y el dato por referencia.'
+  - 'Las colas con nodos no se copian: se pasan por referencia. La copia por defecto comparte los nodos y los libera dos veces.'
+  - 'Turnos: los preferentes (una cola de prioridad) pasan antes que los normales (una cola circular), y cada cliente recibe su número de turno.'
+tarjetas:
+  - pregunta: '¿Qué es una cola?'
+    respuesta: 'Una estructura en la que los datos salen en el orden en que llegaron: FIFO, el primero que entra es el primero que sale. Se encola por el fin y se desencola por el frente.'
+  - pregunta: '¿Qué problema tiene la cola lineal en un arreglo?'
+    respuesta: 'frente y fin solo avanzan: las celdas que deja frente al desencolar no se vuelven a usar, y la cola se llena cuando fin llega a la última aunque haya celdas libres delante.'
+  - pregunta: '¿Cómo avanzan frente y fin en la cola circular?'
+    respuesta: 'Con el módulo: fin = (fin + 1) % MAX_CIRCULAR y frente = (frente + 1) % MAX_CIRCULAR. Después de la última celda sigue la 0, así que las celdas libres de adelante se vuelven a usar.'
+  - pregunta: '¿Por qué la cola circular lleva cantidad?'
+    respuesta: 'Porque con la cola vacía y con la llena, fin queda justo detrás de frente: los índices solos no distinguen los dos casos. Vacía si cantidad es 0; llena si es MAX_CIRCULAR.'
+  - pregunta: '¿Qué guarda la ColaDinamica y cómo encola?'
+    respuesta: 'frente (el primer nodo), fin (el último) y cantidad. Encolar crea el nodo; si la cola está vacía, frente lo apunta; si no, fin->setSig(nuevo). En los dos casos, fin = nuevo. O(1).'
+  - pregunta: '¿Qué tiene de especial desencolar el último nodo de la ColaDinamica?'
+    respuesta: 'frente queda en NULL, pero fin todavía apunta al nodo que se va a liberar. Hay que poner fin = NULL antes del delete; si no, queda colgante.'
+  - pregunta: '¿Qué es una bicola?'
+    respuesta: 'Una cola doble: se puede insertar y eliminar por los dos extremos. Con nodos dobles (ant y sig), las cuatro operaciones son O(1), sin recorrer.'
+  - pregunta: '¿Qué hace eliminarFin en la Bicola?'
+    respuesta: 'aux = fin; valor = aux->getDato(); fin = fin->getAnt(); si fin quedó en NULL, frente = NULL; si no, fin->setSig(NULL); delete aux;. El nuevo último corta su sig hacia el que sale.'
+  - pregunta: 'En la cola de prioridad de la unidad, ¿quién sale primero?'
+    respuesta: 'El de número de prioridad menor: 0 es el más urgente y sale primero; 9 es el menos urgente. Entre dos con la misma prioridad, el que llegó antes (la cola es estable).'
+  - pregunta: '¿Cómo inserta encolar en la ColaPrioridad?'
+    respuesta: 'Si la cola está vacía o el nuevo es más urgente que el primero (número menor, <), va al frente. Si no, aux avanza mientras el siguiente tenga prioridad <= a la del nuevo, y el nuevo va detrás de aux. O(n).'
+  - pregunta: '¿Por qué ColaPrioridad no tiene puntero fin?'
+    respuesta: 'Porque el nuevo no siempre va al final: encolar recorre para buscar su lugar según la prioridad. Desencolar saca siempre el primero, que ya es el más urgente.'
+  - pregunta: '¿Qué pasa si se copia una ColaDinamica con la copia por defecto?'
+    respuesta: 'Se copian frente, fin y cantidad: las dos colas comparten los mismos nodos y cada destructor los libera (doble liberación). Se pasan por referencia y no se copian; si hiciera falta, la regla de tres.'
+---
+
+## 1.5.1 Representación en memoria estática y dinámica
+
+La fila de un banco: el que llega se pone al final y el que está adelante es el primero en pasar.
+Nadie entra por el medio ni sale antes que los de delante.
+
+<Definicion termino="Cola" esencial>
+  Una estructura en la que los datos salen en el mismo orden en que llegaron. Lo primero que entra
+  es lo primero que sale (FIFO, del inglés *first in, first out*). Se encola por un extremo, el fin,
+  y se desencola por el otro, el frente.
+</Definicion>
+
+<Esencial>
+
+Una cola necesita dos marcas: dónde sale el próximo, el <Clave significa="El extremo por donde salen los datos: en un arreglo, el índice del primero; con nodos, la dirección del primer nodo.">frente</Clave>, y dónde entró el último, el <Clave significa="El extremo por donde entran los datos: en un arreglo, el índice del último; con nodos, la dirección del último nodo.">fin</Clave>. Como una pila, se puede guardar en un **arreglo** o con **nodos**.
+
+</Esencial>
+
+### La cola lineal: el espacio que se pierde
+
+<Esencial>
+
+En un arreglo, `frente` empieza en 0 y `fin` en -1. **Encolar** sube `fin` y escribe en esa celda;
+**desencolar** lee la celda de `frente` y sube `frente`. Los dos índices solo avanzan: las celdas
+que deja `frente` atrás no se vuelven a usar. Después de encolar 5 y desencolar 2, `fin` está en la
+última celda y la cola dice que está llena, aunque haya 2 celdas libres delante.
+
+</Esencial>
+
+### La cola circular: el módulo da la vuelta
+
+<Esencial>
+
+La <Clave significa="Una cola en un arreglo usado en círculo: después de la última celda sigue la 0, así que las celdas que deja frente se vuelven a usar.">cola circular</Clave> usa el
+arreglo como un círculo: después de la última celda sigue la 0. `fin` y `frente` avanzan con
+`(indice + 1) % MAX_CIRCULAR`, el resto de dividir entre la capacidad, que solo cambia algo al pasar
+de la última: con 5 celdas, (4 + 1) % 5 = 0. Y como los índices solos no distinguen una cola vacía
+de una llena, `ColaCircular` lleva además `cantidad`.
+
+</Esencial>
+
+<Estudio estudio="cola-circular-h" />
+
+<Critico>
+
+En la circular, **los dos índices avanzan con el módulo**: con `fin++`, después de la última celda
+se escribe fuera del arreglo. Y **vacía o llena se decide con `cantidad`**: con la cola vacía y con
+la llena, `fin` queda justo detrás de `frente`.
+
+</Critico>
+
+El simulador corre la misma idea en las dos colas: en la lineal, `desencolar` deja una celda
+perdida; en la circular, `encolar` da la vuelta a la celda 0. Cambia los datos en «Tus datos».
+«¿Y si avanzo fin sin el módulo?» muestra el `fin` que pasa a 5.
+
+<SimuladorMemoria escenario="cola-estatica" esencial />
+
+<Estudio estudio="cola-circular-cpp" esencial />
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo: `ColaLineal`, `ColaCircular` y un
+`main.cpp` con un menú que hace cada operación en las dos colas y muestra sus índices. El núcleo
+de examen son las dos clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-5-colas/cola-estatica" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-5-colas/cola-estatica" />
+
+### La cola dinámica: nodos, frente y fin
+
+<Esencial>
+
+`ColaDinamica` guarda sus datos en **nodos del heap**, el `Nodo` de 1.3 y 1.4: `frente` apunta al
+primero y `fin` al último, que apunta a `NULL`. **Encolar** engancha el nodo nuevo detrás de `fin`
+(con la cola vacía, el nuevo también es el frente) y **desencolar** es eliminar al inicio, como en
+la pila dinámica. Con `fin` no hace falta recorrer para llegar al último. No tiene capacidad: crece
+con un `new` por dato.
+
+</Esencial>
+
+<Figura pie="Las tres formas de guardar la misma cola (5 en el frente, 3 en el fin)." esencial>
+
+| Pregunta             | Lineal (arreglo)         | Circular (arreglo)                       | Dinámica (nodos)                      |
+| -------------------- | ------------------------ | ---------------------------------------- | ------------------------------------- |
+| Qué son frente y fin | Índices que solo avanzan | Índices que avanzan con el módulo        | Direcciones del primer y último nodo  |
+| Cola vacía           | `fin < frente`           | `cantidad == 0`                          | `frente == NULL`                      |
+| Cola llena           | `fin` en la última celda | `cantidad == MAX_CIRCULAR`               | No se llena: crece mientras haya heap |
+| Al desencolar        | La celda queda perdida   | La celda se vuelve a usar en otra vuelta | El nodo se libera con `delete`        |
+
+</Figura>
+
+<Critico>
+
+Al desencolar el **último** nodo, `frente` queda en `NULL`, pero `fin` todavía apunta al nodo que
+se va a liberar: hay que ponerlo en `NULL` **antes del `delete`**, o queda colgante.
+
+</Critico>
+
+El simulador sigue `ColaDinamica.cpp`: `encolar` y `desencolar` con los nodos en el heap, el caso
+de un solo nodo y «¿Y si no pongo fin en NULL al sacar el último?», donde `fin` queda colgante.
+
+<SimuladorMemoria escenario="cola-dinamica" esencial />
+
+<Estudio estudio="cola-dinamica-cpp" esencial />
+
+Practica este tema en Práctica: [ColaLineal y ColaCircular: la misma secuencia en las dos (intermedio)](#propuesto-estructura-de-datos-1-5-colas-cola-estatica).
+
+## 1.5.2 Tipos de colas
+
+<Esencial>
+
+Según por dónde entran y salen los datos, hay cuatro tipos:
+
+- **Simple:** entra por el fin y sale por el frente. En un arreglo lineal pierde espacio.
+- **Circular:** la simple en un arreglo usado en círculo (1.5.1).
+- **Doble o bicola:** entra y sale por los **dos** extremos.
+- **De prioridad:** sale primero el más urgente, no el primero que llegó (1.5.4).
+
+</Esencial>
+
+### La bicola: los dos extremos
+
+<Esencial>
+
+Una <Clave significa="Una cola doble: se puede insertar y eliminar por el frente y por el fin.">bicola</Clave> (del inglés _deque_, _double-ended queue_) tiene
+`insertarFrente`, `insertarFin`, `eliminarFrente` y `eliminarFin`. Con el `NodoDoble` de 1.3 (un
+dato, `ant` y `sig`), las cuatro son O(1): para sacar por el fin, el penúltimo está a un paso,
+en `fin->getAnt()`. Con nodos simples, `eliminarFin` tendría que recorrer toda la cola. Una pila y
+una cola son bicolas a las que se les quitan operaciones.
+
+</Esencial>
+
+<Critico>
+
+Al sacar por un extremo, el **nuevo extremo corta su enlace** hacia el que sale: al sacar por el
+fin, `fin->setSig(NULL)`; por el frente, `frente->setAnt(NULL)`. Si no, apunta a un nodo liberado.
+
+</Critico>
+
+El simulador sigue `Bicola.cpp`: `insertarFrente` engancha los dos lados, `eliminarFin` retrocede
+por `ant` y corta el `sig`, y «¿Y si no corto el sig del nuevo último?» muestra el puntero
+colgante.
+
+<SimuladorMemoria escenario="bicola" esencial />
+
+<Estudio estudio="bicola-cpp" esencial />
+
+El ejercicio completo trae `NodoDoble`, `Bicola` y un `main.cpp` con un menú para las cuatro
+operaciones que muestra la bicola de ida y de vuelta. El núcleo de examen son las dos clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-5-colas/bicola" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-5-colas/bicola" />
+
+Practica este tema en Práctica: [Bicola: entrar y salir por los dos extremos (examen)](#propuesto-estructura-de-datos-1-5-colas-bicola).
+
+## 1.5.3 Operaciones con colas
+
+<Esencial>
+
+Toda cola tiene las mismas operaciones, con cualquier representación:
+
+- **`encolar(valor)`**: pone `valor` al fin. En un arreglo devuelve `false` si está llena.
+- **`desencolar(valor)`**: quita el del frente y deja su dato en `valor`, un parámetro por
+  referencia. Devuelve `false` si está vacía.
+- **`verFrente(valor)`**: deja en `valor` el del frente sin quitarlo.
+- **`estaVacia()`** y, solo en un arreglo, **`estaLlena()`**.
+
+Como en las pilas, `desencolar` y `verFrente` devuelven `bool`: con la cola vacía no hay ningún
+número correcto que devolver, y quien llama pregunta primero, `if (cola.desencolar(x))`.
+
+</Esencial>
+
+<Figura pie="Costo de cada operación con n datos en la cola." esencial>
+
+| Operación                  | Lineal y circular      | Dinámica               | Bicola                 | De prioridad          |
+| -------------------------- | ---------------------- | ---------------------- | ---------------------- | --------------------- |
+| Encolar (o insertar)       | O(1); `false` si llena | O(1) gracias a `fin`   | O(1) por los dos lados | O(n): busca su lugar  |
+| Desencolar (o eliminar)    | O(1); nada se borra    | O(1); un `delete`      | O(1) por los dos lados | O(1): sale el primero |
+| `verFrente`, `estaVacia`   | O(1)                   | O(1)                   | O(1)                   | O(1)                  |
+| `mostrar`                  | O(n)                   | O(n)                   | O(n), de ida y vuelta  | O(n)                  |
+| `vaciar` (y el destructor) | No la tiene            | O(n): libera cada nodo | O(n)                   | O(n)                  |
+
+</Figura>
+
+<Esencial>
+
+En la cola dinámica, **encolar** necesita `fin` para no recorrer, y **desencolar** necesita
+`aux` para liberar el nodo después de mover `frente`, con el caso del último nodo (1.5.1).
+
+</Esencial>
+
+Aquí tienes el ejercicio completo de la cola dinámica: `Nodo`, `ColaDinamica` y un `main.cpp` con
+un menú para encolar, desencolar, ver el frente, mostrar y vaciar. El núcleo de examen son las dos
+clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-5-colas/cola-dinamica" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-5-colas/cola-dinamica" />
+
+<Margen titulo="std::queue y std::deque">
+  La biblioteca estándar trae `std::queue`, `std::deque` y `std::priority_queue`. En el curso no se
+  usan: el objetivo es construirlas. Ojo: `std::priority_queue` saca primero el **mayor**; la de
+  esta unidad saca primero el número menor.
+</Margen>
+
+Practica este tema en Práctica: [ColaDinamica: encolar y desencolar con nodos (intermedio)](#propuesto-estructura-de-datos-1-5-colas-cola-dinamica).
+
+## 1.5.4 Aplicaciones: colas de prioridad
+
+<Esencial>
+
+Una cola sirve siempre que hay que atender en orden de llegada:
+
+- Los **turnos** de un banco o de una ventanilla.
+- La **impresora**: los documentos se imprimen en el orden en que se mandaron.
+- Los **procesos** que esperan la CPU y los mensajes que esperan ser leídos.
+- Más adelante, el **recorrido en anchura** de un grafo (2.5) y la ordenación por distribución y
+  radix (2.1), que reparten datos en colas.
+
+</Esencial>
+
+### La cola de prioridad: 0 es la más urgente
+
+<Esencial>
+
+En una <Clave significa="Una cola en la que sale primero el más urgente; entre dos igual de urgentes, el que llegó antes. En esta unidad, el número menor es la mayor prioridad: 0 sale primero.">cola de prioridad</Clave> cada dato llega con un número de prioridad y sale primero el más
+urgente. **En esta unidad, el número menor es la mayor prioridad: 0 es el más urgente y sale
+primero; 9 es el menos urgente.** Entre dos con el mismo número, sale antes el que llegó antes: la
+cola es **estable**. `ColaPrioridad` se mantiene ordenada al insertar, como el `insertarOrdenado`
+de 1.3: `encolar` busca el lugar (O(n)) y `desencolar` siempre saca el primero (O(1)).
+
+</Esencial>
+
+<Figura pie="Encolar el 4 con prioridad 3 en 7(p0) 2(p3) 9(p5): el número menor es el más urgente." esencial>
+
+| Paso                     | Qué mira                                      | Qué hace                                 |
+| ------------------------ | --------------------------------------------- | ---------------------------------------- |
+| ¿Pasa delante de todos?  | ¿`3 < 0`, la prioridad del primero?           | No: el 7 es más urgente                  |
+| `aux` en el 7            | ¿El siguiente, 2(p3), tiene prioridad `<= 3`? | Sí, es igual de urgente: `aux` pasa al 2 |
+| `aux` en el 2            | ¿El siguiente, 9(p5), tiene prioridad `<= 3`? | No: `aux` se queda en el 2               |
+| Insertar detrás de `aux` | El nuevo apunta al 9 y el 2 apunta al nuevo   | Queda 7(p0) 2(p3) 4(p3) 9(p5)            |
+
+</Figura>
+
+<Critico>
+
+El nuevo **pasa al frente con `<`** (solo si es más urgente que el primero) y **avanza con `<=`**
+(mientras el siguiente sea igual o más urgente): así queda detrás de los de su misma prioridad.
+Con los signos cambiados, entre iguales saldría primero el último que llegó.
+
+</Critico>
+
+El simulador sigue `encolar` nodo a nodo: elige el valor y la prioridad (de 0, la más urgente, a 9)
+en «Tus datos». «Atender por turnos (0 = la más urgente)» desencola hasta vaciarla, como atiende el
+banco a sus clientes con prioridad, y «¿Y si inserto delante sin mover frente?» muestra el nodo
+que queda en fuga.
+
+<SimuladorMemoria escenario="cola-prioridad" esencial />
+
+<Estudio estudio="cola-prioridad-cpp" esencial />
+
+El ejercicio completo trae `NodoPrioridad`, `ColaPrioridad` y un `main.cpp` con un menú que pide la
+prioridad de 0 (la más urgente) a 9 y la vuelve a pedir si no está en ese rango. El núcleo de examen
+son las dos clases.
+
+<BloqueCodigo ejercicio="estructura-de-datos/1-5-colas/cola-prioridad" esencial />
+
+<Uml ejercicio="estructura-de-datos/1-5-colas/cola-prioridad" />
+
+### Simulación de atención por turnos
+
+<Esencial>
+
+Un banco junta la unidad: los clientes **normales** esperan en una `ColaCircular` de 5 sillas y los
+que tienen **prioridad**, en una `ColaPrioridad` (0 es el más urgente). Cada uno recibe un número de
+turno; al atender, pasa primero el de prioridad con el número menor y, si no hay ninguno, el
+primero de la sala, en orden de llegada.
+
+</Esencial>
+
+Es el integrador de la unidad: su enunciado, sus pistas y su solución están en la Práctica.
+
+Practica este tema en Práctica: [ColaPrioridad: el número menor sale primero (examen)](#propuesto-estructura-de-datos-1-5-colas-cola-prioridad) y [Turnos: atención con prioridad y sala de espera (reto, integrador de la unidad)](#propuesto-estructura-de-datos-1-5-colas-turnos).

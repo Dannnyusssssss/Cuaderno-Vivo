@@ -8,6 +8,11 @@ import type { DefinicionEstudioUml } from '../../lib/estudio-uml.ts';
 import { ESTUDIO_ARREGLO_CPP } from './arreglo-cpp.ts';
 import { ESTUDIO_ARREGLO_H } from './arreglo-h.ts';
 import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
+import { ESTUDIO_BICOLA_CPP } from './bicola-cpp.ts';
+import { ESTUDIO_COLA_CIRCULAR_CPP } from './cola-circular-cpp.ts';
+import { ESTUDIO_COLA_CIRCULAR_H } from './cola-circular-h.ts';
+import { ESTUDIO_COLA_DINAMICA_CPP } from './cola-dinamica-cpp.ts';
+import { ESTUDIO_COLA_PRIORIDAD_CPP } from './cola-prioridad-cpp.ts';
 import { ESTUDIO_FACTORIAL_CPP } from './factorial-cpp.ts';
 import { ESTUDIO_LISTA_CIRCULAR_CPP } from './lista-circular-cpp.ts';
 import { ESTUDIO_LISTA_DOBLE_CPP } from './lista-doble-cpp.ts';
@@ -47,6 +52,11 @@ export const ESTUDIOS = {
   'pila-h': ESTUDIO_PILA_H,
   'factorial-cpp': ESTUDIO_FACTORIAL_CPP,
   'parentesis-cpp': ESTUDIO_PARENTESIS_CPP,
+  'cola-circular-h': ESTUDIO_COLA_CIRCULAR_H,
+  'cola-circular-cpp': ESTUDIO_COLA_CIRCULAR_CPP,
+  'cola-dinamica-cpp': ESTUDIO_COLA_DINAMICA_CPP,
+  'bicola-cpp': ESTUDIO_BICOLA_CPP,
+  'cola-prioridad-cpp': ESTUDIO_COLA_PRIORIDAD_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;
