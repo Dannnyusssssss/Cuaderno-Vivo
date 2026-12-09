@@ -10,9 +10,9 @@ idea:
   - 'Idea central: una cola guarda los datos en el orden en que llegan: entran por el fin y salen por el frente (FIFO, el primero que entra es el primero que sale), como la fila de un banco.'
   - 'Cómo lo ejecuta la computadora: en un arreglo, frente y fin son índices que avanzan con (i + 1) % MAX y dan la vuelta; con nodos, frente apunta al primero y fin al último.'
   - 'Cuándo usarla: cuando hay que atender en orden de llegada: turnos, la impresora, los procesos que esperan la CPU; si unos son más urgentes que otros, una cola de prioridad.'
-  - 'Costo: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola; en la cola de prioridad, encolar es O(n) porque busca su lugar.'
+  - 'Costo: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola; en la cola de prioridad hecha con una lista ordenada, encolar es O(n) en el peor caso porque busca su lugar.'
   - 'Trampa principal: perder un extremo. En la lineal, las celdas que deja frente; en la circular, avanzar sin el módulo; con nodos, dejar fin colgante al sacar el último.'
-sinChips: 'Una cola no es un algoritmo con una sola complejidad: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola, y en la de prioridad encolar es O(n) porque busca su lugar. La tabla de 1.5.3 las compara.'
+sinChips: 'Una cola no es un algoritmo con una sola complejidad: encolar y desencolar cuestan O(1) en la circular, la dinámica y la bicola, y en la de prioridad encolar es O(1) si pasa al frente y O(n) en el peor caso, porque busca su lugar. La tabla de 1.5.3 las compara.'
 trampas:
   - error: 'Usar una cola lineal en un arreglo y esperar que vuelva a usar las celdas que quedan libres delante.'
     explicacion: 'Síntoma: después de encolar 5 datos y desencolar 2, encolar devuelve false aunque hay 2 celdas libres. En la lineal, frente y fin solo avanzan: las celdas que deja frente no se vuelven a usar, y la cola se «llena» cuando fin llega a la última. Corrección: la cola circular, donde después de la última celda sigue la 0.'
@@ -29,7 +29,7 @@ trampas:
   - error: 'En la cola de prioridad, tomar el número mayor como el más urgente.'
     explicacion: 'Síntoma: el cliente con prioridad 9 se atiende antes que el de prioridad 0. En esta unidad, y en el ejercicio, el número menor es la mayor prioridad: 0 es el más urgente y sale primero; 9 es el menos urgente. Corrección: el nuevo pasa delante de otro si su número es menor (<).'
   - error: 'En la cola de prioridad, pasar al frente con <= o avanzar con < (en vez de pasar con < y avanzar con <=).'
-    explicacion: 'Síntoma: los urgentes salen bien, pero entre dos de la misma prioridad sale antes el último que llegó: 4(p2) y después 6(p2) salen 6 4. La cola deja de ser estable. Corrección: el nuevo pasa al frente solo si es más urgente que el primero (<) y avanza mientras el siguiente sea igual o más urgente (<=).'
+    explicacion: 'Síntoma: los urgentes salen bien, pero entre iguales un recién llegado adelanta a otros. Con <= al pasar al frente, 4(p2) y después 6(p2) salen 6 4. Con < al avanzar, en 4(p2) 7(p2) entra el 6(p2) y salen 4 6 7: el 6 adelanta al 7, que llegó antes. Corrección: pasar al frente con < y avanzar con <=.'
   - error: 'En la cola de prioridad, insertar delante del primero sin mover frente.'
     explicacion: 'Síntoma: el más urgente nunca se atiende y la memoria crece. nuevo->setSig(frente) engancha el nuevo delante, pero si frente no pasa a apuntarlo, nadie llega a él: queda en fuga. Corrección: nuevo->setSig(frente); frente = nuevo;. Míralo en «¿Y si inserto delante sin mover frente?» (1.5.4).'
   - error: 'Copiar una cola con nodos o un Banco: ColaDinamica b = a;, pasarla por valor o copiar el Banco.'
@@ -52,7 +52,7 @@ practica:
           despues: 'cantidad++;'
       distractores:
         - codigo: 'int urgencia = frente->getPrioridad();'
-          porque: 'Con la cola vacía, frente es NULL y esta línea lo desreferencia. La comparación con el primero ya va dentro del if, después de preguntar estaVacia().'
+          porque: 'Con la cola vacía, frente es NULL y esta línea lo desreferencia; además, urgencia no se usa nunca y con -Werror no compila. La comparación con el primero ya va dentro del if, después de estaVacia().'
         - codigo: 'delete nuevo;'
           porque: 'Liberaría el nodo que se acaba de enganchar: la cola quedaría apuntando a memoria liberada. Encolar crea un nodo y no libera ninguno; eso lo hace desencolar.'
       explicacion: 'Primero el rango: fuera de 0 a 9 no se crea nada. Después el nodo nuevo, porque el if lo usa. El if decide dónde va: si no hay nadie o es más urgente que el primero (número menor), al frente; si no, aux avanza mientras el siguiente sea igual o más urgente y el nuevo queda detrás. Al final, un nodo más y true. Contar después de enganchar es el orden del curso: al revés también funcionaría, pero así hay una sola solución.'
@@ -94,7 +94,7 @@ practica:
         - linea: 68
           que: 'Escribe el dato de la celda i. Es correcta.'
         - linea: 69
-          que: 'Pregunta si queda otro por escribir, solo para poner un espacio entre los números. Es correcta si k cuenta desde 0.'
+          que: 'Pregunta si queda otro por escribir, solo para poner un espacio entre los números. Es correcta.'
         - linea: 70
           que: 'El espacio entre dos números. Es correcta.'
         - linea: 72
@@ -107,7 +107,7 @@ practica:
       hasta: 34
       titulo: 'El del medio se pierde'
       pregunta: 'Este tramo es de encolar. Al encolar 5 y 8 la cola muestra 5 8, pero al encolar después el 3 muestra 5 3: el 8 desaparece y su nodo sigue en el heap. ¿Qué línea falla?'
-      causa: 'El nuevo se engancha detrás de frente, el primero, y no detrás de fin, el último. Con uno o dos nodos no se nota, porque el primero es el último o su vecino; con tres, el primero salta al nuevo y el del medio queda sin nadie que lo apunte: una fuga. Es fin->setSig(nuevo).'
+      causa: 'El nuevo se engancha detrás de frente, el primero, y no detrás de fin, el último. Con uno o dos nodos en la cola se ve bien; al encolar el tercero, el primero salta al nuevo y el del medio queda sin nadie que lo apunte: una fuga. Es fin->setSig(nuevo).'
       lineas:
         - linea: 26
           que: 'Crea el nodo nuevo con su dato y sig en NULL. Es correcta.'
@@ -159,12 +159,12 @@ propuestos:
       estructura: 'Cuatro métodos simétricos sin while. insertarFrente: nuevo->setSig(frente) y frente->setAnt(nuevo). eliminarFin: aux = fin, fin = fin->getAnt(), y fin->setSig(NULL) o frente = NULL.'
   - ejercicio: estructura-de-datos/1-5-colas/cola-prioridad
     pistas:
-      papel: 'Escribe 5(p1) 8(p3) 3(p3) y encola a mano un 4 con prioridad 0, un 7 con prioridad 3 y un 2 con prioridad 9. Recuerda: el número menor es el más urgente; entre iguales, el nuevo va detrás.'
+      papel: 'Escribe 6(p0) 2(p2) 9(p2) y encola a mano un 4 con prioridad 0, un 7 con prioridad 3 y un 1 con prioridad 9. Recuerda: el número menor es el más urgente (0 sale primero); entre iguales, el nuevo va detrás.'
       memoria: 'Un nodo por dato, con su prioridad. encolar hace un new y no libera nada; desencolar libera el primero. No hace falta fin: el nuevo no siempre va al final.'
       estructura: 'if (estaVacia() || prioridad < frente->getPrioridad()) al frente; si no, aux = frente y while (aux->getSig() != NULL && aux->getSig()->getPrioridad() <= prioridad) avanza; después, insertar detrás de aux.'
   - ejercicio: estructura-de-datos/1-5-colas/turnos
     pistas:
-      papel: 'Haz una tabla con dos columnas, Normales y Con prioridad. Llegan un normal, uno con prioridad 4, otro normal y uno con prioridad 0: anota cada turno y atiende cuatro veces. Los de prioridad pasan primero y, entre ellos, el número menor.'
+      papel: 'Haz una tabla con dos columnas, Normales y Con prioridad. Llegan un normal, uno con prioridad 4, otro normal y uno con prioridad 0: anota cada turno y atiende cuatro veces. Los de prioridad pasan primero y, entre ellos, el número menor (0 es el más urgente).'
       memoria: 'Banco guarda sus dos colas por valor: normales (5 enteros dentro del objeto) y preferentes (nodos en el heap, que libera su destructor). Banco no hace new ni delete.'
       estructura: 'llegaNormal: turno = siguienteTurno; si normales.encolar(turno) falla, -1 sin sumar; si no, siguienteTurno++. atender: primero preferentes.desencolar; si no hay, normales.desencolar con prioridad -1.'
 quiz:
@@ -201,7 +201,7 @@ quiz:
         'Porque con la cola vacía y con la llena, fin queda justo detrás de frente: los índices solos no las distinguen',
       ]
     correcta: 3
-    explicacion: 'Si se encolan 5 en una cola vacía, fin da toda la vuelta y queda justo detrás de frente, igual que al principio. Con cantidad, vacía es 0 y llena es 5. El módulo se sigue usando y mostrar empieza en frente.'
+    explicacion: 'Si se encolan 5 en una cola vacía, fin llega a la celda anterior a frente, igual que al principio (cuando valía -1). Con cantidad, vacía es 0 y llena es 5. El módulo se sigue usando y mostrar empieza en frente.'
   - pregunta: 'Una ColaDinamica tiene un solo nodo, con el 7. Después de desencolar(x), ¿cómo quedan frente, fin y el nodo?'
     opciones:
       [
@@ -225,7 +225,7 @@ quiz:
     opciones: ['6(p2) 4(p2) 9(p5)', '4(p2) 9(p5) 6(p2)', '9(p5) 6(p2) 4(p2)', '4(p2) 6(p2) 9(p5)']
     correcta: 3
     explicacion: 'El 6 no pasa delante del 4 porque tienen la misma prioridad (pasa con <), y avanza mientras el siguiente sea igual o más urgente: queda detrás del 4 y delante del 9, que tiene el número mayor (menos urgente). Entre iguales sale antes el que llegó antes.'
-  - pregunta: 'En el Banco del integrador llegan, en este orden, un cliente normal (turno 1), otro normal (turno 2) y uno con prioridad 7 (turno 3). ¿A quién atiende primero?'
+  - pregunta: 'En el Banco del integrador llegan, en este orden, un cliente normal (turno 1), otro normal (turno 2) y uno con prioridad 7 (turno 3; 0 es la más urgente). ¿A quién atiende primero?'
     opciones:
       [
         'Al turno 1: llegó primero',
@@ -242,7 +242,7 @@ recordar:
   - 'Dinámica: frente apunta al primero y fin al último. Encolar engancha detrás de fin (en la cola vacía, el nuevo también es el frente); al sacar el último, fin = NULL.'
   - 'Bicola: entra y sale por los dos extremos en O(1) con nodos dobles; al sacar, el nuevo extremo corta su enlace hacia el que sale.'
   - 'Cola de prioridad: el número menor es el más urgente (0 sale primero). Se inserta en orden: pasa al frente con <, avanza con <=; entre iguales, el que llegó antes.'
-  - 'Encolar y desencolar cuestan O(1), salvo encolar en la de prioridad, que es O(n). desencolar y verFrente devuelven bool y el dato por referencia.'
+  - 'Encolar y desencolar cuestan O(1), salvo encolar en la de prioridad con lista ordenada: O(n) en el peor caso. desencolar y verFrente devuelven bool y el dato por referencia.'
   - 'Las colas con nodos no se copian: se pasan por referencia. La copia por defecto comparte los nodos y los libera dos veces.'
   - 'Turnos: los preferentes (una cola de prioridad) pasan antes que los normales (una cola circular), y cada cliente recibe su número de turno.'
 tarjetas:
@@ -265,7 +265,7 @@ tarjetas:
   - pregunta: 'En la cola de prioridad de la unidad, ¿quién sale primero?'
     respuesta: 'El de número de prioridad menor: 0 es el más urgente y sale primero; 9 es el menos urgente. Entre dos con la misma prioridad, el que llegó antes (la cola es estable).'
   - pregunta: '¿Cómo inserta encolar en la ColaPrioridad?'
-    respuesta: 'Si la cola está vacía o el nuevo es más urgente que el primero (número menor, <), va al frente. Si no, aux avanza mientras el siguiente tenga prioridad <= a la del nuevo, y el nuevo va detrás de aux. O(n).'
+    respuesta: 'Si la cola está vacía o el nuevo es más urgente que el primero (número menor, <), va al frente. Si no, aux avanza mientras el siguiente tenga prioridad <= a la del nuevo, y el nuevo va detrás de aux. O(1) si pasa al frente; O(n) en el peor caso.'
   - pregunta: '¿Por qué ColaPrioridad no tiene puntero fin?'
     respuesta: 'Porque el nuevo no siempre va al final: encolar recorre para buscar su lugar según la prioridad. Desencolar saca siempre el primero, que ya es el más urgente.'
   - pregunta: '¿Qué pasa si se copia una ColaDinamica con la copia por defecto?'
@@ -350,7 +350,7 @@ con un `new` por dato.
 
 </Esencial>
 
-<Figura pie="Las tres formas de guardar la misma cola (5 en el frente, 3 en el fin)." esencial>
+<Figura pie="Las tres formas de guardar una cola: qué son frente y fin, y cuándo está vacía o llena." esencial>
 
 | Pregunta             | Lineal (arreglo)         | Circular (arreglo)                       | Dinámica (nodos)                      |
 | -------------------- | ------------------------ | ---------------------------------------- | ------------------------------------- |
@@ -364,7 +364,7 @@ con un `new` por dato.
 <Critico>
 
 Al desencolar el **último** nodo, `frente` queda en `NULL`, pero `fin` todavía apunta al nodo que
-se va a liberar: hay que ponerlo en `NULL` **antes del `delete`**, o queda colgante.
+se va a liberar: hay que ponerlo en `NULL` (en el curso, antes del `delete`), o queda colgante.
 
 </Critico>
 
@@ -443,15 +443,14 @@ número correcto que devolver, y quien llama pregunta primero, `if (cola.desenco
 
 </Esencial>
 
-<Figura pie="Costo de cada operación con n datos en la cola." esencial>
+<Figura pie="Costo de encolar y desencolar con n datos en la cola. En todas, verFrente y estaVacia cuestan O(1), y mostrar, O(n); con nodos, vaciar (y el destructor) es O(n) porque libera cada nodo." esencial>
 
-| Operación                  | Lineal y circular      | Dinámica               | Bicola                 | De prioridad          |
-| -------------------------- | ---------------------- | ---------------------- | ---------------------- | --------------------- |
-| Encolar (o insertar)       | O(1); `false` si llena | O(1) gracias a `fin`   | O(1) por los dos lados | O(n): busca su lugar  |
-| Desencolar (o eliminar)    | O(1); nada se borra    | O(1); un `delete`      | O(1) por los dos lados | O(1): sale el primero |
-| `verFrente`, `estaVacia`   | O(1)                   | O(1)                   | O(1)                   | O(1)                  |
-| `mostrar`                  | O(n)                   | O(n)                   | O(n), de ida y vuelta  | O(n)                  |
-| `vaciar` (y el destructor) | No la tiene            | O(n): libera cada nodo | O(n)                   | O(n)                  |
+| Tipo              | Encolar (o insertar)                         | Desencolar (o eliminar) |
+| ----------------- | -------------------------------------------- | ----------------------- |
+| Lineal y circular | O(1); `false` si llena                       | O(1); nada se borra     |
+| Dinámica          | O(1), gracias a `fin`                        | O(1); un `delete`       |
+| Bicola            | O(1) por los dos lados                       | O(1) por los dos lados  |
+| De prioridad      | O(1) si pasa al frente; O(n) en el peor caso | O(1): sale el primero   |
 
 </Figura>
 
@@ -500,7 +499,9 @@ En una <Clave significa="Una cola en la que sale primero el más urgente; entre 
 urgente. **En esta unidad, el número menor es la mayor prioridad: 0 es el más urgente y sale
 primero; 9 es el menos urgente.** Entre dos con el mismo número, sale antes el que llegó antes: la
 cola es **estable**. `ColaPrioridad` se mantiene ordenada al insertar, como el `insertarOrdenado`
-de 1.3: `encolar` busca el lugar (O(n)) y `desencolar` siempre saca el primero (O(1)).
+de 1.3: `encolar` busca el lugar (O(1) si pasa al frente, O(n) en el peor caso) y `desencolar`
+siempre saca el primero (O(1)). Es el costo con una lista ordenada; otras estructuras, que se ven
+más adelante, lo abaratan.
 
 </Esencial>
 

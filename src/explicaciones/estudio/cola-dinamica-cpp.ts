@@ -1,4 +1,4 @@
-// Estudio de ColaDinamica.cpp (ejercicio cola-dinamica, Unidad 1.5.3): la cola
+// Estudio de ColaDinamica.cpp (ejercicio cola-dinamica, Unidad 1.5.1): la cola
 // con nodos entra por fin y sale por frente; al sacar el último, fin también va
 // a NULL. Cada línea guarda su texto: si el archivo cambia, el build se detiene
 // hasta revisarla.
@@ -58,8 +58,7 @@ export const ESTUDIO_COLA_DINAMICA_CPP: DefinicionEstudioCodigo = {
         { n: 35, texto: '}' },
       ],
       tipo: 'metodo',
-      corta:
-        'Es `insertarFinal` de la lista simple, pero sin recorrer: `fin` ya dice cuál es el último. Cuesta O(1).',
+      corta: 'Es `insertarFinal` de la lista simple, pero sin recorrer: cuesta O(1).',
     },
     {
       lineas: [{ n: 26, texto: '    Nodo* nuevo = new Nodo(valor);' }],
@@ -78,19 +77,19 @@ export const ESTUDIO_COLA_DINAMICA_CPP: DefinicionEstudioCodigo = {
         'Con la cola vacía no hay último al que engancharse: el nuevo es también el primero, y `frente` lo apunta.',
       mas: {
         error:
-          'Sin este caso, con la cola vacía `fin` es `NULL` y `fin->setSig(nuevo)` lo desreferencia: el programa se cae en el primer `encolar`.',
+          'Sin este caso, con la cola vacía la línea del `else` desreferencia `NULL`: el programa se cae en el primer `encolar`.',
       },
     },
     {
       lineas: [{ n: 31, texto: '        fin->setSig(nuevo);' }],
       tipo: 'sentencia',
-      corta: 'Si ya había nodos, el último de ahora apunta al nuevo: queda enganchado detrás.',
+      corta: 'Si ya había nodos, el nuevo se engancha en la cola.',
     },
     {
       lineas: [{ n: 33, texto: '    fin = nuevo;' }],
       tipo: 'sentencia',
       corta:
-        'En los dos casos, el nuevo pasa a ser el último. Va después de engancharlo: antes, el último viejo quedaría sin nadie que lo apunte.',
+        'En los dos casos, el nuevo pasa a ser el último. Va después de engancharlo, como en todo re-enlace de 1.3: primero se engancha lo nuevo.',
     },
     {
       lineas: [{ n: 34, texto: '    cantidad++;' }],

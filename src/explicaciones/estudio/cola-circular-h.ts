@@ -41,7 +41,7 @@ export const ESTUDIO_COLA_CIRCULAR_H: DefinicionEstudioCodigo = {
       lineas: [{ n: 11, texto: 'private:' }],
       tipo: 'visibilidad',
       corta:
-        'El arreglo y los tres índices son privados: desde fuera solo se encola y se desencola.',
+        'El arreglo, los índices y la cantidad son privados: desde fuera solo se encola y se desencola.',
     },
     {
       lineas: [{ n: 12, texto: '    int datos[MAX_CIRCULAR];' }],

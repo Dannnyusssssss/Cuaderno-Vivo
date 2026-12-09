@@ -178,7 +178,7 @@ export const ESTUDIO_COLA_CIRCULAR_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        'Dos variables: `i` recorre las celdas desde `frente` y da la vuelta con el módulo; el `for` da una vuelta por dato de la cola.',
+        '`i` recorre las celdas desde `frente`, dando la vuelta con el módulo, y se escribe cada dato de la cola.',
       mas: {
         porque:
           'No se puede recorrer de `frente` a `fin` con `i <= fin`: si la cola dio la vuelta, `fin` es menor que `frente` (por ejemplo, `frente` 3 y `fin` 1) y ese `for` no escribiría nada.',

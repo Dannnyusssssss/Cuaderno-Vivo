@@ -23,8 +23,8 @@ public:
     bool estaVacia() const;
     // Devuelve cuantos nodos tiene.
     int getCantidad() const;
-    // Inserta valor detras de todos los de prioridad menor o igual (0 = el mas
-    // urgente); devuelve false si la prioridad no va de 0 a PRIORIDAD_MAX.
+    // Inserta valor detras de los igual o mas urgentes (numero menor o igual;
+    // 0 = el mas urgente); devuelve false si la prioridad no va de 0 a PRIORIDAD_MAX.
     bool encolar(int valor, int prioridad);
     // Quita el del frente y deja su dato y su prioridad; false si esta vacia.
     bool desencolar(int& valor, int& prioridad);

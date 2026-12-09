@@ -273,8 +273,7 @@ export const ESTUDIO_BICOLA_CPP: DefinicionEstudioCodigo = {
         { n: 141, texto: '}' },
       ],
       tipo: 'metodo',
-      corta:
-        'De vuelta: el mismo recorrido desde el otro extremo. Si los `ant` están bien enlazados, sale la bicola al revés: 8 5 7.',
+      corta: 'De vuelta: del fin al frente, 8 5 7.',
     },
   ],
 };
