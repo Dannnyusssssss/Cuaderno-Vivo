@@ -158,6 +158,53 @@ export function validarEnteroEnRango(
 }
 
 // ---------------------------------------------------------------------------
+// Ordenación y búsqueda (Hito 6). Los datos de cada simulador se validan con
+// validarListaEnteros y los topes de su motor (TOPES_BARRAS, TOPES_CUBETAS,
+// TOPES_BUSQUEDA, TOPES_HASH: los del HTML original). Aquí, el número que se
+// busca (puede ser negativo) y el tamaño de la tabla hash (lista blanca).
+
+/**
+ * Valida un solo entero escrito, con signo menos si el rango lo admite («-5»,
+ * « 23 »). Mismas reglas que validarListaEnteros: solo dígitos ASCII y un signo
+ * delante, hasta 6 cifras, dentro de [min, max].
+ */
+export function validarEnteroConSigno(
+  entrada: unknown,
+  min: number,
+  max: number,
+): Resultado<number> {
+  const rango = `de ${String(min)} a ${String(max)}`;
+  if (typeof entrada !== 'string') return error(`Escribe un número ${rango}.`);
+  if (entrada.length > MAX_CARACTERES_ENTERO) return error(`Escribe solo un número ${rango}.`);
+  // Solo espacios y tabuladores ASCII alrededor: trim() también quitaría U+00A0 o U+2028.
+  if (/^[ \t]*$/.test(entrada)) return error(`Escribe un número ${rango}.`);
+  const texto = /^[ \t]*(-?[0-9]{1,6})[ \t]*$/.exec(entrada)?.[1];
+  if (texto === undefined) {
+    return error(`Solo un número entero ${rango}, sin otros signos ni letras.`);
+  }
+  const r = validarListaEnteros(texto, { min, max, maxCantidad: 1 });
+  if (!r.ok) return error(r.error);
+  const [valor] = r.valor;
+  // Con maxCantidad 1 y un texto ya comprobado, siempre hay un valor: si no, es un error del código.
+  if (valor === undefined) throw new Error('validarEnteroConSigno: lista vacía tras validar');
+  return ok(valor);
+}
+
+/**
+ * Valida el tamaño de la tabla hash elegido en el selector: solo los textos de
+ * `permitidos` («5», «7», «11»); cualquier otro, aunque sea un número, no.
+ */
+export function validarTamanoTabla<const T extends readonly number[]>(
+  entrada: unknown,
+  permitidos: T,
+): Resultado<T[number]> {
+  const lista = permitidos.join(', ');
+  if (typeof entrada !== 'string') return error(`Elige un tamaño: ${lista}.`);
+  const elegido = permitidos.find((m) => String(m) === entrada);
+  return elegido === undefined ? error(`Elige un tamaño: ${lista}.`) : ok(elegido);
+}
+
+// ---------------------------------------------------------------------------
 // Expresiones de la pila (infija, postfija y paréntesis; SECURITY.md §20.2).
 // Texto libre corto: tipo → tope de largo ANTES de recorrer → lista blanca por
 // carácter y por modo. Sin regex sobre la entrada: se recorre carácter por

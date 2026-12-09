@@ -179,7 +179,7 @@
 }
 
 .a6-barra--fuera .a6-relleno {
-  border: 1.5px dashed var(--color-muted-paper);
+  border: 1.5px dotted var(--color-muted-paper);
   border-block-end: 0;
   background: transparent;
 }

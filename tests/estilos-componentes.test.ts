@@ -92,7 +92,7 @@ describe('variables CSS', () => {
 });
 
 describe('pares de contraste de la paleta', () => {
-  it('cada tapa tiene sus seis usos medidos', () => {
+  it('cada tapa tiene sus seis usos de texto y el relleno de las barras medidos', () => {
     for (const tapa of TAPAS) {
       const oscuro = `--tapa-${tapa}-oscuro`;
       const sobreInk = `--tapa-${tapa}-sobre-ink`;
@@ -114,9 +114,14 @@ describe('pares de contraste de la paleta', () => {
           `${sobreInk} / --color-ink-soft`,
           `--color-text-light / ${oscuro}`,
           '--color-text-light / mezcla',
+          // Relleno «ya en su sitio» de las barras de ordenación (Hito 6): un gráfico.
+          `${oscuro} / --color-panel`,
         ].sort(),
       );
-      for (const par of pares) expect(par.minimo, par.uso).toBe(4.5);
+      for (const par of pares) {
+        const grafico = par.texto === oscuro && par.fondo === '--color-panel';
+        expect(par.minimo, par.uso).toBe(grafico ? 3 : 4.5);
+      }
     }
   });
 });

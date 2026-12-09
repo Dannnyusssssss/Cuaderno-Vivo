@@ -84,11 +84,51 @@ function paresDeSuperficies(modo: string): ParContraste[] {
       color: '--color-highlight',
       sobre: '--color-surface',
     }),
+    // Ordenación y búsqueda (Hito 6, DESIGN.md §5). El valor atenuado de una barra
+    // (fuera del tramo, de otro grupo, el hueco) y las celdas ya repartidas van en
+    // muted-paper sobre la escena: ya lo mide «secundario sobre el panel». La celda
+    // que se lee lleva resaltador; la encontrada, un contorno de 3 px de acierto
+    // (gráfico: 3:1).
+    par('celda que se lee, con resaltador sobre la escena', '--color-text-dark', {
+      color: '--color-highlight',
+      sobre: '--color-panel',
+    }),
+    {
+      ...par(
+        'contorno de la celda encontrada, sobre la escena',
+        '--color-success',
+        '--color-panel',
+      ),
+      minimo: 3,
+    },
   ];
+}
+
+/**
+ * Relleno «ya en su sitio» de las barras de ordenación (Hito 6, DESIGN.md §5): la
+ * materia (--materia-texto) sobre la escena (panel). Es un gráfico, no texto:
+ * WCAG 1.4.11 pide 3:1. En claro es la versión oscura de la tapa; en el papel de
+ * noche, la versión sobre ink. El mismo par mide los filetes de 2 y 3 px en
+ * materia-texto de las barras, celdas, tramos y casillas frente a la escena; sobre
+ * la tarjeta ya los mide «texto sobre la tarjeta» de cada tapa.
+ *
+ * Aceptado como en la Parada F0 y sin par aquí: en noche, el filete de materia
+ * frente al relleno de resaltador de la misma barra da 1,87–2,68:1. La barra se
+ * marca con relleno, grosor del filete y texto, y su filete frente a la escena que
+ * la rodea pasa de 4,1:1.
+ */
+function paresRellenoFijo(modo: string, version: 'oscuro' | 'sobre-ink'): ParContraste[] {
+  return TAPAS.map((tapa): ParContraste => ({
+    uso: `${modo}Ordenación: tapa ${NOMBRE_TAPA[tapa]}, relleno «ya en su sitio» sobre la escena`,
+    texto: `--tapa-${tapa}-${version}`,
+    fondo: '--color-panel',
+    minimo: 3,
+  }));
 }
 
 export const PARES_CONTRASTE: readonly ParContraste[] = [
   ...paresDeSuperficies(''),
+  ...paresRellenoFijo('', 'oscuro'),
   ...TAPAS.map((tapa): ParContraste => ({
     uso: `Tapa ${NOMBRE_TAPA[tapa]}: texto sobre la tarjeta`,
     texto: `--tapa-${tapa}-oscuro`,
@@ -285,6 +325,7 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
  */
 export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
   ...paresDeSuperficies('Noche: '),
+  ...paresRellenoFijo('Noche: ', 'sobre-ink'),
   {
     uso: 'Noche: texto sobre papel',
     texto: '--color-text-dark',

@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, búsqueda y tabla hash), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -201,6 +201,21 @@ flowchart LR
   controles que el árbol y Hanói. Lo escrito no se guarda ni va a la URL. Los tests incluyen
   entradas hostiles, un fuzz determinista que compara contra un evaluador de referencia y un tope
   de tiempo con las entradas más largas.
+- **Ordenación y búsqueda.** Cuatro motores puros generan todos los pasos de cada algoritmo, con el
+  estado entero en cada uno: `src/engines/ordenacion.ts` (intercambio, burbuja, quicksort y
+  shellsort: el arreglo, la línea del programa por su nombre, qué se compara, qué se movió, qué ya
+  quedó fijo, los marcadores, las variables, y el tramo y el pivote o el salto y el hueco),
+  `src/engines/cubetas.ts` (distribución y radix, con las diez cubetas como colas),
+  `src/engines/busqueda.ts` (secuencial y binaria, con el estado de cada celda y los marcadores
+  `izq`, `med` y `der`) y `src/engines/hash.ts` (encadenamiento y sondeo lineal: la tabla entera,
+  la casilla del paso y dónde se encontró la clave). Cada motor exporta sus topes y sus ejemplos y
+  se defiende de una entrada fuera de ellos con su propio error; el texto que escribe el lector
+  pasa antes por `src/lib/validation.ts` con esos topes (`validarListaEnteros`,
+  `validarEnteroConSigno` para el número que se busca y `validarTamanoTabla` para el tamaño de la
+  tabla, una lista blanca). Los mensajes son texto: la isla los pinta con `textContent`. Los tests
+  fijan, para cada ejemplo, la cantidad de pasos y el arreglo final, y comprueban invariantes en
+  todos los pasos (salvo a mitad de un intercambio, el arreglo es una permutación de la entrada, y termina ordenado; los
+  marcadores no se salen más de un lugar del arreglo, la binaria no pasa de ⌈log₂(n + 1)⌉ comparaciones).
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

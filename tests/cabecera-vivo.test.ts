@@ -54,6 +54,12 @@ describe('cabecera del bloque vivo', () => {
         contraste(etiqueta, color(vars, '--color-panel')),
         `${nombre}: etiqueta sobre el panel`,
       ).toBeGreaterThanOrEqual(4.5);
+      // Notas de los bloques del Hito 6 en el color de la etiqueta: «1.ª prueba · ocupada»
+      // de la tabla hash y el rótulo del pivote, sobre la tarjeta (surface).
+      expect(
+        contraste(etiqueta, color(vars, '--color-surface')),
+        `${nombre}: nota sobre la tarjeta`,
+      ).toBeGreaterThanOrEqual(4.5);
       // El título va en text-dark sobre la banda.
       expect(
         contraste(color(vars, '--color-text-dark'), banda),
