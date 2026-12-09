@@ -124,7 +124,7 @@ describe('pausas del registro de escenarios', () => {
     ),
   );
 
-  it('los escenarios aprobados tienen sus pausas (tres; dos en factorial y en las pilas de la 1.4), y ningún otro', () => {
+  it('los escenarios aprobados tienen sus pausas (tres; dos en factorial, en las pilas de la 1.4 y en las colas de la 1.5), y ningún otro', () => {
     expect(conPausas.map((c) => [c.id, c.v.pausas?.length])).toEqual([
       ['nodo-cadena/correcto', 3],
       ['memoria-basica/correcto', 3],
@@ -137,6 +137,13 @@ describe('pausas del registro de escenarios', () => {
       ['pila-estatica/desapilar', 2],
       ['pila-dinamica/desapilar', 2],
       ['factorial-pila/con-pila', 2],
+      // 1.5: dos por variante, en líneas que se ejecutan con cualquier dato.
+      ['cola-estatica/lineal-desencolar', 2],
+      ['cola-estatica/circular-encolar', 2],
+      ['cola-dinamica/desencolar', 2],
+      ['bicola/eliminar-fin', 2],
+      ['cola-prioridad/encolar', 2],
+      ['cola-prioridad/turnos', 2],
     ]);
   });
 

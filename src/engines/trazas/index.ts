@@ -781,6 +781,134 @@ export const TRAZAS = {
       },
     ],
   },
+  'cola-circular': {
+    titulo: 'Traza a mano: encolar el 9 en la cola circular',
+    escenario: 'cola-estatica',
+    variante: 'circular-encolar',
+    // Llegaron 4 6 2 1 5 y ya salieron el 4 y el 6: frente en [2], fin en [4]. Llega el 9.
+    datos: [4, 6, 2, 1, 5, 9],
+    guia: {
+      anotar: [
+        'En main, la caja de cola con sus 5 celdas (datos[0] a datos[4]), frente, fin y cantidad; en el marco de encolar, valor.',
+        'Debajo de cada celda, su índice; una flecha marca frente y otra marca fin.',
+      ],
+      marcar: [
+        'Las celdas de los que ya salieron se tachan con una raya suave: el número sigue escrito, pero no cuenta.',
+        'Al mover un índice, borra su flecha vieja y dibuja la nueva.',
+      ],
+      comprobaciones: [
+        'cantidad cuenta las celdas que hay de frente a fin, dando la vuelta.',
+        'Anota qué campos cambia cada línea y cuáles quedan igual.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 37,
+        consulta: { tipo: 'valor', variable: 'cola.fin' },
+        pista:
+          'fin estaba en la última celda, la [4]: (4 + 1) % 5 = 0. Después de la última celda sigue la primera.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              'Eso es fin + 1 sin el módulo, y datos[5] no existe. Corrige: (fin + 1) % MAX_CIRCULAR.',
+          },
+          {
+            respuesta: '4',
+            significa:
+              'Ese es fin antes de la línea 37. Corrige: avánzalo una celda, con la vuelta.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 39,
+        consulta: { tipo: 'valor', variable: 'cola.cantidad' },
+        pista: 'Había 3 (el 2, el 1 y el 5) y entró el 9: cantidad pasa a 4.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              'Contaste a los que ya salieron. Corrige: cuentan solo las celdas de frente a fin.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 39,
+        consulta: { tipo: 'valor', variable: 'cola.frente' },
+        pista: 'encolar no toca frente: sigue en la [2], donde espera el 2, el primero en salir.',
+        errores: [
+          {
+            respuesta: '0',
+            significa:
+              'Movió fin, no frente: el 9 entró en la [0], pero sale último. Corrige: frente cambia solo al desencolar.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'frente avanza al desencolar, y aquí se encoló. Corrige: déjalo donde estaba.',
+          },
+        ],
+      },
+    ],
+  },
+  'cola-prioridad': {
+    titulo: 'Traza a mano: encolar el 6 con prioridad 2 (0 es la más urgente)',
+    escenario: 'cola-prioridad',
+    variante: 'encolar',
+    datos: [6, 2],
+    guia: {
+      anotar: [
+        'En main, la caja de cola con frente y cantidad; en el marco de encolar, valor, prioridad, nuevo y aux.',
+        'Una caja por nodo del heap con su dato, su prioridad y su sig, en el orden en que saldrán: 5 (prioridad 1), 8 (prioridad 3) y 3 (prioridad 3).',
+      ],
+      marcar: [
+        'Escribe la prioridad junto a cada dato y recuerda que el número menor es el más urgente: 0 sale primero y 9 al final.',
+        'Marca con un círculo el nodo donde se detiene aux: el nuevo se engancha justo después.',
+      ],
+      comprobaciones: [
+        'Siguiendo sig desde frente, los números de prioridad nunca bajan.',
+        'Entre dos con la misma prioridad, va primero el que llegó antes.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 40,
+        consulta: { tipo: 'valor', variable: 'aux' },
+        pista:
+          'aux empieza en el 5 (prioridad 1). El siguiente es el 8, con prioridad 3: ¿3 <= 2? No, es menos urgente, así que aux no avanza y el 6 va justo después del 5.',
+        errores: [
+          {
+            respuesta: '8',
+            significa:
+              'aux avanza solo si el siguiente es igual o más urgente. El 8 tiene prioridad 3, menos urgente que 2. Corrige: aux se queda en el 5.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'Así lo pondrías al final, como en una cola simple. Corrige: aux para antes del primero menos urgente.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 41,
+        consulta: { tipo: 'cadena', desde: 'cola.frente' },
+        pista:
+          'aux->setSig(nuevo) engancha el 6 detrás del 5, y el 6 ya apuntaba al 8. En orden de salida, las prioridades quedan 1, 2, 3, 3.',
+        errores: [
+          {
+            respuesta: '6 5 8 3',
+            significa:
+              'Pusiste el 6 delante del 5, pero su prioridad 2 es menos urgente que 1: el número menor es la mayor prioridad. Corrige: delante solo pasa un número menor que el del frente.',
+          },
+          {
+            respuesta: '5 8 3 6',
+            significa:
+              'Lo pusiste al final, como en una cola simple. Corrige: entra antes del primero menos urgente, el 8 (prioridad 3).',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionTraza | DefinicionTrazaExpresion>;
 
 export type IdTraza = keyof typeof TRAZAS;

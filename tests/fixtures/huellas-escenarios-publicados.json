@@ -43,5 +43,18 @@
   "simulador:pila-dinamica:desapilar": "c9a0d7ed517858a4f9511f4681a7de300da920c93428aefbbd4ac6ce0dd5cba9",
   "simulador:pila-dinamica:tope-antes-que-aux": "d1ec540a9a2cb3e924c1a31042b667a0d681579918aaa258fe26f7de7eea6c30",
   "simulador:factorial-pila:recursivo": "820167a6a9fef950d6027eddbbfdd81ca9715eca1aab59501353a5c09331c03b",
-  "simulador:factorial-pila:con-pila": "f4c2f2b16ac725b39b8e0bc70045bb6dcfa6ae5ce61d2cef73675ceac3546145"
+  "simulador:factorial-pila:con-pila": "f4c2f2b16ac725b39b8e0bc70045bb6dcfa6ae5ce61d2cef73675ceac3546145",
+  "simulador:cola-estatica:lineal-desencolar": "c8187a2aee7f359cb11fa286b4179422513eb9eda3f566480624886c2297e068",
+  "simulador:cola-estatica:circular-encolar": "53bbe7319951e5b2ca80fe81c4909287a008cfacc058a0fcf522076b128b013c",
+  "simulador:cola-estatica:sin-modulo": "1857c7bc06683544e7234a51ca9f70f0bd44ba7e7caa55d22b4ba355c4153e12",
+  "simulador:cola-dinamica:encolar": "0de8364d76d46202f16c52e56223cafc849e49b1c3c159acefb4707ce1572e86",
+  "simulador:cola-dinamica:desencolar": "b497106cb29c231fe51a8800d2d72f961fc924e68b799030da9360871981be08",
+  "simulador:cola-dinamica:desencolar-ultimo": "1fa287787c1a95382a93747dd7a94095976a6ae46af5070ef705601752fb5517",
+  "simulador:cola-dinamica:sin-fin-null": "fcc5aa34bec2f2ddef87bc4f75ea86e8b35358d53fc8e9da9c7f63e3fb2b50e2",
+  "simulador:bicola:insertar-frente": "bd6e488fc4c7e9934fec3dd79be94b028e48f7ca6d74363dfdffb7e04ffbcfb6",
+  "simulador:bicola:eliminar-fin": "413efbb53c1a627a0210514fefde588bb4ef01bd322070fd8cd72fc95b66b7e1",
+  "simulador:bicola:sin-cortar-sig": "d6c9e1edffe33fc7c563132f6fe2790b6be98ea4f6299605617ef5898e632eda",
+  "simulador:cola-prioridad:encolar": "ad508f97a4d8fe499f7f31cee200ac9eba5cd6f176aa26fb0b2b57da36d643c8",
+  "simulador:cola-prioridad:turnos": "abddf7515b8ed051dc04cd041a0960e206e11023774f2f29fb63313c6d19ff8e",
+  "simulador:cola-prioridad:sin-mover-frente": "8627bcdee6fb53c5a68df41dfeb7a3056f262aa3b499d30a07b3a1e2e9caf5cc"
 }

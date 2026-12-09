@@ -14,6 +14,7 @@ import { LINEAS_VECTOR } from '../src/engines/escenarios/tda.ts';
 import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
 import { LINEAS_LISTA_DOBLE, LINEAS_LISTA_SIMPLE } from '../src/engines/escenarios/listas.ts';
 import { LINEAS_FACTORIAL_PILA } from '../src/engines/escenarios/pilas.ts';
+import { LINEAS_COLA_CIRCULAR, LINEAS_COLA_PRIORIDAD } from '../src/engines/escenarios/colas.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
@@ -128,6 +129,20 @@ describe('respuestas calculadas por el motor', () => {
     ]);
   });
 
+  it('las trazas de la 1.5: cada respuesta sale del motor y la de prioridad dice que 0 es la más urgente', () => {
+    // Tres respuestas distintas en la circular: fin dio la vuelta, cantidad subió y frente no se movió.
+    expect(prepararTraza('cola-circular').preguntas.map((p) => p.esperada)).toEqual([
+      '0',
+      '4',
+      '2',
+    ]);
+    // aux se detiene en el 5 (el 8 es menos urgente) y el 6 queda entre el 5 y el 8.
+    const prioridad = prepararTraza('cola-prioridad');
+    expect(prioridad.preguntas.map((p) => p.esperada)).toEqual(['5', '5 6 8 3']);
+    expect(prioridad.titulo).toContain('0 es la más urgente');
+    expect(prioridad.guia.marcar.join(' ')).toMatch(/número menor es el más urgente/);
+  });
+
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
     const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
       'nodo-cadena': LINEAS_NODO_CADENA,
@@ -138,6 +153,9 @@ describe('respuestas calculadas por el motor', () => {
       'lista-simple': LINEAS_LISTA_SIMPLE,
       'lista-doble': LINEAS_LISTA_DOBLE,
       'factorial-pila': LINEAS_FACTORIAL_PILA,
+      // La traza de cola-estatica usa la variante circular (ColaCircular.cpp).
+      'cola-estatica': LINEAS_COLA_CIRCULAR,
+      'cola-prioridad': LINEAS_COLA_PRIORIDAD,
     };
     // Las trazas de expresión no tienen escenario de memoria (tests/trazas-expresion.test.ts).
     const todas: [string, DefinicionTraza | DefinicionTrazaExpresion][] = Object.entries(TRAZAS);

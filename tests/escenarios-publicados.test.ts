@@ -25,6 +25,12 @@ const CON_VARIANTE_C = new Set([
   'lista-circular:recorrer-con-null',
   // 1.4: el nodo nuevo de apilar se crea después de la cima y apunta a ella.
   'pila-dinamica:apilar',
+  // 1.5: los ant de la bicola apuntan al nodo de arriba, y en la trampa de la
+  // cola de prioridad el nuevo (creado al final) apunta al frente.
+  'bicola:insertar-frente',
+  'bicola:eliminar-fin',
+  'bicola:sin-cortar-sig',
+  'cola-prioridad:sin-mover-frente',
 ]);
 
 type Variante = (typeof ESCENARIOS_MEMORIA)[keyof typeof ESCENARIOS_MEMORIA]['variantes'][number];
