@@ -8,13 +8,15 @@ Es un sitio estático: no tiene servidor, cuentas, formularios ni analítica, y 
 propios.
 
 > **Estado:** en construcción. Hoy están la portada, las fichas de materia, el cuaderno abierto,
-> la página de unidad con sus modos de lectura, el simulador de memoria, el bloque de código
-> completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar), el diagrama
-> de clases y la práctica (huecos en tres niveles, quiz y trazas a mano corregidas al instante),
-> además de la tubería que compila y prueba el C++. La primera unidad publicada es la Unidad 0 de
-> Estructura de Datos (cómo se compila C++, variables y memoria, punteros y referencias, memoria
-> dinámica, clases y diagramas de clases), con sus cuatro ejercicios en C++. El resto del temario
-> llega por unidades y el sitio todavía no está en línea.
+> la página de unidad con sus modos de lectura, el simulador de memoria, el árbol de llamadas, las
+> Torres de Hanói, la pila de expresiones (conversión a postfija y prefija, evaluación y
+> paréntesis), el bloque de código completo (pestañas por archivo, notación `*(a + i)` o `a[i]`,
+> copiar y descargar), el diagrama de clases y la práctica (problemas de Parsons, huecos en tres
+> niveles, quiz, trazas a mano corregidas al instante y «Encuentra el bug»), además de la tubería
+> que compila y prueba el C++. De Estructura de Datos están publicadas la Unidad 0 (antes de
+> empezar: compilación, memoria, punteros, clases y diagramas de clases) y las unidades 1.1 Tipos
+> de datos abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas y 1.5 Colas, con sus 30 programas
+> en C++. El resto del temario llega por unidades y el sitio todavía no está en línea.
 
 ## Requisitos
 
