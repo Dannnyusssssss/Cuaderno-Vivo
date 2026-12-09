@@ -757,6 +757,13 @@ describe('lo que cambió en el paso, legible sobre el resaltador', () => {
     expect(regla?.[1]).toContain('.etiqueta:not(.etiqueta--error)');
   });
 
+  it('un campo que cambió dentro de algo que también cambió no repite el resaltador (Hito 5 C4)', () => {
+    // Dos capas de highlight-noche (30 %) dejaban el texto de noche en 3,2:1.
+    expect(MEMORIA).toMatch(
+      /\.memoria\.memoria\s+:is\(\.var, \.campo, \.bloque\)\[data-cambio\]\s+:is\(\.var, \.campo, \.bloque\)\[data-cambio\]\s*\{\s*background: transparent;\s*\}/,
+    );
+  });
+
   it('la dirección de una variable va en el color de puntero (no atenuada)', () => {
     expect(MEMORIA).toMatch(
       /\.memoria\.memoria :is\(\.var__dir, \.bloque__dir, \[data-puntero\]\) \{\s*color: var\(--color-pointer\);/,

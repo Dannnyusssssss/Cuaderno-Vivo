@@ -251,6 +251,15 @@
   color: var(--color-text-dark);
 }
 
+/*
+ * Un campo que cambió dentro de un objeto o un bloque que también cambió ya está
+ * sobre el resaltador: no lo repite. Dos capas oscurecen el fondo y, en el papel
+ * de noche, el texto deja de llegar a AA (3,2:1). Conserva el borde y la negrita.
+ */
+.memoria.memoria :is(.var, .campo, .bloque)[data-cambio] :is(.var, .campo, .bloque)[data-cambio] {
+  background: transparent;
+}
+
 /* NULL: texto atenuado, sin flecha. */
 .memoria.memoria [data-estado='nulo'] :is(.var__valor, dd) {
   color: var(--color-muted-paper);
