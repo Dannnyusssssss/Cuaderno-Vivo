@@ -203,3 +203,30 @@ describe('EncuentraBug.astro: qué cara se ve', () => {
     expect(final).toMatch(/:global\(span\) \{\s*color: inherit;/);
   });
 });
+
+// Hito 6 P8: la etiqueta fija no puede decir «de memoria»: casi todos los bugs
+// de 1.2 a 1.5 son de lógica. El .bug cambia una sola línea, así que vale para todos.
+describe('etiqueta de la cabecera', () => {
+  const ETIQUETA = 'Encuentra el bug · una línea falla';
+
+  it('el componente y DESIGN.md §5 dicen lo mismo, sin «de memoria»', () => {
+    const componente = readFileSync('src/components/EncuentraBug.astro', 'utf8');
+    expect(componente).toMatch(/<p class="bug__etiqueta vivo__etiqueta">([^<]*)<\/p>/);
+    expect(/<p class="bug__etiqueta vivo__etiqueta">([^<]*)<\/p>/.exec(componente)?.[1]).toBe(
+      ETIQUETA,
+    );
+    const fila = readFileSync('DESIGN.md', 'utf8')
+      .split('\n')
+      .find((l) => l.startsWith('| Encuentra el bug |'));
+    expect(fila).toContain(`«${ETIQUETA}»`);
+    for (const texto of [componente, fila ?? '']) {
+      expect(texto).not.toContain('Encuentra el bug · un fallo de memoria');
+    }
+  });
+
+  it('la pregunta de la Unidad 0, que sí es de memoria, no cambia', () => {
+    expect(readFileSync('src/content/unidades/estructura-de-datos/00-bases.mdx', 'utf8')).toContain(
+      "pregunta: 'Este trozo de main.cpp debería liberar los tres nodos. Compila, pero tiene un fallo de memoria en una línea. ¿Cuál es?'",
+    );
+  });
+});

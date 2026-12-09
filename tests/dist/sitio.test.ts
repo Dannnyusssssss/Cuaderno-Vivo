@@ -1154,6 +1154,24 @@ describe('práctica', () => {
     expect(html).toMatch(/<summary[^>]*>Ver la línea culpable<\/summary>/);
     expect(html).toContain('aux-&gt;getSig() lee memoria liberada');
   });
+
+  // Hito 6 P8: cada «Encuentra el bug» publicado lleva la etiqueta que vale para
+  // fallos de memoria y de lógica; la vieja ya no sale en ninguna página.
+  it('cada «Encuentra el bug» publicado lleva la etiqueta «una línea falla»', () => {
+    let bloques = 0;
+    for (const pagina of paginasDeUnidad) {
+      const html = leerTexto(DIST, pagina);
+      const enPagina = etiquetas(html).filter((e) => e.atributos.has('data-bug')).length;
+      const etiquetadas = html.match(
+        /<p class="bug__etiqueta vivo__etiqueta"[^>]*>Encuentra el bug · una línea falla<\/p>/g,
+      );
+      expect(etiquetadas?.length ?? 0, pagina).toBe(enPagina);
+      expect(html, pagina).not.toContain('Encuentra el bug · un fallo de memoria');
+      bloques += enPagina;
+    }
+    // 13 al cerrar el Hito 5; lo que importa es la igualdad de cada página.
+    expect(bloques).toBeGreaterThan(0);
+  });
 });
 
 describe('archivos de descarga del código', () => {
