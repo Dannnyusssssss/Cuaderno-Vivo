@@ -1,0 +1,862 @@
+/*
+ * Maqueta A0 del Hito 6 (solo con `astro dev`; no existe en el build): escenas
+ * fijas de los bloques vivos nuevos (barras, cubetas, cintas y tabla hash)
+ * para decidir su diseño antes de programar los motores. Solo tokens: el papel
+ * de noche sale solo. Se borra en el sub-paso A, cuando las filas aprobadas
+ * pasen a DESIGN.md §5.
+ */
+
+.a6-aviso {
+  margin-block: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px dashed var(--color-muted-paper);
+  border-radius: var(--radio);
+  font-size: 0.875rem;
+}
+
+.a6-aviso > * {
+  margin: 0;
+}
+
+.a6-aviso > * + * {
+  margin-block-start: var(--espacio-2);
+}
+
+/* Cada escena de la maqueta: un estado con su rótulo. */
+.a6-estado {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.a6-estado + .a6-estado {
+  margin-block-start: var(--espacio-4);
+  padding-block-start: var(--espacio-4);
+  border-block-start: 1px dashed var(--color-paper-line);
+}
+
+.a6-rotulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.a6-decision {
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  color: var(--materia-cabecera-texto);
+}
+
+/* El escenario de cada bloque: sobre panel, como el tablero de Hanói. */
+.a6-escena {
+  min-inline-size: 0;
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+}
+
+.a6-vars {
+  margin: 0;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.a6-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1) var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-muted-paper);
+}
+
+.a6-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+
+.a6-muestra {
+  display: inline-block;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 3px;
+  background: var(--color-surface);
+}
+
+/* --- Barras ------------------------------------------------------------- */
+
+.a6-barras {
+  --paso: 0.19rem;
+  display: flex;
+  gap: var(--espacio-1);
+  justify-content: center;
+}
+
+.a6-barra {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 3.5rem;
+}
+
+/* El área reserva el alto máximo: el valor va justo encima de la barra. */
+.a6-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  inline-size: 100%;
+  block-size: calc(var(--paso) * 50 + 1.4rem);
+}
+
+.a6-valor {
+  position: relative;
+  z-index: 1;
+  padding-inline: 2px;
+  border-radius: 3px;
+  background: var(--color-panel);
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  line-height: 1.4rem;
+}
+
+.a6-relleno {
+  inline-size: 100%;
+  border: 1.5px solid var(--color-text-dark);
+  border-block-end: 0;
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  background: var(--color-surface);
+}
+
+.a6-indice {
+  inline-size: 100%;
+  border-block-start: 2px solid var(--color-muted-paper);
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--color-muted-paper);
+}
+
+/* Marcadores: una fila fija por marcador (como «↑ tope»), sin pisarse. */
+.a6-marca {
+  min-block-size: 1.1rem;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  line-height: 1.1rem;
+  white-space: nowrap;
+}
+
+/* Estados de la barra (D2): nunca solo color; la etiqueta va escrita. */
+.a6-barra--compara .a6-relleno {
+  border: 2px solid var(--materia-texto);
+  border-block-end: 0;
+  background: var(--color-highlight);
+}
+
+.a6-barra--intercambia .a6-relleno {
+  border: 3px solid var(--materia-texto);
+  border-block-end: 0;
+  background: var(--color-highlight);
+}
+
+.a6-barra--compara .a6-valor,
+.a6-barra--intercambia .a6-valor {
+  font-weight: 700;
+}
+
+.a6-barra--fijo .a6-relleno {
+  border-color: var(--materia-texto);
+  background: var(--materia-texto);
+}
+
+.a6-barra--fuera .a6-relleno {
+  border: 1.5px dashed var(--color-muted-paper);
+  border-block-end: 0;
+  background: transparent;
+}
+
+.a6-barra--fuera .a6-valor {
+  color: var(--color-muted-paper);
+}
+
+.a6-barra--hueco .a6-relleno {
+  border: 2px dashed var(--materia-texto);
+  border-block-end: 0;
+  background: transparent;
+}
+
+.a6-barra--hueco .a6-valor {
+  color: var(--color-muted-paper);
+  font-weight: var(--peso-texto);
+}
+
+/* Línea del pivote (D3): a la altura de su valor, a través de todas las barras. */
+.a6-linea {
+  position: absolute;
+  inset-inline: calc(var(--espacio-1) * -0.5);
+  border-block-start: 2px dashed var(--materia-texto);
+}
+
+.a6-pivote-rotulo {
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  color: var(--materia-cabecera-texto);
+}
+
+/* --- Tira de celdas (arreglo de distribución y radix) ------------------ */
+
+.a6-tira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a6-celda {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  min-inline-size: 2rem;
+  max-inline-size: 2.75rem;
+}
+
+.a6-celda b {
+  inline-size: 100%;
+  padding-block: 2px;
+  border: 1px solid var(--color-text-dark);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-weight: var(--peso-texto);
+  text-align: center;
+}
+
+.a6-celda i {
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-style: normal;
+  color: var(--color-muted-paper);
+}
+
+.a6-celda--lee b {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -1px;
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.a6-celda--hecha b {
+  border-style: dashed;
+  border-color: var(--color-muted-paper);
+  background: transparent;
+  color: var(--color-muted-paper);
+}
+
+/* Dígito con el que se reparte en radix (D5). */
+.a6-digito {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+
+/* --- Cubetas ------------------------------------------------------------ */
+
+/* D4, variante A: cada cubeta es una fila (una cola: frente a la izquierda). */
+.a6-cubetas {
+  display: grid;
+  gap: var(--espacio-1) var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .a6-cubetas {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.a6-cubeta {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-block-size: 2rem;
+}
+
+.a6-cubeta-num {
+  flex: none;
+  inline-size: 1.75rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+  text-align: center;
+}
+
+.a6-cola {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.a6-elemento {
+  padding: 0 var(--espacio-2);
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.a6-elemento--nuevo {
+  border: 2px solid var(--materia-texto);
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.a6-vacia {
+  font-size: 0.75rem;
+  color: var(--color-muted-paper);
+}
+
+.a6-cubeta--activa .a6-cubeta-num {
+  outline: 2px solid var(--materia-texto);
+}
+
+/* D4, variante B: columnas, como cubetas de verdad (para comparar). */
+.a6-columnas {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a6-columna {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 3px;
+  min-block-size: 9rem;
+  padding: 3px 2px;
+  border: 1.5px solid var(--color-paper-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.a6-columna .a6-elemento {
+  padding: 0;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.a6-columna .a6-cubeta-num {
+  order: -1;
+  inline-size: auto;
+  background: none;
+}
+
+/* --- Cintas (mezcla) ---------------------------------------------------- */
+
+.a6-cintas {
+  display: grid;
+  gap: var(--espacio-3);
+  margin: 0;
+}
+
+.a6-cinta {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--espacio-2);
+}
+
+.a6-cinta dt {
+  padding-block-start: 2px;
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+}
+
+.a6-cinta dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-3);
+  margin: 0;
+}
+
+/* Un tramo es una caja: se parte la cinta entre tramos, nunca dentro (D6). */
+.a6-tramo {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+}
+
+.a6-tramo--abierto {
+  border-style: dashed;
+  border-color: var(--materia-texto);
+}
+
+.a6-tramo .a6-celda {
+  min-inline-size: 1.75rem;
+}
+
+.a6-celda--vacia b {
+  border-style: dotted;
+  border-color: var(--color-paper-line);
+  background: transparent;
+  color: transparent;
+}
+
+/* --- Tabla hash --------------------------------------------------------- */
+
+.a6-hash {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a6-casilla {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.a6-casilla-num {
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+  text-align: center;
+}
+
+.a6-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--espacio-1);
+  min-block-size: 2rem;
+  padding: 2px var(--espacio-2);
+  border: 1.5px solid var(--color-paper-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.a6-flecha,
+.a6-null {
+  color: var(--color-muted-paper);
+}
+
+.a6-casilla--activa .a6-cadena {
+  border: 2px solid var(--materia-texto);
+}
+
+.a6-casilla--probada .a6-cadena {
+  border: 2px dashed var(--materia-texto);
+}
+
+.a6-nota {
+  margin-inline-start: auto;
+  font-family: var(--fuente-texto);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  color: var(--materia-cabecera-texto);
+}
+
+@media (max-width: 30rem) {
+  .a6-barras {
+    --paso: 0.14rem;
+    gap: 3px;
+  }
+
+  .a6-valor {
+    font-size: 0.75rem;
+  }
+
+  .a6-marca {
+    font-size: 0.6875rem;
+  }
+
+  .a6-escena {
+    padding: var(--espacio-2);
+  }
+}
+
+/* Altos de las barras y del pivote en 51 pasos (sin estilos en línea). */
+.a6-barra[data-alto='0'] .a6-relleno {
+  block-size: calc(var(--paso) * 0);
+}
+.a6-barra[data-alto='1'] .a6-relleno {
+  block-size: calc(var(--paso) * 1);
+}
+.a6-barra[data-alto='2'] .a6-relleno {
+  block-size: calc(var(--paso) * 2);
+}
+.a6-barra[data-alto='3'] .a6-relleno {
+  block-size: calc(var(--paso) * 3);
+}
+.a6-barra[data-alto='4'] .a6-relleno {
+  block-size: calc(var(--paso) * 4);
+}
+.a6-barra[data-alto='5'] .a6-relleno {
+  block-size: calc(var(--paso) * 5);
+}
+.a6-barra[data-alto='6'] .a6-relleno {
+  block-size: calc(var(--paso) * 6);
+}
+.a6-barra[data-alto='7'] .a6-relleno {
+  block-size: calc(var(--paso) * 7);
+}
+.a6-barra[data-alto='8'] .a6-relleno {
+  block-size: calc(var(--paso) * 8);
+}
+.a6-barra[data-alto='9'] .a6-relleno {
+  block-size: calc(var(--paso) * 9);
+}
+.a6-barra[data-alto='10'] .a6-relleno {
+  block-size: calc(var(--paso) * 10);
+}
+.a6-barra[data-alto='11'] .a6-relleno {
+  block-size: calc(var(--paso) * 11);
+}
+.a6-barra[data-alto='12'] .a6-relleno {
+  block-size: calc(var(--paso) * 12);
+}
+.a6-barra[data-alto='13'] .a6-relleno {
+  block-size: calc(var(--paso) * 13);
+}
+.a6-barra[data-alto='14'] .a6-relleno {
+  block-size: calc(var(--paso) * 14);
+}
+.a6-barra[data-alto='15'] .a6-relleno {
+  block-size: calc(var(--paso) * 15);
+}
+.a6-barra[data-alto='16'] .a6-relleno {
+  block-size: calc(var(--paso) * 16);
+}
+.a6-barra[data-alto='17'] .a6-relleno {
+  block-size: calc(var(--paso) * 17);
+}
+.a6-barra[data-alto='18'] .a6-relleno {
+  block-size: calc(var(--paso) * 18);
+}
+.a6-barra[data-alto='19'] .a6-relleno {
+  block-size: calc(var(--paso) * 19);
+}
+.a6-barra[data-alto='20'] .a6-relleno {
+  block-size: calc(var(--paso) * 20);
+}
+.a6-barra[data-alto='21'] .a6-relleno {
+  block-size: calc(var(--paso) * 21);
+}
+.a6-barra[data-alto='22'] .a6-relleno {
+  block-size: calc(var(--paso) * 22);
+}
+.a6-barra[data-alto='23'] .a6-relleno {
+  block-size: calc(var(--paso) * 23);
+}
+.a6-barra[data-alto='24'] .a6-relleno {
+  block-size: calc(var(--paso) * 24);
+}
+.a6-barra[data-alto='25'] .a6-relleno {
+  block-size: calc(var(--paso) * 25);
+}
+.a6-barra[data-alto='26'] .a6-relleno {
+  block-size: calc(var(--paso) * 26);
+}
+.a6-barra[data-alto='27'] .a6-relleno {
+  block-size: calc(var(--paso) * 27);
+}
+.a6-barra[data-alto='28'] .a6-relleno {
+  block-size: calc(var(--paso) * 28);
+}
+.a6-barra[data-alto='29'] .a6-relleno {
+  block-size: calc(var(--paso) * 29);
+}
+.a6-barra[data-alto='30'] .a6-relleno {
+  block-size: calc(var(--paso) * 30);
+}
+.a6-barra[data-alto='31'] .a6-relleno {
+  block-size: calc(var(--paso) * 31);
+}
+.a6-barra[data-alto='32'] .a6-relleno {
+  block-size: calc(var(--paso) * 32);
+}
+.a6-barra[data-alto='33'] .a6-relleno {
+  block-size: calc(var(--paso) * 33);
+}
+.a6-barra[data-alto='34'] .a6-relleno {
+  block-size: calc(var(--paso) * 34);
+}
+.a6-barra[data-alto='35'] .a6-relleno {
+  block-size: calc(var(--paso) * 35);
+}
+.a6-barra[data-alto='36'] .a6-relleno {
+  block-size: calc(var(--paso) * 36);
+}
+.a6-barra[data-alto='37'] .a6-relleno {
+  block-size: calc(var(--paso) * 37);
+}
+.a6-barra[data-alto='38'] .a6-relleno {
+  block-size: calc(var(--paso) * 38);
+}
+.a6-barra[data-alto='39'] .a6-relleno {
+  block-size: calc(var(--paso) * 39);
+}
+.a6-barra[data-alto='40'] .a6-relleno {
+  block-size: calc(var(--paso) * 40);
+}
+.a6-barra[data-alto='41'] .a6-relleno {
+  block-size: calc(var(--paso) * 41);
+}
+.a6-barra[data-alto='42'] .a6-relleno {
+  block-size: calc(var(--paso) * 42);
+}
+.a6-barra[data-alto='43'] .a6-relleno {
+  block-size: calc(var(--paso) * 43);
+}
+.a6-barra[data-alto='44'] .a6-relleno {
+  block-size: calc(var(--paso) * 44);
+}
+.a6-barra[data-alto='45'] .a6-relleno {
+  block-size: calc(var(--paso) * 45);
+}
+.a6-barra[data-alto='46'] .a6-relleno {
+  block-size: calc(var(--paso) * 46);
+}
+.a6-barra[data-alto='47'] .a6-relleno {
+  block-size: calc(var(--paso) * 47);
+}
+.a6-barra[data-alto='48'] .a6-relleno {
+  block-size: calc(var(--paso) * 48);
+}
+.a6-barra[data-alto='49'] .a6-relleno {
+  block-size: calc(var(--paso) * 49);
+}
+.a6-barra[data-alto='50'] .a6-relleno {
+  block-size: calc(var(--paso) * 50);
+}
+.a6-linea[data-alto='0'] {
+  inset-block-end: calc(var(--paso) * 0);
+}
+.a6-linea[data-alto='1'] {
+  inset-block-end: calc(var(--paso) * 1);
+}
+.a6-linea[data-alto='2'] {
+  inset-block-end: calc(var(--paso) * 2);
+}
+.a6-linea[data-alto='3'] {
+  inset-block-end: calc(var(--paso) * 3);
+}
+.a6-linea[data-alto='4'] {
+  inset-block-end: calc(var(--paso) * 4);
+}
+.a6-linea[data-alto='5'] {
+  inset-block-end: calc(var(--paso) * 5);
+}
+.a6-linea[data-alto='6'] {
+  inset-block-end: calc(var(--paso) * 6);
+}
+.a6-linea[data-alto='7'] {
+  inset-block-end: calc(var(--paso) * 7);
+}
+.a6-linea[data-alto='8'] {
+  inset-block-end: calc(var(--paso) * 8);
+}
+.a6-linea[data-alto='9'] {
+  inset-block-end: calc(var(--paso) * 9);
+}
+.a6-linea[data-alto='10'] {
+  inset-block-end: calc(var(--paso) * 10);
+}
+.a6-linea[data-alto='11'] {
+  inset-block-end: calc(var(--paso) * 11);
+}
+.a6-linea[data-alto='12'] {
+  inset-block-end: calc(var(--paso) * 12);
+}
+.a6-linea[data-alto='13'] {
+  inset-block-end: calc(var(--paso) * 13);
+}
+.a6-linea[data-alto='14'] {
+  inset-block-end: calc(var(--paso) * 14);
+}
+.a6-linea[data-alto='15'] {
+  inset-block-end: calc(var(--paso) * 15);
+}
+.a6-linea[data-alto='16'] {
+  inset-block-end: calc(var(--paso) * 16);
+}
+.a6-linea[data-alto='17'] {
+  inset-block-end: calc(var(--paso) * 17);
+}
+.a6-linea[data-alto='18'] {
+  inset-block-end: calc(var(--paso) * 18);
+}
+.a6-linea[data-alto='19'] {
+  inset-block-end: calc(var(--paso) * 19);
+}
+.a6-linea[data-alto='20'] {
+  inset-block-end: calc(var(--paso) * 20);
+}
+.a6-linea[data-alto='21'] {
+  inset-block-end: calc(var(--paso) * 21);
+}
+.a6-linea[data-alto='22'] {
+  inset-block-end: calc(var(--paso) * 22);
+}
+.a6-linea[data-alto='23'] {
+  inset-block-end: calc(var(--paso) * 23);
+}
+.a6-linea[data-alto='24'] {
+  inset-block-end: calc(var(--paso) * 24);
+}
+.a6-linea[data-alto='25'] {
+  inset-block-end: calc(var(--paso) * 25);
+}
+.a6-linea[data-alto='26'] {
+  inset-block-end: calc(var(--paso) * 26);
+}
+.a6-linea[data-alto='27'] {
+  inset-block-end: calc(var(--paso) * 27);
+}
+.a6-linea[data-alto='28'] {
+  inset-block-end: calc(var(--paso) * 28);
+}
+.a6-linea[data-alto='29'] {
+  inset-block-end: calc(var(--paso) * 29);
+}
+.a6-linea[data-alto='30'] {
+  inset-block-end: calc(var(--paso) * 30);
+}
+.a6-linea[data-alto='31'] {
+  inset-block-end: calc(var(--paso) * 31);
+}
+.a6-linea[data-alto='32'] {
+  inset-block-end: calc(var(--paso) * 32);
+}
+.a6-linea[data-alto='33'] {
+  inset-block-end: calc(var(--paso) * 33);
+}
+.a6-linea[data-alto='34'] {
+  inset-block-end: calc(var(--paso) * 34);
+}
+.a6-linea[data-alto='35'] {
+  inset-block-end: calc(var(--paso) * 35);
+}
+.a6-linea[data-alto='36'] {
+  inset-block-end: calc(var(--paso) * 36);
+}
+.a6-linea[data-alto='37'] {
+  inset-block-end: calc(var(--paso) * 37);
+}
+.a6-linea[data-alto='38'] {
+  inset-block-end: calc(var(--paso) * 38);
+}
+.a6-linea[data-alto='39'] {
+  inset-block-end: calc(var(--paso) * 39);
+}
+.a6-linea[data-alto='40'] {
+  inset-block-end: calc(var(--paso) * 40);
+}
+.a6-linea[data-alto='41'] {
+  inset-block-end: calc(var(--paso) * 41);
+}
+.a6-linea[data-alto='42'] {
+  inset-block-end: calc(var(--paso) * 42);
+}
+.a6-linea[data-alto='43'] {
+  inset-block-end: calc(var(--paso) * 43);
+}
+.a6-linea[data-alto='44'] {
+  inset-block-end: calc(var(--paso) * 44);
+}
+.a6-linea[data-alto='45'] {
+  inset-block-end: calc(var(--paso) * 45);
+}
+.a6-linea[data-alto='46'] {
+  inset-block-end: calc(var(--paso) * 46);
+}
+.a6-linea[data-alto='47'] {
+  inset-block-end: calc(var(--paso) * 47);
+}
+.a6-linea[data-alto='48'] {
+  inset-block-end: calc(var(--paso) * 48);
+}
+.a6-linea[data-alto='49'] {
+  inset-block-end: calc(var(--paso) * 49);
+}
+.a6-linea[data-alto='50'] {
+  inset-block-end: calc(var(--paso) * 50);
+}
+
+/* Carcasa del bloque (como Torres de Hanói en recursion.css). */
+.a6-bloque {
+  --vivo-relleno: var(--espacio-5);
+  --vivo-tras-cabecera: 0;
+  display: grid;
+  gap: var(--espacio-3);
+  margin-block: var(--espacio-6);
+  padding: var(--espacio-5);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+.a6-etiqueta {
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.a6-titulo {
+  font-family: var(--fuente-display);
+  font-weight: var(--peso-texto);
+  font-size: calc(var(--texto-unidad) * 0.75);
+  line-height: 1.15;
+}
+
+@media (max-width: 48rem) {
+  .a6-bloque {
+    --vivo-relleno: var(--espacio-3);
+    padding-inline: var(--espacio-3);
+  }
+}
+
+/* «↑ lee» y «↑ escribe» bajo su celda, centrados, sin ensancharla. */
+.a6-tramo .a6-celda i {
+  display: flex;
+  justify-content: center;
+  inline-size: 0;
+  white-space: nowrap;
+}
+
+/* Sin los márgenes de párrafo y de lista de la teoría (como el dibujo del simulador). */
+.a6-bloque .a6-estado > *,
+.a6-bloque .a6-escena > *,
+.a6-bloque > .a6-leyenda {
+  margin: 0;
+}
