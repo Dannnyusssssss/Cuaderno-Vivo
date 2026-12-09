@@ -372,7 +372,11 @@ flowchart LR
    una), las de cajas no vecinas pasan por un carril encima de las cajas y la asociación
    reflexiva es un lazo a la derecha.
 4. **Estilos.** `src/styles/tokens.css` traduce `DESIGN.md` a variables CSS. Las fuentes son
-   paquetes locales, en subconjunto latino y solo con los pesos que se usan. Si el sistema pide
+   paquetes locales, en subconjunto latino y solo con los pesos que se usan. Mientras llegan, el
+   texto se pinta con una fuente del sistema (`local()`, sin descargas) escalada con `size-adjust`
+   para ocupar lo mismo, con el mismo peso, estilo y caracteres que la propia, y el cambio no
+   mueve la página (`src/styles/fuentes.css`; `tests/fuentes-respaldo.test.ts` compara cada
+   respaldo con la cobertura y las métricas de su fuente). Si el sistema pide
    modo oscuro, las páginas de papel pasan a «papel de noche»: un bloque
    `@media screen and (prefers-color-scheme: dark)` de `base.css` cambia los tokens de papel por
    los de la tabla de `DESIGN.md` (casi todos son pares sobre `ink`), invierte el grano y deja la

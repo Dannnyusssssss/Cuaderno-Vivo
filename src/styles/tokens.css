@@ -106,9 +106,9 @@
   --color-code-comment: #8c867b;
 
   /* Tipografía */
-  --fuente-display: 'Instrument Serif', georgia, serif;
-  --fuente-texto: 'IBM Plex Sans', system-ui, sans-serif;
-  --fuente-codigo: 'JetBrains Mono', ui-monospace, monospace;
+  --fuente-display: 'Instrument Serif', 'Instrument Serif Respaldo', georgia, serif;
+  --fuente-texto: 'IBM Plex Sans', 'IBM Plex Sans Respaldo', system-ui, sans-serif;
+  --fuente-codigo: 'JetBrains Mono', 'JetBrains Mono Respaldo', ui-monospace, monospace;
   --fuente-mano: 'Caveat', cursive;
   --texto-portada-min: 6rem;
   --texto-portada-max: 10rem;

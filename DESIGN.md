@@ -131,6 +131,7 @@ Con `prefers-color-scheme: dark`, las páginas de papel (cuaderno abierto y unid
 
 - Escala: display 96–160 px en la portada, 56 px en títulos de materia, 36 px en unidades; cuerpo de 18 px con línea de 1,65; ancho de lectura máximo de 68 caracteres.
 - Pesos que se cargan: IBM Plex Sans 400, 400 cursiva y 600; Instrument Serif 400 y 400 cursiva (la cursiva, solo en la portada, para «Vivo» en el título); JetBrains Mono 400; Caveat 500 (solo en páginas con notas a mano). Solo el subconjunto latino. Nunca negrita ni cursiva sintéticas.
+- Respaldo con medidas ajustadas: mientras llega cada fuente, el texto se pinta con una del sistema (Arial para IBM Plex Sans, Georgia para Instrument Serif, Courier New para JetBrains Mono) escalada para ocupar lo mismo, con el mismo peso, estilo y caracteres que la propia, para que el cambio no mueva la página. Donde esas fuentes no están, se usa la del sistema. Caveat no lleva respaldo ajustado.
 - En celular, el título de la portada es fluido de 56 a 160 px: a 96 px no cabe en una pantalla de 375 px sin desplazamiento horizontal.
 
 ### Texturas y detalles físicos

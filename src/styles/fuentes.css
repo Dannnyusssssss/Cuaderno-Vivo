@@ -8,3 +8,175 @@
 @import '@fontsource/ibm-plex-sans/latin-600.css';
 @import '@fontsource/instrument-serif/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
+
+/*
+ * Respaldo con medidas ajustadas. Con `font-display: swap`, el texto se pinta
+ * primero con una fuente del sistema y, al llegar la propia, cambia de ancho y
+ * recoloca la página. Cada cara de abajo usa una fuente ya instalada (`local()`:
+ * no descarga nada) escalada para que ocupe lo mismo que la propia, y va en
+ * segundo lugar en `--fuente-*` (tokens.css).
+ *
+ * - Cada cara web tiene la suya, con el mismo peso y estilo: negritas y
+ *   cursivas eligen su par en las dos fases, sin salto residual.
+ * - `unicode-range` = los caracteres que trae la fuente web: lo que ella no
+ *   trae (←, →, ⋮, ✓) sigue saliendo con la del sistema, antes y después.
+ * - En Plex, los dígitos (0,6 em, tabulares) y ↑ ↓ (0,82 em; 0,876 en 600) no
+ *   miden como en Arial (0,556 y 0,5): van en caras aparte, escaladas para
+ *   ocupar justo lo mismo. Los dígitos, además, fijan la unidad `ch` (el ancho
+ *   del «0»), con la que se miden el lema de la portada y el ancho de lectura.
+ *   Un instante se ven algo más grandes, pero nada cambia de ancho.
+ * - `size-adjust`: ancho medio de la web / el de la local, ponderado por la
+ *   frecuencia de cada carácter en el texto del sitio (títulos para la serif).
+ *   Después se corrige con el ancho real medido en Chrome (incluye el
+ *   kerning). Los overrides son las métricas verticales de la web (tabla
+ *   OS/2, con USE_TYPO_METRICS) divididas por `size-adjust`, que también las
+ *   escala, redondeadas hacia arriba para que Chrome no pierda un píxel.
+ * - Medidas contra Arial, Georgia y Courier New, que traen Windows, macOS e
+ *   iOS; donde no están (Android), la cara no se usa y queda la del sistema.
+ */
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 99.5%;
+  ascent-override: 103.02%;
+  descent-override: 27.64%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+20-2F, U+3A-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301,
+    U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Arial Italic'), local('Arial-ItalicMT');
+  size-adjust: 99.13%;
+  ascent-override: 103.41%;
+  descent-override: 27.75%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+20-2F, U+3A-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301,
+    U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 96.48%;
+  ascent-override: 106.25%;
+  descent-override: 28.51%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+20-2F, U+3A-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301,
+    U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 164%;
+  ascent-override: 62.5%;
+  descent-override: 16.77%;
+  line-gap-override: 0%;
+  unicode-range: U+2191, U+2193;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Arial Italic'), local('Arial-ItalicMT');
+  size-adjust: 164%;
+  ascent-override: 62.5%;
+  descent-override: 16.77%;
+  line-gap-override: 0%;
+  unicode-range: U+2191, U+2193;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 175.2%;
+  ascent-override: 58.51%;
+  descent-override: 15.7%;
+  line-gap-override: 0%;
+  unicode-range: U+2191, U+2193;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 107.89%;
+  ascent-override: 95.01%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Arial Italic'), local('Arial-ItalicMT');
+  size-adjust: 107.89%;
+  ascent-override: 95.01%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Respaldo';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 107.89%;
+  ascent-override: 95.01%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'Instrument Serif Respaldo';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Georgia');
+  size-adjust: 75.63%;
+  ascent-override: 130.91%;
+  descent-override: 40.99%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-FF, U+102, U+131,
+    U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A,
+    U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Respaldo';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Courier New'), local('CourierNewPSMT');
+  size-adjust: 100.02%;
+  ascent-override: 101.98%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+D, U+20-7E, U+A0-FF, U+102, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301,
+    U+303-304, U+308-309, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033,
+    U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF;
+}
