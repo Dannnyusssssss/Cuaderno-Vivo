@@ -57,7 +57,7 @@ export const ESTUDIO_PILA_DINAMICA_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'metodo',
       corta:
-        'Es `insertarInicio` de la lista simple con otro nombre: la cima es el primer nodo. No devuelve `bool` porque siempre entra.',
+        'Es `insertarInicio` de la lista simple con otro nombre: la cima es el primer nodo. No devuelve `bool`: entra mientras haya heap.',
     },
     {
       lineas: [{ n: 25, texto: '    Nodo* nuevo = new Nodo(valor);' }],
@@ -125,7 +125,7 @@ export const ESTUDIO_PILA_DINAMICA_CPP: DefinicionEstudioCodigo = {
       lineas: [{ n: 40, texto: '    delete aux;' }],
       tipo: 'sentencia',
       corta:
-        'Se libera el nodo viejo. A diferencia de la estática, el dato ya no existe en ningún lado.',
+        'Se libera el nodo viejo. A diferencia de la estática, el nodo ya no existe: el dato solo queda en `valor`.',
       mas: {
         memoria:
           'Después del `delete`, `aux` sigue con la dirección pero el bloque ya no es tuyo. No importa: `aux` es local y desaparece al terminar el método.',

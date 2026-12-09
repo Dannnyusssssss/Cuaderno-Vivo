@@ -86,7 +86,8 @@ export const ESTUDIO_PARENTESIS_CPP: DefinicionEstudioCodigo = {
         { n: 38, texto: '    }' },
       ],
       tipo: 'sentencia',
-      corta: 'El largo, con su tope de 60 caracteres: lo mismo que admite el bloque de la página.',
+      corta:
+        'El largo, con su límite de 60 caracteres: lo mismo que admite el bloque de la página.',
     },
     {
       lineas: [
@@ -103,7 +104,7 @@ export const ESTUDIO_PARENTESIS_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        'Un contador para el tope de 30 paréntesis y una marca para el texto vacío o solo con espacios.',
+        'Un contador para el límite de 30 paréntesis y una marca para el texto vacío o solo con espacios.',
     },
     {
       lineas: [
@@ -112,7 +113,7 @@ export const ESTUDIO_PARENTESIS_CPP: DefinicionEstudioCodigo = {
         { n: 77, texto: '    }' },
       ],
       tipo: 'sentencia',
-      corta: 'Un carácter por vuelta, de izquierda a derecha, hasta el último.',
+      corta: 'Un carácter por vuelta, de izquierda a derecha.',
     },
     {
       lineas: [
@@ -153,7 +154,7 @@ export const ESTUDIO_PARENTESIS_CPP: DefinicionEstudioCodigo = {
         { n: 59, texto: '        }' },
       ],
       tipo: 'sentencia',
-      corta: 'Cuenta los paréntesis, con su tope.',
+      corta: 'Cuenta los paréntesis, con su límite.',
     },
     {
       lineas: [

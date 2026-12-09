@@ -50,7 +50,7 @@ export const ESTUDIO_FACTORIAL_CPP: DefinicionEstudioCodigo = {
         'La llamada espera con su `n` guardado en su marco. Al volver la de `n - 1`, multiplica: la cuenta se hace en la subida.',
       mas: {
         memoria:
-          'Cada llamada apila un marco con su propio `n`: con n = 4 hay cuatro marcos a la vez. Esa pila la maneja el programa sin que la escribas; `factorialConPila` la escribe a mano.',
+          'Cada llamada apila un marco con su propio `n`: con n = 3 hay tres marcos a la vez. Esa pila la maneja el programa sin que la escribas; `factorialConPila` la escribe a mano.',
       },
     },
     {
@@ -87,7 +87,7 @@ export const ESTUDIO_FACTORIAL_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        'La bajada: apila 4, 3 y 2 (con n = 4), como cada llamada recursiva apilaba su marco. El caso base es la condición del `while`.',
+        'La bajada: apila n, n - 1, …, 2, como cada llamada recursiva apilaba su marco. El caso base es la condición del `while`.',
       mas: {
         como: 'El 1 no se apila: multiplicar por 1 no cambia nada. Por eso con n = 6 se apilan 6, 5, 4, 3 y 2 y caben justo en los 5 lugares.',
       },
@@ -109,7 +109,7 @@ export const ESTUDIO_FACTORIAL_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        'La subida: sale el 2, después el 3, después el 4, en orden inverso al que entraron, como los marcos al volver.',
+        'La subida: sale primero el último que entró y se multiplica en `resultado`, en orden inverso a la bajada, como los marcos al volver.',
       mas: {
         como: '`desapilar` devuelve `false` con la pila vacía: el `while` termina solo. Con n = 0 o 1 no se apiló nada y `resultado` queda en 1.',
       },

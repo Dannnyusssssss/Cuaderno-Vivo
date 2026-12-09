@@ -624,7 +624,7 @@ export const TRAZAS = {
         'Al desapilar, baja tope y tacha la celda con una raya suave: el número sigue escrito, pero ya no cuenta.',
       ],
       comprobaciones: [
-        'Al terminar la bajada, la cima es el 2: es el último que entró.',
+        'Al terminar la bajada, la pila guarda los números de n a 2 y la cima es el último que entró.',
         'Al terminar la subida, tope vuelve a -1 y resultado es 4 · 3 · 2 = 24.',
       ],
     },
@@ -683,7 +683,7 @@ export const TRAZAS = {
     ],
   },
   expresion: {
-    titulo: 'Traza a mano: a * (b + c) - d a postfija y a prefija',
+    titulo: 'Traza a mano: postfija y prefija de a * (b + c) - d',
     codigo: {
       tipo: 'archivo',
       ejercicio: 'estructura-de-datos/1-4-pilas/expresiones',
@@ -741,7 +741,7 @@ export const TRAZAS = {
           {
             respuesta: 'a b + c * d -',
             significa:
-              'Se ignoró el paréntesis: b + c va junto y se calcula antes de multiplicar. Corrige: el + sale cuando llega el ).',
+              'Eso es (a + b) * c - d: sumaste a con b. El + del paréntesis junta b y c, y sale cuando llega el ), después de b y c.',
           },
         ],
       },

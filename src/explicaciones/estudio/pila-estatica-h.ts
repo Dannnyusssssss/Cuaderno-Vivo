@@ -82,7 +82,7 @@ export const ESTUDIO_PILA_ESTATICA_H: DefinicionEstudioCodigo = {
       ],
       tipo: 'metodos',
       corta:
-        'Las preguntas, con `const`: solo leen `tope`. `estaLlena` existe porque el arreglo tiene un tope; la dinámica no la tiene.',
+        'Las preguntas, con `const`: solo leen `tope`. `estaLlena` existe porque el arreglo tiene un límite; la dinámica no la tiene.',
     },
     {
       lineas: [{ n: 24, texto: '    bool apilar(int valor);' }],

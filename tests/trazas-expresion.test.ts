@@ -3,7 +3,10 @@
 // corrección no lo penaliza por el formato (espacios de más, mayúsculas, comas).
 
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, it } from 'vitest';
+import Traza from '../src/components/Traza.astro';
+import { etiquetas } from '../scripts/lib/dist.ts';
 import {
   prepararDefinicionExpresion,
   TRAZAS,
@@ -325,12 +328,11 @@ describe('prepararDefinicionExpresion: más definiciones rotas', () => {
   });
 });
 
-describe('isla y componente: la traza de expresión llega a revisarTraza', () => {
-  // Hasta que haya una traza de expresión registrada (C2), se fija el cableado en la fuente.
+describe('isla: la traza de expresión llega a revisarTraza', () => {
+  // El componente se prueba renderizado (más abajo); la isla no corre en estas pruebas
+  // (sin DOM), así que su cableado se fija en la fuente.
   const isla = readFileSync('src/islands/practica.ts', 'utf8');
-  const componente = readFileSync('src/components/Traza.astro', 'utf8');
-  it('el componente marca la pregunta y la isla lo pasa a revisarTraza', () => {
-    expect(componente).toContain("data-expresion={p.expresion ? 'si' : 'no'}");
+  it('la isla lee data-expresion y lo pasa a revisarTraza', () => {
     expect(isla).toContain("pregunta.getAttribute('data-expresion') === 'si'");
     expect(isla).toContain('revisarTraza(campo.value, esperada, cadena, errores, expresion)');
   });
@@ -339,8 +341,36 @@ describe('isla y componente: la traza de expresión llega a revisarTraza', () =>
     expect(rama.slice(0, rama.indexOf('return;'))).toContain('FORMATO_EXPRESION');
     expect(rama.slice(0, rama.indexOf('return;'))).not.toContain('destaparPista');
   });
-  it('la respuesta de símbolos va entre comillas en «Ver la respuesta»', () => {
-    expect(componente).toContain('p.expresion ? `«${p.respuesta}»` : p.respuesta');
+});
+
+describe('Traza (build) con la traza de expresión registrada', () => {
+  let expresion = '';
+  let memoria = '';
+  beforeAll(async () => {
+    const contenedor = await AstroContainer.create();
+    expresion = await contenedor.renderToString(Traza, { props: { traza: 'expresion' } });
+    memoria = await contenedor.renderToString(Traza, { props: { traza: 'factorial-con-pila' } });
+  });
+  const marcas = (html: string) =>
+    etiquetas(html)
+      .filter((e) => e.atributos.has('data-pregunta'))
+      .map((e) => e.atributos.get('data-expresion'));
+  it('cada pregunta de la traza de expresión llega al DOM con data-expresion="si"', () => {
+    expect(marcas(expresion)).toEqual(['si', 'si', 'si', 'si']);
+    expect(marcas(memoria)).toEqual(['no', 'no', 'no']);
+  });
+  it('«Ver la respuesta» pone los símbolos entre comillas solo en la de expresión', () => {
+    expect(expresion).toContain('«a b c + * d -»');
+    expect(expresion).not.toContain('«2»');
+  });
+});
+
+describe('revisarTraza con una respuesta de expresión', () => {
+  // La esperada llega normalizada (en mayúsculas), como la deja el build en data-esperada.
+  it('un carácter ilegible no cuenta como intento; espacios y flechas no importan', () => {
+    expect(revisarTraza('a % b', 'A B +', false, {}, true).ilegible).toBe(true);
+    expect(revisarTraza('  a  →  b → + ', 'A B +', false, {}, true).estado).toBe('bien');
+    expect(revisarTraza('a + b', 'A B +', false, {}, true).estado).toBe('mal');
   });
 });
 

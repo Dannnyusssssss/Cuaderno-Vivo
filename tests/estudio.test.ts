@@ -453,3 +453,30 @@ describe('Estudio: qué cara se ve y botones de las líneas (Hito 4 P1)', () => 
     );
   });
 });
+
+describe('las unidades usan los Estudios que las motivaron', () => {
+  const usados = (archivo: string) =>
+    [
+      ...readFileSync(`src/content/unidades/estructura-de-datos/${archivo}`, 'utf8').matchAll(
+        /<Estudio estudio="([a-z0-9-]+)"/g,
+      ),
+    ].map((m) => m[1] ?? '');
+
+  it.each([
+    [
+      '1-4-pilas.mdx',
+      [
+        'pila-estatica-h',
+        'pila-estatica-cpp',
+        'pila-dinamica-cpp',
+        'pila-h',
+        'factorial-cpp',
+        'parentesis-cpp',
+      ],
+    ],
+  ])('%s usa sus Estudios, todos registrados y en orden de lectura', (archivo, esperados) => {
+    const ids = usados(archivo);
+    expect(ids).toEqual(esperados);
+    for (const id of ids) expect(esIdEstudio(id), id).toBe(true);
+  });
+});
