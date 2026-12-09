@@ -15,7 +15,7 @@ private:
 public:
     // Crea la fraccion 0/1.
     Fraccion();
-    // Crea numerador/denominador ya simplificada (denominador distinto de 0: main lo comprueba).
+    // Crea numerador/denominador ya simplificada (denominador no 0: lo comprueba operator>>).
     Fraccion(int numerador, int denominador);
     // Devuelve el numerador.
     int getNum() const;

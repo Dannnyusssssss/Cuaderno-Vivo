@@ -256,7 +256,8 @@ conjunto guardara sus valores ordenados, `main.cpp` no cambiaría.
 El constructor deja el objeto cumpliendo el <Clave significa="Condición que todo objeto de la clase cumple siempre: la establece el constructor y la mantiene cada método. En Fraccion, denominador positivo y fracción simplificada.">invariante</Clave>, y cada método lo mantiene. Gracias al de
 `Fraccion`, `operator==` puede comparar campo a campo: `2/4` se guarda como `1/2`.
 
-El invariante vale si el denominador que recibe el constructor no es 0. Esa <Clave significa="Lo que debe cumplirse antes de llamar a una función o un constructor. La comprueba quien llama: main.cpp no deja pasar un denominador 0.">precondición</Clave> la comprueba `main.cpp` antes de crear la fracción.
+El invariante vale si el denominador que recibe el constructor no es 0. Esa <Clave significa="Lo que debe cumplirse antes de llamar a una función o un constructor. La comprueba quien llama: aquí, la lectura no deja pasar un denominador 0.">precondición</Clave> la comprueba quien crea la fracción: aquí, la lectura (`operator>>`) rechaza un denominador 0 antes de llamar al constructor. Lo mismo `a / b`, que exige `b` distinto
+de 0: `main.cpp` lo comprueba antes de dividir.
 
 </Esencial>
 
