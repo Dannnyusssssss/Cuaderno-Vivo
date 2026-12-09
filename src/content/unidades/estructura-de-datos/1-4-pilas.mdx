@@ -86,24 +86,22 @@ practica:
   bugs:
     - ejercicio: estructura-de-datos/1-4-pilas/pila-dinamica
       archivo: PilaDinamica.cpp
-      desde: 67
-      hasta: 75
-      titulo: 'El fondo que no se ve'
-      pregunta: 'Este tramo es de mostrar. Con la pila 3 8 5 (el 3 en la cima) escribe 3 8 y nunca el 5; con un solo nodo no escribe nada. Los nodos están bien enlazados. ¿Qué línea falla?'
-      causa: 'El while pregunta por aux->getSig() en vez de por aux: se detiene al llegar al nodo del fondo, antes de escribirlo. Para visitar todos los nodos, la condición es aux != NULL, como en todo recorrido.'
+      desde: 53
+      hasta: 59
+      titulo: 'Vacía, pero con dos'
+      pregunta: 'Este tramo es de vaciar. Con la pila 3 8 5, la opción 5 del menú no se cae y mostrar escribe (vacia), pero dice «Pila (2 nodos…)»; si después se apila un 4, dice 3 nodos. ¿Qué línea falla?'
+      causa: 'cantidad-- está fuera del while: resta una sola vez aunque se liberaron tres nodos. Los nodos salen bien, así que estaVacia y mostrar no lo notan; solo getCantidad queda desfasada. Al terminar no queda ningún nodo: cantidad = 0 (o cantidad-- dentro del while, una vez por nodo).'
       lineas:
-        - linea: 67
-          que: 'aux empieza en la cima, que es el primer nodo. Es correcta.'
-        - linea: 69
-          que: 'Escribe el dato del nodo actual. Es correcta.'
-        - linea: 70
-          que: 'Pregunta si hay otro nodo después, solo para poner un espacio entre los números. Es correcta.'
-        - linea: 71
-          que: 'El espacio entre dos números. Es correcta.'
-        - linea: 73
-          que: 'aux baja al nodo siguiente. Es correcta.'
-        - linea: 75
-          que: 'El salto de línea al final. Es correcta.'
+        - linea: 53
+          que: 'Empieza vaciar: no recibe nada ni devuelve nada. Es correcta.'
+        - linea: 54
+          que: 'Repite mientras quede algún nodo. Es correcta.'
+        - linea: 55
+          que: 'aux guarda la cima antes de mover tope, para poder liberarla. Es correcta.'
+        - linea: 56
+          que: 'tope baja al nodo de abajo. Es correcta.'
+        - linea: 57
+          que: 'Libera el nodo que era la cima. Es correcta.'
     - ejercicio: estructura-de-datos/1-4-pilas/expresiones
       archivo: Expresion.cpp
       desde: 61

@@ -23,7 +23,7 @@ public:
     // -1 si la prioridad no va de 0 a PRIORIDAD_MAX.
     int llegaConPrioridad(int prioridad);
     // Atiende al siguiente: el de numero de prioridad menor (el mas urgente) y, si no
-    // hay, el primero de la sala. Deja su turno y su prioridad (-1 si era normal);
+    // hay, el primero de la sala. Deja su turno y su prioridad (-1 si era normal: sin prioridad);
     // false si no hay nadie.
     bool atender(int& turno, int& prioridad);
     // Devuelve cuantos clientes esperan, en las dos colas.

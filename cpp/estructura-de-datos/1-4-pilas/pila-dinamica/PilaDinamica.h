@@ -4,7 +4,7 @@
 #include "Nodo.h"
 
 // Una pila de enteros con nodos en el heap: tope apunta al nodo de la cima y
-// cada nodo apunta al de abajo (el del fondo, a NULL). No tiene tope de tamano.
+// cada nodo apunta al de abajo (el del fondo, a NULL). No tiene limite de tamano.
 class PilaDinamica {
 private:
     Nodo* tope;

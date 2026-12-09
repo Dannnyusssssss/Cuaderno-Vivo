@@ -166,7 +166,7 @@ propuestos:
     pistas:
       papel: 'Haz una tabla con dos columnas, Normales y Con prioridad. Llegan un normal, uno con prioridad 4, otro normal y uno con prioridad 0: anota cada turno y atiende cuatro veces. Los de prioridad pasan primero y, entre ellos, el número menor (0 es el más urgente).'
       memoria: 'Banco guarda sus dos colas por valor: normales (5 enteros dentro del objeto) y preferentes (nodos en el heap, que libera su destructor). Banco no hace new ni delete.'
-      estructura: 'llegaNormal: turno = siguienteTurno; si normales.encolar(turno) falla, -1 sin sumar; si no, siguienteTurno++. atender: primero preferentes.desencolar; si no hay, normales.desencolar con prioridad -1.'
+      estructura: 'llegaNormal: turno = siguienteTurno; si normales.encolar(turno) falla, -1 sin sumar; si no, siguienteTurno++. atender: primero preferentes.desencolar; si no hay, normales.desencolar con prioridad -1, que no es un número de urgencia: marca al cliente normal.'
 quiz:
   - pregunta: 'Se encolan 5, 8 y 3, en ese orden, y después se desencola una vez. ¿Cuál queda al frente?'
     opciones: ['3', '8', '5', 'Ninguno: la cola queda vacía']
@@ -438,6 +438,10 @@ Toda cola tiene las mismas operaciones, con cualquier representación:
 - **`verFrente(valor)`**: deja en `valor` el del frente sin quitarlo.
 - **`estaVacia()`** y, solo en un arreglo, **`estaLlena()`**.
 
+Las colas con nodos traen además **`verFin(valor)`**, que deja en `valor` el del fin. La de
+prioridad (1.5.4) cambia dos firmas: `encolar` recibe también la prioridad (y devuelve `false` si
+está fuera de rango) y `desencolar` la devuelve en un segundo parámetro por referencia.
+
 Como en las pilas, `desencolar` y `verFrente` devuelven `bool`: con la cola vacía no hay ningún
 número correcto que devolver, y quien llama pregunta primero, `if (cola.desencolar(x))`.
 
@@ -502,6 +506,9 @@ cola es **estable**. `ColaPrioridad` se mantiene ordenada al insertar, como el `
 de 1.3: `encolar` busca el lugar (O(1) si pasa al frente, O(n) en el peor caso) y `desencolar`
 siempre saca el primero (O(1)). Es el costo con una lista ordenada; otras estructuras, que se ven
 más adelante, lo abaratan.
+
+Ojo: no es la prioridad de los operadores de 1.4, donde `^` vale 3 y el número mayor se hace
+antes. Aquí es al revés: el número menor es el más urgente.
 
 </Esencial>
 
