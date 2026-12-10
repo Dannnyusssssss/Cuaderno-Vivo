@@ -1,0 +1,41 @@
+---
+// Escena de las barras de ordenación en un paso (DESIGN.md §5, «Barras de
+// ordenación»): una barra por número con su valor encima, el índice debajo y
+// una fila fija por marcador. La usan las dos caras de BarrasOrdenacion.astro;
+// la isla (src/islands/ordenacion.ts) pinta el mismo marcado con las mismas
+// clases (styles/ordenacion.css). El estado sale de src/lib/vista-ordenacion.ts.
+import type { VistaBarras } from '../lib/vista-ordenacion.ts';
+
+interface Props {
+  vista: VistaBarras;
+  /** Marca el contenedor que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { vista, viva = false } = Astro.props;
+---
+
+<div class="orden__escena">
+  <div
+    class="orden__barras"
+    role="img"
+    aria-label={vista.descripcion}
+    data-orden-barras={viva ? '' : undefined}
+  >
+    {vista.barras.map((b, k) => (
+      <div class="orden__barra" data-estado={b.estado} data-alto={String(b.alto)}>
+        <div class="orden__area">
+          {vista.pivote !== null && (
+            <span class="orden__linea" data-alto={String(vista.pivote.alto)} aria-hidden="true" />
+          )}
+          <span class="orden__valor">{b.valor}</span>
+          <span class="orden__relleno" />
+        </div>
+        <span class="orden__indice">{k}</span>
+        {b.marcas.map((m) => (
+          <span class="orden__marca">{m}</span>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>

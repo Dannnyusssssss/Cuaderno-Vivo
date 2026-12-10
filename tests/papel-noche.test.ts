@@ -108,13 +108,26 @@ describe('color de la materia: texto frente a fondo', () => {
 
   // En el papel de noche, el oscuro de la tapa casi no se distingue del papel:
   // solo vale como fondo (con text-light); texto, bordes y trazos van en materia-texto.
+  //
+  // Única excepción: el relleno de la barra «ya en su sitio» de las barras de
+  // ordenación (Hito 6, DESIGN.md §5, D2). Es un gráfico sin texto dentro (el
+  // valor va encima, sobre el panel) y su contraste frente a la escena, en claro
+  // y en noche, lo mide src/config/contraste.ts («relleno «ya en su sitio»»).
+  const EXCEPCION_RELLENO = {
+    archivo: 'src/styles/ordenacion.css',
+    selector: ".orden__barra[data-estado='fijo'] .orden__relleno {",
+  };
   it('--materia-oscuro solo pinta fondos; --materia-texto nunca', () => {
     const malos: string[] = [];
+    let excepciones = 0;
     for (const archivo of fuentes.filter((a) => !a.endsWith('materias.css'))) {
       let propiedad = '';
+      let selector = '';
       leer(archivo)
         .split('\n')
         .forEach((linea, i) => {
+          if (linea.trimEnd().endsWith('{')) selector = linea.trim();
+          else if (linea.includes('}')) selector = '';
           const decl = /^\s*((?:--)?[a-z][a-z-]*)\s*:/.exec(linea)?.[1];
           if (decl !== undefined) propiedad = decl;
           const fondo = /^(background(-color|-image)?|fill|--fondo-boton)$/.test(propiedad);
@@ -132,12 +145,19 @@ describe('color de la materia: texto frente a fondo', () => {
             malos.push(`${archivo}:${String(i + 1)} fill con materia-oscuro fuera del diagrama`);
           }
           if (linea.includes('var(--materia-texto') && fondo) {
-            malos.push(`${archivo}:${String(i + 1)} ${propiedad} usa materia-texto`);
+            const esExcepcion =
+              archivo === EXCEPCION_RELLENO.archivo &&
+              selector === EXCEPCION_RELLENO.selector &&
+              propiedad === 'background';
+            if (esExcepcion) excepciones += 1;
+            else malos.push(`${archivo}:${String(i + 1)} ${propiedad} usa materia-texto`);
           }
           if (linea.includes(';')) propiedad = '';
         });
     }
     expect(malos).toEqual([]);
+    // La excepción se usa una sola vez: si desaparece o se copia, hay que revisarla.
+    expect(excepciones).toBe(1);
   });
 
   it('el único fill con materia-oscuro es el encabezado de clase, con su nombre en text-light', () => {

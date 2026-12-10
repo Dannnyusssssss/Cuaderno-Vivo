@@ -20,6 +20,8 @@ import AntesDelTeclado from './AntesDelTeclado.astro';
 import ArbolLlamadas from './ArbolLlamadas.astro';
 import Hanoi from './Hanoi.astro';
 import PilaExpresiones from './PilaExpresiones.astro';
+import BarrasOrdenacion from './BarrasOrdenacion.astro';
+import Cubetas from './Cubetas.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -40,4 +42,6 @@ export const componentesMdx = {
   ArbolLlamadas,
   Hanoi,
   PilaExpresiones,
+  BarrasOrdenacion,
+  Cubetas,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

@@ -122,7 +122,8 @@ flowchart LR
   `codigo.css`). La rejilla, los anchos y los enlaces van con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
-  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi` y `PilaExpresiones`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
+  `BarrasOrdenacion` y `Cubetas`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -216,6 +217,20 @@ flowchart LR
   fijan, para cada ejemplo, la cantidad de pasos y el arreglo final, y comprueban invariantes en
   todos los pasos (salvo a mitad de un intercambio, el arreglo es una permutación de la entrada, y termina ordenado; los
   marcadores no se salen más de un lugar del arreglo, la binaria no pasa de ⌈log₂(n + 1)⌉ comparaciones).
+  `BarrasOrdenacion.astro` (intercambio, burbuja, quicksort o shellsort) y `Cubetas.astro`
+  (distribución o radix) pintan en el build las dos caras, como Hanói: la viva en el paso 0 del
+  ejemplo, con los controles, «Tus datos» y los ejemplos inactivos hasta montar, y la estática con
+  el arreglo inicial y el final. La parte común (controles, cuenta, mensaje y línea de código) está
+  en `ControlesOrdenacion.astro`, y las escenas en `EscenaBarras.astro` y `EscenaCubetas.astro`.
+  Qué se dibuja en cada paso (estado de cada barra o celda, marcadores en filas fijas, la línea del
+  pivote, el grupo de shellsort, el dígito de radix) lo decide `src/lib/vista-ordenacion.ts`, que
+  usan el build y la isla (`src/islands/ordenacion.ts`); las alturas van en 51 escalones con
+  atributos y reglas de `src/styles/ordenacion.css`, sin estilos en línea. Bajo el mensaje se ve la
+  línea de `Ordenamiento.cpp` que corre: `src/lib/lineas-ordenamiento.ts` busca en el build, dentro
+  del método de cada algoritmo, el código de cada nombre de línea del motor (si el archivo cambia y
+  una línea deja de aparecer exactamente donde se espera, el build se detiene) y deja todas en un
+  `<template>` inerte con su número y sus dos notaciones; la isla copia la del paso, sin armar HTML
+  con texto. Lo que escribe el lector pasa por `validarListaEnteros` con los topes del motor.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

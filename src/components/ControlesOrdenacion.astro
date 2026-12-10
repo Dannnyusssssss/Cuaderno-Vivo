@@ -1,0 +1,117 @@
+---
+// Parte común de las barras de ordenación y las cubetas (DESIGN.md §5): los
+// controles como el árbol de llamadas («← Anterior | Siguiente →», «Reproducir»,
+// «Tus datos» con el tope escrito y «Ejemplos:»), «Paso k de N», el mensaje y,
+// bajo el mensaje, la línea de Ordenamiento.cpp que corre (con su número y en
+// las dos notaciones). Todo nace inactivo (aria-disabled, fuera del orden de
+// Tab) hasta que se monta la isla. Las líneas de cada paso viajan en un
+// <template> (inerte): la isla copia la que toca, sin armar HTML con texto.
+import { MAX_CARACTERES_LISTA } from '../lib/validation.ts';
+import { ARCHIVO_ORDENAMIENTO, type LineaOrdenamiento } from '../lib/lineas-ordenamiento.ts';
+
+interface Props {
+  id: string;
+  /** «hasta 10 números de 0 a 99». */
+  tope: string;
+  valores: readonly number[];
+  ejemplos: readonly string[];
+  cuenta: string;
+  mensaje: string;
+  linea: LineaOrdenamiento;
+  lineas: readonly LineaOrdenamiento[];
+}
+
+const { id, tope, valores, ejemplos, cuenta, mensaje, linea, lineas } = Astro.props;
+const donde = (l: LineaOrdenamiento) => `${ARCHIVO_ORDENAMIENTO} · línea ${String(l.numero)}`;
+---
+
+<div class="rec__controles">
+  <div class="rec__pasos" role="group" aria-label="Paso a paso">
+    <button
+      class="rec__boton"
+      type="button"
+      data-rec-accion="anterior"
+      aria-disabled="true"
+      tabindex="-1"
+    >
+      <span aria-hidden="true">←</span> Anterior
+    </button>
+    <button
+      class="rec__boton rec__boton--principal"
+      type="button"
+      data-rec-accion="siguiente"
+      aria-disabled="true"
+      tabindex="-1"
+    >
+      Siguiente <span aria-hidden="true">→</span>
+    </button>
+  </div>
+  <button
+    class="rec__boton rec__boton--reproducir"
+    type="button"
+    data-rec-accion="reproducir"
+    aria-disabled="true"
+    tabindex="-1"
+  >
+    Reproducir
+  </button>
+  <form class="orden__datos rec__datos" data-rec-datos novalidate>
+    <label class="orden__rotulo-entrada" for={`${id}-entrada`}>
+      Tus datos <span class="rec__tope">({tope})</span>
+    </label>
+    <div class="orden__fila-entrada">
+      <input
+        class="rec__entrada orden__entrada"
+        id={`${id}-entrada`}
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength={String(MAX_CARACTERES_LISTA)}
+        value={valores.join(' ')}
+        aria-describedby={`${id}-error`}
+        aria-disabled="true"
+        tabindex="-1"
+        data-rec-entrada
+      />
+      <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+        Usar
+      </button>
+    </div>
+    <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
+    <div class="orden__pastillas" role="group" aria-label="Ejemplos">
+      <span class="orden__rotulo">Ejemplos:</span>
+      {ejemplos.map((nombre, k) => (
+        <button
+          class="orden__pastilla"
+          type="button"
+          data-orden-ejemplo={String(k)}
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          {nombre}
+        </button>
+      ))}
+    </div>
+  </form>
+</div>
+<p class="rec__cuenta" data-rec-cuenta>
+  {cuenta}
+</p>
+<p class="rec__mensaje" data-rec-mensaje aria-live="polite">
+  {mensaje}
+</p>
+<p class="orden__codigo" data-orden-codigo>
+  <span class="orden__donde">{donde(linea)}</span>
+  <code data-vista="punteros">{linea.punteros}</code>
+  <code data-vista="corchetes">{linea.corchetes}</code>
+</p>
+<template data-orden-lineas>
+  {lineas.map((l) => (
+    <p data-linea={l.nombre}>
+      <span class="orden__donde">{donde(l)}</span>
+      <code data-vista="punteros">{l.punteros}</code>
+      <code data-vista="corchetes">{l.corchetes}</code>
+    </p>
+  ))}
+</template>

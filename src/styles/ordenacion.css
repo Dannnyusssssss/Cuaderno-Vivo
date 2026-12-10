@@ -1,0 +1,816 @@
+/*
+ * Barras de ordenación y cubetas de distribución y radix (DESIGN.md §5,
+ * decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
+ * crea elementos sin el ámbito del componente. Los controles (.rec__…) vienen
+ * de recursion.css; la carcasa y las dos caras, como las Torres de Hanói.
+ * Solo tokens de tokens.css. Ningún estado depende solo del color: cada uno
+ * tiene su trazo y el mensaje lo escribe.
+ */
+
+/* --- Carcasa del bloque, en el ancho de lectura --- */
+.orden {
+  --vivo-relleno: var(--espacio-5);
+  --vivo-tras-cabecera: 0;
+  display: grid;
+  gap: var(--espacio-3);
+  margin-block: var(--espacio-6);
+  padding: var(--espacio-5);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+.orden__etiqueta {
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.orden__titulo {
+  font-family: var(--fuente-display);
+  font-weight: var(--peso-texto);
+  font-size: calc(var(--texto-unidad) * 0.75);
+  line-height: 1.15;
+}
+
+/* La cara no declara display: lo deciden las dos reglas de abajo. */
+.orden__cara {
+  gap: var(--espacio-3);
+}
+
+/* Dos caras: la viva con JS desde el principio; la estática sin JS, sin isla y al imprimir. */
+.orden__estatico {
+  display: grid;
+}
+
+.orden__vivo {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .orden:not([data-sin-isla]) .orden__vivo {
+    display: grid;
+  }
+
+  .orden:not([data-sin-isla]) .orden__estatico {
+    display: none;
+  }
+}
+
+/* Antes de montarse, todo inactivo (también el campo y los ejemplos), como en recursion.css. */
+.orden:not([data-montado]) :is(.rec__boton, .rec__entrada, .orden__pastilla) {
+  border-color: var(--color-paper-line);
+  background: var(--color-paper-line);
+  box-shadow: none;
+  color: var(--color-muted-paper);
+  pointer-events: none;
+}
+
+/* Sin los márgenes de párrafo y de lista de la teoría (como el dibujo del simulador). */
+.orden.orden.orden :is(p, ol, ul, figure) {
+  margin: 0;
+}
+
+@media (max-width: 48rem) {
+  .orden {
+    --vivo-relleno: var(--espacio-3);
+    padding-inline: var(--espacio-3);
+  }
+}
+
+/* --- «Tus datos» y ejemplos (como la pila de expresiones) --- */
+.orden__datos {
+  display: grid;
+  gap: var(--espacio-2);
+  flex-basis: 100%;
+}
+
+.orden__rotulo-entrada {
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+}
+
+.orden__fila-entrada {
+  display: flex;
+  gap: var(--espacio-2);
+  max-inline-size: 30rem;
+}
+
+/* Base 0: el campo no aporta su ancho intrínseco y nunca desborda. */
+.rec__entrada.orden__entrada {
+  flex: 1 1 0;
+  inline-size: 0;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.orden__pastillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.orden__rotulo {
+  color: var(--color-muted-paper);
+  font-size: 0.875rem;
+}
+
+.orden__pastilla {
+  min-block-size: var(--zona-tactil);
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio-total);
+  background: var(--color-panel);
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.orden__pastilla:hover {
+  border-color: var(--materia-texto);
+}
+
+/* --- Línea del código que corre (bajo el mensaje) --- */
+.orden__codigo {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* «Ordenamiento.cpp · línea 19» en su renglón y el código debajo, entero. */
+.orden__donde {
+  display: block;
+  color: var(--color-muted-paper);
+}
+
+/* Sin la cápsula del código en línea de la teoría: es una línea del archivo. */
+.orden.orden .orden__codigo code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+/* Notación: sin JavaScript (o con «punteros») se ve *(a + i). */
+.orden__codigo [data-vista='corchetes'] {
+  display: none;
+}
+
+:root[data-notacion='corchetes'] .orden__codigo [data-vista='punteros'] {
+  display: none;
+}
+
+:root[data-notacion='corchetes'] .orden__codigo [data-vista='corchetes'] {
+  display: inline;
+}
+
+/* --- Escena, variables y leyenda --- */
+.orden__escena {
+  min-inline-size: 0;
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+}
+
+/* Una línea reservada (dos en celular): al avanzar no mueve lo de abajo. */
+.orden__variables,
+.orden__rotulo-escena {
+  min-block-size: 1lh;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.orden__rotulo-escena {
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  color: var(--materia-cabecera-texto);
+}
+
+.orden__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1) var(--espacio-4);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-muted-paper);
+}
+
+.orden__leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+
+.orden__muestra {
+  display: inline-block;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 3px;
+  background: var(--color-surface);
+}
+
+/* Cara estática: el inicio y el final. */
+.orden__momento {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.orden__momento-rotulo {
+  font-size: 0.875rem;
+  color: var(--color-muted-paper);
+}
+
+/* --- Barras (D1–D4) --- */
+.orden__barras {
+  --paso: 0.19rem;
+  display: flex;
+  gap: var(--espacio-1);
+  justify-content: center;
+}
+
+.orden__barra {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 3.5rem;
+}
+
+/* El área reserva el alto máximo: el valor va justo encima de la barra. */
+.orden__area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  inline-size: 100%;
+  block-size: calc(var(--paso) * 50 + 1.4rem);
+}
+
+.orden__valor {
+  position: relative;
+  z-index: 1;
+  padding-inline: 2px;
+  border-radius: 3px;
+  background: var(--color-panel);
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  line-height: 1.4rem;
+}
+
+.orden__relleno {
+  inline-size: 100%;
+  border: 1.5px solid var(--color-text-dark);
+  border-block-end: 0;
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  background: var(--color-surface);
+}
+
+.orden__indice {
+  inline-size: 100%;
+  border-block-start: 2px solid var(--color-muted-paper);
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--color-muted-paper);
+}
+
+/* Marcadores: una fila fija por marcador, sin pisarse. */
+.orden__marca {
+  min-block-size: 1.1rem;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  line-height: 1.1rem;
+  white-space: nowrap;
+}
+
+/* Estados de la barra (D2). */
+.orden__barra[data-estado='compara'] .orden__relleno {
+  border: 2px solid var(--materia-texto);
+  border-block-end: 0;
+  background: var(--color-highlight);
+}
+
+.orden__barra[data-estado='intercambia'] .orden__relleno {
+  border: 3px solid var(--materia-texto);
+  border-block-end: 0;
+  background: var(--color-highlight);
+}
+
+.orden__barra:is([data-estado='compara'], [data-estado='intercambia']) .orden__valor {
+  font-weight: 700;
+}
+
+.orden__barra[data-estado='fijo'] .orden__relleno {
+  border-color: var(--materia-texto);
+  background: var(--materia-texto);
+}
+
+.orden__barra[data-estado='fuera'] .orden__relleno {
+  border: 1.5px dotted var(--color-muted-paper);
+  border-block-end: 0;
+  background: transparent;
+}
+
+.orden__barra[data-estado='fuera'] .orden__valor {
+  color: var(--color-muted-paper);
+}
+
+.orden__barra[data-estado='hueco'] .orden__relleno {
+  border: 2px dashed var(--materia-texto);
+  border-block-end: 0;
+  background: transparent;
+}
+
+.orden__barra[data-estado='hueco'] .orden__valor {
+  color: var(--color-muted-paper);
+  font-weight: var(--peso-texto);
+}
+
+/* Línea del pivote (D3): a la altura de su valor, a través de todas las barras. */
+.orden__linea {
+  position: absolute;
+  inset-inline: calc(var(--espacio-1) * -0.5);
+  border-block-start: 2px dashed var(--materia-texto);
+}
+
+/* --- Tira de celdas (arreglo de distribución y radix, D5) --- */
+.orden__tira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.orden__celda {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  min-inline-size: 2rem;
+  /* De 2 a 2,75 rem (DESIGN.md §5): el máximo es el mismo valor que la zona táctil. */
+  max-inline-size: var(--zona-tactil);
+}
+
+.orden__celda-valor {
+  inline-size: 100%;
+  padding-block: 2px;
+  border: 1px solid var(--color-text-dark);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.orden__celda-indice {
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  color: var(--color-muted-paper);
+}
+
+.orden__celda[data-estado='lee'] .orden__celda-valor {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -1px;
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.orden__celda[data-estado='hecha'] .orden__celda-valor {
+  border-style: dashed;
+  border-color: var(--color-muted-paper);
+  background: transparent;
+  color: var(--color-muted-paper);
+}
+
+/* Dígito con el que se reparte en radix. */
+.orden__digito {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+
+/* --- Cubetas en filas (D6): cada una, una cola con el frente a la izquierda --- */
+.orden__cubetas {
+  display: grid;
+  gap: var(--espacio-1) var(--espacio-4);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .orden__cubetas {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.orden__cubeta {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-block-size: 2rem;
+}
+
+.orden__cubeta-num {
+  flex: none;
+  inline-size: 1.75rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+  text-align: center;
+}
+
+.orden__cubeta[data-activa] .orden__cubeta-num {
+  outline: 2px solid var(--materia-texto);
+}
+
+.orden__cola {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.orden__elemento {
+  padding: 0 var(--espacio-2);
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.orden__elemento[data-nuevo] {
+  border: 2px solid var(--materia-texto);
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.orden__vacia {
+  font-size: 0.75rem;
+  color: var(--color-muted-paper);
+}
+
+@media (max-width: 30rem) {
+  .orden__barras {
+    --paso: 0.14rem;
+    gap: 3px;
+  }
+
+  .orden__valor {
+    font-size: 0.75rem;
+  }
+
+  .orden__marca {
+    font-size: 0.6875rem;
+  }
+
+  .orden__escena {
+    padding: var(--espacio-2);
+  }
+
+  /* En celular el código y el rótulo pasan a dos renglones: se reservan desde el principio. */
+  .orden__variables,
+  .orden__rotulo-escena {
+    min-block-size: 2lh;
+  }
+
+  .orden__codigo {
+    min-block-size: 3lh;
+  }
+}
+
+/* Al imprimir, la cara estática (el inicio y el final), como en recursion.css. */
+@media print {
+  .orden .orden__vivo {
+    display: none !important;
+  }
+
+  .orden .orden__estatico {
+    display: grid !important;
+  }
+
+  .orden__escena {
+    background: none;
+  }
+}
+
+/* Altos de las barras y del pivote en 51 escalones (sin estilos en línea). */
+.orden__barra[data-alto='0'] .orden__relleno {
+  block-size: calc(var(--paso) * 0);
+}
+.orden__barra[data-alto='1'] .orden__relleno {
+  block-size: calc(var(--paso) * 1);
+}
+.orden__barra[data-alto='2'] .orden__relleno {
+  block-size: calc(var(--paso) * 2);
+}
+.orden__barra[data-alto='3'] .orden__relleno {
+  block-size: calc(var(--paso) * 3);
+}
+.orden__barra[data-alto='4'] .orden__relleno {
+  block-size: calc(var(--paso) * 4);
+}
+.orden__barra[data-alto='5'] .orden__relleno {
+  block-size: calc(var(--paso) * 5);
+}
+.orden__barra[data-alto='6'] .orden__relleno {
+  block-size: calc(var(--paso) * 6);
+}
+.orden__barra[data-alto='7'] .orden__relleno {
+  block-size: calc(var(--paso) * 7);
+}
+.orden__barra[data-alto='8'] .orden__relleno {
+  block-size: calc(var(--paso) * 8);
+}
+.orden__barra[data-alto='9'] .orden__relleno {
+  block-size: calc(var(--paso) * 9);
+}
+.orden__barra[data-alto='10'] .orden__relleno {
+  block-size: calc(var(--paso) * 10);
+}
+.orden__barra[data-alto='11'] .orden__relleno {
+  block-size: calc(var(--paso) * 11);
+}
+.orden__barra[data-alto='12'] .orden__relleno {
+  block-size: calc(var(--paso) * 12);
+}
+.orden__barra[data-alto='13'] .orden__relleno {
+  block-size: calc(var(--paso) * 13);
+}
+.orden__barra[data-alto='14'] .orden__relleno {
+  block-size: calc(var(--paso) * 14);
+}
+.orden__barra[data-alto='15'] .orden__relleno {
+  block-size: calc(var(--paso) * 15);
+}
+.orden__barra[data-alto='16'] .orden__relleno {
+  block-size: calc(var(--paso) * 16);
+}
+.orden__barra[data-alto='17'] .orden__relleno {
+  block-size: calc(var(--paso) * 17);
+}
+.orden__barra[data-alto='18'] .orden__relleno {
+  block-size: calc(var(--paso) * 18);
+}
+.orden__barra[data-alto='19'] .orden__relleno {
+  block-size: calc(var(--paso) * 19);
+}
+.orden__barra[data-alto='20'] .orden__relleno {
+  block-size: calc(var(--paso) * 20);
+}
+.orden__barra[data-alto='21'] .orden__relleno {
+  block-size: calc(var(--paso) * 21);
+}
+.orden__barra[data-alto='22'] .orden__relleno {
+  block-size: calc(var(--paso) * 22);
+}
+.orden__barra[data-alto='23'] .orden__relleno {
+  block-size: calc(var(--paso) * 23);
+}
+.orden__barra[data-alto='24'] .orden__relleno {
+  block-size: calc(var(--paso) * 24);
+}
+.orden__barra[data-alto='25'] .orden__relleno {
+  block-size: calc(var(--paso) * 25);
+}
+.orden__barra[data-alto='26'] .orden__relleno {
+  block-size: calc(var(--paso) * 26);
+}
+.orden__barra[data-alto='27'] .orden__relleno {
+  block-size: calc(var(--paso) * 27);
+}
+.orden__barra[data-alto='28'] .orden__relleno {
+  block-size: calc(var(--paso) * 28);
+}
+.orden__barra[data-alto='29'] .orden__relleno {
+  block-size: calc(var(--paso) * 29);
+}
+.orden__barra[data-alto='30'] .orden__relleno {
+  block-size: calc(var(--paso) * 30);
+}
+.orden__barra[data-alto='31'] .orden__relleno {
+  block-size: calc(var(--paso) * 31);
+}
+.orden__barra[data-alto='32'] .orden__relleno {
+  block-size: calc(var(--paso) * 32);
+}
+.orden__barra[data-alto='33'] .orden__relleno {
+  block-size: calc(var(--paso) * 33);
+}
+.orden__barra[data-alto='34'] .orden__relleno {
+  block-size: calc(var(--paso) * 34);
+}
+.orden__barra[data-alto='35'] .orden__relleno {
+  block-size: calc(var(--paso) * 35);
+}
+.orden__barra[data-alto='36'] .orden__relleno {
+  block-size: calc(var(--paso) * 36);
+}
+.orden__barra[data-alto='37'] .orden__relleno {
+  block-size: calc(var(--paso) * 37);
+}
+.orden__barra[data-alto='38'] .orden__relleno {
+  block-size: calc(var(--paso) * 38);
+}
+.orden__barra[data-alto='39'] .orden__relleno {
+  block-size: calc(var(--paso) * 39);
+}
+.orden__barra[data-alto='40'] .orden__relleno {
+  block-size: calc(var(--paso) * 40);
+}
+.orden__barra[data-alto='41'] .orden__relleno {
+  block-size: calc(var(--paso) * 41);
+}
+.orden__barra[data-alto='42'] .orden__relleno {
+  block-size: calc(var(--paso) * 42);
+}
+.orden__barra[data-alto='43'] .orden__relleno {
+  block-size: calc(var(--paso) * 43);
+}
+.orden__barra[data-alto='44'] .orden__relleno {
+  block-size: calc(var(--paso) * 44);
+}
+.orden__barra[data-alto='45'] .orden__relleno {
+  block-size: calc(var(--paso) * 45);
+}
+.orden__barra[data-alto='46'] .orden__relleno {
+  block-size: calc(var(--paso) * 46);
+}
+.orden__barra[data-alto='47'] .orden__relleno {
+  block-size: calc(var(--paso) * 47);
+}
+.orden__barra[data-alto='48'] .orden__relleno {
+  block-size: calc(var(--paso) * 48);
+}
+.orden__barra[data-alto='49'] .orden__relleno {
+  block-size: calc(var(--paso) * 49);
+}
+.orden__barra[data-alto='50'] .orden__relleno {
+  block-size: calc(var(--paso) * 50);
+}
+.orden__linea[data-alto='0'] {
+  inset-block-end: calc(var(--paso) * 0);
+}
+.orden__linea[data-alto='1'] {
+  inset-block-end: calc(var(--paso) * 1);
+}
+.orden__linea[data-alto='2'] {
+  inset-block-end: calc(var(--paso) * 2);
+}
+.orden__linea[data-alto='3'] {
+  inset-block-end: calc(var(--paso) * 3);
+}
+.orden__linea[data-alto='4'] {
+  inset-block-end: calc(var(--paso) * 4);
+}
+.orden__linea[data-alto='5'] {
+  inset-block-end: calc(var(--paso) * 5);
+}
+.orden__linea[data-alto='6'] {
+  inset-block-end: calc(var(--paso) * 6);
+}
+.orden__linea[data-alto='7'] {
+  inset-block-end: calc(var(--paso) * 7);
+}
+.orden__linea[data-alto='8'] {
+  inset-block-end: calc(var(--paso) * 8);
+}
+.orden__linea[data-alto='9'] {
+  inset-block-end: calc(var(--paso) * 9);
+}
+.orden__linea[data-alto='10'] {
+  inset-block-end: calc(var(--paso) * 10);
+}
+.orden__linea[data-alto='11'] {
+  inset-block-end: calc(var(--paso) * 11);
+}
+.orden__linea[data-alto='12'] {
+  inset-block-end: calc(var(--paso) * 12);
+}
+.orden__linea[data-alto='13'] {
+  inset-block-end: calc(var(--paso) * 13);
+}
+.orden__linea[data-alto='14'] {
+  inset-block-end: calc(var(--paso) * 14);
+}
+.orden__linea[data-alto='15'] {
+  inset-block-end: calc(var(--paso) * 15);
+}
+.orden__linea[data-alto='16'] {
+  inset-block-end: calc(var(--paso) * 16);
+}
+.orden__linea[data-alto='17'] {
+  inset-block-end: calc(var(--paso) * 17);
+}
+.orden__linea[data-alto='18'] {
+  inset-block-end: calc(var(--paso) * 18);
+}
+.orden__linea[data-alto='19'] {
+  inset-block-end: calc(var(--paso) * 19);
+}
+.orden__linea[data-alto='20'] {
+  inset-block-end: calc(var(--paso) * 20);
+}
+.orden__linea[data-alto='21'] {
+  inset-block-end: calc(var(--paso) * 21);
+}
+.orden__linea[data-alto='22'] {
+  inset-block-end: calc(var(--paso) * 22);
+}
+.orden__linea[data-alto='23'] {
+  inset-block-end: calc(var(--paso) * 23);
+}
+.orden__linea[data-alto='24'] {
+  inset-block-end: calc(var(--paso) * 24);
+}
+.orden__linea[data-alto='25'] {
+  inset-block-end: calc(var(--paso) * 25);
+}
+.orden__linea[data-alto='26'] {
+  inset-block-end: calc(var(--paso) * 26);
+}
+.orden__linea[data-alto='27'] {
+  inset-block-end: calc(var(--paso) * 27);
+}
+.orden__linea[data-alto='28'] {
+  inset-block-end: calc(var(--paso) * 28);
+}
+.orden__linea[data-alto='29'] {
+  inset-block-end: calc(var(--paso) * 29);
+}
+.orden__linea[data-alto='30'] {
+  inset-block-end: calc(var(--paso) * 30);
+}
+.orden__linea[data-alto='31'] {
+  inset-block-end: calc(var(--paso) * 31);
+}
+.orden__linea[data-alto='32'] {
+  inset-block-end: calc(var(--paso) * 32);
+}
+.orden__linea[data-alto='33'] {
+  inset-block-end: calc(var(--paso) * 33);
+}
+.orden__linea[data-alto='34'] {
+  inset-block-end: calc(var(--paso) * 34);
+}
+.orden__linea[data-alto='35'] {
+  inset-block-end: calc(var(--paso) * 35);
+}
+.orden__linea[data-alto='36'] {
+  inset-block-end: calc(var(--paso) * 36);
+}
+.orden__linea[data-alto='37'] {
+  inset-block-end: calc(var(--paso) * 37);
+}
+.orden__linea[data-alto='38'] {
+  inset-block-end: calc(var(--paso) * 38);
+}
+.orden__linea[data-alto='39'] {
+  inset-block-end: calc(var(--paso) * 39);
+}
+.orden__linea[data-alto='40'] {
+  inset-block-end: calc(var(--paso) * 40);
+}
+.orden__linea[data-alto='41'] {
+  inset-block-end: calc(var(--paso) * 41);
+}
+.orden__linea[data-alto='42'] {
+  inset-block-end: calc(var(--paso) * 42);
+}
+.orden__linea[data-alto='43'] {
+  inset-block-end: calc(var(--paso) * 43);
+}
+.orden__linea[data-alto='44'] {
+  inset-block-end: calc(var(--paso) * 44);
+}
+.orden__linea[data-alto='45'] {
+  inset-block-end: calc(var(--paso) * 45);
+}
+.orden__linea[data-alto='46'] {
+  inset-block-end: calc(var(--paso) * 46);
+}
+.orden__linea[data-alto='47'] {
+  inset-block-end: calc(var(--paso) * 47);
+}
+.orden__linea[data-alto='48'] {
+  inset-block-end: calc(var(--paso) * 48);
+}
+.orden__linea[data-alto='49'] {
+  inset-block-end: calc(var(--paso) * 49);
+}
+.orden__linea[data-alto='50'] {
+  inset-block-end: calc(var(--paso) * 50);
+}

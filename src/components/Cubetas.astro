@@ -1,0 +1,163 @@
+---
+// Cubetas de distribución y radix (DESIGN.md §5, «Cubetas»; 2.1): paso a paso
+// con el motor de src/engines/cubetas.ts, la línea de Ordenamiento.cpp que corre
+// bajo el mensaje y «Tus datos» (distribución: hasta 12 números de 0 a 9; radix:
+// hasta 10 de 0 a 999). Dos caras, como las barras: la viva (con JS desde el
+// principio, con el «Ejemplo de clase» en el paso 0 y los controles inactivos)
+// y la estática (sin JS, si la isla no carga y al imprimir: el arreglo inicial
+// y el final). La isla (src/islands/ordenacion.ts) se descarga al acercarse.
+import {
+  ALGORITMOS_CUBETAS,
+  EJEMPLOS_CUBETAS,
+  TOPES_CUBETAS,
+  pasosCubetas,
+  type AlgoritmoCubetas,
+} from '../engines/cubetas.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { lineasDeOrdenamiento } from '../lib/lineas-ordenamiento.ts';
+import {
+  LEYENDA_CUBETAS,
+  LEYENDA_RADIX,
+  textoCuenta,
+  vistaCubetas,
+} from '../lib/vista-ordenacion.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaCubetas from './EscenaCubetas.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+
+interface Props {
+  titulo: string;
+  algoritmo: AlgoritmoCubetas;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'algoritmo', 'esencial'], 'Cubetas');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'Cubetas (titulo)');
+const algoritmo: unknown = Astro.props.algoritmo;
+if (!(ALGORITMOS_CUBETAS as readonly unknown[]).includes(algoritmo)) {
+  throw new Error(
+    `Cubetas: «algoritmo» debe ser ${ALGORITMOS_CUBETAS.join(' o ')} (recibido ${JSON.stringify(algoritmo)}).`,
+  );
+}
+const alg = algoritmo as AlgoritmoCubetas;
+const esencial = marcaEsencial(Astro.props.esencial, 'Cubetas');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('Cubetas: el título necesita letras o números.');
+const id = `cubetas-${slug}`;
+
+const ejemplo = EJEMPLOS_CUBETAS[alg][0];
+if (ejemplo === undefined) throw new Error(`Cubetas: ${alg} no tiene ejemplos.`);
+const pasos = pasosCubetas(alg, ejemplo.valores);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('Cubetas: el motor no dio pasos.');
+const mayor = Math.max(...ejemplo.valores);
+const total = pasos.length - 1;
+const lineas = lineasDeOrdenamiento(alg);
+const linea = lineas.find((x) => x.nombre === primero.linea);
+if (linea === undefined) throw new Error(`Cubetas: falta la línea «${primero.linea}».`);
+const inicio = vistaCubetas(alg, primero, mayor);
+const final = vistaCubetas(alg, ultimo, mayor);
+const topes = TOPES_CUBETAS[alg];
+const tope = `hasta ${String(topes.maxCantidad)} números de ${String(topes.min)} a ${String(topes.max)}`;
+const leyenda =
+  alg === 'radix'
+    ? [LEYENDA_CUBETAS[0], LEYENDA_CUBETAS[1], LEYENDA_RADIX, LEYENDA_CUBETAS[2]]
+    : [...LEYENDA_CUBETAS];
+---
+
+<section
+  class="orden vivo"
+  data-orden="cubetas"
+  data-algoritmo={alg}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Distribución y radix</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={tope}
+      valores={ejemplo.valores}
+      ejemplos={EJEMPLOS_CUBETAS[alg].map((e) => e.nombre)}
+      cuenta={textoCuenta(0, total)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+    />
+    <EscenaCubetas vista={inicio} viva />
+    <p class="orden__variables" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {leyenda.map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">Al empezar</figcaption>
+      <EscenaCubetas vista={inicio} soloTira />
+    </figure>
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">Al terminar: {total} pasos</figcaption>
+      <EscenaCubetas vista={final} soloTira />
+    </figure>
+    <p>{ultimo.mensaje}</p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="cubetas"]');
+  // Hasta que la isla se monte, Enter en el campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/ordenacion.ts'),
+      (m) => {
+        m.montarCubetas(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

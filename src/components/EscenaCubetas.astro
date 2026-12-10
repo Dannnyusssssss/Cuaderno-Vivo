@@ -1,0 +1,69 @@
+---
+// Escena de distribución y radix en un paso (DESIGN.md §5, «Cubetas»): la tira
+// del arreglo y, si se piden, las diez cubetas en filas (cada una, una cola con
+// el frente a la izquierda). La usan las dos caras de Cubetas.astro; la isla
+// (src/islands/ordenacion.ts) pinta el mismo marcado con las mismas clases
+// (styles/ordenacion.css). El estado sale de src/lib/vista-ordenacion.ts.
+import type { PartesDigito, VistaCubetas } from '../lib/vista-ordenacion.ts';
+
+interface Props {
+  vista: VistaCubetas;
+  /** Sin las cubetas (la cara estática solo muestra el arreglo). */
+  soloTira?: boolean;
+  /** Marca los contenedores que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { vista, soloTira = false, viva = false } = Astro.props;
+const partes = (valor: number, d: PartesDigito | null) =>
+  d ?? { antes: String(valor), digito: '', despues: '' };
+---
+
+<div class="orden__escena">
+  <ol class="orden__tira" aria-label={vista.descripcion} data-orden-tira={viva ? '' : undefined}>
+    {vista.celdas.map((c, k) => {
+      const p = partes(c.valor, c.digito);
+      return (
+        <li class="orden__celda" data-estado={c.estado}>
+          <span class="orden__celda-valor">
+            {p.antes}
+            {p.digito !== '' && <span class="orden__digito">{p.digito}</span>}
+            {p.despues}
+          </span>
+          <span class="orden__celda-indice">{k}</span>
+        </li>
+      );
+    })}
+  </ol>
+</div>
+{!soloTira && (
+  <div class="orden__escena">
+    <ol
+      class="orden__cubetas"
+      aria-label="Cubetas 0 a 9 (cada una, una cola)"
+      data-orden-cubetas={viva ? '' : undefined}
+    >
+      {vista.cubetas.map((cubeta) => (
+        <li class="orden__cubeta" data-activa={cubeta.activa ? '' : undefined}>
+          <span class="orden__cubeta-num">{cubeta.numero}</span>
+          <span class="orden__cola">
+            {cubeta.elementos.length === 0 ? (
+              <span class="orden__vacia">vacía</span>
+            ) : (
+              cubeta.elementos.map((e) => {
+                const p = partes(e.valor, e.digito);
+                return (
+                  <span class="orden__elemento" data-nuevo={e.nuevo ? '' : undefined}>
+                    {p.antes}
+                    {p.digito !== '' && <span class="orden__digito">{p.digito}</span>}
+                    {p.despues}
+                  </span>
+                );
+              })
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
+  </div>
+)}
