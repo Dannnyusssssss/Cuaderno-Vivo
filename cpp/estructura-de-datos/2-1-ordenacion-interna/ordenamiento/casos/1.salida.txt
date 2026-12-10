@@ -1,0 +1,33 @@
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Intercambio
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Antes:   5 3 8 1 9 2
+Despues: 1 2 3 5 8 9
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Burbuja
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Antes:   5 3 8 1 9 2
+Despues: 1 2 3 5 8 9
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Quicksort
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Antes:   38 27 43 3 9 82 10
+Despues: 3 9 10 27 38 43 82
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Shellsort
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): Antes:   23 12 45 8 31 17 4 26
+Despues: 4 8 12 17 23 26 31 45
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Distribucion
+Cantidad de elementos (1 a 12): Elemento 1 (0 a 9): Elemento 2 (0 a 9): Elemento 3 (0 a 9): Elemento 4 (0 a 9): Elemento 5 (0 a 9): Elemento 6 (0 a 9): Elemento 7 (0 a 9): Elemento 8 (0 a 9): Elemento 9 (0 a 9): Elemento 10 (0 a 9): Antes:   7 3 9 0 5 3 8 1 9 2
+Despues: 0 1 2 3 3 5 7 8 9 9
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Radix
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 999): Elemento 2 (0 a 999): Elemento 3 (0 a 999): Elemento 4 (0 a 999): Elemento 5 (0 a 999): Elemento 6 (0 a 999): Elemento 7 (0 a 999): Elemento 8 (0 a 999): Antes:   170 45 75 90 802 24 2 66
+Despues: 2 24 45 66 75 90 170 802
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Fin.

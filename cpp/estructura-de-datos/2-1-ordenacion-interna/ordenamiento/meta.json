@@ -1,0 +1,186 @@
+{
+  "titulo": "Ordenamiento: los seis algoritmos de ordenación interna",
+  "nivel": "examen",
+  "enunciado": "Escribe la clase Ordenamiento, sin atributos, en Ordenamiento.h y Ordenamiento.cpp: cada método ordena de menor a mayor el arreglo que recibe con *(a + i). intercambio y burbuja (con la bandera cambio) reciben a y n; quicksort recibe a, izq y der y usa el pivote del medio; shellsort parte el salto a la mitad hasta 1; distribucion (valores de 0 a rango - 1) y radix (enteros >= 0) reparten en cubetas que son colas: usa las clases Nodo y Cola (encolar por el fin, desencolar por el frente) y libera cada cubeta al terminar. En main.cpp, un menú para elegir el algoritmo, leer la lista y mostrarla antes y después.",
+  "archivos": [
+    "Ordenamiento.h",
+    "Ordenamiento.cpp",
+    "Cola.h",
+    "Cola.cpp",
+    "Nodo.h",
+    "Nodo.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["Ordenamiento"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Los seis algoritmos con su ejemplo de clase: 5 3 8 1 9 2 en intercambio y burbuja, 38 27 43 3 9 82 10 en quicksort, 23 12 45 8 31 17 4 26 en shellsort, y los de distribución y radix."
+    },
+    {
+      "id": "2",
+      "descripcion": "Un solo elemento, ya ordenado, repetidos, inverso de 10, distribución con 12 valores, radix con todo en 0 (ninguna pasada), radix con 0 y 999 y quicksort con todo igual.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, opciones 9 y -1, cantidad 0 y 11, valores fuera de rango en quicksort (100 y -1), distribución (10) y radix (1000) y la entrada se acaba a mitad de la lista.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Ordenamiento",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "intercambio",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "n", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "burbuja",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "n", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "quicksort",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "izq", "tipo": "int" },
+              { "nombre": "der", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "shellsort",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "n", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "distribucion",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "n", "tipo": "int" },
+              { "nombre": "rango", "tipo": "int" }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "radix",
+            "parametros": [
+              { "nombre": "a", "tipo": "int*" },
+              { "nombre": "n", "tipo": "int" }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "Cola",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "frente", "tipo": "Nodo*" },
+          { "visibilidad": "-", "nombre": "fin", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          { "visibilidad": "+", "nombre": "Cola", "parametros": [] },
+          { "visibilidad": "+", "nombre": "~Cola", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          { "visibilidad": "+", "nombre": "desencolar", "parametros": [], "retorno": "int" }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "dato", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "sig", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [{ "nombre": "siguiente", "tipo": "Nodo*" }],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "fin",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

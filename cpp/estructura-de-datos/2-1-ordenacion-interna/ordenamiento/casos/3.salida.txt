@@ -1,0 +1,29 @@
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige de 0 a 6.
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Opcion invalida: elige de 0 a 6.
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Quicksort
+Cantidad de elementos (1 a 10): Fuera de rango.
+Cantidad de elementos (1 a 10): Fuera de rango.
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Fuera de rango.
+Elemento 2 (0 a 99): Fuera de rango.
+Elemento 2 (0 a 99): Elemento 3 (0 a 99): Antes:   5 99 2
+Despues: 2 5 99
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Distribucion
+Cantidad de elementos (1 a 12): Elemento 1 (0 a 9): Fuera de rango.
+Elemento 1 (0 a 9): Elemento 2 (0 a 9): Entrada invalida: escribe un numero entero.
+Elemento 2 (0 a 9): Elemento 3 (0 a 9): Antes:   9 0 9
+Despues: 0 9 9
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Radix
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 999): Fuera de rango.
+Elemento 1 (0 a 999): Elemento 2 (0 a 999): 
+No hay mas datos.

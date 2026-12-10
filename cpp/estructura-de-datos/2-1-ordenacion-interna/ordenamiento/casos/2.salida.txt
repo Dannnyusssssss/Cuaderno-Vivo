@@ -1,0 +1,43 @@
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Intercambio
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Antes:   42
+Despues: 42
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Burbuja
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Antes:   1 2 3 4 5
+Despues: 1 2 3 4 5
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Quicksort
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Antes:   4 7 4 1 7 4
+Despues: 1 4 4 4 7 7
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Shellsort
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): Elemento 9 (0 a 99): Elemento 10 (0 a 99): Antes:   10 9 8 7 6 5 4 3 2 1
+Despues: 1 2 3 4 5 6 7 8 9 10
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Distribucion
+Cantidad de elementos (1 a 12): Elemento 1 (0 a 9): Elemento 2 (0 a 9): Elemento 3 (0 a 9): Elemento 4 (0 a 9): Elemento 5 (0 a 9): Elemento 6 (0 a 9): Elemento 7 (0 a 9): Elemento 8 (0 a 9): Elemento 9 (0 a 9): Elemento 10 (0 a 9): Elemento 11 (0 a 9): Elemento 12 (0 a 9): Antes:   0 9 0 9 5 5 5 1 1 2 2 0
+Despues: 0 0 0 1 1 2 2 5 5 5 9 9
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Radix
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 999): Elemento 2 (0 a 999): Elemento 3 (0 a 999): Elemento 4 (0 a 999): Antes:   0 0 0 0
+Despues: 0 0 0 0
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Radix
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 999): Elemento 2 (0 a 999): Elemento 3 (0 a 999): Elemento 4 (0 a 999): Elemento 5 (0 a 999): Antes:   999 1 100 10 0
+Despues: 0 1 10 100 999
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Algoritmo: Quicksort
+Cantidad de elementos (1 a 10): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Antes:   5 5 5 5
+Despues: 5 5 5 5
+
+1. Intercambio  2. Burbuja  3. Quicksort  4. Shellsort  5. Distribucion  6. Radix  0. Salir
+Opcion: Fin.
