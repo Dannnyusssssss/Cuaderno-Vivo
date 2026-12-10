@@ -1,0 +1,560 @@
+---
+materia: estructura-de-datos
+unidad: '2.1'
+titulo: Algoritmos de ordenación interna
+subtemas: ['2.1.1', '2.1.2', '2.1.3', '2.1.4', '2.1.5', '2.1.6']
+revisado: 2026-12-10
+prerrequisitos: ['0', '1.2', '1.5']
+frase: 'Ordenar es comparar y cambiar, o repartir y recoger: cuatro métodos comparan (vecinos, lejanos o contra un pivote) y dos reparten en colas sin comparar.'
+idea:
+  - 'Idea central: ordenar es dejar el arreglo de menor a mayor. Intercambio, burbuja, quicksort y shellsort comparan valores y los cambian de lugar; distribución y radix no comparan: reparten en colas y recogen.'
+  - 'Cómo lo ejecuta la computadora: cada método recibe la dirección de la primera celda, int* a, y ordena ese mismo arreglo con *(a + i); quicksort se llama a sí mismo y las cubetas son colas con nodos en el heap.'
+  - 'Cuándo usar cada uno: intercambio y burbuja, con pocos datos (burbuja también si vienen casi ordenados); quicksort y shellsort, con muchos; distribución y radix, con enteros de un rango conocido o de pocos dígitos.'
+  - 'Costo: intercambio es O(n²) siempre; burbuja, O(n) en el mejor caso y O(n²) en el peor; quicksort, O(n log n) en promedio y O(n²) en el peor; distribución, O(n + k), y radix, O(d · (n + 10)).'
+  - 'Trampa principal: los límites. j = i + 1, j < n - 1 - p, i <= j, j >= salto antes del &&: un número mal y se lee fuera del arreglo, se deshace lo ordenado o el ciclo no termina.'
+sinChips: 'Son seis algoritmos con costos distintos: intercambio es O(n²) siempre, burbuja es O(n) en el mejor caso, quicksort es O(n log n) en promedio, y distribución y radix no comparan. La tabla de 2.1.6 los compara con la misma entrada, con su estabilidad y su memoria extra.'
+trampas:
+  - error: 'En intercambio, arrancar j en 0 en vez de en i + 1.'
+    explicacion: 'Síntoma: el arreglo queda desordenado aunque el código «parece» de intercambio. j vuelve a pasar por las posiciones que ya estaban fijas y las desarma: con 3 1 2, el arreglo termina igual que empezó. Corrección: for (int j = i + 1; j < n; j++); j solo visita a los de la derecha de i.'
+  - error: 'Intercambiar sin aux: *(a + i) = *(a + j); *(a + j) = *(a + i);'
+    explicacion: 'Síntoma: un valor aparece dos veces y otro desaparece. La primera línea pisa el valor de a[i] antes de guardarlo, y la segunda copia de vuelta el mismo número. Corrección: las tres líneas con aux: guardar, copiar, soltar.'
+  - error: 'En burbuja, escribir j < n - p en vez de j < n - 1 - p.'
+    explicacion: 'Síntoma: resultados raros o un valor basura en el arreglo. En la primera pasada, j llega a n - 1 y *(a + j + 1) lee a[n], una celda fuera del arreglo. El - 1 está porque se mira el vecino de la derecha. Corrección: j < n - 1 - p.'
+  - error: 'En burbuja, no bajar cambio a false al empezar cada pasada, o subirlo fuera del if.'
+    explicacion: 'Síntoma: el resultado es correcto, pero la bandera no ahorra nada: con 1 2 3 4 5, ya ordenado, hace las 4 pasadas en vez de una, y el mejor caso deja de ser O(n). Corrección: cambio = false al empezar cada pasada y cambio = true dentro del if, después del intercambio.'
+  - error: 'En quicksort, guardar la posición del pivote en vez de su valor.'
+    explicacion: 'Síntoma: a veces ordena y a veces no, según los datos. Con int p = (izq + der) / 2 y comparaciones contra *(a + p), en cuanto un intercambio toca esa celda se compara contra otro número. Corrección: int pivote = *(a + (izq + der) / 2); se guarda el valor antes de mover nada.'
+  - error: 'En quicksort, escribir if (i < j) en vez de if (i <= j), u olvidar i++ y j-- después del intercambio.'
+    explicacion: 'Síntoma: el programa se queda colgado, sobre todo con valores repetidos. Si los dedos quedan en la misma celda o sobre dos iguales al pivote y no avanzan, los while no los mueven y el do-while repite la misma vuelta para siempre. Corrección: if (i <= j) con i++ y j-- dentro.'
+  - error: 'Decir que quicksort es O(n log n) en todos los casos (o que burbuja es O(n) sin la bandera).'
+    explicacion: 'Síntoma: la respuesta teórica pierde puntos. Quicksort es O(n log n) en promedio y en el mejor caso, pero O(n²) en el peor, cuando el pivote cae siempre en un extremo y cada partición deja un lado vacío. Burbuja solo es O(n) en el mejor caso gracias a la bandera; sin ella, siempre hace n - 1 pasadas.'
+  - error: 'En shellsort, escribir el && del while al revés: *(a + j - salto) > temp && j >= salto.'
+    explicacion: 'Síntoma: lee fuera del arreglo cuando j es menor que salto. El && evalúa de izquierda a derecha y se detiene en el primer false: por eso j >= salto va primero y protege la lectura de *(a + j - salto). Corrección: while (j >= salto && *(a + j - salto) > temp).'
+  - error: 'En shellsort, olvidar soltar el naipe: *(a + j) = temp al salir del while.'
+    explicacion: 'Síntoma: se pierden valores y otros quedan repetidos varias veces. El while solo corre a los mayores; sin la última línea, el hueco se queda con una copia y temp no vuelve al arreglo.'
+  - error: 'En distribución, repartir un valor fuera del rango: un 10 con rango 10, o un negativo.'
+    explicacion: 'Síntoma: el programa se cae o cambia memoria ajena, a veces sin avisar. La cubeta es el propio valor: *(cubetas + 10) está fuera del arreglo de 10 punteros. Corrección: validar antes de llamar (el main del ejercicio solo acepta valores de 0 a 9) y pasar el rango correcto.'
+  - error: 'Liberar con delete lo que se creó con new[] (o al revés).'
+    explicacion: 'Síntoma: puede no pasar nada visible, pero es comportamiento indefinido: el programa puede caerse al liberar o corromper el heap. Regla: new → delete y new[] → delete[]. En distribución, cada Cola se creó con new (delete *(cubetas + k)) y el arreglo de punteros con new[] (delete[] cubetas).'
+  - error: 'En radix, sacar el dígito con *(a + i) % 10, sin dividir entre exp.'
+    explicacion: 'Síntoma: todas las pasadas reparten igual y el arreglo queda ordenado solo por las unidades. Dividir entre exp corre el número a la derecha: 802 / 10 = 80, y 80 % 10 = 0 es su dígito de las decenas. Corrección: int d = (*(a + i) / exp) % 10;'
+papel:
+  - 'Intercambio: el arreglo en una fila, con una flecha i y otra j encima. Escribe una fila nueva al terminar cada vuelta de i, no en cada intercambio, y encierra en un círculo las posiciones que ya quedaron fijas a la izquierda.'
+  - 'Burbuja: una fila por pasada. Al terminar cada una, subraya los que quedaron fijos al final y anota si cambio quedó en true o en false: la pasada que termina en false es la última.'
+  - 'Cuenta las comparaciones de burbuja: la pasada 1 hace n - 1, la 2, n - 2, y así hasta 1. Sumadas dan n(n - 1) / 2, las mismas que intercambio.'
+  - 'Quicksort: dibuja el árbol de llamadas; cada nodo es quicksort(izq, der) con su pivote. En el tramo, subraya el pivote, pon i debajo y j encima, y reescribe el tramo después de cada intercambio.'
+  - 'Shellsort: escribe las posiciones 0 a n - 1 y marca los grupos de cada salto con un símbolo distinto (●, ○, ■, □). Haz una fila nueva al terminar cada salto.'
+  - 'En shellsort, para cada i dibuja el hueco como un cuadro vacío y anota temp al costado; corre los mayores al hueco de salto en salto y al final escribe temp en el cuadro.'
+  - 'Distribución: dibuja las cubetas como cajas numeradas, con el frente de la cola a la izquierda, y escribe los valores en el orden en que entran. Recoge caja por caja, de la 0 en adelante.'
+  - 'Radix: una tabla de 10 cajas (0 a 9) por cada pasada. Al lado de cada número escribe el dígito que estás mirando y, debajo de la pasada, el arreglo recogido.'
+  - 'En radix, completa con ceros a la izquierda hasta los dígitos del mayor: con 802, escribe 045 y 002. Así ves el dígito de cada pasada y cuántas pasadas faltan.'
+  - 'Antes de entregar, prueba tu función con 3 números, como 3 1 2: casi todos los errores de límites (n - 1, j + 1, i <= j, j >= salto) aparecen ahí.'
+---
+
+## 2.1.1 Intercambio
+
+Ordenar es dejar los datos de menor a mayor. En esta unidad son seis maneras de hacerlo, y las
+seis son métodos de una misma clase, `Ordenamiento`: cada método recibe la dirección de la primera
+celda, `int* a`, y ordena **ese mismo arreglo**, sin crear otro (0.3: `*(a + i)` es `a[i]`).
+
+<Definicion termino="Ordenación interna" esencial>
+  Ordenar datos que caben enteros en la memoria principal, como un arreglo: se puede leer o escribir
+  cualquier celda en cualquier momento. Cuando los datos están en un archivo y no caben en memoria,
+  la ordenación es externa (2.2).
+</Definicion>
+
+<Esencial>
+
+Los seis se separan en dos familias. **Intercambio, burbuja, quicksort y shellsort comparan**: miran
+dos valores y, si están al revés, los cambian de lugar. **Distribución y radix no comparan**:
+reparten los valores en colas según el valor mismo y después los recogen en orden.
+
+</Esencial>
+
+### La idea: el jefe contra todos
+
+<Esencial>
+
+**La frase:** el jefe contra todos: `i` fija una posición y `j` visita a todos los que están a su
+derecha.
+
+Fijas una posición, `i`. Comparas su valor con cada uno de los que están a la derecha, `j`, y si el
+de la derecha es menor, los intercambias. Cuando `j` termina su vuelta, en la posición `i` quedó el
+menor de los que faltaban. Después `i` avanza una posición y se repite, hasta la penúltima: la
+última queda sola y ya está en su sitio.
+
+</Esencial>
+
+El bloque vivo corre `intercambio` paso a paso con el «Ejemplo de clase», 5 3 8 1 9 2. Debajo del
+mensaje se ve la línea de `Ordenamiento.cpp` que corre en cada paso. Prueba también «Inverso» y «Ya
+ordenado», o escribe tus números en «Tus datos».
+
+<BarrasOrdenacion titulo="Intercambio: i fija, j visita" algoritmo="intercambio" esencial />
+
+### La receta
+
+<Esencial>
+
+Así se escribe de memoria, en este orden (cada paso enlaza sus líneas en el Estudio de abajo):
+
+1. El encabezado: recibe el puntero al arreglo y su tamaño ([líneas 4 y 12](#estudio-ordenamiento-cpp-l4)).
+2. El primer `for`: `i` va de 0 a n - 2, por eso la condición es `i < n - 1` ([línea 5](#estudio-ordenamiento-cpp-l5)).
+3. El segundo `for`: `j` **siempre** arranca un paso adelante de `i`, en `i + 1`, y llega hasta n - 1 ([línea 6](#estudio-ordenamiento-cpp-l6)).
+4. El `if` con `>` entre la posición fija y la que visita: `*(a + i) > *(a + j)` ([línea 7](#estudio-ordenamiento-cpp-l7)).
+5. Las tres líneas del intercambio con `aux`: guardar, copiar, soltar ([líneas 8 a 10](#estudio-ordenamiento-cpp-l8)).
+
+</Esencial>
+
+El Estudio trae `Ordenamiento.cpp` entero, con los seis métodos partidos en los pasos de su receta.
+Toca una línea para ver qué hace y, en «Más teoría», el error que evita. En cada subtema de la
+unidad vuelves aquí, a las líneas de su método.
+
+<Estudio estudio="ordenamiento-cpp" esencial />
+
+<Critico>
+
+`j` arranca en **`i + 1`**, nunca en 0: si vuelve a pasar por las posiciones ya fijas, las desarma.
+Y el intercambio necesita **`aux`**: sin él, la primera asignación pisa un valor que todavía no se
+guardó.
+
+</Critico>
+
+### Cuánto cuesta y qué no garantiza
+
+<Esencial>
+
+`intercambio` compara **siempre** lo mismo, venga como venga el arreglo: n - 1 comparaciones en la
+vuelta de `i = 0`, n - 2 en la siguiente, y así hasta 1. Sumadas dan n(n - 1) / 2: con 6 números, 15. Es **O(n²) en todos los casos**, también con el arreglo ya ordenado (ahí no intercambia nada,
+pero compara igual). No usa memoria extra: solo `i`, `j` y `aux`, O(1).
+
+</Esencial>
+
+<Formula
+  descripcion="Las comparaciones de intercambio con n datos: n menos 1, más n menos 2, y así hasta 1, que suman n por n menos 1, sobre 2."
+  esencial
+>
+  (n − 1) + (n − 2) + … + 1 = n(n − 1) / 2
+</Formula>
+
+<Definicion termino="Algoritmo estable" esencial>
+  El que deja los valores iguales en el mismo orden en que estaban. Importa cuando cada número es la
+  clave de algo más grande (un alumno con su nota): si se ordena por nota, dos alumnos con la misma
+  nota no deberían cambiar de orden.
+</Definicion>
+
+<Esencial>
+
+`intercambio` **no es estable**: un cambio puede saltar por encima de un igual. Con 2 2′ 1 (el 2′ es
+el segundo 2), en la vuelta de `i = 0` el primer 2 se cambia con el 1 y queda 1 2′ 2: los dos 2
+cambiaron de orden.
+
+</Esencial>
+
+## 2.1.2 Burbuja
+
+### La idea: vecinos que se empujan
+
+<Esencial>
+
+**La frase:** vecinos que se empujan: el mayor sube como una burbuja, y la bandera avisa cuando ya
+terminaste.
+
+Recorres el arreglo comparando **vecinos**, `a[j]` con `a[j + 1]`, y si están al revés los cambias.
+En cada <Clave significa="Un recorrido completo del arreglo comparando vecinos, de izquierda a derecha.">pasada</Clave>, el mayor de los que faltaban va empujando hasta el final: queda en su
+sitio, y la pasada siguiente ya no llega hasta él. Si una pasada entera no cambia nada, el arreglo
+está ordenado y no hace falta seguir: eso lo dice la <Clave significa="Una variable bool, cambio, que vale true si la pasada hizo algún intercambio; si termina en false, el arreglo ya está ordenado.">bandera</Clave> `cambio`.
+
+</Esencial>
+
+El bloque vivo marca en cada pasada los que ya quedaron fijos al final. Con «Casi ordenado (mira la
+bandera)», 2 1 3 4 5, la segunda pasada no cambia nada y el `for` se detiene.
+
+<BarrasOrdenacion titulo="Burbuja: vecinos y bandera" algoritmo="burbuja" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado y la bandera: `bool cambio = true;`, para que entre a la primera pasada ([líneas 14 y 15](#estudio-ordenamiento-cpp-l14)).
+2. El `for` de pasadas, con dos condiciones: `p < n - 1 && cambio`. No pasar de n - 1 pasadas y seguir solo si hubo cambios ([línea 16](#estudio-ordenamiento-cpp-l16)).
+3. Al empezar cada pasada, `cambio = false;` ([línea 17](#estudio-ordenamiento-cpp-l17)).
+4. El `for` de vecinos: `j < n - 1 - p`. El `- 1` porque se mira `a[j + 1]`; el `- p` porque los últimos p ya están en su sitio ([línea 18](#estudio-ordenamiento-cpp-l18)).
+5. El `if` entre vecinos: `*(a + j) > *(a + j + 1)` ([línea 19](#estudio-ordenamiento-cpp-l19)).
+6. El intercambio con `aux` y, justo después y dentro del `if`, `cambio = true;` ([líneas 20 a 23](#estudio-ordenamiento-cpp-l20)).
+
+</Esencial>
+
+<Critico>
+
+El `for` de vecinos para en **`n - 1 - p`**: con `n - p`, la primera pasada lee `a[n]`, fuera del
+arreglo. Y la bandera **baja al empezar cada pasada** y **sube dentro del `if`**: si no, nunca
+deja parar antes.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Mejor caso, O(n):** con el arreglo ya ordenado, la primera pasada hace n - 1 comparaciones, no
+  cambia nada y la bandera detiene el `for`. Sin bandera, haría todas las pasadas igual.
+- **Peor caso, O(n²):** con el arreglo al revés, cada pasada cambia algo y se hacen las n - 1:
+  n(n - 1) / 2 comparaciones, como intercambio, y un intercambio en cada una.
+- **Estable:** compara con `>` estricto, así que dos iguales vecinos nunca se cambian y ninguno
+  salta por encima de otro.
+- **Memoria extra O(1):** `p`, `j`, `aux` y `cambio`.
+
+</Esencial>
+
+## 2.1.3 Quicksort
+
+### La idea: pivote al medio y dos dedos
+
+<Esencial>
+
+**La frase:** pivote al medio, dos dedos que se acercan e intercambian; luego dos `if` con
+recursión.
+
+Eliges un <Clave significa="El valor contra el que se compara todo el tramo: en este curso, el de la celda del medio. Se guarda su valor, no su posición.">pivote</Clave>, el valor de la celda del medio. Con dos dedos, `i` desde la izquierda y
+`j` desde la derecha, buscas un valor que no sea menor que el pivote a la izquierda y uno que no
+sea mayor a la derecha, y los intercambias. Cuando los dedos se cruzan, lo menor quedó a la
+izquierda y lo mayor a la derecha: es la <Clave significa="Separar un tramo en dos lados: a la izquierda los valores que no son mayores que el pivote y a la derecha los que no son menores.">partición</Clave>. Después ordenas cada lado con
+el mismo método: dos llamadas recursivas (1.2).
+
+</Esencial>
+
+En el bloque vivo, la línea horizontal marca la altura del pivote, y lo atenuado con borde punteado
+queda fuera del tramo que se está partiendo. Con el «Ejemplo de clase», 38 27 43 3 9 82 10, mira cómo cambia
+el tramo en cada llamada.
+
+<BarrasOrdenacion titulo="Quicksort: el pivote del medio" algoritmo="quicksort" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado, con tres parámetros: el arreglo y los límites `izq` y `der` del tramo ([líneas 28 y 44](#estudio-ordenamiento-cpp-l28)).
+2. Los dos dedos: `int i = izq, j = der;` ([línea 29](#estudio-ordenamiento-cpp-l29)).
+3. Guarda el **valor** del pivote: `int pivote = *(a + (izq + der) / 2);` ([línea 30](#estudio-ordenamiento-cpp-l30)).
+4. Dentro de un `do`-`while`: el dedo `i` salta los **menores** (`<`) y el dedo `j` salta los **mayores** (`>`) ([líneas 31 a 33](#estudio-ordenamiento-cpp-l31)).
+5. `if (i <= j)`: el intercambio con `aux`, y los dedos avanzan con `i++` y `j--` ([líneas 34 a 40](#estudio-ordenamiento-cpp-l34)).
+6. Cierra el ciclo con `while (i <= j);` ([línea 41](#estudio-ordenamiento-cpp-l41)).
+7. Dos llamadas recursivas, cada una dentro de su `if`: la izquierda de `izq` a `j` y la derecha de `i` a `der` ([líneas 42 y 43](#estudio-ordenamiento-cpp-l42)).
+
+</Esencial>
+
+<Critico>
+
+Se guarda el **valor** del pivote, no su posición: los intercambios pueden mover la celda del
+medio. Dentro del ciclo va **`i <= j`** (con `<` puede quedarse dando vueltas) y, después del
+intercambio, **`i++` y `j--`**. Las llamadas recursivas van **dentro de su `if`**: sin él, un lado
+vacío vuelve a llamar y la recursión no termina.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Promedio y mejor caso, O(n log n):** si el pivote parte cada tramo más o menos por la mitad, hay
+  unos log n niveles de llamadas y en cada nivel se recorren las n celdas una vez.
+- **Peor caso, O(n²):** si el pivote cae siempre en un extremo, cada partición deja un lado vacío y
+  el otro con un elemento menos: n niveles. Con el pivote del medio, un arreglo ya ordenado, uno al
+  revés o uno con todos iguales se parten bien; el peor caso existe, pero hace falta una entrada
+  armada para eso.
+- **No es estable:** con 3 3′ 1, el primer 3 se cambia con el 1 y termina detrás del 3′: 1 3′ 3.
+- **Memoria extra:** no usa otro arreglo, pero cada llamada ocupa un marco en la pila (1.2): del
+  orden de log n en promedio y de n en el peor caso.
+
+</Esencial>
+
+<Margen titulo="std::sort">
+  La biblioteca estándar trae `std::sort`, que suele empezar como un quicksort y cambia de método si
+  la recursión se hace demasiado profunda, para no caer en O(n²). En el curso no se usa: el objetivo
+  es escribirlo.
+</Margen>
+
+## 2.1.4 Shellsort
+
+### Antes: la inserción
+
+<Esencial>
+
+Shellsort es una mejora de la <Clave significa="Ordenar como se ordenan los naipes en la mano: se toma el siguiente, se corren a la derecha los mayores que él y se suelta en el hueco que queda.">inserción</Clave>, que no está en el sílabo pero es su base: tomas el
+siguiente valor como quien toma un naipe, corres una posición a la derecha a todos los mayores que
+él que están a su izquierda, y lo sueltas en el hueco. Con datos casi ordenados casi no corre a
+nadie y es rápida; con datos lejos de su sitio, cada valor viaja de a una posición y es lenta.
+
+</Esencial>
+
+### La idea: inserción con saltos
+
+<Esencial>
+
+**La frase:** inserción con saltos: saco el naipe (`temp`), corro a los mayores de salto en salto y
+lo suelto en el hueco.
+
+Primero haces la inserción entre celdas **lejanas**, a una distancia llamada <Clave significa="La distancia entre las celdas que se comparan. Empieza en n / 2, se parte a la mitad en cada vuelta y termina en 1.">salto</Clave>: con
+salto = n / 2, cada grupo tiene las celdas que están a esa distancia entre sí, y un valor grande
+viaja muchas posiciones de una vez. Después el salto se parte a la mitad, y así hasta salto = 1,
+que es una inserción normal sobre un arreglo que ya viene casi ordenado.
+
+</Esencial>
+
+En el bloque vivo, el grupo que se está ordenando queda normal y los demás, atenuados con borde
+punteado. El rótulo dice el salto y las posiciones que se comparan.
+
+<BarrasOrdenacion titulo="Shellsort: grupos con salto" algoritmo="shellsort" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado y, después, el `for` del salto: empieza en `n / 2` y se divide entre 2 hasta llegar a 1 ([líneas 46 y 47](#estudio-ordenamiento-cpp-l46)).
+2. El `for` de `i`: arranca en `salto` (no en 1) y recorre hasta el final ([línea 48](#estudio-ordenamiento-cpp-l48)).
+3. Saca el naipe: `temp = *(a + i)`, y `j = i`, la posición del hueco ([líneas 49 y 50](#estudio-ordenamiento-cpp-l49)).
+4. El `while`: **primero** `j >= salto` (protege el límite) **y luego** `*(a + j - salto) > temp` ([línea 51](#estudio-ordenamiento-cpp-l51)).
+5. Dentro del `while`: corre el mayor al hueco, `*(a + j) = *(a + j - salto)`, y baja `j -= salto` ([líneas 52 y 53](#estudio-ordenamiento-cpp-l52)).
+6. Al salir, suelta el naipe en el hueco: `*(a + j) = temp` ([línea 55](#estudio-ordenamiento-cpp-l55)).
+
+</Esencial>
+
+<Critico>
+
+En el `while`, **`j >= salto` va antes del `&&`**: el `&&` se detiene en el primer `false` y así
+nunca se lee una posición negativa. El hueco baja **`salto` posiciones**, no una. Y al salir del
+`while` hay que **soltar `temp`** en el hueco, o ese valor se pierde.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Mejor caso, O(n log n):** con el arreglo ya ordenado, cada salto recorre las celdas una vez sin
+  correr a nadie, y hay unos log n saltos.
+- **Peor caso, O(n²)** con estos saltos (n / 2, n / 4… 1). Con datos al azar suele andar muy por
+  debajo, pero su caso promedio no tiene una fórmula sencilla: depende de la sucesión de saltos.
+- **No es estable:** con 2 1 1′ 3 y salto 2, el 1′ salta por encima del 1 y ya no vuelve atrás:
+  queda 1′ 1 2 3.
+- **Memoria extra O(1):** `salto`, `i`, `j` y `temp`.
+
+</Esencial>
+
+## 2.1.5 Ordenación por distribución
+
+### La idea: cartas en cajas
+
+<Esencial>
+
+**La frase:** cartas en cajas: reparto cada número en su caja y luego recojo las cajas en orden, de
+la 0 en adelante.
+
+Aquí no se compara ningún par de valores. Si los valores van de 0 a `rango - 1`, se prepara una <Clave significa="Una cola donde se guardan, en orden de llegada, los valores que van juntos: en distribución, los iguales a su número; en radix, los que tienen el mismo dígito.">cubeta</Clave> por cada valor posible: una cola. Se recorre el arreglo y cada número entra en la cubeta que tiene
+su mismo número. Después se recorren las cubetas de la 0 a la última y se vacían, escribiendo otra
+vez en el arreglo: sale ordenado.
+
+</Esencial>
+
+<Esencial>
+
+El precio: hay que **conocer el rango** de antemano. Con valores de 0 a 9 bastan 10 cubetas; con
+valores hasta un millón harían falta más de un millón de cubetas, aunque haya cinco números.
+
+</Esencial>
+
+En el bloque vivo, las cubetas son filas con el frente a la izquierda. Arriba, la tira del arreglo
+marca la celda que se lee y las que ya se repartieron. Con «Repetidos», mira cómo los iguales esperan
+juntos en su cubeta, en el orden en que llegaron.
+
+<Cubetas titulo="Distribución: una cola por valor" algoritmo="distribucion" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado, con el `rango`: los valores van de 0 a `rango - 1` ([líneas 59 y 76](#estudio-ordenamiento-cpp-l59)).
+2. Crea el arreglo de punteros: `Cola** cubetas = new Cola*[rango];` ([línea 60](#estudio-ordenamiento-cpp-l60)).
+3. Cada casilla apunta a una `Cola` nueva: `*(cubetas + k) = new Cola();` ([líneas 61 y 62](#estudio-ordenamiento-cpp-l61)).
+4. Repartir: la cubeta lleva el **mismo número** que el valor, `(*(cubetas + v))->encolar(v);` ([líneas 63 a 66](#estudio-ordenamiento-cpp-l63)).
+5. `pos = 0`, el cursor de escritura ([línea 67](#estudio-ordenamiento-cpp-l67)).
+6. Recoger: `for` sobre las cubetas, `while` no esté vacía, desencolar hacia `*(a + pos)` y `pos++` ([líneas 68 a 72](#estudio-ordenamiento-cpp-l68)).
+7. Liberar: `delete` a cada cola y `delete[]` al arreglo de punteros ([líneas 73 a 75](#estudio-ordenamiento-cpp-l73)).
+
+</Esencial>
+
+<Critico>
+
+Un valor **fuera del rango** usa una cubeta que no existe: `*(cubetas + 10)` con 10 cubetas sale
+del arreglo de punteros. Sin **`pos++`**, todo se escribe en la celda 0. Las cubetas se recogen
+**de la 0 en adelante**. Y se libera como se creó: **`new` con `delete`, `new[]` con `delete[]`**.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+Con n números y k cubetas (k = `rango`):
+
+- **Tiempo O(n + k) en todos los casos:** cada número se encola y se desencola una vez, y cada una
+  de las k cubetas se crea, se mira y se libera una vez. No hay comparaciones entre valores.
+- **Estable:** las cubetas son colas y los iguales salen en el orden en que entraron.
+- **Memoria extra O(n + k):** las k colas y un nodo por número mientras está repartido.
+
+</Esencial>
+
+### Las cubetas son colas: Cola y Nodo
+
+<Esencial>
+
+Cada cubeta es una `Cola` con nodos, la cola dinámica de 1.5 con lo justo: `encolar` engancha un
+`Nodo` detrás de `fin` y `desencolar` saca el del frente. Una diferencia: aquí `desencolar` **devuelve
+el dato**, `int desencolar()`, y solo se llama si la cola no está vacía; por eso siempre va dentro de
+`while (!(*(cubetas + k))->estaVacia())`. Es la cola la que hace estable al método: lo que entra
+primero sale primero.
+
+</Esencial>
+
+Aquí tienes el ejercicio completo para copiarlo o descargarlo: `Ordenamiento`, `Cola`, `Nodo` y un
+`main.cpp` con un menú para elegir uno de los seis algoritmos, leer la lista con sus topes (los
+mismos del bloque vivo) y mostrarla antes y después. El núcleo de examen es la clase `Ordenamiento`.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-1-ordenacion-interna/ordenamiento" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-1-ordenacion-interna/ordenamiento" />
+
+<Esencial>
+
+**Lo que el diagrama no dibuja: `Ordenamiento` usa `Cola`.** El diagrama muestra la composición de
+`Cola` con sus nodos (`frente`) y sus asociaciones, pero ninguna línea une `Ordenamiento` con `Cola`.
+No es que no se usen: `distribucion` y `radix` crean colas, las llenan y las liberan. Esa relación
+es una <Clave significa="Una relación de uso: una clase necesita a otra para trabajar, sin guardarla en un atributo. En UML, línea discontinua con flecha hacia la clase usada.">dependencia</Clave>, y es **interna**: `Cola` solo aparece en variables locales de dos
+métodos del `.cpp`, nunca en un atributo ni en una firma del `.h`. Por eso `Ordenamiento.h` ni
+siquiera incluye `Cola.h`: lo incluye `Ordenamiento.cpp`.
+
+Los diagramas de este cuaderno dibujan solo lo que se lee en los `.h` (atributos, parámetros y
+retornos), y una dependencia que vive dentro de un método no se ve ahí. En UML sí es una
+dependencia válida: si en el examen te piden las dependencias de uso, dibújala con línea discontinua
+y flecha de `Ordenamiento` hacia `Cola`.
+
+</Esencial>
+
+## 2.1.6 Ordenación por radix
+
+### La idea: distribución repetida por dígitos
+
+<Esencial>
+
+**La frase:** distribución repetida: un reparto por cada dígito, de las unidades hacia la
+izquierda.
+
+Es la distribución hecha una vez por cada <Clave significa="Una cifra del número en una posición: las unidades, las decenas, las centenas. Se saca con (x / exp) % 10.">dígito</Clave>, siempre con 10 cubetas (del 0 al
+9). Primero se reparte por las unidades y se recoge; después por las decenas y se recoge; después
+por las centenas, y así hasta el dígito más alto del mayor. Como cada pasada es estable, lo que
+ordenó la pasada anterior se respeta entre los que empatan en el dígito nuevo: al terminar el dígito
+más alto, todo queda en orden.
+
+</Esencial>
+
+<Formula
+  descripcion="El dígito de x en la posición exp, que vale 1, 10, 100 y así: x dividido entre exp, y de eso, el resto de dividir entre 10."
+  esencial
+>
+  dígito = (x / exp) % 10, con exp = 1, 10, 100…
+</Formula>
+
+<Esencial>
+
+Dividir entre `exp` corre el número hacia la derecha y `% 10` se queda con la última cifra: con 802
+y exp = 10, 802 / 10 = 80 y 80 % 10 = 0. Las pasadas son tantas como dígitos tiene el **mayor**:
+802 tiene 3, así que exp vale 1, 10 y 100 (si todos son 0, ninguna). Radix solo sirve con **enteros mayores o iguales que
+0**: con un negativo, el dígito sale negativo y la cubeta no existe.
+
+</Esencial>
+
+En el bloque vivo, el dígito que se mira en cada número va subrayado, completado con ceros a la
+izquierda (002, 045). Con el «Ejemplo de clase», 170 45 75 90 802 24 2 66, son tres pasadas.
+
+<Cubetas titulo="Radix: unidades, decenas y centenas" algoritmo="radix" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado y `mayor = *a`; un `for` busca el mayor, que dice cuántas pasadas hacer ([líneas 78 a 81](#estudio-ordenamiento-cpp-l78)).
+2. Crea las 10 colas, una por dígito: `Cola* cubetas[10];` y `*(cubetas + k) = new Cola();` ([líneas 82 a 84](#estudio-ordenamiento-cpp-l82)).
+3. El `for` de `exp`: empieza en 1 y se multiplica por 10 mientras `mayor / exp > 0` ([línea 85](#estudio-ordenamiento-cpp-l85)).
+4. Repartir por dígito: `d = (*(a + i) / exp) % 10` y encolar el número en la cubeta `d` ([líneas 86 a 89](#estudio-ordenamiento-cpp-l86)).
+5. Recoger igual que en distribución: `pos = 0`, `for` de `k`, `while` no esté vacía, desencolar y `pos++` ([líneas 90 a 95](#estudio-ordenamiento-cpp-l90)).
+6. Al final, `delete` a cada cola ([líneas 97 y 98](#estudio-ordenamiento-cpp-l97)).
+
+</Esencial>
+
+<Critico>
+
+Se empieza por las **unidades**, nunca por el dígito de la izquierda. El dígito se saca **dividiendo
+entre `exp`** antes del `% 10`. La condición es **`mayor / exp > 0`**: con `mayor > 0` nunca cambia y
+el `for` no termina. Y cada cubeta se **vacía entera** al recoger.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+Con n números y d dígitos en el mayor:
+
+- **Tiempo O(d · (n + 10)) en todos los casos:** d pasadas, y en cada una se reparten los n números
+  y se recorren las 10 cubetas. Sin comparaciones entre valores.
+- **Estable**, como la distribución: por eso funciona empezar por las unidades.
+- **Memoria extra O(n + 10):** las 10 colas y un nodo por número repartido. El arreglo de 10
+  punteros va en la pila: su tamaño es fijo.
+
+</Esencial>
+
+### Los seis con la misma entrada
+
+<Esencial>
+
+La tabla corre los seis métodos sobre el mismo arreglo, 7 3 9 0 5 3 8 1 9 2, el «Ejemplo de clase»
+de la distribución: diez números de 0 a 9, para que también entre la distribución con 10 cubetas. «Pasos» son los del bloque vivo con esa
+entrada: cada paso es una línea del método que corre. Los seis terminan en 0 1 2 3 3 5 7 8 9 9.
+
+</Esencial>
+
+<Figura pie="Los seis con 7 3 9 0 5 3 8 1 9 2 (n = 10): pasos del bloque vivo y tiempo en el mejor y el peor caso (quicksort: O(n log n) en promedio); k = rango, d = dígitos del mayor." esencial>
+
+| Método       | Pasos | Tiempo (mejor · peor)   | Estable | Memoria extra               |
+| ------------ | ----- | ----------------------- | ------- | --------------------------- |
+| Intercambio  | 116   | O(n²) siempre           | No      | O(1)                        |
+| Burbuja      | 156   | O(n) · O(n²)            | Sí      | O(1)                        |
+| Quicksort    | 160   | O(n log n) · O(n²)      | No      | O(log n) de pila; O(n) peor |
+| Shellsort    | 145   | O(n log n) · O(n²)      | No      | O(1)                        |
+| Distribución | 55    | O(n + k) siempre        | Sí      | O(n + k)                    |
+| Radix        | 56    | O(d · (n + 10)) siempre | Sí      | O(n + 10)                   |
+
+</Figura>
+
+<Esencial>
+
+Cómo leerla:
+
+- **Los que reparten dan menos de la mitad de pasos** (55 y 56 contra 116 a 160): no comparan
+  pares, cada número se reparte y se recoge una vez.
+- **Con valores de un solo dígito, radix es una distribución:** hace una sola pasada, con exp = 1.
+- **Intercambio y burbuja comparan casi lo mismo** con esta entrada (45 y 44 veces), pero burbuja
+  intercambia más (23 contra 20): con datos desordenados, la bandera no la salva.
+- **Los pasos no son el costo:** con 10 números, quicksort da más pasos que intercambio. Su ventaja
+  es cómo crecen: con n grande, n log n queda muy por debajo de n².
+
+</Esencial>
+
+<Esencial>
+
+**¿Cuál uso?** Con pocos datos o para escribirlo rápido a mano, intercambio o burbuja (burbuja, si
+vienen casi ordenados o importa que sea estable). Con muchos datos, quicksort, o shellsort si no
+quieres recursión. Si son enteros de un rango pequeño y conocido, distribución; si son enteros no
+negativos con pocos dígitos, radix.
+
+</Esencial>

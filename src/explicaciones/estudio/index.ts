@@ -23,6 +23,7 @@ import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
 import { ESTUDIO_NODO_MAIN } from './nodo-main.ts';
 import { ESTUDIO_NODO_UML } from './nodo-uml.ts';
+import { ESTUDIO_ORDENAMIENTO_CPP } from './ordenamiento-cpp.ts';
 import { ESTUDIO_PARENTESIS_CPP } from './parentesis-cpp.ts';
 import { ESTUDIO_PILA_DINAMICA_CPP } from './pila-dinamica-cpp.ts';
 import { ESTUDIO_PILA_ESTATICA_CPP } from './pila-estatica-cpp.ts';
@@ -57,6 +58,7 @@ export const ESTUDIOS = {
   'cola-dinamica-cpp': ESTUDIO_COLA_DINAMICA_CPP,
   'bicola-cpp': ESTUDIO_BICOLA_CPP,
   'cola-prioridad-cpp': ESTUDIO_COLA_PRIORIDAD_CPP,
+  'ordenamiento-cpp': ESTUDIO_ORDENAMIENTO_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;
