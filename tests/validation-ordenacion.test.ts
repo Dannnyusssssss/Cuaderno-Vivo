@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { TOPES_BUSQUEDA } from '../src/engines/busqueda.ts';
 import { TOPES_CUBETAS } from '../src/engines/cubetas.ts';
 import { TAMANOS_TABLA, TOPES_HASH } from '../src/engines/hash.ts';
+import { ALGORITMOS_MEZCLA, pasosMezcla, TOPES_MEZCLA } from '../src/engines/mezcla.ts';
 import { TOPES_BARRAS } from '../src/engines/ordenacion.ts';
 import {
   MAX_CARACTERES_ENTERO,
@@ -58,6 +59,48 @@ describe('listas con los topes de cada motor', () => {
     ['hash: 13 claves', '1 2 3 4 5 6 7 8 9 10 11 12 13', TOPES_HASH],
   ] as const)('rechaza %s', (_n, texto, topes) => {
     expect(validarListaEnteros(texto, topes).ok).toBe(false);
+  });
+});
+
+describe('mezcla (2.2): hasta 8 números de 0 a 99, el texto hasta el motor', () => {
+  it('los topes', () => {
+    expect(TOPES_MEZCLA).toEqual({ min: 0, max: 99, maxCantidad: 8, minCantidad: 1 });
+  });
+
+  it('acepta en el borde y lo validado corre en el motor', () => {
+    for (const texto of ['99 0 99 0 99 0 99 0', '12, 5, 33, 7, 19, 2, 45, 8', ' 7 ', '0']) {
+      const r = validarListaEnteros(texto, TOPES_MEZCLA);
+      expect(r.ok, texto).toBe(true);
+      if (r.ok)
+        for (const alg of ALGORITMOS_MEZCLA) expect(() => pasosMezcla(alg, r.valor)).not.toThrow();
+    }
+  });
+
+  it.each([
+    ['9 números', '1 2 3 4 5 6 7 8 9'],
+    ['un 100', '5 100'],
+    ['un negativo', '-1 5'],
+    ['vacío', ''],
+    ['solo separadores', ' , , '],
+    ['decimal', '2.5 3'],
+    ['notación científica', '1e2'],
+    ['hexadecimal', '0x1F'],
+    ['signo más', '+5'],
+    ['HTML', '<b>5</b>'],
+    ['comillas', '"5"'],
+    ['dígitos de ancho completo', '５ ６'],
+    ['carácter de control', '5' + String.fromCharCode(0)],
+    ['marca de dirección', String.fromCharCode(0x202e) + '5 6'],
+    ['texto gigante', '9 '.repeat(100_000)],
+    ['NaN', 'NaN'],
+    ['número en vez de texto', 5],
+    ['lista en vez de texto', [1, 2]],
+    ['null', null],
+    ['objeto', { toString: () => '1 2' }],
+  ])('rechaza %s', (_n, entrada) => {
+    const r = validarListaEnteros(entrada, TOPES_MEZCLA);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.length).toBeLessThan(120);
   });
 });
 

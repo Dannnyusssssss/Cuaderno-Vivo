@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, búsqueda y tabla hash), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -202,11 +202,14 @@ flowchart LR
   controles que el árbol y Hanói. Lo escrito no se guarda ni va a la URL. Los tests incluyen
   entradas hostiles, un fuzz determinista que compara contra un evaluador de referencia y un tope
   de tiempo con las entradas más largas.
-- **Ordenación y búsqueda.** Cuatro motores puros generan todos los pasos de cada algoritmo, con el
+- **Ordenación y búsqueda.** Cinco motores puros generan todos los pasos de cada algoritmo, con el
   estado entero en cada uno: `src/engines/ordenacion.ts` (intercambio, burbuja, quicksort y
   shellsort: el arreglo, la línea del programa por su nombre, qué se compara, qué se movió, qué ya
   quedó fijo, los marcadores, las variables, y el tramo y el pivote o el salto y el hueco),
   `src/engines/cubetas.ts` (distribución y radix, con las diez cubetas como colas),
+  `src/engines/mezcla.ts` (mezcla directa y natural con tres archivos, F, F1 y F2: cada cinta
+  partida en los tramos que el programa va a leer, la celda que se lee, la que se escribe y el
+  tramo abierto, y la pasada),
   `src/engines/busqueda.ts` (secuencial y binaria, con el estado de cada celda y los marcadores
   `izq`, `med` y `der`) y `src/engines/hash.ts` (encadenamiento y sondeo lineal: la tabla entera,
   la casilla del paso y dónde se encontró la clave). Cada motor exporta sus topes y sus ejemplos y
