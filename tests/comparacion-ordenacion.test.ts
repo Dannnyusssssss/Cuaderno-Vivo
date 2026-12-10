@@ -10,9 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { EJEMPLOS_CUBETAS, pasosCubetas, type PasoCubetas } from '../src/engines/cubetas.ts';
 import { pasosBarras, type PasoBarras } from '../src/engines/ordenacion.ts';
 
-// La unidad todavía no se publica: el borrador vive en src/dev/ hasta B3. Al
-// publicarla, esta ruta pasa a src/content/unidades/estructura-de-datos/.
-const ARCHIVO = 'src/dev/unidad-2-1.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/2-1-ordenacion-interna.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 /** El texto con cada grupo de espacios y saltos como un espacio: reajustar líneas no rompe nada. */
 const PLANO = MDX.replace(/\s+/g, ' ');

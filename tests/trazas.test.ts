@@ -31,6 +31,7 @@ import {
 } from '../src/engines/trazas/index.ts';
 import { fichasTraza, revisarTraza, sinNullFinal } from '../src/lib/practica.ts';
 import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
+import type { DefinicionTrazaOrdenacion } from '../src/engines/trazas/ordenacion.ts';
 
 describe('fichasTraza y revisarTraza', () => {
   it.each([
@@ -157,8 +158,11 @@ describe('respuestas calculadas por el motor', () => {
       'cola-estatica': LINEAS_COLA_CIRCULAR,
       'cola-prioridad': LINEAS_COLA_PRIORIDAD,
     };
-    // Las trazas de expresión no tienen escenario de memoria (tests/trazas-expresion.test.ts).
-    const todas: [string, DefinicionTraza | DefinicionTrazaExpresion][] = Object.entries(TRAZAS);
+    // Las trazas de expresión y de ordenación no tienen escenario de memoria (tienen sus tests).
+    const todas: [
+      string,
+      DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion,
+    ][] = Object.entries(TRAZAS);
     const deMemoria = todas.filter((e): e is [string, DefinicionTraza] => 'escenario' in e[1]);
     expect(deMemoria.length).toBeGreaterThanOrEqual(8);
     for (const [id, def] of deMemoria) {

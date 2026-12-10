@@ -378,7 +378,7 @@ describe('trazas de expresión registradas', () => {
   it('cada pregunta de pila de una prefija avisa en la pista que los paréntesis se leen cambiados', () => {
     let vistas = 0;
     for (const def of Object.values(TRAZAS)) {
-      if ('escenario' in def) continue;
+      if ('escenario' in def || 'algoritmo' in def) continue;
       for (const p of def.preguntas) {
         if (p.consulta.tarea === 'prefija' && 'simbolo' in p.consulta) {
           vistas += 1;

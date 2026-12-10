@@ -161,7 +161,7 @@ export const ESTUDIO_ORDENAMIENTO_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'metodo',
       corta:
-        'Ordena solo el tramo de `izq` a `der`. `main` la llama con `quicksort(a, 0, n - 1)` y ella se llama a sí misma con cada lado.',
+        'Ordena solo el tramo de `izq` a `der`: las posiciones de su primera y de su última celda, no un tamaño. Se llama a sí misma con cada lado.',
     },
     {
       lineas: [{ n: 29, texto: '    int i = izq, j = der;' }],

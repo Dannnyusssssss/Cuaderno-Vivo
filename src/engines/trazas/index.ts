@@ -24,6 +24,7 @@ import {
 } from '../memoria.ts';
 import { recorrerExpresion, type Tarea } from '../expresiones.ts';
 import { fichasExpresion, fichasTraza, PILA_VACIA, sinNullFinal } from '../../lib/practica.ts';
+import { prepararDefinicionOrdenacion, type DefinicionTrazaOrdenacion } from './ordenacion.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -909,7 +910,132 @@ export const TRAZAS = {
       },
     ],
   },
-} as const satisfies Record<string, DefinicionTraza | DefinicionTrazaExpresion>;
+  'burbuja-pasadas': {
+    titulo: 'Traza a mano: burbuja con 5 3 8 1 9 2, pasada por pasada',
+    algoritmo: 'burbuja',
+    entrada: [5, 3, 8, 1, 9, 2],
+    guia: {
+      anotar: [
+        'Una fila por pasada con los 6 valores y, al lado, p y cambio.',
+        'Junto a cada fila, cuántas comparaciones hace esa pasada: n - 1 - p.',
+      ],
+      marcar: [
+        'Encierra los dos vecinos que se comparan y une con una flecha los que se cambian.',
+        'Al terminar cada pasada, subraya los que ya quedaron fijos al final.',
+      ],
+      comprobaciones: [
+        'Después de la pasada 1, el mayor (el 9) está en la última posición.',
+        'Cada pasada fija uno más al final: tras la pasada k, los k mayores están en su sitio.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 17,
+        vez: 2,
+        consulta: { tipo: 'arreglo' },
+        pista:
+          'La vez 2 de cambio = false es el comienzo de la pasada 2: la primera ya terminó. En ella se compararon los 5 pares de vecinos y el 9 empujó hasta el final.',
+        errores: [
+          {
+            respuesta: '3 5 8 1 9 2',
+            significa:
+              'Solo cambiaste el primer par. La pasada compara todos los vecinos hasta el final: también se cambian el 8 con el 1 y el 9 con el 2.',
+          },
+          {
+            respuesta: '1 5 8 3 9 2',
+            significa:
+              'Eso es intercambio: lleva el menor a la posición 0. Burbuja compara vecinos, y en cada pasada sube el mayor al final.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 17,
+        vez: 3,
+        consulta: { tipo: 'arreglo' },
+        pista:
+          'Es lo que dejó la pasada 2: el 9 ya no se toca (j < n - 1 - p) y el 8 sube hasta la penúltima posición. Los demás vecinos se acomodan de a pares.',
+        errores: [
+          {
+            respuesta: '1 3 2 5 8 9',
+            significa:
+              'Ese es el arreglo tras la pasada 3. La vez 3 de esta línea es el comienzo de la tercera pasada: van dos hechas.',
+          },
+        ],
+      },
+    ],
+  },
+  'radix-pasadas': {
+    titulo: 'Traza a mano: radix con 170 45 75 90 802 24 2 66',
+    algoritmo: 'radix',
+    entrada: [170, 45, 75, 90, 802, 24, 2, 66],
+    guia: {
+      anotar: [
+        'Los 8 números completados con ceros: 170, 045, 075, 090, 802, 024, 002 y 066.',
+        'Una tabla de cubetas del 0 al 9 por pasada y, debajo, el arreglo recogido.',
+      ],
+      marcar: [
+        'Subraya el dígito de la pasada en cada número antes de repartir.',
+        'Escribe cada número en su cubeta a la derecha del anterior: el frente queda a la izquierda.',
+      ],
+      comprobaciones: [
+        'Después de cada pasada, el arreglo queda ordenado por los dígitos ya vistos.',
+        'Son tantas pasadas como dígitos tiene el mayor: 802 tiene 3.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 85,
+        vez: 2,
+        consulta: { tipo: 'arreglo' },
+        pista:
+          'La vez 2 del for de exp es el comienzo de la pasada de las decenas: ya se repartió y se recogió por las unidades. Cubeta 0: 170 y 90; 2: 802 y 2; 4: 24; 5: 45 y 75; 6: 66.',
+        errores: [
+          {
+            respuesta: '90 170 2 802 24 75 45 66',
+            significa:
+              'Sacaste cada cubeta como una pila. Es una cola: sale primero el que entró primero, el 170 antes que el 90.',
+          },
+          {
+            respuesta: '2 24 45 66 75 90 170 802',
+            significa:
+              'Ese es el resultado final, después de las tres pasadas. La pregunta es tras la primera, la de las unidades.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 85,
+        vez: 3,
+        consulta: { tipo: 'arreglo' },
+        pista:
+          'Decenas: 802 y 2 tienen un 0 (002), 24 un 2, 45 un 4, 66 un 6, 170 y 75 un 7, y 90 un 9. Los empates salen en el orden de la pasada anterior: 802 antes que 2 y 170 antes que 75.',
+        errores: [
+          {
+            respuesta: '2 802 24 45 66 75 170 90',
+            significa:
+              'Ordenaste los empates por su valor. Radix no compara: en cada cubeta salen en el orden en que quedaron en la pasada anterior.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 85,
+        vez: 4,
+        consulta: { tipo: 'valor', variable: 'exp' },
+        pista:
+          'Tras la pasada de las centenas, exp *= 10 lo deja en 1000; 802 / 1000 es 0, la condición falla y el for termina. Fueron 3 pasadas, una por dígito de 802.',
+        errores: [
+          {
+            respuesta: '100',
+            significa:
+              'Ese es el exp de la última pasada. Después se multiplica por 10, y es ese 1000 el que hace fallar la condición.',
+          },
+        ],
+      },
+    ],
+  },
+} as const satisfies Record<
+  string,
+  DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion
+>;
 
 export type IdTraza = keyof typeof TRAZAS;
 
@@ -1192,7 +1318,8 @@ export interface TrazaPreparada {
 
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
-  const def: DefinicionTraza | DefinicionTrazaExpresion = TRAZAS[id];
+  const def: DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion = TRAZAS[id];
+  if ('algoritmo' in def) return prepararDefinicionOrdenacion(def, id);
   return 'escenario' in def ? prepararDefinicion(def, id) : prepararDefinicionExpresion(def, id);
 }
 

@@ -49,6 +49,185 @@ papel:
   - 'Radix: una tabla de 10 cajas (0 a 9) por cada pasada. Al lado de cada número escribe el dígito que estás mirando y, debajo de la pasada, el arreglo recogido.'
   - 'En radix, completa con ceros a la izquierda hasta los dígitos del mayor: con 802, escribe 045 y 002. Así ves el dígito de cada pasada y cuántas pasadas faltan.'
   - 'Antes de entregar, prueba tu función con 3 números, como 3 1 2: casi todos los errores de límites (n - 1, j + 1, i <= j, j >= salto) aparecen ahí.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/2-1-ordenacion-interna/ordenamiento
+      archivo: Ordenamiento.cpp
+      funcion: 'void Ordenamiento::quicksort(int* a, int izq, int der) {'
+      titulo: 'Partir y llamar dos veces'
+      consigna: 'Ordena el cuerpo de quicksort para que parta el tramo de izq a der alrededor del pivote del medio y ordene cada lado. Dos líneas no van: márcalas con «No va».'
+      juntar:
+        - [
+            'int i = izq, j = der;',
+            'int pivote = *(a + (izq + der) / 2);          // int pivote = a[(izq + der) / 2];',
+          ]
+      ordenDelCurso:
+        - antes: 'if (izq < j) quicksort(a, izq, j);'
+          despues: 'if (i < der) quicksort(a, i, der);'
+      distractores:
+        - codigo: 'int pivote = (izq + der) / 2;'
+          porque: 'Guarda la posición del medio, no su valor: después de un intercambio en esa celda, se compararía contra otro número. El pivote es el valor, *(a + (izq + der) / 2).'
+        - codigo: 'quicksort(a, izq, j);'
+          porque: 'La llamada sin su if también se hace con un lado vacío o de una celda: puede leer fuera del tramo y llamarse sin fin. Cada llamada va dentro de su if.'
+      explicacion: 'Primero los dos dedos y el valor del pivote, que no cambian de lugar. Después la partición, un do-while que se repite mientras los dedos no se crucen: adentro, los dos while, el if (i <= j) con el intercambio y el avance de los dedos. Al terminar, lo menor quedó de izq a j y lo mayor de i a der: dos llamadas, cada una con su if. Los dedos y el pivote van en un solo bloque porque su orden da igual; la izquierda antes que la derecha es el orden del curso: al revés también funciona, pero así hay una sola solución.'
+  huecos:
+    - {
+        ejercicio: estructura-de-datos/2-1-ordenacion-interna/ordenamiento,
+        archivo: Ordenamiento.cpp,
+      }
+  trazas: [burbuja-pasadas, radix-pasadas]
+  bugs:
+    - ejercicio: estructura-de-datos/2-1-ordenacion-interna/ordenamiento
+      archivo: Ordenamiento.cpp
+      desde: 67
+      hasta: 75
+      titulo: 'Los nueves que no vuelven'
+      pregunta: 'Este tramo es de distribucion, con rango 10. Con 7 3 9 0 5 3 8 1 9 2 escribe 0 1 2 3 3 5 7 8 9 2: las dos últimas celdas no cambian. Con 4 2 2 8 3 3 1 sale bien. ¿Qué línea falla?'
+      causa: 'El for de recoger para en la cubeta rango - 2: la del 9 nunca se vacía. Sus dos 9 no vuelven al arreglo, pos termina en 8 y las dos últimas celdas conservan lo que tenían, el 9 y el 2 de la entrada. Sin ningún 9, no se nota. Se recogen todas: k < rango.'
+      lineas:
+        - linea: 67
+          que: 'pos empieza en 0: la primera celda que se va a escribir. Es correcta.'
+        - linea: 69
+          que: 'Sigue mientras la cubeta k tenga algún número. Es correcta.'
+        - linea: 70
+          que: 'Saca el del frente de la cubeta k y lo escribe en la celda pos. Es correcta.'
+        - linea: 71
+          que: 'El cursor pasa a la celda siguiente. Es correcta.'
+        - linea: 73
+          que: 'Recorre las cubetas para liberarlas. Es correcta.'
+        - linea: 74
+          que: 'Libera cada cola, que se creó con new. Es correcta.'
+        - linea: 75
+          que: 'Libera el arreglo de punteros, que se creó con new[]. Es correcta.'
+    - ejercicio: estructura-de-datos/2-1-ordenacion-interna/ordenamiento
+      archivo: main.cpp
+      desde: 90
+      hasta: 98
+      titulo: 'A veces, un número de más'
+      pregunta: 'Este tramo es de ordenar. Con quicksort y 5 3 8 1 9 2, a veces escribe 1 2 3 5 8 9 y a veces un número que nadie escribió, como -70398112 1 2 3 5 8: falta el 9. ¿Qué línea falla?'
+      causa: 'quicksort recibe los límites del tramo, no el tamaño: der es la última posición, n - 1. Con n, j empieza en a[n], una celda fuera del arreglo; si lo que hay ahí no es mayor que el pivote, se intercambia: entra basura y sale uno de tus números. Es comportamiento indefinido: por eso a veces sale bien.'
+      lineas:
+        - linea: 90
+          que: 'La opción 2 es burbuja. Es correcta.'
+        - linea: 91
+          que: 'burbuja recibe el arreglo y su tamaño, n. Es correcta.'
+        - linea: 92
+          que: 'Sale del switch. Es correcta.'
+        - linea: 93
+          que: 'La opción 3 es quicksort. Es correcta.'
+        - linea: 95
+          que: 'Sale del switch. Es correcta.'
+        - linea: 96
+          que: 'La opción 4 es shellsort. Es correcta.'
+        - linea: 97
+          que: 'shellsort recibe el arreglo y su tamaño, n. Es correcta.'
+        - linea: 98
+          que: 'Sale del switch. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/2-1-ordenacion-interna/ordenamiento
+    pistas:
+      papel: 'Antes de escribir, ordena a mano 3 1 2 con cada método: una fila por vuelta de i, por pasada o por salto; en quicksort, el árbol de llamadas; en distribución y radix, las cajas. El main solo elige, lee y muestra: escribe primero la clase.'
+      memoria: 'Los seis ordenan el arreglo que les pasa main, sin copiarlo. Distribución crea con new[] el arreglo de punteros y una Cola con new por cubeta; radix, 10 colas en un arreglo de la pila. Al final, delete a cada cola y, en distribución, delete[] al arreglo.'
+      estructura: 'Cada método es su receta: dos for e if con > (intercambio); bandera y j < n - 1 - p (burbuja); dedos, do-while, if (i <= j) y dos if con recursión (quicksort); salto, temp y while (j >= salto && …) (shellsort); repartir, recoger con pos y liberar (cubetas).'
+quiz:
+  - pregunta: 'Intercambio recibe 5 números. ¿Cuántas comparaciones hace, venga como venga el arreglo?'
+    opciones: ['10', '4', '25', 'Depende de cuántos haya que cambiar']
+    correcta: 0
+    explicacion: 'Compara siempre lo mismo: 4 en la vuelta de i = 0, 3 en la siguiente, después 2 y 1. Son n(n - 1) / 2 = 10, aunque el arreglo ya esté ordenado: por eso es O(n²) en todos los casos. Lo que depende de los datos es cuántos intercambios hace, no cuántas comparaciones.'
+  - pregunta: 'Burbuja, con la bandera cambio, recibe 1 2 3 4 5. ¿Cuántas pasadas hace?'
+    opciones: ['4', '1', '5', 'Ninguna: no entra al for']
+    correcta: 1
+    explicacion: 'Entra a la primera pasada porque cambio empieza en true. En esa pasada baja cambio a false, compara los 4 pares y no cambia nada: el for se detiene. Es el mejor caso, O(n). Sin la bandera haría las 4 pasadas.'
+  - pregunta: 'En quicksort, ¿por qué se guarda int pivote = *(a + (izq + der) / 2) y no la posición del medio?'
+    opciones:
+      [
+        'Porque leer un int es más rápido que calcular una posición',
+        'Porque la posición del medio puede salir negativa',
+        'Porque los intercambios pueden mover esa celda y se compararía contra otro número',
+        'Porque así quicksort queda estable',
+      ]
+    correcta: 2
+    explicacion: 'Durante la partición, la celda del medio puede intercambiarse: si se guardara su posición, los while comparan contra el número que llegó ahí. Guardar el valor fija la referencia. La posición nunca es negativa (izq y der están en el arreglo) y quicksort no es estable igual.'
+  - pregunta: 'Shellsort recibe 8 números. ¿Qué saltos usa, en orden?'
+    opciones: ['8, 4, 2 y 1', '4, 2 y 1', '4 y 2', '2 y 1']
+    correcta: 1
+    explicacion: 'Empieza en n / 2 = 4 y se parte a la mitad mientras sea mayor que 0: 4, 2 y 1. El último salto siempre es 1, una inserción normal; sin él el arreglo podría quedar desordenado.'
+  - pregunta: '¿Cuál de estos métodos es estable?'
+    opciones: ['Quicksort', 'Shellsort', 'Intercambio', 'Radix']
+    correcta: 3
+    explicacion: 'Radix reparte en colas: entre iguales, sale primero el que entró primero, y cada pasada respeta el orden de la anterior. Quicksort, shellsort e intercambio pueden hacer saltar un valor por encima de otro igual: con 3 3′ 1, quicksort termina en 1 3′ 3.'
+  - pregunta: 'La distribución, con rango 10, recibe un 10. ¿Qué pasa?'
+    opciones:
+      [
+        'Lo pone en la cubeta 9, la última',
+        'Lo descarta y sigue con el resto',
+        'Crea una cubeta nueva para él',
+        'Usa *(cubetas + 10), fuera del arreglo de punteros: comportamiento indefinido',
+      ]
+    correcta: 3
+    explicacion: 'La cubeta es el propio valor, y con rango 10 hay cubetas de la 0 a la 9. Nada comprueba el rango dentro de distribucion: se lee un puntero fuera del arreglo y se llama a encolar sobre él. Por eso el main solo acepta valores de 0 a 9.'
+  - pregunta: 'En radix, ¿qué dígito da (x / exp) % 10 con x = 802 y exp = 100?'
+    opciones: ['2', '0', '8', '80']
+    correcta: 2
+    explicacion: '802 / 100 = 8 (división entera) y 8 % 10 = 8: el dígito de las centenas. Con exp = 1 sale 2, las unidades; con exp = 10, 802 / 10 = 80 y 80 % 10 = 0, las decenas.'
+  - pregunta: '¿Por qué radix reparte primero por las unidades y no por el dígito de la izquierda?'
+    opciones:
+      [
+        'Porque cada pasada es estable: entre los que empatan en un dígito, respeta el orden de las pasadas anteriores',
+        'Porque las unidades son más fáciles de calcular',
+        'Porque así hace menos pasadas',
+        'Da igual: empezando por la izquierda sale lo mismo',
+      ]
+    correcta: 0
+    explicacion: 'La última pasada, la del dígito más alto, decide el orden; entre los que empatan en ese dígito, manda el orden que dejaron las pasadas anteriores, por los dígitos más bajos. Empezando por la izquierda, la última pasada (unidades) desarmaría el orden de las centenas. Las pasadas son las mismas en los dos casos.'
+  - pregunta: '¿Cuándo es O(n²) el quicksort de la unidad?'
+    opciones:
+      [
+        'Nunca: es O(n log n) en todos los casos',
+        'Cuando el pivote cae siempre en un extremo y cada partición deja un lado vacío',
+        'Cuando el arreglo ya está ordenado',
+        'Cuando todos los valores son iguales',
+      ]
+    correcta: 1
+    explicacion: 'Si el pivote es siempre el menor o el mayor del tramo, cada llamada quita un solo elemento: n niveles de llamadas. Con el pivote del medio, un arreglo ordenado tiene su mediana en el medio, y con todos iguales los dedos se cruzan en la mitad: los dos casos parten bien.'
+recordar:
+  - 'Intercambio: i fija una posición y j visita a todos los de su derecha, desde i + 1. Siempre n(n - 1) / 2 comparaciones: O(n²) en todos los casos.'
+  - 'Burbuja: compara vecinos con j < n - 1 - p, y la bandera cambio la deja parar: O(n) con el arreglo ya ordenado, O(n²) en el peor caso. Es estable.'
+  - 'Quicksort: el valor del pivote del medio; i salta menores y j mayores; if (i <= j) intercambia y avanza; dos llamadas recursivas, cada una con su if.'
+  - 'Quicksort es O(n log n) en promedio y O(n²) en el peor caso, cuando el pivote cae siempre en un extremo; su pila de llamadas es O(log n) en promedio.'
+  - 'Shellsort: inserción con saltos n / 2, n / 4… hasta 1; el while pregunta primero j >= salto y, al salir, suelta temp en el hueco.'
+  - 'Distribución: una cola por valor posible, con el rango conocido; repartir, recoger de la cubeta 0 en adelante y liberar. O(n + k), estable, memoria O(n + k).'
+  - 'Radix: distribución repetida por dígito, de las unidades hacia la izquierda, con (x / exp) % 10; tantas pasadas como dígitos tiene el mayor; solo enteros ≥ 0.'
+  - 'Estables: burbuja, distribución y radix. No estables: intercambio, quicksort y shellsort.'
+  - 'new con delete y new[] con delete[]: en distribución, cada Cola con delete y el arreglo de punteros con delete[].'
+  - 'Ordenamiento usa Cola solo dentro de distribucion y radix: es una dependencia interna, que el diagrama del curso no dibuja; en UML, línea discontinua hacia Cola.'
+tarjetas:
+  - pregunta: '¿Dónde arranca j en intercambio, y por qué?'
+    respuesta: 'En i + 1: solo visita a los que están a la derecha de i. Con j = 0 vuelve a pasar por las posiciones ya fijas y las desarma.'
+  - pregunta: '¿Qué hace la bandera cambio en burbuja?'
+    respuesta: 'Baja a false al empezar cada pasada y sube a true si hubo un intercambio. Si una pasada termina en false, el arreglo ya está ordenado y el for se detiene: con el arreglo ordenado, O(n).'
+  - pregunta: '¿Por qué el for de vecinos de burbuja es j < n - 1 - p?'
+    respuesta: 'El - 1 porque compara a[j] con a[j + 1]: con j en n - 1 leería fuera. El - p porque, tras p pasadas, los p mayores ya están al final y no hace falta mirarlos.'
+  - pregunta: 'En quicksort, ¿qué se guarda del pivote?'
+    respuesta: 'Su valor, int pivote = *(a + (izq + der) / 2), antes de mover nada. La celda del medio puede cambiar en un intercambio; su valor no.'
+  - pregunta: 'En quicksort, ¿por qué if (i <= j) y no if (i < j)?'
+    respuesta: 'Con los dedos en la misma celda, el if tiene que entrar para que i++ y j-- los crucen. Con <, no avanzan y el do-while repite la misma vuelta para siempre.'
+  - pregunta: '¿Qué complejidad tiene quicksort en promedio y en el peor caso?'
+    respuesta: 'O(n log n) en promedio y en el mejor caso; O(n²) en el peor, cuando el pivote cae siempre en un extremo y cada partición deja un lado vacío.'
+  - pregunta: '¿Qué saltos usa shellsort con n = 10?'
+    respuesta: '5, 2 y 1: empieza en n / 2 y se parte a la mitad con división entera hasta 1. El salto 1 es una inserción normal sobre un arreglo casi ordenado.'
+  - pregunta: 'En shellsort, ¿por qué el while pregunta primero j >= salto?'
+    respuesta: 'Porque el && se detiene en el primer false: si j < salto, ya no lee *(a + j - salto), que estaría antes del arreglo.'
+  - pregunta: '¿Qué necesita la distribución para funcionar?'
+    respuesta: 'Conocer el rango: valores de 0 a rango - 1, una cubeta (una cola) por valor posible. Un valor fuera del rango usa una cubeta que no existe.'
+  - pregunta: '¿Cómo se saca un dígito en radix?'
+    respuesta: '(x / exp) % 10, con exp = 1, 10, 100…: dividir corre el número a la derecha y % 10 se queda con la última cifra. Con 802 y exp = 10, 80 % 10 = 0.'
+  - pregunta: '¿Cuántas pasadas hace radix con 170 45 802 2?'
+    respuesta: 'Tres, una por dígito de 802, el mayor: exp vale 1, 10 y 100. Con exp = 1000, 802 / 1000 es 0 y el for termina.'
+  - pregunta: '¿Qué es un algoritmo estable? Da uno que no lo sea.'
+    respuesta: 'El que deja los iguales en el orden en que estaban. Quicksort no lo es: con 3 3′ 1, el primer 3 se cambia con el 1 y termina 1 3′ 3.'
+  - pregunta: '¿Por qué el diagrama de clases de la unidad no une Ordenamiento con Cola?'
+    respuesta: 'Porque Cola solo aparece dentro de distribucion y radix, como variables locales: no está en ningún atributo ni firma del .h. Es una dependencia interna; en UML se dibuja discontinua, con flecha hacia Cola.'
 ---
 
 ## 2.1.1 Intercambio
@@ -558,3 +737,5 @@ quieres recursión. Si son enteros de un rango pequeño y conocido, distribució
 negativos con pocos dígitos, radix.
 
 </Esencial>
+
+Practica este tema en Práctica: [Ordenamiento: los seis algoritmos de ordenación interna (examen)](#propuesto-estructura-de-datos-2-1-ordenacion-interna-ordenamiento).

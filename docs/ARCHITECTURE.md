@@ -299,7 +299,10 @@ flowchart LR
     de la línea N, ¿a qué apunta p?». La respuesta la calcula el motor de memoria en el build. Las
     trazas de expresión preguntan por la postfija, la prefija o el valor de una expresión, o por la
     pila después de leer un símbolo; su respuesta la calcula el motor de expresiones, y la
-    corrección compara los símbolos sin importar los espacios, las comas ni las mayúsculas. Cada
+    corrección compara los símbolos sin importar los espacios, las comas ni las mayúsculas. Las
+    trazas de ordenación (`src/engines/trazas/ordenacion.ts`) preguntan cómo queda el arreglo, o
+    cuánto vale una variable, después de una línea de `Ordenamiento.cpp`; la respuesta la calculan
+    los motores de ordenación y cubetas, y la línea sale del mismo mapa que usa el bloque vivo. Cada
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
   - **Encuentra el bug** (`EncuentraBug.astro`, campo `practica.bugs`, después de las trazas): un
@@ -369,9 +372,7 @@ flowchart LR
   definición (en una plantilla, las que van debajo de la clase en el `.h`).
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página, y `/unidad-2-1-previa`, la teoría de una unidad que todavía no se publica
-  (`src/dev/unidad-2-1.mdx`, con la práctica de relleno de la unidad de los tests); ninguna existe
-  en el build.
+  esta misma página; no existe en el build.
 
 ## Flujo del build
 
@@ -520,7 +521,8 @@ anterior en cada push y pull request.
   para «Encuentra el bug», agregar `<archivo>.bug` (el real con una línea cambiada y marcada con
   `⟦culpable⟧`) y nombrarlo en `practica.bugs` con el tramo y qué hace cada línea elegible.
 - **Una traza a mano:** agregarla a `src/engines/trazas/` sobre un escenario existente (o, si es de
-  expresión, con su tramo de código y la expresión), con su guía de papel y sus pistas; las
+  expresión, con su tramo de código y la expresión; si es de ordenación, con el algoritmo y la
+  lista), con su guía de papel y sus pistas; las
   respuestas las calcula el motor.
 - **Un componente para el MDX:** crearlo en `src/components/`, registrarlo en `src/config/mdx.ts`
   y en `src/components/mdx.ts`. Si no está en las dos listas, el build o los tipos fallan.
