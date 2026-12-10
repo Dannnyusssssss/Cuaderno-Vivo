@@ -5,11 +5,11 @@ titulo: Algoritmos de ordenación interna
 subtemas: ['2.1.1', '2.1.2', '2.1.3', '2.1.4', '2.1.5', '2.1.6']
 revisado: 2026-12-10
 prerrequisitos: ['0', '1.2', '1.5']
-frase: 'Ordenar es comparar y cambiar, o repartir y recoger: cuatro métodos comparan (vecinos, lejanos o contra un pivote) y dos reparten en colas sin comparar.'
+frase: 'Ordenar es comparar y cambiar, o repartir y recoger: cuatro métodos comparan (contra todos, vecinos, lejanos o contra un pivote) y dos reparten en colas sin comparar.'
 idea:
   - 'Idea central: ordenar es dejar el arreglo de menor a mayor. Intercambio, burbuja, quicksort y shellsort comparan valores y los cambian de lugar; distribución y radix no comparan: reparten en colas y recogen.'
   - 'Cómo lo ejecuta la computadora: cada método recibe la dirección de la primera celda, int* a, y ordena ese mismo arreglo con *(a + i); quicksort se llama a sí mismo y las cubetas son colas con nodos en el heap.'
-  - 'Cuándo usar cada uno: intercambio y burbuja, con pocos datos (burbuja también si vienen casi ordenados); quicksort y shellsort, con muchos; distribución y radix, con enteros de un rango conocido o de pocos dígitos.'
+  - 'Cuándo usar cada uno: intercambio y burbuja, con pocos datos (burbuja también si ya vienen ordenados); quicksort y shellsort, con muchos; distribución y radix, con enteros de un rango conocido o de pocos dígitos.'
   - 'Costo: intercambio es O(n²) siempre; burbuja, O(n) en el mejor caso y O(n²) en el peor; quicksort, O(n log n) en promedio y O(n²) en el peor; distribución, O(n + k), y radix, O(d · (n + 10)).'
   - 'Trampa principal: los límites. j = i + 1, j < n - 1 - p, i <= j, j >= salto antes del &&: un número mal y se lee fuera del arreglo, se deshace lo ordenado o el ciclo no termina.'
 sinChips: 'Son seis algoritmos con costos distintos: intercambio es O(n²) siempre, burbuja es O(n) en el mejor caso, quicksort es O(n log n) en promedio, y distribución y radix no comparan. La tabla de 2.1.6 los compara con la misma entrada, con su estabilidad y su memoria extra.'
@@ -25,7 +25,7 @@ trampas:
   - error: 'En quicksort, guardar la posición del pivote en vez de su valor.'
     explicacion: 'Síntoma: a veces ordena y a veces no, según los datos. Con int p = (izq + der) / 2 y comparaciones contra *(a + p), en cuanto un intercambio toca esa celda se compara contra otro número. Corrección: int pivote = *(a + (izq + der) / 2); se guarda el valor antes de mover nada.'
   - error: 'En quicksort, escribir if (i < j) en vez de if (i <= j), u olvidar i++ y j-- después del intercambio.'
-    explicacion: 'Síntoma: el programa se queda colgado, sobre todo con valores repetidos. Si los dedos quedan en la misma celda o sobre dos iguales al pivote y no avanzan, los while no los mueven y el do-while repite la misma vuelta para siempre. Corrección: if (i <= j) con i++ y j-- dentro.'
+    explicacion: 'Síntoma: el programa se queda colgado. Con if (i < j), cuando los dos dedos se detienen en la misma celda (la del pivote o una igual a él), no entran al if, no avanzan y el do-while repite la misma vuelta para siempre. Sin i++ y j--, basta con que los dos queden sobre valores iguales al pivote: se cambian entre sí y los while no los mueven. Corrección: if (i <= j) con i++ y j-- dentro.'
   - error: 'Decir que quicksort es O(n log n) en todos los casos (o que burbuja es O(n) sin la bandera).'
     explicacion: 'Síntoma: la respuesta teórica pierde puntos. Quicksort es O(n log n) en promedio y en el mejor caso, pero O(n²) en el peor, cuando el pivote cae siempre en un extremo y cada partición deja un lado vacío. Burbuja solo es O(n) en el mejor caso gracias a la bandera; sin ella, siempre hace n - 1 pasadas.'
   - error: 'En shellsort, escribir el && del while al revés: *(a + j - salto) > temp && j >= salto.'
@@ -41,7 +41,7 @@ trampas:
 papel:
   - 'Intercambio: el arreglo en una fila, con una flecha i y otra j encima. Escribe una fila nueva al terminar cada vuelta de i, no en cada intercambio, y encierra en un círculo las posiciones que ya quedaron fijas a la izquierda.'
   - 'Burbuja: una fila por pasada. Al terminar cada una, subraya los que quedaron fijos al final y anota si cambio quedó en true o en false: la pasada que termina en false es la última.'
-  - 'Cuenta las comparaciones de burbuja: la pasada 1 hace n - 1, la 2, n - 2, y así hasta 1. Sumadas dan n(n - 1) / 2, las mismas que intercambio.'
+  - 'Cuenta las comparaciones de burbuja: la pasada 1 hace n - 1, la 2, n - 2, y así hasta 1. Si hace todas las pasadas (el peor caso), sumadas dan n(n - 1) / 2, las mismas que intercambio.'
   - 'Quicksort: dibuja el árbol de llamadas; cada nodo es quicksort(izq, der) con su pivote. En el tramo, subraya el pivote, pon i debajo y j encima, y reescribe el tramo después de cada intercambio.'
   - 'Shellsort: escribe las posiciones 0 a n - 1 y marca los grupos de cada salto con un símbolo distinto (●, ○, ■, □). Haz una fila nueva al terminar cada salto.'
   - 'En shellsort, para cada i dibuja el hueco como un cuadro vacío y anota temp al costado; corre los mayores al hueco de salto en salto y al final escribe temp en el cuadro.'
@@ -224,7 +224,7 @@ tarjetas:
     respuesta: '(x / exp) % 10, con exp = 1, 10, 100…: dividir corre el número a la derecha y % 10 se queda con la última cifra. Con 802 y exp = 10, 80 % 10 = 0.'
   - pregunta: '¿Cuántas pasadas hace radix con 170 45 802 2?'
     respuesta: 'Tres, una por dígito de 802, el mayor: exp vale 1, 10 y 100. Con exp = 1000, 802 / 1000 es 0 y el for termina.'
-  - pregunta: '¿Qué es un algoritmo estable? Da uno que no lo sea.'
+  - pregunta: '¿Qué es un algoritmo estable? ¿Lo es quicksort? Pruébalo con 3 3′ 1.'
     respuesta: 'El que deja los iguales en el orden en que estaban. Quicksort no lo es: con 3 3′ 1, el primer 3 se cambia con el 1 y termina 1 3′ 3.'
   - pregunta: '¿Por qué el diagrama de clases de la unidad no une Ordenamiento con Cola?'
     respuesta: 'Porque Cola solo aparece dentro de distribucion y radix, como variables locales: no está en ningún atributo ni firma del .h. Es una dependencia interna; en UML se dibuja discontinua, con flecha hacia Cola.'
@@ -377,6 +377,9 @@ deja parar antes.
 
 - **Mejor caso, O(n):** con el arreglo ya ordenado, la primera pasada hace n - 1 comparaciones, no
   cambia nada y la bandera detiene el `for`. Sin bandera, haría todas las pasadas igual.
+- **«Casi ordenado» no siempre basta:** cada pasada lleva al mayor hasta el final, pero un menor
+  solo avanza un lugar hacia el inicio. Con 2 3 4 5 1, el 1 tarda 4 pasadas en llegar: hace las
+  n - 1.
 - **Peor caso, O(n²):** con el arreglo al revés, cada pasada cambia algo y se hacen las n - 1:
   n(n - 1) / 2 comparaciones, como intercambio, y un intercambio en cada una.
 - **Estable:** compara con `>` estricto, así que dos iguales vecinos nunca se cambian y ninguno
@@ -605,8 +608,9 @@ mismos del bloque vivo) y mostrarla antes y después. El núcleo de examen es la
 
 <Esencial>
 
-**Lo que el diagrama no dibuja: `Ordenamiento` usa `Cola`.** El diagrama muestra la composición de
-`Cola` con sus nodos (`frente`) y sus asociaciones, pero ninguna línea une `Ordenamiento` con `Cola`.
+**Lo que el diagrama no dibuja: `Ordenamiento` usa `Cola`.** En el diagrama de clases del
+ejercicio, `Cola` aparece unida a sus nodos (por `frente` y `fin`), pero ninguna línea une
+`Ordenamiento` con `Cola`.
 No es que no se usen: `distribucion` y `radix` crean colas, las llenan y las liberan. Esa relación
 es una <Clave significa="Una relación de uso: una clase necesita a otra para trabajar, sin guardarla en un atributo. En UML, línea discontinua con flecha hacia la clase usada.">dependencia</Clave>, y es **interna**: `Cola` solo aparece en variables locales de dos
 métodos del `.cpp`, nunca en un atributo ni en una firma del `.h`. Por eso `Ordenamiento.h` ni
@@ -732,8 +736,8 @@ Cómo leerla:
 <Esencial>
 
 **¿Cuál uso?** Con pocos datos o para escribirlo rápido a mano, intercambio o burbuja (burbuja, si
-vienen casi ordenados o importa que sea estable). Con muchos datos, quicksort, o shellsort si no
-quieres recursión. Si son enteros de un rango pequeño y conocido, distribución; si son enteros no
+ya vienen ordenados o casi, con los menores cerca del inicio, o si importa que sea estable).
+Con muchos datos, quicksort, o shellsort si no quieres recursión. Si son enteros de un rango pequeño y conocido, distribución; si son enteros no
 negativos con pocos dígitos, radix.
 
 </Esencial>

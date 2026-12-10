@@ -221,7 +221,7 @@ function intercambio(g: Grabador): void {
   }
   paso(
     'end',
-    `¡Ordenado! Se hicieron ${plural((n * (n - 1)) / 2, 'comparación', 'comparaciones')} sin importar cómo venía el arreglo: n(n − 1)/2.`,
+    `¡Ordenado! Se hicieron ${plural((n * (n - 1)) / 2, 'comparación', 'comparaciones')} sin importar cómo venía el arreglo: n(n − 1)/2.`,
     { fijos: rango(0, n) },
   );
 }
@@ -283,7 +283,11 @@ function burbuja(g: Grabador): void {
   );
   paso(
     'end',
-    '¡Ordenado! Gracias a la bandera, con datos casi ordenados termina en pocas pasadas.',
+    n < 2
+      ? '¡Ordenado! Con un solo número no hizo falta ninguna pasada.'
+      : p < n - 1
+        ? `¡Ordenado en ${plural(p, 'pasada', 'pasadas')} de ${String(n - 1)}! La bandera ahorró ${plural(n - 1 - p, 'pasada', 'pasadas')}.`
+        : `¡Ordenado! Hizo ${n === 2 ? 'su única pasada' : `las ${String(n - 1)} pasadas`}: con estos datos, la bandera no ahorró ninguna.`,
     {
       fijos: rango(0, n),
     },

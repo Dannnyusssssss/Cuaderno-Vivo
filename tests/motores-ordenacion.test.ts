@@ -307,3 +307,43 @@ describe('mensajes ajustados al caso', () => {
     );
   });
 });
+
+describe('mensaje final de burbuja', () => {
+  // La bandera solo ahorra pasadas si los menores ya están cerca del inicio:
+  // con 2 3 4 5 1 el 1 avanza un lugar por pasada y se hacen las n − 1.
+  const final = (e: number[]): string => pasosBarras('burbuja', e).at(-1)?.mensaje ?? '';
+
+  it('dice cuántas pasadas ahorró la bandera cuando corta antes', () => {
+    expect(final([1, 2, 3, 4, 5])).toBe('¡Ordenado en 1 pasada de 4! La bandera ahorró 3 pasadas.');
+    expect(final([2, 1, 3, 4, 5])).toBe(
+      '¡Ordenado en 2 pasadas de 4! La bandera ahorró 2 pasadas.',
+    );
+  });
+
+  it('no promete ahorro cuando hace todas las pasadas', () => {
+    for (const e of [
+      [2, 3, 4, 5, 1],
+      [5, 4, 3, 2, 1],
+    ]) {
+      expect(final(e)).toBe(
+        '¡Ordenado! Hizo las 4 pasadas: con estos datos, la bandera no ahorró ninguna.',
+      );
+    }
+    // La última pasada posible no cambia nada: cambio queda en false, pero no ahorró ninguna.
+    expect(final([1, 3, 2])).toBe(
+      '¡Ordenado! Hizo las 2 pasadas: con estos datos, la bandera no ahorró ninguna.',
+    );
+    expect(final([2, 1])).toContain('su única pasada');
+    expect(final([1, 2])).toContain('su única pasada');
+    expect(final([7])).toContain('ninguna pasada');
+    for (const e of [[2, 3, 4, 5, 1], [1, 2], [7]]) expect(final(e)).not.toMatch(/pocas pasadas/);
+  });
+});
+
+describe('mensaje final de intercambio', () => {
+  it('la fórmula n(n − 1)/2 no se parte en dos renglones', () => {
+    const m = pasosBarras('intercambio', [3, 1, 2]).at(-1)?.mensaje ?? '';
+    expect(m).toContain('n(n − 1)/2');
+    expect(m).not.toContain('n(n − 1)/2');
+  });
+});

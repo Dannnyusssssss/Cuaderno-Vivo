@@ -160,8 +160,7 @@ export const ESTUDIO_ORDENAMIENTO_CPP: DefinicionEstudioCodigo = {
         { n: 44, texto: '}' },
       ],
       tipo: 'metodo',
-      corta:
-        'Ordena solo el tramo de `izq` a `der`: las posiciones de su primera y de su última celda, no un tamaño. Se llama a sí misma con cada lado.',
+      corta: 'Ordena solo el tramo de `izq` a `der` y se llama a sí misma con cada lado.',
     },
     {
       lineas: [{ n: 29, texto: '    int i = izq, j = der;' }],
@@ -326,7 +325,7 @@ export const ESTUDIO_ORDENAMIENTO_CPP: DefinicionEstudioCodigo = {
       corta: 'Suelta el naipe en el hueco.',
       mas: {
         error:
-          'Sin esta línea, el valor de `temp` se pierde y queda repetido el último que se corrió.',
+          'Sin esta línea, si hubo corrimientos, el valor de `temp` se pierde y queda repetido el último que se corrió.',
       },
     },
     {
