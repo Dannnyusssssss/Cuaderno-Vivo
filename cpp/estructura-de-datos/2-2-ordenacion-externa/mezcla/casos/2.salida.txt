@@ -1,0 +1,89 @@
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): F al empezar: 7
+Pasadas: 0
+F ordenado: 7
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): F al empezar: 7
+Pasada 1 (1 tramo): 7
+Pasadas: 1
+F ordenado: 7
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): F al empezar: 2 5 7 8 12 19 33 45
+Pasada 1 (tramos de 2): 2 5 7 8 12 19 33 45
+Pasada 2 (tramos de 4): 2 5 7 8 12 19 33 45
+Pasada 3 (tramos de 8): 2 5 7 8 12 19 33 45
+Pasadas: 3
+F ordenado: 2 5 7 8 12 19 33 45
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): F al empezar: 2 5 7 8 12 19 33 45
+Pasada 1 (1 tramo): 2 5 7 8 12 19 33 45
+Pasadas: 1
+F ordenado: 2 5 7 8 12 19 33 45
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): F al empezar: 8 7 6 5 4 3 2 1
+Pasada 1 (tramos de 2): 7 8 5 6 3 4 1 2
+Pasada 2 (tramos de 4): 5 6 7 8 1 2 3 4
+Pasada 3 (tramos de 8): 1 2 3 4 5 6 7 8
+Pasadas: 3
+F ordenado: 1 2 3 4 5 6 7 8
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): Elemento 8 (0 a 99): F al empezar: 8 7 6 5 4 3 2 1
+Pasada 1 (4 tramos): 7 8 5 6 3 4 1 2
+Pasada 2 (2 tramos): 5 6 7 8 1 2 3 4
+Pasada 3 (1 tramo): 1 2 3 4 5 6 7 8
+Pasadas: 3
+F ordenado: 1 2 3 4 5 6 7 8
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): Elemento 7 (0 a 99): F al empezar: 38 27 43 3 9 82 10
+Pasada 1 (tramos de 2): 27 38 3 43 9 82 10
+Pasada 2 (tramos de 4): 3 27 38 43 9 10 82
+Pasada 3 (tramos de 8): 3 9 10 27 38 43 82
+Pasadas: 3
+F ordenado: 3 9 10 27 38 43 82
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): F al empezar: 3 3 1 1 2 2
+Pasada 1 (tramos de 2): 3 3 1 1 2 2
+Pasada 2 (tramos de 4): 1 1 3 3 2 2
+Pasada 3 (tramos de 8): 1 1 2 2 3 3
+Pasadas: 3
+F ordenado: 1 1 2 2 3 3
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): Elemento 4 (0 a 99): Elemento 5 (0 a 99): Elemento 6 (0 a 99): F al empezar: 3 3 1 1 2 2
+Pasada 1 (1 tramo): 1 1 2 2 3 3
+Pasadas: 1
+F ordenado: 1 1 2 2 3 3
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): F al empezar: 0 99
+Pasada 1 (tramos de 2): 0 99
+Pasadas: 1
+F ordenado: 0 99
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): F al empezar: 99 0
+Pasada 1 (1 tramo): 0 99
+Pasadas: 1
+F ordenado: 0 99
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Fin.

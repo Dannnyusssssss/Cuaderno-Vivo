@@ -443,6 +443,10 @@ diagrama y con un caso; no puede ser un ejercicio propuesto. `npm run check:cpp`
   máximo por ejecución;
 - usa una carpeta temporal fuera del repositorio y llama al compilador sin shell, con argumentos
   fijos y desde una lista cerrada de compiladores;
+- corre cada caso en su propia carpeta de trabajo, nueva y vacía, dentro de esa temporal: los
+  ejercicios con archivos (2.2) escriben ahí, y lo que deja un caso no lo ve el siguiente; un test
+  (`tests/mezcla-cpp.test.ts`) exige además que los programas solo abran `F.txt`, `F1.txt` y
+  `F2.txt`, por su nombre, sin modos, rutas ni llamadas que borren, renombren o ejecuten;
 - compila también la vista con corchetes, con las mismas banderas, y exige la misma salida en
   cada caso;
 - en el CI agrega los sanitizers de g++ (direcciones y comportamiento indefinido), que detectan

@@ -264,9 +264,6 @@ function compilar(
 function correrCasos(contexto: ContextoPrueba, carpeta: string): string[] {
   const { compilador, sanitizers, tiempoCaso, rutasPrivadas } = contexto;
   const ejecutable = join(carpeta, nombreEjecutable(compilador));
-  // Los ejercicios con archivos (2.2) escriben solo en su carpeta de trabajo.
-  const trabajo = join(carpeta, 'trabajo');
-  mkdirSync(trabajo);
   const entorno = sanitizers
     ? {
         ...process.env,
@@ -275,7 +272,18 @@ function correrCasos(contexto: ContextoPrueba, carpeta: string): string[] {
       }
     : process.env;
   const errores: string[] = [];
-  for (const caso of contexto.casos) {
+  for (const [k, caso] of contexto.casos.entries()) {
+    // Los ejercicios con archivos (2.2) escriben solo en su carpeta de trabajo, y
+    // cada caso tiene la suya, nueva y vacía: lo que deja un caso no lo ve el
+    // siguiente. El nombre sale del número del caso, nunca de un texto de meta.json.
+    const trabajo = join(carpeta, `trabajo-${String(k + 1)}`);
+    try {
+      // Sin `recursive`: si ya existiera, falla (no se reutiliza una carpeta con restos).
+      mkdirSync(trabajo);
+    } catch {
+      errores.push(`caso ${caso.id}: no se pudo crear su carpeta de trabajo (<tmp>).`);
+      continue;
+    }
     let obtenida: string;
     try {
       obtenida = execFileSync(ejecutable, [], {

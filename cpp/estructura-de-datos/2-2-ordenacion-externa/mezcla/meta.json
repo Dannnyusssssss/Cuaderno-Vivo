@@ -1,0 +1,107 @@
+{
+  "titulo": "Mezcla: ordenación externa con tres archivos",
+  "nivel": "examen",
+  "enunciado": "Escribe la clase Mezcla, sin atributos, en Mezcla.h y Mezcla.cpp: ordena los números del archivo de texto F.txt usando dos archivos auxiliares, F1.txt y F2.txt, con ifstream y ofstream (abrir para escribir vacía el archivo). escribirF guarda en F.txt los n números de un arreglo y devuelve false si no pudo; mostrarF lo muestra. directa(n) reparte F en tramos de t, uno a F1 y otro a F2 por turno, y los mezcla de a dos en tramos de 2t, con t = 1, 2, 4... mientras t < n. natural() reparte cambiando de archivo donde un valor baja y mezcla los tramos tal como vienen, hasta escribir un solo tramo. Las dos muestran F tras cada pasada y devuelven cuántas hicieron. En main.cpp, un menú para elegir la mezcla, leer la lista (de 1 a 8 números de 0 a 99) y mostrar F al empezar y al terminar.",
+  "archivos": ["Mezcla.h", "Mezcla.cpp", "main.cpp"],
+  "nucleo": ["Mezcla"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Las dos mezclas con 12 5 33 7 19 2 45 8 (tres pasadas cada una) y la natural con 5 1 8 6 11 9 12, donde los tramos se juntan al repartir y basta una pasada."
+    },
+    {
+      "id": "2",
+      "descripcion": "Un solo número (la directa no hace ninguna pasada; la natural, una), ya ordenado, inverso de 8, siete números, repetidos y los extremos 0 y 99, en las dos mezclas.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, opciones 5 y -1, cantidad 0 y 9, valores 100 y -1 y la entrada que se acaba a mitad de la lista.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Mezcla",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "escribirF",
+            "parametros": [
+              {
+                "nombre": "a",
+                "tipo": "const int*"
+              },
+              {
+                "nombre": "n",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrarF",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "directa",
+            "parametros": [
+              {
+                "nombre": "n",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "natural",
+            "parametros": [],
+            "retorno": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "repartirDirecta",
+            "parametros": [
+              {
+                "nombre": "t",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "mezclarDirecta",
+            "parametros": [
+              {
+                "nombre": "t",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "repartirNatural",
+            "parametros": [],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "mezclarNatural",
+            "parametros": [],
+            "retorno": "int"
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

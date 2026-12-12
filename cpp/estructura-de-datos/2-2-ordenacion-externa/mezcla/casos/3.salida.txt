@@ -1,0 +1,25 @@
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1 o 2.
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Opcion invalida: elige 0, 1 o 2.
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: directa
+Cantidad de elementos (1 a 8): Fuera de rango.
+Cantidad de elementos (1 a 8): Fuera de rango.
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Fuera de rango.
+Elemento 1 (0 a 99): Fuera de rango.
+Elemento 1 (0 a 99): Elemento 2 (0 a 99): Entrada invalida: escribe un numero entero.
+Elemento 2 (0 a 99): Elemento 3 (0 a 99): F al empezar: 4 5 6
+Pasada 1 (tramos de 2): 4 5 6
+Pasada 2 (tramos de 4): 4 5 6
+Pasadas: 2
+F ordenado: 4 5 6
+
+1. Mezcla directa  2. Mezcla natural  0. Salir
+Opcion: Mezcla: natural
+Cantidad de elementos (1 a 8): Elemento 1 (0 a 99): Elemento 2 (0 a 99): Elemento 3 (0 a 99): 
+No hay mas datos.

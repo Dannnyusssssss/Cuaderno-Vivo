@@ -308,6 +308,32 @@ describe.runIf(compilador !== undefined)(
       expect(errores).toEqual(['caso 1: terminó con código 3.', 'caso 2: terminó con código 3.']);
     });
 
+    it('cada caso corre en su propia carpeta de trabajo, nueva y vacía', () => {
+      // El programa sale con 4 si encuentra la marca que dejó un caso anterior y,
+      // si no, la deja. Con una carpeta compartida, los casos 2 y 3 fallarían.
+      const sonda = [
+        'int main() {',
+        '    {',
+        '        ifstream previa("marca.txt");',
+        '        if (previa) return 4;',
+        '    }',
+        '    {',
+        '        ofstream marca("marca.txt");',
+        '        marca << 1;',
+        '    }',
+      ].join('\n');
+      writeFileSync(
+        join(carpeta, 'main.cpp'),
+        (original['main'] ?? '')
+          .replace('#include <iostream>', '#include <iostream>\n#include <fstream>')
+          .replace('int main() {', sonda),
+      );
+      const resultado = verificar();
+      restaurar();
+      expect(resultado.errores).toEqual([]);
+      expect(resultado.casos).toBe(3);
+    });
+
     it('«casos» que no es una carpeta da un error claro', () => {
       const casos = join(carpeta, 'casos');
       const respaldo = join(raiz, 'casos-respaldo');
