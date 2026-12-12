@@ -123,7 +123,7 @@ flowchart LR
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
   `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
-  `BarrasOrdenacion`, `Cubetas`, `CintasMezcla` y `TiraBusqueda`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `BarrasOrdenacion`, `Cubetas`, `CintasMezcla`, `TiraBusqueda` y `CasillasHash`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -256,6 +256,18 @@ flowchart LR
   celda, las marcas y la línea de variables, que cuenta las comparaciones;
   `src/lib/lineas-busqueda.ts` busca la línea de `Busqueda.cpp` de cada paso dentro del método de
   su algoritmo, con la misma regla de detener el build. Su isla es `src/islands/busqueda.ts`.
+  `CasillasHash.astro` (tabla hash por encadenamiento o por sondeo lineal; no se llama como la
+  clase de C++ que dibuja) pinta en `EscenaHash.astro` una fila por casilla, siempre todas: los
+  nodos unidos por flechas y `NULL`, o la clave sola o «libre», con la prueba escrita a la derecha
+  de las casillas ya probadas. Sus controles suman el tamaño m en un selector, validado con
+  `validarTamanoTabla` contra la lista blanca del motor, y la clave que se busca. El motor
+  (`src/engines/hash.ts`) da en cada paso la línea que corre, el nodo o la clave del paso y las
+  casillas ya probadas; `src/lib/vista-hash.ts` decide el estado de cada casilla, las notas y la
+  línea de variables con el factor de carga, y `src/lib/lineas-hash.ts` busca cada línea en
+  `TablaHash.cpp` o `TablaLineal.cpp` dentro de su método (si el mismo código se repite, por la
+  línea de encima), con la misma regla de detener el build. El grosor de la casilla y del nodo del
+  paso es un contorno dibujado encima del filete, que no cambia: marcarlos no mueve nada. Su isla
+  es `src/islands/hash.ts`.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

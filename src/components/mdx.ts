@@ -24,6 +24,7 @@ import BarrasOrdenacion from './BarrasOrdenacion.astro';
 import Cubetas from './Cubetas.astro';
 import CintasMezcla from './CintasMezcla.astro';
 import TiraBusqueda from './TiraBusqueda.astro';
+import CasillasHash from './CasillasHash.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -48,4 +49,5 @@ export const componentesMdx = {
   Cubetas,
   CintasMezcla,
   TiraBusqueda,
+  CasillasHash,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

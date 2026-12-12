@@ -101,6 +101,15 @@ function paresDeSuperficies(modo: string): ParContraste[] {
       ),
       minimo: 3,
     },
+    // En la tabla hash, el nodo o la clave encontrada va dentro de la caja de su casilla.
+    {
+      ...par(
+        'contorno del nodo encontrado de la tabla hash, sobre su casilla',
+        '--color-success',
+        '--color-surface',
+      ),
+      minimo: 3,
+    },
   ];
 }
 

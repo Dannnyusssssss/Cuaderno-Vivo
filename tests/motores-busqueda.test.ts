@@ -1,7 +1,9 @@
 // Motores de búsqueda y tabla hash del Hito 6. Las cifras de referencia salen de
 // ejecutar los generadores del HTML «Ordenamientos a lápiz y papel» con sus
 // ejemplos; además se comparó paso a paso (estados de cada celda, marcadores,
-// listas, casillas, casilla activa y encontrada) sin ninguna diferencia.
+// listas, casillas, casilla activa y encontrada, mensajes) sin ninguna diferencia.
+// La línea, el nodo y las casillas probadas de la tabla hash se comprobaron contra
+// lo que dice cada mensaje del HTML.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +13,14 @@ import {
   pasosBusqueda,
   type AlgoritmoBusqueda,
 } from '../src/engines/busqueda.ts';
-import { EJEMPLO_HASH, ErrorHash, pasosHash, type MetodoHash } from '../src/engines/hash.ts';
+import {
+  EJEMPLO_HASH,
+  ErrorHash,
+  LINEAS_HASH,
+  METODOS_HASH,
+  pasosHash,
+  type MetodoHash,
+} from '../src/engines/hash.ts';
 
 const SIN_HTML = /<[a-z/]|&[a-z]+;/i;
 
@@ -259,5 +268,134 @@ describe('tabla hash: casos completos', () => {
       3,
     );
     expect(pasos.at(-1)?.mensaje).toBe('Casilla 4 vacía: la ruta terminó. return -1; (no está).');
+  });
+});
+
+describe('tabla hash: la línea, el nodo del paso y las casillas probadas', () => {
+  const { claves, m, buscada } = EJEMPLO_HASH;
+
+  it('encadenamiento: dos pasos por clave (hash y enlaza) y la búsqueda nodo por nodo', () => {
+    const pasos = pasosHash('encadenamiento', m, claves, buscada);
+    expect(pasos.map((p) => p.linea)).toEqual([
+      'vacia',
+      ...claves.flatMap(() => ['hash', 'enlaza']),
+      'busca',
+      'ret',
+    ]);
+    // El nodo nuevo queda en la cabeza: el paso «enlaza» señala el nodo 0.
+    for (const p of pasos.filter((x) => x.linea === 'enlaza')) expect(p.nodo).toBe(0);
+    for (const p of pasos) expect(p.probadas).toEqual([]);
+    // 29 % 7 = 1: la lista de la casilla 1 es 22 → 8 → 15; se recorren los tres nodos.
+    const no = pasosHash('encadenamiento', m, claves, 29).slice(-5);
+    expect(no.map((p) => [p.linea, p.nodo])).toEqual([
+      ['busca', null],
+      ['avanza', 0],
+      ['avanza', 1],
+      ['avanza', 2],
+      ['fin', null],
+    ]);
+    expect(no.map((p) => (p.nodo === null ? null : p.listas[1]?.[p.nodo]))).toEqual([
+      null,
+      22,
+      8,
+      15,
+      null,
+    ]);
+  });
+
+  it('encadenamiento: el nodo encontrado es el que dice el mensaje', () => {
+    const doce = [121, 242, 363, 484, 605, 726, 847, 968, 132, 253, 374, 495];
+    const fin = pasosHash('encadenamiento', 11, doce, 121).at(-1);
+    expect(fin?.listas[0]).toHaveLength(12);
+    expect(fin).toMatchObject({ linea: 'ret', activa: 0, encontrada: 0, nodo: 11 });
+    expect(fin?.mensaje).toContain('el nodo 12 tiene 121');
+  });
+
+  it('sondeo lineal: cada colisión deja su casilla en las probadas, en orden', () => {
+    // 12 % 7 = 5: la 5 (5) y la 6 (27) están ocupadas; da la vuelta y se guarda en la 0.
+    const pasos = pasosHash('sondeo', m, claves, buscada);
+    const doce = pasos.slice(pasos.findIndex((p) => p.mensaje.startsWith('Insertar 12')));
+    expect(doce.slice(0, 4).map((p) => [p.linea, p.activa, p.nodo, p.probadas])).toEqual([
+      ['hash', 5, null, []],
+      ['sigue', 5, 0, []],
+      ['sigue', 6, 0, [5]],
+      ['guarda', 0, 0, [5, 6]],
+    ]);
+    // La búsqueda empieza sin probadas: 22 % 7 = 1, ocupada por 15, 8 y luego 22.
+    expect(doce.slice(4).map((p) => [p.linea, p.activa, p.probadas])).toEqual([
+      ['busca', 1, []],
+      ['salta', 1, []],
+      ['salta', 2, [1]],
+      ['ret', 3, [1, 2]],
+    ]);
+  });
+
+  it('sondeo lineal: tabla llena y búsqueda que recorre toda la tabla', () => {
+    const pasos = pasosHash('sondeo', 5, [0, 5, 10, 15, 20, 25], 3);
+    const llena = pasos.find((p) => p.linea === 'llena');
+    expect(llena).toMatchObject({ activa: null, nodo: null, probadas: [0, 1, 2, 3, 4] });
+    const fin = pasos.at(-1);
+    expect(fin).toMatchObject({ linea: 'fin', activa: null, probadas: [3, 4, 0, 1, 2] });
+    const libre = pasosHash('sondeo', m, claves, 29).at(-1);
+    expect(libre).toMatchObject({ linea: 'vacio', activa: 4, nodo: null, probadas: [1, 2, 3] });
+  });
+
+  it('cada paso usa una línea de su método y su nodo existe en la casilla activa', () => {
+    const casos: [number, number[], number][] = [
+      [m, [...claves], buscada],
+      [m, [...claves], 29],
+      [5, [0, 5, 10, 15, 20, 25], 3],
+      [11, [999, 0, 11, 22], 0],
+      [5, [7], 7],
+    ];
+    for (const metodo of METODOS_HASH) {
+      for (const [t, c, x] of casos) {
+        for (const p of pasosHash(metodo, t, c, x)) {
+          expect(LINEAS_HASH[metodo] as readonly string[]).toContain(p.linea);
+          if (p.nodo === null) continue;
+          expect(p.activa).not.toBeNull();
+          const activa = p.activa ?? -1;
+          const valor =
+            metodo === 'encadenamiento' ? p.listas[activa]?.[p.nodo] : p.casillas[activa];
+          expect(valor, `${metodo} ${p.mensaje}`).toEqual(expect.any(Number));
+          // Ninguna probada es la del paso, y no se repiten.
+          expect(p.probadas).not.toContain(p.activa);
+          expect(new Set(p.probadas).size).toBe(p.probadas.length);
+        }
+      }
+    }
+  });
+});
+
+describe('tabla hash: cada paso es dueño de sus datos', () => {
+  it('ni las listas, ni las casillas, ni las probadas se comparten entre pasos, ni con la entrada', () => {
+    for (const metodo of METODOS_HASH) {
+      const entrada = [15, 27, 8, 22, 5, 12, 1];
+      const pasos = pasosHash(metodo, 7, entrada, 29);
+      for (let k = 1; k < pasos.length; k++) {
+        const [a, b] = [pasos[k - 1], pasos[k]];
+        expect(a?.listas).not.toBe(b?.listas);
+        expect(a?.casillas).not.toBe(b?.casillas);
+        expect(a?.probadas).not.toBe(b?.probadas);
+        for (let i = 0; i < 7; i++) expect(a?.listas[i]).not.toBe(b?.listas[i]);
+      }
+      // Mutar el primero y uno a mitad de camino no toca ningún otro paso.
+      const antes = pasos.map((p) => JSON.stringify(p));
+      const mitad = Math.floor(pasos.length / 2);
+      for (const k of [0, mitad]) {
+        const p = pasos[k] as unknown as {
+          listas: number[][];
+          casillas: (number | null)[];
+          probadas: number[];
+        };
+        p.listas[1]?.push(99);
+        p.casillas.fill(99);
+        p.probadas.push(99);
+      }
+      pasos.forEach((p, k) => {
+        if (k !== 0 && k !== mitad) expect(JSON.stringify(p)).toBe(antes[k]);
+      });
+      expect(entrada).toEqual([15, 27, 8, 22, 5, 12, 1]);
+    }
   });
 });

@@ -1,8 +1,8 @@
 // Controles comunes del árbol de llamadas, las Torres de Hanói y la pila de
 // expresiones (DESIGN.md §5): «← Anterior | Siguiente →», «Reproducir» / «Pausar»,
-// ← → con el foco en el bloque (no en un campo de texto) y «tus datos» (un entero,
-// una lista o una expresión, validados por quien llama; la búsqueda suma el
-// número que se busca). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
+// ← → con el foco en el bloque (no en un campo ni en un selector) y «tus datos»
+// (un entero, una lista o una expresión, validados por quien llama; la búsqueda
+// suma el número que se busca y la tabla hash, además, el tamaño m). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
 // aquí se activan. Nada arranca solo: «Reproducir» lo pulsa el lector, se para
 // al final y al ocultarse la pestaña.
 
@@ -23,11 +23,11 @@ export interface OpcionesControles<T> {
     /** Cómo queda escrito en el campo lo aceptado (por defecto, el valor como texto). */
     readonly mostrar?: (valor: T, texto: string) => string;
     /**
-     * Si el formulario tiene otro campo (el número que se busca), el campo que
-     * falló la última validación: es el que queda marcado con aria-invalid. Por
-     * defecto, el de los datos.
+     * Si el formulario tiene otros campos (el número que se busca, el tamaño m),
+     * el campo que falló la última validación: es el que queda marcado con
+     * aria-invalid. Por defecto, el de los datos.
      */
-    readonly campoConError?: () => HTMLInputElement;
+    readonly campoConError?: () => HTMLInputElement | HTMLSelectElement;
   };
 }
 
@@ -132,10 +132,11 @@ export function prepararControles<T>(
       if (paso >= opciones.total()) pararReproducir();
     }, RITMO_REPRODUCIR_MS);
   });
-  // ← → con el foco dentro del bloque, salvo escribiendo en un campo.
+  // ← → con el foco dentro del bloque, salvo en un campo o un selector (las flechas son suyas).
   raiz.addEventListener('keydown', (evento) => {
     if (
       evento.target instanceof HTMLInputElement ||
+      evento.target instanceof HTMLSelectElement ||
       evento.altKey ||
       evento.ctrlKey ||
       evento.metaKey
@@ -152,8 +153,8 @@ export function prepararControles<T>(
     }
   });
   // El campo marcado con aria-invalid (uno a la vez).
-  let marcado: HTMLInputElement | undefined;
-  const marcar = (campo: HTMLInputElement | undefined) => {
+  let marcado: HTMLInputElement | HTMLSelectElement | undefined;
+  const marcar = (campo: HTMLInputElement | HTMLSelectElement | undefined) => {
     marcado?.removeAttribute('aria-invalid');
     marcado = campo;
     campo?.setAttribute('aria-invalid', 'true');

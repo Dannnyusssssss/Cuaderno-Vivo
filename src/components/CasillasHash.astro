@@ -1,0 +1,158 @@
+---
+// Tabla hash por encadenamiento o por sondeo lineal (DESIGN.md §5, «Tabla hash»;
+// 2.3): paso a paso con el motor de src/engines/hash.ts, la línea de
+// TablaHash.cpp o TablaLineal.cpp que corre bajo el mensaje y «Tus datos» (hasta
+// 12 claves de 0 a 999, el tamaño m en un selector con 5, 7 u 11 y la clave que
+// se busca). Una fila por casilla, siempre todas; la línea de variables trae el
+// factor de carga. No se llama TablaHash para no confundirse con la clase de C++.
+// Dos caras, como la tira de búsqueda: la viva (con JS desde el principio, con el
+// «Ejemplo de clase» en el paso 0 y los controles inactivos) y la estática (sin
+// JS, si la isla no carga y al imprimir: la tabla final con la búsqueda escrita).
+// La isla (src/islands/hash.ts) se descarga al acercarse.
+import {
+  METODOS_HASH,
+  TAMANOS_TABLA,
+  TOPES_HASH,
+  pasosHash,
+  type MetodoHash,
+} from '../engines/hash.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { ARCHIVO_HASH, lineasDeHash } from '../lib/lineas-hash.ts';
+import { EJEMPLOS_HASH, LEYENDA_HASH, vistaHash } from '../lib/vista-hash.ts';
+import { textoCuenta } from '../lib/vista-ordenacion.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaHash from './EscenaHash.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+
+interface Props {
+  titulo: string;
+  metodo: MetodoHash;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'metodo', 'esencial'], 'CasillasHash');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'CasillasHash (titulo)');
+const valor: unknown = Astro.props.metodo;
+if (!(METODOS_HASH as readonly unknown[]).includes(valor)) {
+  throw new Error(
+    `CasillasHash: «metodo» debe ser ${METODOS_HASH.join(' o ')} (recibido ${JSON.stringify(valor)}).`,
+  );
+}
+const metodo = valor as MetodoHash;
+const esencial = marcaEsencial(Astro.props.esencial, 'CasillasHash');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('CasillasHash: el título necesita letras o números.');
+const id = `hash-${slug}`;
+
+const ejemplo = EJEMPLOS_HASH[metodo][0];
+if (ejemplo === undefined) throw new Error(`CasillasHash: ${metodo} no tiene ejemplos.`);
+const pasos = pasosHash(metodo, ejemplo.m, ejemplo.claves, ejemplo.buscada);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('CasillasHash: el motor no dio pasos.');
+const total = pasos.length - 1;
+const lineas = lineasDeHash(metodo);
+const linea = lineas.find((x) => x.nombre === primero.linea);
+if (linea === undefined) throw new Error(`CasillasHash: falta la línea «${primero.linea}».`);
+const inicio = vistaHash(metodo, primero, ejemplo.m);
+const final = vistaHash(metodo, ultimo, ejemplo.m);
+const rotulo = `Al terminar: ${String(total)} pasos · claves ${ejemplo.claves.join(' ')} · m = ${String(ejemplo.m)} · buscamos x = ${String(ejemplo.buscada)}`;
+const tope = `hasta ${String(TOPES_HASH.maxCantidad)} claves de ${String(TOPES_HASH.min)} a ${String(TOPES_HASH.max)}`;
+---
+
+<section
+  class="orden vivo"
+  data-orden="hash"
+  data-metodo={metodo}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Tabla hash</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={tope}
+      valores={ejemplo.claves}
+      ejemplos={EJEMPLOS_HASH[metodo].map((e) => e.nombre)}
+      cuenta={textoCuenta(0, total)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+      archivo={ARCHIVO_HASH[metodo]}
+      buscado={ejemplo.buscada}
+      tamanos={TAMANOS_TABLA}
+      tamano={ejemplo.m}
+    />
+    <EscenaHash vista={inicio} viva />
+    <p class="orden__variables" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_HASH[metodo].map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">{rotulo}</figcaption>
+      <EscenaHash vista={final} />
+    </figure>
+    <p class="orden__variables">{final.variables}</p>
+    <p>{ultimo.mensaje}</p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="hash"]');
+  // Hasta que la isla se monte, Enter en un campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/hash.ts'),
+      (m) => {
+        m.montarHash(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

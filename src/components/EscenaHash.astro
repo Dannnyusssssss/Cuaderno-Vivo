@@ -1,0 +1,53 @@
+---
+// Tabla hash en un paso (DESIGN.md §5, «Tabla hash»): una fila por casilla,
+// siempre todas, con su número y una caja con los nodos unidos por «→» y «NULL»
+// (encadenamiento) o la clave sola o «libre» (sondeo lineal), y la nota de la
+// prueba a la derecha. La usan las dos caras de CasillasHash.astro; la isla
+// (src/islands/hash.ts) pinta el mismo marcado con las mismas clases
+// (styles/ordenacion.css). El estado sale de src/lib/vista-hash.ts.
+import type { VistaHash } from '../lib/vista-hash.ts';
+
+interface Props {
+  vista: VistaHash;
+  /** Marca el contenedor que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { vista, viva = false } = Astro.props;
+const encadenada = vista.metodo === 'encadenamiento';
+---
+
+<div class="orden__escena">
+  <ol class="orden__hash" aria-label={vista.descripcion} data-orden-hash={viva ? '' : undefined}>
+    {vista.casillas.map((c) => (
+      <li class="orden__casilla" data-estado={c.estado}>
+        <span class="orden__casilla-num">{c.numero}</span>
+        <span class="orden__casilla-caja">
+          {encadenada ? (
+            <>
+              {c.nodos.map((nodo) => (
+                <span class="orden__eslabon">
+                  <span class="orden__nodo" data-marca={nodo.marca ?? undefined}>
+                    {nodo.valor}
+                  </span>
+                  <span class="orden__flecha" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              ))}
+              <span class="orden__null">NULL</span>
+            </>
+          ) : (
+            c.nodos.map((nodo) => (
+              <span class="orden__nodo" data-marca={nodo.marca ?? undefined}>
+                {nodo.valor}
+              </span>
+            ))
+          )}
+          {!encadenada && c.nodos.length === 0 && <span class="orden__libre">libre</span>}
+          {c.nota !== null && <span class="orden__nota">{c.nota}</span>}
+        </span>
+      </li>
+    ))}
+  </ol>
+</div>

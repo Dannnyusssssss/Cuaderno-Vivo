@@ -1,6 +1,6 @@
 /*
- * Barras de ordenación, cubetas de distribución y radix, cintas de mezcla y
- * tira de búsqueda (DESIGN.md §5, decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
+ * Barras de ordenación, cubetas de distribución y radix, cintas de mezcla, tira
+ * de búsqueda y tabla hash (DESIGN.md §5, decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
  * crea elementos sin el ámbito del componente. Los controles (.rec__…) vienen
  * de recursion.css; la carcasa y las dos caras, como las Torres de Hanói.
  * Solo tokens de tokens.css. Ningún estado depende solo del color: cada uno
@@ -619,6 +619,117 @@
   min-block-size: 2lh;
   line-height: 1.25;
   white-space: nowrap;
+}
+
+/* --- Tabla hash (2.3, D8): una fila por casilla, siempre todas --- */
+
+/* El tamaño m, en su renglón como el número que se busca. */
+.rec__entrada.orden__selector {
+  flex: 0 0 auto;
+  inline-size: 5.5rem;
+}
+
+.orden__hash {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.orden__casilla {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.orden__casilla-num {
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+  text-align: center;
+}
+
+/*
+ * La caja crece hacia abajo si la cadena no cabe (se parte entre eslabones). El
+ * filete de 1,5 px no cambia nunca: el de 2 px de la casilla del paso, de la
+ * probada y del nodo del paso es un contorno dibujado encima (outline hacia
+ * dentro), así nada se mueve al avanzar (Chrome redondea el 1,5 px).
+ */
+.orden__casilla-caja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--espacio-1);
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding: 2px var(--espacio-2);
+  border: 1.5px solid var(--color-paper-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  /* Un interlineado fijo para todo lo de dentro (mono y la nota): al aparecer la nota no cambia el alto. */
+  line-height: 1.25rem;
+}
+
+.orden__casilla:is([data-estado='activa'], [data-estado='probada']) .orden__casilla-caja {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+}
+
+.orden__casilla[data-estado='probada'] .orden__casilla-caja {
+  border-color: transparent;
+  outline-style: dashed;
+}
+
+/* Un nodo y su «→» no se separan al partir la cadena. */
+.orden__eslabon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+
+.orden__nodo {
+  padding: 0 var(--espacio-2);
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+/* El nodo o la clave del paso. */
+.orden__nodo[data-marca='paso'] {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+/* La encontrada: el contorno de 3 px en el color de acierto, como en la tira de búsqueda. */
+.orden__nodo[data-marca='encontrado'] {
+  outline: 3px solid var(--color-success);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.orden__flecha,
+.orden__null,
+.orden__libre {
+  color: var(--color-muted-paper);
+}
+
+.orden__libre {
+  font-size: 0.75rem;
+}
+
+/* La prueba («1.ª prueba · ocupada») o «✓ encontrado», a la derecha de la caja. */
+.orden__nota {
+  margin-inline-start: auto;
+  font-family: var(--fuente-texto);
+  font-size: 0.75rem;
+  font-weight: var(--peso-texto-fuerte);
+  color: var(--materia-cabecera-texto);
 }
 
 @media (max-width: 30rem) {

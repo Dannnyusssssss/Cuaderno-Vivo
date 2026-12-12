@@ -1,8 +1,9 @@
-// Barras de ordenación, cubetas, cintas de mezcla y tira de búsqueda pintadas en
-// el build (DESIGN.md §5): las dos caras (la viva en el paso 0 del primer
-// ejemplo, con los controles y los ejemplos inactivos hasta montar; la estática
-// con el inicio y el final), la línea de Ordenamiento.cpp, Mezcla.cpp o
-// Busqueda.cpp bajo el mensaje
+// Barras de ordenación, cubetas, cintas de mezcla, tira de búsqueda y tabla hash
+// pintadas en el build (DESIGN.md §5): las dos caras (la viva en el paso 0 del
+// primer ejemplo, con los controles y los ejemplos inactivos hasta montar; la
+// estática con el inicio y el final, o la tabla final), la línea de
+// Ordenamiento.cpp, Mezcla.cpp, Busqueda.cpp, TablaHash.cpp o TablaLineal.cpp
+// bajo el mensaje
 // y una por cada nombre del motor en el <template>, sin estilos en línea (CSP)
 // y con las props en lista blanca.
 
@@ -11,11 +12,13 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import { etiquetas } from '../scripts/lib/dist.ts';
 import BarrasOrdenacion from '../src/components/BarrasOrdenacion.astro';
+import CasillasHash from '../src/components/CasillasHash.astro';
 import CintasMezcla from '../src/components/CintasMezcla.astro';
 import Cubetas from '../src/components/Cubetas.astro';
 import TiraBusqueda from '../src/components/TiraBusqueda.astro';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
 import { ALGORITMOS_BUSQUEDA, LINEAS_BUSQUEDA, pasosBusqueda } from '../src/engines/busqueda.ts';
+import { LINEAS_HASH, METODOS_HASH, TAMANOS_TABLA, pasosHash } from '../src/engines/hash.ts';
 import {
   ALGORITMOS_CUBETAS,
   EJEMPLOS_CUBETAS,
@@ -35,8 +38,10 @@ import {
   pasosMezcla,
 } from '../src/engines/mezcla.ts';
 import { lineasDeBusqueda } from '../src/lib/lineas-busqueda.ts';
+import { lineasDeHash } from '../src/lib/lineas-hash.ts';
 import { lineasDeMezcla } from '../src/lib/lineas-mezcla.ts';
 import { EJEMPLOS_TIRA } from '../src/lib/vista-busqueda.ts';
+import { EJEMPLOS_HASH } from '../src/lib/vista-hash.ts';
 import { lineasDeOrdenamiento } from '../src/lib/lineas-ordenamiento.ts';
 
 const pintar = async (
@@ -387,6 +392,155 @@ describe('TiraBusqueda', () => {
   });
 });
 
+describe('CasillasHash', () => {
+  it.each(METODOS_HASH)(
+    '%s: paso 0 del ejemplo de clase, selector de m, campo de x, línea del .cpp y tabla final',
+    async (metodo) => {
+      const html = await pintar(CasillasHash, { titulo: `Prueba ${metodo}`, metodo });
+      const todas = etiquetas(html);
+      expect(todas.filter((e) => e.atributos.has('style'))).toEqual([]);
+      const botones = todas.filter((e) => e.nombre === 'button');
+      expect(botones).toHaveLength(4 + EJEMPLOS_HASH[metodo].length);
+      comprobarEnganches(
+        html,
+        ['data-orden-hash', 'data-orden-buscado', 'data-orden-aviso', 'data-orden-tamano'],
+        EJEMPLOS_HASH[metodo].length,
+      );
+      const id = `hash-prueba-${metodo}`;
+      // Todo inactivo hasta montar: botones, campos y el selector.
+      const controles = todas.filter((e) => ['button', 'input', 'select'].includes(e.nombre));
+      expect(controles.every((c) => c.atributos.get('aria-disabled') === 'true')).toBe(true);
+      expect(controles.every((c) => c.atributos.get('tabindex') === '-1')).toBe(true);
+
+      const ejemplo = EJEMPLOS_HASH[metodo][0];
+      const pasos = pasosHash(metodo, ejemplo?.m, ejemplo?.claves, ejemplo?.buscada);
+      const { vivo, estatico } = caras(html);
+      expect(html).toContain('Experimenta · Tabla hash');
+      expect(vivo).toContain(`Paso 0 de ${String(pasos.length - 1)}`);
+      expect(vivo).toContain('hasta 12 claves de 0 a 999');
+      expect(vivo).toContain(`value="${(ejemplo?.claves ?? []).join(' ')}"`);
+      // Las claves y la buscada no llevan signo: teclado numérico.
+      const campos = todas.filter((e) => e.nombre === 'input');
+      expect(campos).toHaveLength(2);
+      for (const c of campos) {
+        expect(c.atributos.get('inputmode')).toBe('numeric');
+        expect(c.atributos.get('aria-describedby')).toBe(`${id}-error ${id}-aviso`);
+      }
+      expect(vivo).toMatch(new RegExp(`<label[^>]*for="${id}-buscado"[^>]*>\\s*Buscar x\\s*<`));
+      // El selector: solo los tamaños de la lista blanca, con el del ejemplo elegido.
+      expect(vivo).toMatch(new RegExp(`<label[^>]*for="${id}-tamano"[^>]*>\\s*Tamaño m\\s*<`));
+      const opciones = todas.filter((e) => e.nombre === 'option');
+      expect(opciones.map((o) => o.atributos.get('value'))).toEqual(TAMANOS_TABLA.map(String));
+      expect(
+        opciones.filter((o) => o.atributos.has('selected')).map((o) => o.atributos.get('value')),
+      ).toEqual([String(ejemplo?.m)]);
+      // Paso 0: todas las casillas, vacías.
+      expect(contar(vivo, /class="orden__casilla"/g)).toBe(ejemplo?.m);
+      expect(vivo).not.toContain('class="orden__nodo"');
+      expect(contar(vivo, metodo === 'encadenamiento' ? />NULL</g : />libre</g)).toBe(ejemplo?.m);
+      expect(vivo).toContain(`n = 0 · m = ${String(ejemplo?.m)} · α = n / m`);
+      const archivo = metodo === 'encadenamiento' ? 'TablaHash.cpp' : 'TablaLineal.cpp';
+      const lineas = lineasDeHash(metodo);
+      expect(vivo).toContain(`${archivo} · línea ${String(lineas[0]?.numero)}`);
+      expect(vivo).not.toContain('Ordenamiento.cpp');
+      expect(contar(vivo, /<p data-linea="/g)).toBe(LINEAS_HASH[metodo].length);
+      // Estática: la tabla final con la búsqueda escrita.
+      expect(estatico).toContain(`Al terminar: ${String(pasos.length - 1)} pasos`);
+      expect(estatico).toContain(`buscamos x = ${String(ejemplo?.buscada)}`);
+      expect(estatico).toContain(pasos.at(-1)?.mensaje ?? 'return');
+      expect(contar(estatico, /class="orden__casilla"/g)).toBe(ejemplo?.m);
+      expect(contar(estatico, /data-marca="encontrado"/g)).toBe(1);
+      expect(contar(estatico, />✓ encontrado</g)).toBe(1);
+      expect(estatico).toContain('α = n / m = 6 / 7 ≈ 0,86');
+      expect(estatico).toMatch(/aria-label="Tabla de 7 casillas por [^"]*Encontrada en la casilla/);
+      // Las flechas son dibujo: no se leen.
+      expect(
+        todas
+          .filter((e) => e.atributos.get('class') === 'orden__flecha')
+          .every((e) => e.atributos.get('aria-hidden') === 'true'),
+      ).toBe(true);
+    },
+  );
+
+  it.each([
+    { titulo: 'x', metodo: 'cuadratico' },
+    { titulo: 'x', metodo: 'Sondeo' },
+    { titulo: 'x' },
+    { titulo: '', metodo: 'sondeo' },
+    { titulo: '¡¡¡!!!', metodo: 'encadenamiento' },
+    { titulo: 'x', metodo: 'sondeo', m: 13 },
+    { titulo: 'x', metodo: 'encadenamiento', esencial: 'si' },
+  ])('rechaza props fuera de la lista blanca (%o)', async (props) => {
+    await expect(pintar(CasillasHash, props)).rejects.toThrow();
+  });
+
+  it('las barras, las cubetas, las cintas y la tira no traen el selector de m', async () => {
+    for (const html of [
+      await pintar(BarrasOrdenacion, { titulo: 'b', algoritmo: 'burbuja' }),
+      await pintar(Cubetas, { titulo: 'c', algoritmo: 'radix' }),
+      await pintar(CintasMezcla, { titulo: 'm', algoritmo: 'directa' }),
+      await pintar(TiraBusqueda, { titulo: 't', algoritmo: 'binaria' }),
+    ]) {
+      expect(html).not.toContain('data-orden-tamano');
+      expect(html).not.toContain('<select');
+    }
+  });
+
+  it('el nodo encontrado usa el color que mide contraste.ts sobre su casilla', () => {
+    const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
+    const selector = ".orden__nodo[data-marca='encontrado'] {";
+    const desde = hoja.indexOf(selector);
+    expect(desde).toBeGreaterThan(-1);
+    expect(hoja.slice(desde, hoja.indexOf('}', desde))).toMatch(
+      /outline: 3px solid var\(--color-success\)/,
+    );
+    expect(readFileSync('src/config/contraste.ts', 'utf8')).toMatch(
+      /'contorno del nodo encontrado de la tabla hash, sobre su casilla',\s*'--color-success',\s*'--color-surface'/,
+    );
+  });
+});
+
+describe('tabla hash: la isla pinta el mismo marcado que el build', () => {
+  const isla = readFileSync('src/islands/hash.ts', 'utf8');
+  const escena = readFileSync('src/components/EscenaHash.astro', 'utf8');
+
+  it('cada clase que crea la isla está en EscenaHash.astro', () => {
+    const clases = [...isla.matchAll(/elemento\('\w+', '([\w-]+)'/g)].map((m) => m[1] ?? '');
+    expect([...new Set(clases)].sort()).toEqual(
+      [
+        'orden__casilla',
+        'orden__casilla-caja',
+        'orden__casilla-num',
+        'orden__eslabon',
+        'orden__flecha',
+        'orden__libre',
+        'orden__nodo',
+        'orden__nota',
+        'orden__null',
+      ].sort(),
+    );
+    for (const clase of clases) expect(escena, clase).toContain(`class="${clase}"`);
+  });
+
+  it('los mismos atributos y textos, sacados de vista-hash.ts en las dos', () => {
+    for (const [enIsla, enEscena] of [
+      ["dataset['estado'] = c.estado", 'data-estado={c.estado}'],
+      ["dataset['marca'] = nodo.marca", 'data-marca={nodo.marca ?? undefined}'],
+      ["setAttribute('aria-hidden', 'true')", 'aria-hidden="true"'],
+      ["setAttribute('aria-label', vista.descripcion)", 'aria-label={vista.descripcion}'],
+      ['String(nodo.valor)', '{nodo.valor}'],
+      ['String(c.numero)', '{c.numero}'],
+      ['c.nota', '{c.nota}'],
+      ["'→'", '→'],
+      ["'NULL'", '>NULL<'],
+      ["'libre'", '>libre<'],
+    ]) {
+      expect(isla, enIsla).toContain(enIsla);
+      expect(escena, enEscena).toContain(enEscena);
+    }
+  });
+});
+
 describe('registro', () => {
   it('al imprimir se ve la cara estática, no la viva', () => {
     const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
@@ -395,11 +549,14 @@ describe('registro', () => {
     expect(impresion).toMatch(/\.orden \.orden__estatico \{\s*display: grid !important;/);
   });
 
-  it('las cuatro están en el MDX cerrado', () => {
+  it('las cinco están en el MDX cerrado', () => {
     expect(COMPONENTES_MDX).toContain('BarrasOrdenacion');
     expect(COMPONENTES_MDX).toContain('Cubetas');
     expect(COMPONENTES_MDX).toContain('CintasMezcla');
     expect(COMPONENTES_MDX).toContain('TiraBusqueda');
+    expect(COMPONENTES_MDX).toContain('CasillasHash');
+    // Ningún componente se llama como la clase de C++ que dibuja.
+    expect(COMPONENTES_MDX as readonly string[]).not.toContain('TablaHash');
   });
 });
 

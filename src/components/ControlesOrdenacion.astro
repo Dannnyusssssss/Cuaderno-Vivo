@@ -3,9 +3,11 @@
 // la tira de búsqueda (DESIGN.md §5): los controles como el árbol de llamadas
 // («← Anterior | Siguiente →», «Reproducir», «Tus datos» con el tope escrito y
 // «Ejemplos:»), «Paso k de N», el mensaje y, bajo el mensaje, la línea del .cpp
-// que corre (Ordenamiento.cpp, Mezcla.cpp o Busqueda.cpp, con su número y en las
-// dos notaciones). La búsqueda pide además el número que se busca (un segundo
-// campo, con «Usar» en su renglón) y deja un aviso bajo el error. Todo nace
+// que corre (Ordenamiento.cpp, Mezcla.cpp, Busqueda.cpp, TablaHash.cpp o
+// TablaLineal.cpp, con su número y en las dos notaciones). La búsqueda y la tabla
+// hash piden además el número que se busca (un segundo campo, con «Usar» en su
+// renglón) y dejan un aviso bajo el error; la tabla hash, también el tamaño m en
+// un selector (solo los valores de la lista blanca del motor). Todo nace
 // inactivo (aria-disabled, fuera del orden de Tab) hasta que se monta la isla.
 // Las líneas de cada paso viajan en un <template> (inerte): la isla copia la que
 // toca, sin armar HTML con texto.
@@ -26,6 +28,10 @@ interface Props {
   archivo?: string;
   /** El número que se busca: con él aparece su campo («Buscar x») y el aviso. */
   buscado?: number;
+  /** Los tamaños que ofrece el selector («Tamaño m»; con ellos aparece). */
+  tamanos?: readonly number[];
+  /** El tamaño elegido al empezar (uno de `tamanos`). */
+  tamano?: number;
   /**
    * Los datos admiten negativos: el teclado del celular es el de texto (el
    * numérico de algunos no trae el signo menos).
@@ -44,8 +50,13 @@ const {
   lineas,
   archivo = ARCHIVO_ORDENAMIENTO,
   buscado,
+  tamanos,
+  tamano,
   conSigno = false,
 } = Astro.props;
+if (tamanos !== undefined && !tamanos.some((t) => t === tamano)) {
+  throw new Error(`ControlesOrdenacion: el tamaño ${String(tamano)} no está en el selector.`);
+}
 const donde = (l: LineaOrdenamiento) => `${archivo} · línea ${String(l.numero)}`;
 const teclado = conSigno ? 'text' : 'numeric';
 const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-aviso`;
@@ -106,6 +117,27 @@ const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-avis
         </button>
       )}
     </div>
+    {tamanos !== undefined && (
+      <div class="orden__fila-entrada orden__fila-buscado">
+        <label class="orden__rotulo-entrada" for={`${id}-tamano`}>
+          Tamaño m
+        </label>
+        <select
+          class="rec__entrada orden__selector"
+          id={`${id}-tamano`}
+          aria-describedby={describe}
+          aria-disabled="true"
+          tabindex="-1"
+          data-orden-tamano
+        >
+          {tamanos.map((t) => (
+            <option value={String(t)} selected={t === tamano}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    )}
     {buscado !== undefined && (
       <div class="orden__fila-entrada orden__fila-buscado">
         <label class="orden__rotulo-entrada" for={`${id}-buscado`}>
