@@ -251,7 +251,9 @@ flowchart LR
   («↑ i»; «↑» y «izq/med/der»; «✓ encontrado»), que no se leen porque la tira se describe en su
   `aria-label`. Sus controles piden además el número que se busca, en un segundo campo; cada
   campo pasa por su validador (`validarListaEnteros` y `validarEnteroConSigno` con los topes del
-  motor) y el que falla queda marcado con `aria-invalid`. Si la lista no estaba ordenada, la binaria
+  motor, reunidos en `validarDatosBusqueda`, que dice cuál falló) y el que falla queda marcado con
+  `aria-invalid`. Al montarse, la isla vuelve a escribir en los campos el ejemplo que pinta, por si el
+  navegador restauró otros valores al recargar. Si la lista no estaba ordenada, la binaria
   avisa que busca en una copia ordenada. `src/lib/vista-busqueda.ts` decide el estado de cada
   celda, las marcas y la línea de variables, que cuenta las comparaciones;
   `src/lib/lineas-busqueda.ts` busca la línea de `Busqueda.cpp` de cada paso dentro del método de
