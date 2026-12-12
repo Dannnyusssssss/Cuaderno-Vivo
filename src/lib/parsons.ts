@@ -18,8 +18,17 @@ const INTENTOS_DESORDEN = 500;
 export interface DatosParsons {
   readonly ejercicio: string;
   readonly archivo: string;
-  /** La línea de la cabecera de la función, tal cual está en el archivo. */
+  /**
+   * La línea de la cabecera de la función, tal cual está en el archivo. También
+   * puede ser la de un bloque de adentro (un `while … {`), si su cuerpo es el
+   * que se ordena.
+   */
   readonly funcion: string;
+  /**
+   * Si la cabecera aparece más de una vez en el archivo, cuál de ellas (desde 1).
+   * Sin `vez`, debe aparecer una sola vez.
+   */
+  readonly vez?: number | undefined;
   readonly titulo: string;
   readonly consigna: string;
   /** Sentencias consecutivas que van en un solo bloque (por su primera línea). */
@@ -79,12 +88,28 @@ function sentenciasDelCuerpo(
   };
   const buscada = datos.funcion.trim();
   const cabeceras = lineas.flatMap((l, i) => (l.trim() === buscada ? [i] : []));
-  if (cabeceras.length !== 1) {
-    falla(
-      `la cabecera «${buscada}» debe estar una sola vez en el archivo (está ${String(cabeceras.length)})`,
-    );
+  const { vez } = datos;
+  if (vez === undefined) {
+    if (cabeceras.length !== 1) {
+      falla(
+        `la cabecera «${buscada}» debe estar una sola vez en el archivo (está ${String(cabeceras.length)})`,
+      );
+    }
+  } else {
+    if (!Number.isSafeInteger(vez) || vez < 1) falla('«vez» debe ser un entero desde 1');
+    if (cabeceras.length === 0) falla(`la cabecera «${buscada}» no está en el archivo`);
+    if (cabeceras.length === 1) {
+      falla(
+        `la cabecera «${buscada}» no se repite (está ${String(cabeceras.length)}): sobra «vez»`,
+      );
+    }
+    if (vez > cabeceras.length) {
+      falla(
+        `la cabecera «${buscada}» está ${String(cabeceras.length)} veces: no hay vez ${String(vez)}`,
+      );
+    }
   }
-  const cabecera = cabeceras[0] ?? 0;
+  const cabecera = cabeceras[(vez ?? 1) - 1] ?? 0;
   const base = sangria(lineas[cabecera] ?? '');
   if (!buscada.endsWith('{')) falla('la cabecera debe terminar en «{»');
   let cierre = -1;

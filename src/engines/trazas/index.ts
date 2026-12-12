@@ -25,6 +25,7 @@ import {
 import { recorrerExpresion, type Tarea } from '../expresiones.ts';
 import { fichasExpresion, fichasTraza, PILA_VACIA, sinNullFinal } from '../../lib/practica.ts';
 import { prepararDefinicionOrdenacion, type DefinicionTrazaOrdenacion } from './ordenacion.ts';
+import { prepararDefinicionMezcla, type DefinicionTrazaMezcla } from './mezcla.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -1032,9 +1033,173 @@ export const TRAZAS = {
       },
     ],
   },
+  'mezcla-directa-pasadas': {
+    titulo: 'Traza a mano: mezcla directa con 40 15 62 8 33 27 5',
+    mezcla: 'directa',
+    entrada: [40, 15, 62, 8, 33, 27, 5],
+    guia: {
+      anotar: [
+        'Tres filas por pasada, F1, F2 y F, con t al lado: 1, 2 y 4.',
+        'Los tramos de cada fila separados con una barra: con 7 números, el último tramo es más corto.',
+      ],
+      marcar: [
+        'Encierra cada tramo de t en F antes de repartirlo y escribe debajo a qué archivo va.',
+        'Al mezclar un par, tacha en F1 o F2 el número que ya pasó a F.',
+      ],
+      comprobaciones: [
+        'Tras cada pasada, F tiene tramos ordenados de 2t; el último puede ser más corto.',
+        'Con 7 números son 3 pasadas: t = 1, 2 y 4; con t = 8, el for termina.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 47,
+        consulta: { tipo: 'cinta', cinta: 'F2' },
+        pista:
+          '«Después de la línea 47» es al terminar ese while: el primer reparto completo, con t = 1. Cada número es un tramo y (i / t) % 2 alterna F1 y F2. Los de las posiciones 1, 3 y 5 van a F2.',
+        errores: [
+          {
+            respuesta: '40 62 33 5',
+            significa: 'Ese es F1: las posiciones 0, 2, 4 y 6. La pregunta es por F2.',
+          },
+          {
+            respuesta: '33 27 5',
+            significa:
+              'Mandaste los cuatro primeros a F1 y los tres últimos a F2. La directa reparte tramos de t alternando: con t = 1, un número a F1 y el siguiente a F2.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 31,
+        vez: 2,
+        consulta: { tipo: 'cinta', cinta: 'F' },
+        pista:
+          'La vez 2 de la cabecera del for es el comienzo de la pasada 2: la pasada 1 ya mezcló 40 con 15, 62 con 8 y 33 con 27, y el 5 quedó solo. Cada par sale ordenado.',
+        errores: [
+          {
+            respuesta: '40 62 33 5 15 8 27',
+            significa:
+              'Copiaste F1 y después F2, sin mezclar. Mezclar es tomar un tramo de cada archivo e ir escribiendo el menor de los dos.',
+          },
+          {
+            respuesta: '5 8 15 27 33 40 62',
+            significa:
+              'Ese es F al terminar, tras la pasada 3. La vez 2 de esta línea llega después de la pasada 1.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 31,
+        vez: 3,
+        consulta: { tipo: 'cinta', cinta: 'F' },
+        pista:
+          'Es lo que dejó la pasada 2, con t = 2: F1 recibió 15 40 y 27 33; F2, 8 62 y el 5. Se mezcla 15 40 con 8 62, y 27 33 con el 5.',
+        errores: [
+          {
+            respuesta: '15 40 8 62 27 33 5',
+            significa:
+              'Ese es F tras la pasada 1. La vez 3 de la cabecera del for llega después de dos pasadas.',
+          },
+          {
+            respuesta: '8 15 40 62 27 33 5',
+            significa:
+              'El 5 es un tramo más corto, pero también se mezcla: el segundo par es 27 33 de F1 con el 5 de F2, y el 5 va primero.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 31,
+        vez: 4,
+        consulta: { tipo: 'valor', variable: 't' },
+        pista:
+          'Tras la pasada 3, t *= 2 lo deja en 8: 8 < 7 es falso y el for termina. Fueron 3 pasadas.',
+        errores: [
+          {
+            respuesta: '4',
+            significa:
+              'Ese es el t de la última pasada. Después se duplica, y es ese 8 el que hace fallar t < n.',
+          },
+        ],
+      },
+    ],
+  },
+  'mezcla-natural-tramos': {
+    titulo: 'Traza a mano: mezcla natural con 21 10 40 23 18 48 19',
+    mezcla: 'natural',
+    entrada: [21, 10, 40, 23, 18, 48, 19],
+    guia: {
+      anotar: [
+        'F con sus tramos naturales separados por una barra: se corta donde un número baja.',
+        'F1 y F2 tras el reparto, también con barras: dos tramos seguidos en un mismo archivo pueden quedar como uno.',
+      ],
+      marcar: [
+        'Encierra los tramos de F y escribe debajo F1 o F2, por turno.',
+        'En F1 y F2, une con un arco dos tramos seguidos si el segundo empieza en un número mayor o igual que el último del primero.',
+      ],
+      comprobaciones: [
+        'La mezcla escribe en F un tramo por cada par de tramos que lee de F1 y F2: esa es la cuenta.',
+        'El do-while para cuando la cuenta es 1: F quedó ordenado.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 114,
+        consulta: { tipo: 'cinta', cinta: 'F1' },
+        pista:
+          '«Después de la línea 114» es al terminar ese while: el reparto completo. Tramos de F: 21 | 10 40 | 23 | 18 48 | 19. Van por turno: el 1.º, el 3.º y el 5.º a F1. El 21 y el 23 quedan seguidos en F1.',
+        errores: [
+          {
+            respuesta: '21 40 18 19',
+            significa:
+              'Repartiste de a uno por posición, como la directa con t = 1. La natural cambia de archivo solo donde un número baja.',
+          },
+          {
+            respuesta: '10 40 18 48',
+            significa: 'Ese es F2: el 2.º y el 4.º tramo. La pregunta es por F1.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 102,
+        consulta: { tipo: 'cinta', cinta: 'F' },
+        pista:
+          'Primer par: 21 23 de F1 con 10 40 de F2 da 10 21 23 40. Segundo par: el 19 con 18 48 da 18 19 48.',
+        errores: [
+          {
+            respuesta: '10 18 19 21 23 40 48',
+            significa:
+              'Ese es F al terminar, tras la pasada 2. Tras la primera quedan 2 tramos: 10 21 23 40 y 18 19 48.',
+          },
+          {
+            respuesta: '10 21 40 18 23 48 19',
+            significa:
+              'Mezclaste los tramos de F de dos en dos, tal como estaban. Primero se reparten: en F1, 21 y 23 quedan juntos y se mezclan como un tramo con 10 40.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 102,
+        consulta: { tipo: 'valor', variable: 'tramos' },
+        pista:
+          'En F1, 21 23 es un tramo (no baja) y el 19 otro; en F2, 10 40 y 18 48. Se mezclan de a pares: dos pares, dos tramos escritos en F.',
+        errores: [
+          {
+            respuesta: '3',
+            significa:
+              'Esperabas la mitad de los 5 tramos de F, redondeada hacia arriba. Pero el 21 y el 23 se juntaron en F1: F1 tiene 2 tramos, F2 tiene 2, y salen 2.',
+          },
+          {
+            respuesta: '5',
+            significa:
+              'Esos son los tramos de F antes de repartir. tramos cuenta los que escribe la mezcla.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<
   string,
-  DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion
+  DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion | DefinicionTrazaMezcla
 >;
 
 export type IdTraza = keyof typeof TRAZAS;
@@ -1318,7 +1483,10 @@ export interface TrazaPreparada {
 
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
-  const def: DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion = TRAZAS[id];
+  const def:
+    DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion | DefinicionTrazaMezcla =
+    TRAZAS[id];
+  if ('mezcla' in def) return prepararDefinicionMezcla(def, id);
   if ('algoritmo' in def) return prepararDefinicionOrdenacion(def, id);
   return 'escenario' in def ? prepararDefinicion(def, id) : prepararDefinicionExpresion(def, id);
 }

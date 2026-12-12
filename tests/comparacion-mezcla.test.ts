@@ -17,7 +17,7 @@ import {
   type PasoMezcla,
 } from '../src/engines/mezcla.ts';
 
-const ARCHIVO = 'src/dev/unidad-2-2.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/2-2-ordenacion-externa.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 /** Frontmatter (trampas, papel) y cuerpo (la teoría), por separado. */
 const [, FRENTE_MDX = '', ...RESTO] = MDX.split(/^---\s*$/m);

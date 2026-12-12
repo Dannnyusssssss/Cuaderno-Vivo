@@ -47,6 +47,182 @@ papel:
   - 'Al mezclar, tacha el número que sale de F1 o de F2 y escríbelo en F. El primero sin tachar de cada archivo es el próximo a comparar, a y b.'
   - 'Al terminar cada pasada, cuenta los números de F: tienen que ser los n de siempre. Si falta alguno, se perdió un resto de tramo.'
   - 'Lleva una tabla al costado: pasada, tramos en F y escrituras (2n por pasada). Responde «cuánto cuesta» sin volver a contar.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
+      archivo: Mezcla.cpp
+      funcion: 'while (hayA || hayB) {'
+      vez: 1
+      titulo: 'Mezclar un par de tramos'
+      consigna: 'Ordena el cuerpo del while que, en la directa, mezcla un par: un tramo de hasta t números de F1 con uno de F2, escritos en F. Dos líneas no van: márcalas con «No va».'
+      juntar:
+        - [
+            'int i = 0;                                // cuántos van del tramo de F1',
+            'int j = 0;                                // y del tramo de F2',
+          ]
+      ordenDelCurso:
+        - antes: 'while (hayA && i < t) {                   // lo que queda del tramo de F1'
+          despues: 'while (hayB && j < t) {                   // lo que queda del tramo de F2'
+      distractores:
+        - codigo: 'while (hayA && hayB) {'
+          porque: 'Sin i < t && j < t, la comparación no para al final del tramo: sigue con el tramo siguiente del mismo archivo y lo mezcla con este. Con t = 1 y 1 2 0, F queda 1 0 2.'
+        - codigo: 'f << a << " " << b << " ";'
+          porque: 'Escribe los dos sin compararlos: si b es menor, el par queda desordenado. Se escribe solo el menor y su archivo lee el siguiente.'
+      explicacion: 'Cada vuelta del while de afuera mezcla un par: un tramo de F1 con uno de F2. Primero, los contadores i y j en 0; van en un solo bloque porque su orden da igual. Después, la comparación: mientras los dos archivos tengan números y ninguno de los dos tramos haya llegado a t, F escribe el menor y ese archivo lee el siguiente. Cuando un tramo termina, se copia lo que queda del otro. Solo uno de los dos restos tiene algo que copiar, así que al revés también funciona: F1 primero es el orden del curso.'
+  huecos:
+    - { ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla, archivo: Mezcla.cpp }
+  trazas: [mezcla-directa-pasadas, mezcla-natural-tramos]
+  bugs:
+    - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
+      archivo: Mezcla.cpp
+      desde: 160
+      hasta: 167
+      titulo: 'Un tramo que no termina'
+      pregunta: 'Este tramo es de mezclarNatural. Con 12 5 33 7 19 2 45 8 termina bien, pero en 4 pasadas y no en 3. Con 6 1 9 7 8 2 hace una sola pasada, dice «1 tramo» y deja 1 6 7 8 9 2. ¿Qué línea falla?'
+      causa: 'El while del resto de F2 sigue mientras F2 tenga números, no mientras dure su tramo: calcula finB y no lo mira. Con 6 1 9 7 8 2, F2 recibe 1 9 y 2: tras 1 6 7 8 copia el 9 y también el 2, que era otro tramo, y la cuenta dice 1. Tiene que ser while (!finB), como el resto de F1.'
+      lineas:
+        - linea: 161
+          que: 'F escribe el número de F2 que ya estaba leído, b. Es correcta.'
+        - linea: 162
+          que: 'Guarda b como anterior antes de leer el siguiente. Es correcta.'
+        - linea: 163
+          que: 'F2 lee el siguiente; hayB dice si pudo. Es correcta.'
+        - linea: 164
+          que: 'El tramo de F2 terminó si F2 se acabó o el número bajó. Es correcta.'
+        - linea: 167
+          que: 'Devuelve los tramos que escribió la mezcla. Es correcta.'
+    - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
+      archivo: main.cpp
+      desde: 73
+      hasta: 81
+      titulo: 'Con 5 números, a medias'
+      pregunta: 'Este tramo es de probar. Con la directa y 8 números sale bien, en 3 pasadas. Con 12 5 33 7 19 hace 2 pasadas y termina en 5 7 12 33 19; con 9 3, ninguna. Con la natural, todo bien. ¿Qué línea falla?'
+      causa: 'directa recibe la cantidad de números, n, y hace pasadas mientras t < n. Con n - 1 para antes: con 5 números prueba t < 4 y se salta la pasada de t = 4, la que mezclaba 5 7 12 33 con el 19. Con 8 no se nota: t < 7 también llega a t = 4. Tiene que ser m.directa(n).'
+      lineas:
+        - linea: 73
+          que: 'Escribe el rótulo antes de mostrar F. Es correcta.'
+        - linea: 74
+          que: 'Muestra F tal como quedó escrito, antes de ordenar. Es correcta.'
+        - linea: 75
+          que: 'pasadas guardará lo que devuelva la mezcla. Es correcta.'
+        - linea: 76
+          que: 'La opción 1 es la directa. Es correcta.'
+        - linea: 78
+          que: 'Si no, la opción es la 2: la natural. Es correcta.'
+        - linea: 79
+          que: 'natural lee F hasta el final en cada pasada y devuelve cuántas hizo. Es correcta.'
+        - linea: 81
+          que: 'Muestra cuántas pasadas hizo. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
+    pistas:
+      papel: 'Antes de escribir, mezcla a mano 3 1 2 con las dos: tres renglones por pasada, F1, F2 y F, con los tramos en cajas. En la directa, t = 1 y 2; en la natural, una raya donde un número baja. El main solo elige, lee y llama: escribe primero la clase.'
+      memoria: 'En memoria hay un número leído de cada archivo (x, o a y b), nunca el archivo entero. Cada método abre sus archivos y se cierran al terminar: repartir y mezclar van separados para que F1 y F2 estén completos al leerlos. La clase no usa new ni delete.'
+      estructura: 'Directa: for de t con t *= 2; repartir con (i / t) % 2; mezclar con while (hayA || hayB), comparar con i < t && j < t y <=, y dos restos. Natural: do-while mientras tramos > 1; repartir cambiando aF1 donde x < anterior; mezclar con finA y finB.'
+quiz:
+  - pregunta: 'La mezcla directa ordena 8 números. ¿Cuántas pasadas hace?'
+    opciones: ['3', '8', '4', 'Depende de cómo vengan los datos']
+    correcta: 0
+    explicacion: 't vale 1, 2 y 4; con t = 8, t < 8 es falso. Son ⌈log₂ 8⌉ = 3, vengan como vengan: la directa no mira el orden que ya traen los datos.'
+  - pregunta: 'Directa con t = 2. ¿A qué archivo va el número de la posición 6 de F (contando desde 0)?'
+    opciones:
+      [
+        'A F1: 6 % 2 es 0',
+        'A F2: (6 / 2) % 2 es 1',
+        'A F1: es el último par',
+        'A F2: los de la segunda mitad van a F2',
+      ]
+    correcta: 1
+    explicacion: 'Con t = 2, las posiciones van de a dos: 0 y 1 a F1, 2 y 3 a F2, 4 y 5 a F1, 6 y 7 a F2. i / t dice en qué tramo está (el 3) y % 2 los alterna. Con i % 2 se repartiría de a uno, como si t fuera 1.'
+  - pregunta: 'Mezcla natural con 4 9 2 7 8 1. ¿Cuántos tramos tiene F antes de repartir?'
+    opciones: ['2', '6', '3', '4']
+    correcta: 2
+    explicacion: 'Un tramo nuevo empieza donde un número es menor que el anterior: en el 2 (después del 9) y en el 1 (después del 8). Quedan 4 9, 2 7 8 y 1.'
+  - pregunta: 'Natural con 3 1 7 5 9: los tramos de F son 3 | 1 7 | 5 9. ¿Qué queda en F1 después de repartir?'
+    opciones:
+      ['3 5 9, y al leerlo es un solo tramo', '3 5 9, y al leerlo son dos tramos', '3 1 7', '3 7 9']
+    correcta: 0
+    explicacion: 'Los tramos van por turno: el 1.º y el 3.º a F1. Como 3 ≤ 5, en F1 quedan seguidos sin ninguna bajada: es un solo tramo. Mezclado con 1 7 de F2, F queda ordenado en una pasada.'
+  - pregunta: '¿Por qué repartirDirecta y mezclarDirecta son dos métodos y no uno?'
+    opciones:
+      [
+        'Porque un método no puede abrir más de dos archivos',
+        'Porque C++ no deja leer y escribir el mismo archivo en un programa',
+        'Para que la directa haga menos pasadas',
+        'Para que F1 y F2 se cierren al terminar de escribirlos y estén completos al leerlos',
+      ]
+    correcta: 3
+    explicacion: 'Un ofstream guarda lo escrito en memoria hasta cerrarse, y se cierra solo al terminar el método. Separados, cuando mezclar abre F1 y F2 para leer, ya están completos. En un solo método también se puede, con close() antes de leer.'
+  - pregunta: 'F.txt tiene números y se ejecuta ofstream f("F.txt");. ¿Qué pasa con lo que tenía?'
+    opciones:
+      [
+        'Se conserva y lo nuevo se agrega al final',
+        'Se borra: el archivo queda vacío y se escribe desde el principio',
+        'Se conserva hasta que se escriba el primer número',
+        'Nada: ofstream solo crea archivos que no existen',
+      ]
+    correcta: 1
+    explicacion: 'Abrir para escribir crea el archivo si no existe y lo vacía si existe, en el momento de abrirlo. Por eso F no se abre con ofstream mientras todavía hay que leerlo: se perderían sus números.'
+  - pregunta: 'Con 12 5 33 7 19 2 45 8, ¿cuántos números escribe en total la directa entre F1, F2 y F?'
+    opciones: ['24', '16', '48', '64']
+    correcta: 2
+    explicacion: 'Cada pasada escribe los 8 en F1 o F2 al repartir y los 8 en F al mezclar: 16 por pasada, y son 3 pasadas. 16 es una sola pasada; 24, solo lo que se escribe en F.'
+  - pregunta: '¿Es estable la mezcla natural?'
+    opciones:
+      [
+        'No: con 5 3 6 8 6′, el 6′ termina antes que el 6',
+        'Sí: compara con <=, igual que la directa',
+        'Sí: nunca separa dos números iguales',
+        'No: con 2 2′, el 2′ queda primero',
+      ]
+    correcta: 0
+    explicacion: 'Tramos de F: 5 | 3 6 8 | 6′. El 5 y el 6′ se juntan en F1, y en el empate con el 6 de F2, <= elige F1: queda 3 5 6′ 6 8. Con 2 2′ hay un solo tramo y no cambia. En la directa no pasa: en cada par, el tramo de F1 venía antes en F.'
+  - pregunta: 'Sin contar los archivos, ¿cuánta memoria usa la mezcla?'
+    opciones:
+      [
+        'O(n): una copia de F',
+        'O(log n): una por pasada',
+        'O(n log n)',
+        'O(1): unos pocos números a la vez',
+      ]
+    correcta: 3
+    explicacion: 'Solo guarda el número leído de cada archivo y unos contadores: a, b, i, j o anterior. Los n números viven en el disco; por eso sirve para archivos que no caben en la memoria.'
+recordar:
+  - 'Ordenación externa: los datos están en un archivo que no cabe en la memoria, y se lee en orden, de principio a fin, como una cinta.'
+  - 'ifstream lee y ofstream escribe; abrir con ofstream vacía el archivo. Se lee con while (f >> x) y se escribe un espacio después de cada número.'
+  - 'Directa: t = 1, 2, 4… mientras t < n. Reparte tramos de t con (i / t) % 2 y mezcla de a pares en tramos de 2t: ⌈log₂ n⌉ pasadas, vengan como vengan.'
+  - 'Al mezclar un par: comparar con <= mientras los dos tengan números y ningún tramo haya llegado a t (i < t && j < t); después, copiar lo que queda del otro.'
+  - 'Natural: un tramo termina donde un número baja. Reparte cambiando de archivo en cada bajada y repite con un do-while mientras la mezcla escriba más de un tramo.'
+  - 'En la natural, dos tramos seguidos en F1 o en F2 se juntan si el segundo empieza en un número mayor o igual: por eso a veces queda menos de la mitad.'
+  - 'Los tramos que la mezcla escribe en F son los mismos que se ven al volver a leerlo: la cuenta de mezclarNatural decide si hace falta otra pasada.'
+  - 'Costo: 2n escrituras por pasada. Directa, O(n log n) siempre; natural, O(n) con F ya ordenado y O(n log n) en el peor caso. Memoria: O(1).'
+  - 'La directa es estable (en un empate gana F1, que trae lo de antes); la natural no: 5 3 6 8 6′ termina en 3 5 6′ 6 8.'
+  - 'Repartir y mezclar van en métodos separados: al terminar cada uno, sus archivos se cierran y lo escrito queda completo para el siguiente.'
+tarjetas:
+  - pregunta: '¿Qué es la ordenación externa?'
+    respuesta: 'Ordenar datos que están en un archivo porque no caben en la memoria. El archivo se lee en orden, de principio a fin: no se puede saltar a la posición i como en un arreglo.'
+  - pregunta: '¿Qué hace ofstream f("F.txt") con un F.txt que ya tiene números?'
+    respuesta: 'Lo vacía al abrirlo y escribe desde el principio. Por eso F no se abre para escribir hasta haber terminado de leerlo.'
+  - pregunta: '¿Por qué se lee con while (f >> x) y no con while (!f.eof())?'
+    respuesta: 'f >> x devuelve el flujo, que como bool dice si la lectura salió bien. Con eof(), el final se descubre después de una lectura fallida y el último número se usa dos veces.'
+  - pregunta: '¿Qué valores toma t en la directa con 6 números?'
+    respuesta: '1, 2 y 4; con t = 8, t < 6 es falso. Son 3 pasadas: ⌈log₂ 6⌉.'
+  - pregunta: 'En la directa, ¿qué hace (i / t) % 2?'
+    respuesta: 'i / t es el número de tramo de la posición i, de t en t, y % 2 los alterna: los tramos 0, 2, 4… van a F1 y los 1, 3, 5… a F2. Con i % 2 se repartiría de a uno.'
+  - pregunta: 'Al mezclar un par en la directa, ¿por qué se compara con i < t && j < t?'
+    respuesta: 'Para no pasarse del tramo: cada archivo aporta a lo sumo t números al par. Sin esa condición, la comparación sigue con el tramo siguiente y lo mezcla con este.'
+  - pregunta: '¿Por qué la comparación usa a <= b y no a < b?'
+    respuesta: 'Para que en un empate gane F1, que trae el tramo que estaba antes en F. Así la directa es estable.'
+  - pregunta: '¿Dónde empieza un tramo natural?'
+    respuesta: 'Donde un número es menor que el anterior. 12 5 33 7 19 tiene los tramos 12 | 5 33 | 7 19.'
+  - pregunta: 'En la natural, ¿por qué una pasada puede dejar menos de la mitad de los tramos?'
+    respuesta: 'Porque dos tramos que van al mismo archivo quedan seguidos y se juntan si el segundo empieza en un número mayor o igual: 3 | 1 7 | 5 9 deja 3 5 9 en F1, un solo tramo.'
+  - pregunta: '¿Por qué la natural usa un do-while?'
+    respuesta: 'Porque solo sabe cuántos tramos hay después de mezclar. Siempre hace al menos una pasada: con un solo número hace 1, y la directa, 0.'
+  - pregunta: '¿Cuántos números escribe la mezcla en cada pasada?'
+    respuesta: '2n: los n de F en F1 o F2 al repartir y los n de vuelta en F al mezclar. Con 8 números y 3 pasadas, 48.'
+  - pregunta: '¿Es estable la mezcla natural? Pruébalo con 5 3 6 8 6′.'
+    respuesta: 'No. Los tramos son 5 | 3 6 8 | 6′; el 5 y el 6′ se juntan en F1, y en el empate con el 6 de F2 gana F1: queda 3 5 6′ 6 8.'
 ---
 
 ## 2.2.1 Mezcla directa
@@ -353,3 +529,5 @@ cuántas pasadas hará, o que los iguales no cambien de orden, la directa: siemp
 estable.
 
 </Esencial>
+
+Practica este tema en Práctica: [Mezcla: ordenación externa con tres archivos (examen)](#propuesto-estructura-de-datos-2-2-ordenacion-externa-mezcla).

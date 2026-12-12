@@ -138,6 +138,33 @@ describe('construirParsons: datos inválidos', () => {
     expect(() => construir({ ...ARREGLO, funcion: 'int Arreglo::getTam() const' })).toThrow();
   });
 
+  it('con «vez», elige entre cabeceras iguales (el cuerpo de un while de adentro)', () => {
+    // Mezcla.cpp tiene dos `while (hayA || hayB) {`: el de la directa (línea 65) y el de la natural (137).
+    const ruta = 'estructura-de-datos/2-2-ordenacion-externa/mezcla';
+    const mezcla = leerArchivo(ruta, 'Mezcla.cpp');
+    const base: DatosParsons = {
+      ejercicio: ruta,
+      archivo: 'Mezcla.cpp',
+      funcion: 'while (hayA || hayB) {',
+      titulo: 'Un par',
+      consigna: 'Ordena.',
+      distractores: [{ codigo: 'x = 1;', porque: 'No.' }],
+      explicacion: 'Así.',
+    };
+    // Sin juntar ni fijar el orden, el primer par conmutable falla y dice de qué cuerpo es.
+    expect(() => construir({ ...base, vez: 1 }, mezcla)).toThrow(/«int i = 0;.*«int j = 0;/);
+    expect(() => construir({ ...base, vez: 2 }, mezcla)).toThrow(/«tramos\+\+;» y «bool finA/);
+    expect(() => construir(base, mezcla)).toThrow(/una sola vez en el archivo \(está 2\)/);
+    expect(() => construir({ ...base, vez: 3 }, mezcla)).toThrow(/no hay vez 3/);
+    for (const vez of [0, -1, 1.5]) {
+      expect(() => construir({ ...base, vez }, mezcla)).toThrow(/«vez» debe ser un entero/);
+    }
+    expect(() => construir({ ...ARREGLO, vez: 1 })).toThrow(/no se repite \(está 1\)/);
+    expect(() => construir({ ...ARREGLO, funcion: 'void noExiste() {', vez: 1 })).toThrow(
+      /no está en el archivo/,
+    );
+  });
+
   it('un distractor no puede estar en el código ni repetirse, y es una línea ASCII', () => {
     const con = (codigo: string) =>
       construir({ ...ARREGLO, distractores: [{ codigo, porque: 'x' }] });

@@ -485,6 +485,8 @@ const camposUnidad = z.strictObject(
                   .string(tipo('un texto'))
                   .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
                 funcion: texto(120),
+                // Cuál de las cabeceras iguales, si se repite en el archivo (src/lib/parsons.ts).
+                vez: z.number(tipo('un número')).int().min(1).max(9).optional(),
                 titulo: texto(80),
                 consigna: texto(300),
                 juntar: z
