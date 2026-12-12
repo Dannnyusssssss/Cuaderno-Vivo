@@ -26,6 +26,12 @@ import { recorrerExpresion, type Tarea } from '../expresiones.ts';
 import { fichasExpresion, fichasTraza, PILA_VACIA, sinNullFinal } from '../../lib/practica.ts';
 import { prepararDefinicionOrdenacion, type DefinicionTrazaOrdenacion } from './ordenacion.ts';
 import { prepararDefinicionMezcla, type DefinicionTrazaMezcla } from './mezcla.ts';
+import {
+  prepararDefinicionBusqueda,
+  prepararDefinicionHash,
+  type DefinicionTrazaBusqueda,
+  type DefinicionTrazaHash,
+} from './busqueda.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -68,6 +74,15 @@ export interface DefinicionTraza {
   readonly guia: GuiaPapel;
   readonly preguntas: readonly PreguntaTraza[];
 }
+
+/** Cualquier definición del registro: de memoria, de expresión, de ordenación, de mezcla, de búsqueda o de hash. */
+export type DefinicionCualquiera =
+  | DefinicionTraza
+  | DefinicionTrazaExpresion
+  | DefinicionTrazaOrdenacion
+  | DefinicionTrazaMezcla
+  | DefinicionTrazaBusqueda
+  | DefinicionTrazaHash;
 
 export const TRAZAS = {
   'nodo-cadena': {
@@ -1197,10 +1212,169 @@ export const TRAZAS = {
       },
     ],
   },
-} as const satisfies Record<
-  string,
-  DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion | DefinicionTrazaMezcla
->;
+  'busqueda-binaria-tramo': {
+    titulo: 'Traza a mano: binaria de 44 en 12 números',
+    busqueda: 'binaria',
+    entrada: [3, 8, 11, 15, 19, 24, 30, 36, 41, 47, 52, 60],
+    buscado: 44,
+    guia: {
+      anotar: [
+        'Una fila por vuelta con columnas izq, der, med y a[med]; la primera, con izq = 0 y der = 11.',
+        'Al lado de cada fila, < o > según a[med] contra 44, y qué mitad se descarta.',
+      ],
+      marcar: [
+        'En el arreglo, tacha en cada vuelta med junto con la mitad descartada.',
+        'Una comparación por cada med: la columna a[med] tiene tantas filas como comparaciones.',
+      ],
+      comprobaciones: [
+        'med se calcula con división entera: (0 + 11) / 2 = 5.',
+        'Con 12 números, a lo sumo ⌊log₂ 12⌋ + 1 = 4 comparaciones.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 17,
+        consulta: { tipo: 'valor', variable: 'izq' },
+        pista:
+          'Primera vuelta: med = (0 + 11) / 2 = 5 y a[5] = 24, menor que 44. x solo puede estar a la derecha de med, y el 24 ya se comparó.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              'Ese es med. izq pasa a med + 1: el 24 ya se comparó y no hace falta volver a mirarlo.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 17,
+        vez: 2,
+        consulta: { tipo: 'valor', variable: 'izq' },
+        pista:
+          'Segunda vuelta: el tramo va de 6 a 11. Calcula med = (6 + 11) / 2 con división entera y compara a[med] con 44.',
+        errores: [
+          {
+            respuesta: '6',
+            significa:
+              'Redondeaste (6 + 11) / 2 hacia arriba, a 9. La división entera da 8, y a[8] = 41 es menor que 44: izq se mueve.',
+          },
+          {
+            respuesta: '8',
+            significa: 'Ese es med. izq pasa a med + 1.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 19,
+        consulta: { tipo: 'valor', variable: 'der' },
+        pista:
+          'Tercera vuelta: el tramo va de 9 a 11, med = 10 y a[10] = 52, mayor que 44. x solo puede estar a la izquierda de med.',
+        errores: [
+          {
+            respuesta: '10',
+            significa: 'Ese es med. der pasa a med - 1: el 52 ya se comparó.',
+          },
+          {
+            respuesta: '11',
+            significa:
+              'Ese es el der de antes. Como 52 > 44, se descarta la mitad derecha junto con med, y der se mueve.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 21,
+        consulta: { tipo: 'comparaciones' },
+        pista:
+          'Cuenta las filas de tu tabla: una comparación por cada med, con su a[med]. El 44 no está, así que se compara hasta que no queda tramo.',
+        errores: [
+          {
+            respuesta: '12',
+            significa:
+              'Esas son todas las celdas: lo que haría la secuencial. La binaria solo compara x con el del medio de cada tramo.',
+          },
+          {
+            respuesta: '8',
+            significa:
+              'Contaste el == y el < de cada med por separado. Se cuentan las celdas comparadas: una por med.',
+          },
+        ],
+      },
+    ],
+  },
+  'hash-sondeo-ruta': {
+    titulo: 'Traza a mano: sondeo lineal con 12 5 19 9 26 y m = 7',
+    hash: 'sondeo',
+    m: 7,
+    claves: [12, 5, 19, 9, 26],
+    buscada: 26,
+    guia: {
+      anotar: [
+        'Las 7 casillas en columna, de 0 a 6, y al lado de cada clave su cuenta: 19 % 7 = 5.',
+        'Cada casilla probada y ocupada, con «1.ª prueba», «2.ª prueba»…',
+      ],
+      marcar: [
+        'Una flecha de cada casilla ocupada a la siguiente; desde la 6, la flecha vuelve a la 0.',
+        'Al buscar, tacha cada clave que no es x: las tachadas más la acertada son las comparaciones.',
+      ],
+      comprobaciones: [
+        'Cada clave queda en su casilla o más adelante en su ruta, dando la vuelta si hace falta.',
+        'Con 5 claves en 7 casillas, quedan 2 libres: α = 5 / 7.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 28,
+        vez: 3,
+        consulta: { tipo: 'valor', variable: 'pos' },
+        pista:
+          'La línea 28 corre cada vez que la casilla probada está ocupada. La 1.ª vez es del 5 (la casilla 5 tiene al 12); la 2.ª y la 3.ª, del 19, que también da 5.',
+        errores: [
+          {
+            respuesta: '7',
+            significa:
+              'Sumaste 1 sin % m: después de la 6 no hay casilla 7. (6 + 1) % 7 vuelve a la 0.',
+          },
+          {
+            respuesta: '6',
+            significa:
+              'Ese es el pos de la 2.ª vez. La 3.ª es del 19 en la casilla 6, que tiene al 5.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 25,
+        vez: 5,
+        consulta: { tipo: 'valor', variable: 'pos' },
+        pista:
+          'La línea 25 guarda una clave cada vez: la 5.ª es el 26. 26 % 7 = 5, y la ruta sigue mientras la casilla esté ocupada.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              '26 % 7 = 5 es donde empieza la ruta, pero la 5, la 6 y la 0 ya tienen al 12, al 5 y al 19.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 39,
+        consulta: { tipo: 'comparaciones' },
+        pista:
+          'Buscar sigue la misma ruta que siguió el 26 al insertarse, desde la casilla 26 % 7 = 5. Cuenta cada clave que no es 26, y también la acertada.',
+        errores: [
+          {
+            respuesta: '1',
+            significa:
+              'Miraste solo la casilla 26 % 7 = 5. El 26 chocó al insertarse: hay que seguir su ruta.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'Te faltó la acertada: el 12, el 5 y el 19 no son, y el 26 sí también cuenta.',
+          },
+        ],
+      },
+    ],
+  },
+} as const satisfies Record<string, DefinicionCualquiera>;
 
 export type IdTraza = keyof typeof TRAZAS;
 
@@ -1483,9 +1657,9 @@ export interface TrazaPreparada {
 
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
-  const def:
-    DefinicionTraza | DefinicionTrazaExpresion | DefinicionTrazaOrdenacion | DefinicionTrazaMezcla =
-    TRAZAS[id];
+  const def: DefinicionCualquiera = TRAZAS[id];
+  if ('busqueda' in def) return prepararDefinicionBusqueda(def, id);
+  if ('hash' in def) return prepararDefinicionHash(def, id);
   if ('mezcla' in def) return prepararDefinicionMezcla(def, id);
   if ('algoritmo' in def) return prepararDefinicionOrdenacion(def, id);
   return 'escenario' in def ? prepararDefinicion(def, id) : prepararDefinicionExpresion(def, id);

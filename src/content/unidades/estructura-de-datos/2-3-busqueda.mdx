@@ -49,6 +49,168 @@ papel:
   - 'Sondeo lineal: si la casilla está ocupada, dibuja una flecha a la siguiente y anota «1.ª prueba», «2.ª prueba». Desde la última casilla, la flecha vuelve a la 0.'
   - 'Al terminar de insertar, anota α = n / m. Con sondeo lineal nunca pasa de 1; con encadenamiento puede pasar.'
   - 'Para buscar en el sondeo lineal, recorre la misma ruta que al insertar y detente en la primera casilla libre: si x estuviera, estaría antes.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/2-3-busqueda/busqueda
+      archivo: Busqueda.cpp
+      funcion: 'int Busqueda::binariaRec(const int* a, int izq, int der, int x) const {'
+      titulo: 'La binaria recursiva'
+      consigna: 'Ordena el cuerpo de binariaRec: los dos casos base y las dos llamadas, cada una con la mitad que sirve. Dos líneas no van: márcalas con «No va».'
+      distractores:
+        - codigo: 'binariaRec(a, med + 1, der, x);'
+          porque: 'Sin return, lo que encuentra la llamada se descarta y el método sigue con la línea siguiente: busca también en la mitad izquierda. Con 2 5 8 12 16 23 38 y x = 23 devuelve -1.'
+        - codigo: 'return binariaRec(a, med, der, x);'
+          porque: 'Sin el + 1, med vuelve a entrar en el tramo y la llamada puede repetirlo: con 2 5 y x = 9, llama otra vez con (0, 1), sin fin, hasta agotar la pila.'
+      explicacion: 'Primero, el caso base del tramo vacío: si izq > der, x no está y se devuelve -1. Va antes de mirar *(a + med): con el tramo vacío, med no es una posición del tramo. Después, med y el segundo caso base: si el del medio es x, se devuelve med. Si no, la mitad que sirve: la derecha si el del medio es menor y, si no, la izquierda. Las dos llamadas llevan return delante: lo que devuelve la llamada es la respuesta.'
+  huecos:
+    - { ejercicio: estructura-de-datos/2-3-busqueda/busqueda, archivo: Busqueda.cpp }
+    - { ejercicio: estructura-de-datos/2-3-busqueda/tabla-hash, archivo: TablaHash.cpp }
+  trazas: [busqueda-binaria-tramo, hash-sondeo-ruta]
+  bugs:
+    - ejercicio: estructura-de-datos/2-3-busqueda/busqueda
+      archivo: Busqueda.cpp
+      desde: 11
+      hasta: 20
+      titulo: 'La iterativa no lo ve'
+      pregunta: 'Este tramo es de binaria. Con 2 5 8 12 16 23 38, buscar el 12, el 5 o el 23 sale bien, pero buscar el 16 da «Iterativa: -1 (no esta)» y «Recursiva: 4»; con el 2, el 8 y el 38 pasa lo mismo. ¿Qué línea falla?'
+      causa: 'El while sigue mientras izq < der: cuando el tramo queda en una sola posición (izq == der), sale sin compararla. Buscando el 16, tras el 12 y el 23 quedan izq = der = 4, y a[4] = 16 nunca se mira. Tiene que ser while (izq <= der). La recursiva acierta porque solo para con izq > der.'
+      lineas:
+        - linea: 11
+          que: 'Empieza con el arreglo entero: izq en la primera posición y der en la última. Es correcta.'
+        - linea: 13
+          que: 'Calcula el medio del tramo con división entera, en cada vuelta. Es correcta.'
+        - linea: 14
+          que: 'Compara x con el del medio. Es correcta.'
+        - linea: 15
+          que: 'Si es x, devuelve su posición. Es correcta.'
+        - linea: 16
+          que: 'Si el del medio es menor, x solo puede estar a la derecha. Es correcta.'
+        - linea: 17
+          que: 'Descarta med junto con la mitad izquierda. Es correcta.'
+        - linea: 18
+          que: 'Si no, el del medio es mayor que x. Es correcta.'
+        - linea: 19
+          que: 'Descarta med junto con la mitad derecha. Es correcta.'
+    - ejercicio: estructura-de-datos/2-3-busqueda/tabla-hash
+      archivo: TablaHash.cpp
+      desde: 30
+      hasta: 39
+      titulo: 'Solo queda el último'
+      pregunta: 'Este tramo es de TablaHash. Con 15 27 8 22 5 12 y m = 7, mostrar da «1: 22 -> NULL» y «5: 12 -> NULL»; buscar(22) es true, pero buscar(15) y buscar(8), false. Con claves que no chocan, todo bien. ¿Qué línea falla?'
+      causa: 'El nodo nuevo nunca se engancha: su siguiente queda en NULL, y la línea 34 lo pone como cabeza encima de la lista que había. En la casilla 1, el 22 tapa al 8 y al 15: siguen en el heap, pero nadie los apunta, buscar no llega a ellos y el destructor no los libera. Tiene que ser nuevo->setSig(*(tabla + pos));, que engancha la cabeza actual (o NULL, si la casilla estaba vacía).'
+      lineas:
+        - linea: 30
+          que: 'Inserta x en la lista de su casilla. Es correcta.'
+        - linea: 31
+          que: 'Calcula la casilla de x, la misma que usará buscar. Es correcta.'
+        - linea: 32
+          que: 'Crea en el heap el nodo con la clave. Es correcta.'
+        - linea: 34
+          que: 'El nodo nuevo pasa a ser la cabeza de la lista de su casilla. Es correcta.'
+        - linea: 37
+          que: 'Busca x solo en la lista de su casilla. Es correcta.'
+        - linea: 38
+          que: 'aux empieza en la cabeza de esa lista. Es correcta.'
+        - linea: 39
+          que: 'Recorre la lista hasta el final. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/2-3-busqueda/primera-aparicion
+    pistas:
+      papel: 'Antes de escribir, busca a mano el 3 en 1 3 3 3 5 8 con una tabla izq, der, med y a[med]. Cuando a[med] es 3, anótalo como candidato y sigue: ¿hacia qué mitad tiene que ir la búsqueda para encontrar otro más a la izquierda?'
+      memoria: 'Como la binaria, no copia el arreglo ni usa new: recibe la dirección de la primera celda, const int* a, y lee con *(a + med). Solo necesita izq, der, med y una variable más para la mejor posición encontrada hasta ahora.'
+      estructura: 'El mismo while que la binaria. Si *(a + med) == x, guarda med y sigue con der = med - 1, en vez de devolverla. Al salir del ciclo, devuelve la guardada, que empieza en -1 por si x no está.'
+quiz:
+  - pregunta: 'La secuencial busca el 6 en 8 3 6 1 6. ¿Cuántas comparaciones hace y qué devuelve?'
+    opciones: ['3, y devuelve 2', '5, y devuelve 4', '3, y devuelve 3', '2, y devuelve 2']
+    correcta: 0
+    explicacion: 'Compara el 8, el 3 y el 6: en la tercera coincide y devuelve su posición, 2. No sigue: el return sale en la primera coincidencia, así que el otro 6, en la posición 4, no se mira.'
+  - pregunta: 'La binaria busca el 5 en 2 5 8 12 16 23 38. ¿Qué valores toma med?'
+    opciones: ['3, 1 y 0', '1', '3 y 1', '0 y 1']
+    correcta: 2
+    explicacion: '(0 + 6) / 2 = 3: el 12 es mayor que 5, así que der = 2. (0 + 2) / 2 = 1: a[1] = 5, la encontró en la segunda comparación.'
+  - pregunta: '¿Cuántas comparaciones hace la binaria, como mucho, con 14 números?'
+    opciones: ['14', '4', '7', '3']
+    correcta: 1
+    explicacion: '⌊log₂ 14⌋ + 1 = 3 + 1 = 4: cada comparación deja el tramo en la mitad o menos. 14 son las de la secuencial en el peor caso, y 7, la mitad.'
+  - pregunta: 'La binaria busca el 9 en 9 1 4, sin ordenar. ¿Qué devuelve?'
+    opciones:
+      ['0', '2', 'Nada: la binaria avisa que la lista no está ordenada', '-1, aunque el 9 está']
+    correcta: 3
+    explicacion: 'med = 1: el 1 es menor que 9 y se descarta la izquierda, donde está el 9. med = 2: el 4 también es menor. El tramo se vacía y devuelve -1 sin avisar: la binaria supone que el arreglo está ordenado.'
+  - pregunta: 'binariaRec busca en 7 números. ¿Cuántas llamadas pueden estar en la pila a la vez, como mucho?'
+    opciones: ['4', '7', '3', '1']
+    correcta: 0
+    explicacion: 'Cada llamada compara una vez y, si no encuentra x, llama con una mitad. Con 7 números, a lo sumo 3 llamadas comparan, y si x no está, una cuarta encuentra izq > der. Ninguna termina antes que la siguiente: las 4 están en la pila a la vez. Por eso la recursiva usa O(log n) de memoria.'
+  - pregunta: 'Encadenamiento con m = 5: se insertan 13, 3 y 8, en ese orden. ¿Cómo queda la lista de la casilla 3?'
+    opciones:
+      [
+        '13 -> 3 -> 8 -> NULL',
+        '3 -> 8 -> 13 -> NULL',
+        '8 -> 3 -> 13 -> NULL',
+        '13 -> NULL, y el 3 y el 8 van a otras casillas',
+      ]
+    correcta: 2
+    explicacion: 'Las tres dan 3: 13 % 5, 3 % 5 y 8 % 5. Cada nodo nuevo se pone al inicio de la lista, delante de los que ya estaban, así que la lista queda al revés del orden de llegada. Por eso insertar no recorre la lista: es O(1).'
+  - pregunta: 'Sondeo lineal con m = 5: se insertan 4, 9 y 14. ¿En qué casillas quedan?'
+    opciones: ['4, 5 y 6', '4, 0 y 1', '4, 4 y 4', '4, 3 y 2']
+    correcta: 1
+    explicacion: 'Las tres dan 4. El 9 encuentra la 4 ocupada y prueba (4 + 1) % 5 = 0; el 14 prueba la 4 y la 0 y queda en la 1. Desde la última casilla se vuelve a la 0: no existen la 5 ni la 6.'
+  - pregunta: 'En esa tabla (el 4 en la casilla 4, el 9 en la 0 y el 14 en la 1), ¿cuántas claves compara buscar(19)?'
+    opciones:
+      [
+        '1: la casilla 4 no tiene al 19',
+        '5: prueba todas las casillas',
+        '0: el 19 no está',
+        '3, y devuelve -1 al llegar a la casilla 2, libre',
+      ]
+    correcta: 3
+    explicacion: '19 % 5 = 4: compara el 4, el 9 y el 14, que no son, y llega a la casilla 2, libre. Si el 19 estuviera, se habría guardado ahí o antes: devuelve -1 sin mirar la 3.'
+  - pregunta: 'Una tabla con encadenamiento tiene m = 7 casillas y 21 claves. ¿Cuánto vale α y qué dice?'
+    opciones:
+      [
+        '0,33: la tabla está a un tercio',
+        '21: hay 21 claves',
+        '3: en promedio, 3 nodos por lista',
+        'No se puede: α no pasa de 1',
+      ]
+    correcta: 2
+    explicacion: 'α = n / m = 21 / 7 = 3. Con encadenamiento α puede pasar de 1: cada casilla guarda una lista, y en promedio cada una tiene 3 nodos. Con sondeo lineal no: cada clave ocupa una casilla.'
+recordar:
+  - 'Buscar es dar la posición de x, o -1 si no está. La secuencial revisa de izquierda a derecha y devuelve la primera coincidencia: O(n), y no pide nada a los datos.'
+  - 'El return -1 de la secuencial va fuera y después del for: dentro, en un else, se rinde en el primer elemento distinto.'
+  - 'La binaria pide el arreglo ordenado. izq y der marcan el tramo, med = (izq + der) / 2 con división entera, y cada comparación descarta med con su mitad: izq = med + 1 o der = med - 1.'
+  - 'La binaria hace a lo sumo ⌊log₂ n⌋ + 1 comparaciones: 3 con 7 números y 4 con 14. Con repetidos devuelve una de las apariciones, no necesariamente la primera.'
+  - 'binariaRec recibe el tramo como parámetros: dos casos base (izq > der devuelve -1; a[med] == x devuelve med) y return delante de cada llamada. Desde main: binariaRec(a, 0, n - 1, x).'
+  - 'Una tabla hash calcula la casilla con hash(x) = x % m, igual para insertar y para buscar. Dos claves con la misma casilla son una colisión; un m primo reparte mejor.'
+  - 'Encadenamiento: cada casilla es la cabeza de una lista de nodos. Insertar pone el nodo al inicio, O(1); buscar recorre solo la lista de hash(x) con while (aux != NULL).'
+  - 'Sondeo lineal: las claves van en el arreglo y -1 es libre. Si la casilla está ocupada, se prueba (pos + 1) % m, a lo sumo m veces; si no hay lugar, la tabla está llena.'
+  - 'Buscar en el sondeo sigue la misma ruta que insertar y para en la primera casilla libre: si x estuviera, estaría antes.'
+  - 'α = n / m. El hash es O(1) en promedio con α chico y O(n) si todas caen en la misma casilla. El encadenamiento admite α > 1; el sondeo, no.'
+tarjetas:
+  - pregunta: '¿Qué devuelve la búsqueda secuencial si x aparece dos veces?'
+    respuesta: 'La primera posición: el return sale en la primera coincidencia. Con 3 7 3 7 y x = 7 devuelve 1.'
+  - pregunta: '¿Cuántas comparaciones hace la secuencial en el peor caso?'
+    respuesta: 'n: cuando x está al final o no está. En promedio, si está, unas (n + 1) / 2.'
+  - pregunta: '¿Qué pide la binaria a los datos y qué pasa si no se cumple?'
+    respuesta: 'Que estén ordenados de menor a mayor. Si no, puede devolver -1 aunque x esté, sin avisar.'
+  - pregunta: '¿Cómo se calcula med y por qué con división entera?'
+    respuesta: 'med = (izq + der) / 2. La división entre enteros descarta los decimales y da una posición: (4 + 5) / 2 = 4.'
+  - pregunta: 'En la binaria, ¿por qué izq = med + 1 y no izq = med?'
+    respuesta: 'Porque med ya se comparó. Sin el + 1, el tramo puede no achicarse: con 2 5 y x = 9, izq se queda en 0 y el ciclo no termina.'
+  - pregunta: '¿Cuáles son los casos base de binariaRec?'
+    respuesta: 'El tramo vacío (izq > der): devuelve -1. Y el del medio igual a x: devuelve med.'
+  - pregunta: '¿Por qué binariaRec usa O(log n) de memoria y la iterativa O(1)?'
+    respuesta: 'Cada llamada queda en la pila, con su izq, der y med, hasta que termina la siguiente: con 7 números, hasta 4 a la vez. La iterativa reutiliza sus variables.'
+  - pregunta: '¿Qué es una colisión?'
+    respuesta: 'Dos claves distintas con la misma casilla: con m = 7, 15 % 7 y 22 % 7 dan 1. No es un error; se resuelve encadenando o probando la casilla siguiente.'
+  - pregunta: 'En el encadenamiento, ¿dónde entra el nodo nuevo y por qué?'
+    respuesta: 'Al inicio de la lista de su casilla: así insertar no recorre nada y es O(1). La lista queda al revés del orden de llegada: 15, 8 y 22 dejan 22 -> 8 -> 15.'
+  - pregunta: 'En el sondeo lineal, ¿cuál es la casilla siguiente a la última?'
+    respuesta: 'La 0: pos = (pos + 1) % m. Sin el % m, se probaría *(tabla + m), fuera del arreglo.'
+  - pregunta: '¿Por qué buscar en el sondeo lineal para en una casilla libre?'
+    respuesta: 'Porque al insertar, x habría quedado ahí o antes en su ruta. Si la ruta llega a una libre, x no está.'
+  - pregunta: '¿Qué es el factor de carga y cuánto puede valer?'
+    respuesta: 'α = n / m: claves entre casillas. Con sondeo lineal va de 0 a 1 (con 1, la tabla está llena); con encadenamiento puede pasar de 1.'
 ---
 
 ## 2.3.1 Secuencial
@@ -264,6 +426,8 @@ clase `Busqueda`.
 
 <Uml ejercicio="estructura-de-datos/2-3-busqueda/busqueda" />
 
+Practica este tema en Práctica: [BusquedaRepetidos: la primera aparición con la binaria (intermedio)](#propuesto-estructura-de-datos-2-3-busqueda-primera-aparicion).
+
 ## 2.3.3 Hash
 
 ### La idea: calcular dónde está
@@ -323,7 +487,7 @@ En el bloque vivo, el «Ejemplo de clase» inserta 15 27 8 22 5 12 con m = 7 y b
 8 y el 22 chocan en la casilla 1: mira cómo cada uno entra delante del anterior. Prueba «12 en una
 casilla»: doce claves en la misma lista, el peor caso.
 
-<CasillasHash titulo="Encadenamiento: una lista por casilla" metodo="encadenamiento" esencial />
+<CasillasHash titulo="Encadenamiento: insertar y buscar" metodo="encadenamiento" esencial />
 
 <Esencial>
 
@@ -374,7 +538,7 @@ En el bloque vivo, el «Ejemplo de clase» mete las mismas claves con m = 7: el 
 en la 2; el 22 prueba la 1 y la 2 y queda en la 3. «Tabla llena» es el error de este método: seis
 claves en cinco casillas, y la última no entra.
 
-<CasillasHash titulo="Sondeo lineal: la siguiente libre" metodo="sondeo" esencial />
+<CasillasHash titulo="Sondeo lineal: insertar y buscar" metodo="sondeo" esencial />
 
 <Esencial>
 

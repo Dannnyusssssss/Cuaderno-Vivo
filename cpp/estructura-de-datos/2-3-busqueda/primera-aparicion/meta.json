@@ -1,0 +1,45 @@
+{
+  "titulo": "BusquedaRepetidos: la primera aparición con la binaria",
+  "nivel": "intermedio",
+  "enunciado": "Escribe la clase BusquedaRepetidos, sin atributos, en BusquedaRepetidos.h y BusquedaRepetidos.cpp, con el método const primera(a, n, x): el arreglo está ordenado de menor a mayor y puede tener valores repetidos, y devuelve la posición de la primera aparición de x (la de más a la izquierda), o -1 si no está. Tiene que ser una búsqueda binaria, O(log n): nada de recorrer hacia atrás desde la posición encontrada. Con 2 2 2 2 2 y x = 2 devuelve 0, y con 1 3 3 3 5 8 y x = 3, 1. En main.cpp, un menú para leer la lista (de 1 a 14 números de -999 a 999; la vuelve a pedir si no está ordenada) y el valor, y mostrar lo que devuelve primera.",
+  "archivos": ["BusquedaRepetidos.h", "BusquedaRepetidos.cpp", "main.cpp"],
+  "nucleo": ["BusquedaRepetidos"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Los ejemplos del enunciado: 2 en 2 2 2 2 2 (posición 0), 3 en 1 3 3 3 5 8 (posición 1) y 4 en 1 3 5 7 (no está)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Un solo elemento (está y no está), 14 iguales, repetidos al final, -999 y 999 repetidos en los extremos y valores menores y mayores que todos.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, opciones 5 y -1, cantidad 0 y 15, una lista sin ordenar, un valor 1000 y la entrada que se acaba a mitad de la lista.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "BusquedaRepetidos",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "primera",
+            "parametros": [
+              { "nombre": "a", "tipo": "const int*" },
+              { "nombre": "n", "tipo": "int" },
+              { "nombre": "x", "tipo": "int" }
+            ],
+            "retorno": "int",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

@@ -1,0 +1,24 @@
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0 o 1.
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Opcion invalida: elige 0 o 1.
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Fuera de rango.
+Cantidad de elementos (1 a 14): Fuera de rango.
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): La lista no esta ordenada: la binaria podria no encontrar el valor.
+Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Fuera de rango.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Valor a buscar (-999 a 999): Entrada invalida: escribe un numero entero.
+Valor a buscar (-999 a 999): Lista:  2 4 4
+Buscar: 4
+Primera aparicion: 1
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): 
+No hay mas datos.

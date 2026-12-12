@@ -3,8 +3,7 @@
 // trampas. El MDX es estático, así que todo se recalcula aquí con los motores de
 // búsqueda y de hash (y con réplicas de los métodos de Busqueda.cpp para lo que
 // los motores no hacen: la recursión y el código con un defecto). Si cambia un
-// motor o alguien toca un número a mano, este test falla. El borrador vive en
-// src/dev/ hasta que la unidad se publique.
+// motor o alguien toca un número a mano, este test falla.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +16,7 @@ import { ESTUDIO_BUSQUEDA_CPP } from '../src/explicaciones/estudio/busqueda-cpp.
 import { ESTUDIO_TABLA_HASH_CPP } from '../src/explicaciones/estudio/tabla-hash-cpp.ts';
 import { ESTUDIO_TABLA_LINEAL_CPP } from '../src/explicaciones/estudio/tabla-lineal-cpp.ts';
 
-const ARCHIVO = 'src/dev/unidad-2-3.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/2-3-busqueda.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 const [, FRENTE_MDX = '', ...RESTO] = MDX.split(/^---\s*$/m);
 /** Cada grupo de espacios y saltos como un espacio: reajustar líneas no rompe nada. */
@@ -507,20 +506,27 @@ describe('los enlaces de las recetas de la 2.3', () => {
     }
   });
 
-  it('ningún texto de la teoría ni de las trampas explica la línea de un «Encuentra el bug» de D5', () => {
-    // Los dos bugs aprobados: la condición del while de binaria y el orden de las
-    // dos líneas de TablaHash::insertar. La teoría no puede adelantar su respuesta.
-    const todo = `${FRENTE} ${CUERPO}`;
-    expect(todo).not.toMatch(/izq\s*<(?!=)\s*der|izq (sea|es) menor que der/);
-    expect(todo).not.toMatch(/(tramo|queda) (ya )?(tiene|con) un solo elemento|queda uno solo/i);
-    expect(todo).not.toMatch(/el orden importa/i);
-    expect(todo).not.toMatch(/pierdes la lista|se pierde la lista/i);
+  it('ningún texto de la unidad ni de los Estudios explica la línea de un «Encuentra el bug»', () => {
+    // Los dos bugs: la condición del while de binaria (Busqueda.cpp, línea 12) y el
+    // nodo que no se engancha en TablaHash::insertar (TablaHash.cpp, línea 33). Ni
+    // la teoría ni el frontmatter (trampas, papel, Parsons, quiz, recordar,
+    // tarjetas, pistas) pueden adelantar su respuesta; la causa de cada bug sí la
+    // dice, porque se ve después de responder.
+    const sinBugs = FRENTE.replace(/ bugs: .*? propuestos: /, ' propuestos: ');
+    expect(sinBugs.length).toBeLessThan(FRENTE.length);
+    const todo = `${sinBugs} ${CUERPO}`;
+    expect(todo).not.toMatch(/izq\s*<(?!=)\s*der|izq (sea|es) menor que der|izq\s*==\s*der/);
+    expect(todo).not.toMatch(
+      /(tramo|queda) (ya )?(tiene|con) un solo elemento|queda uno solo|una sola posición/i,
+    );
+    expect(todo).not.toMatch(/el orden importa|pierdes la lista|se pierde la lista/i);
+    expect(todo).not.toMatch(/setSig\(NULL\)|(no|nunca) se engancha|sin enganchar/i);
     for (const def of [ESTUDIO_BUSQUEDA_CPP, ESTUDIO_TABLA_HASH_CPP]) {
       const textos = def.tramos
         .map((t) => `${t.corta} ${Object.values(t.mas ?? {}).join(' ')}`)
         .join(' ');
       expect(textos).not.toMatch(
-        /izq\s*<(?!=)\s*der|el orden importa|pierdes la lista|queda uno solo|un solo elemento|queda detrás/i,
+        /izq\s*<(?!=)\s*der|el orden importa|pierdes la lista|queda uno solo|un solo elemento|queda detrás|setSig\(NULL\)|(no|nunca) se engancha/i,
       );
     }
   });

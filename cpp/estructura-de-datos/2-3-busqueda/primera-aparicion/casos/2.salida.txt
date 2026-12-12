@@ -1,0 +1,51 @@
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Valor a buscar (-999 a 999): Lista:  5
+Buscar: 5
+Primera aparicion: 0
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Valor a buscar (-999 a 999): Lista:  5
+Buscar: 3
+Primera aparicion: -1 (no esta)
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Elemento 7 (-999 a 999): Elemento 8 (-999 a 999): Elemento 9 (-999 a 999): Elemento 10 (-999 a 999): Elemento 11 (-999 a 999): Elemento 12 (-999 a 999): Elemento 13 (-999 a 999): Elemento 14 (-999 a 999): Valor a buscar (-999 a 999): Lista:  7 7 7 7 7 7 7 7 7 7 7 7 7 7
+Buscar: 7
+Primera aparicion: 0
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Valor a buscar (-999 a 999): Lista:  1 2 9 9 9 9
+Buscar: 9
+Primera aparicion: 2
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Valor a buscar (-999 a 999): Lista:  -999 -999 -999 0 999 999
+Buscar: -999
+Primera aparicion: 0
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Valor a buscar (-999 a 999): Lista:  -999 -999 -999 0 999 999
+Buscar: 999
+Primera aparicion: 4
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Valor a buscar (-999 a 999): Lista:  4 6 8 10
+Buscar: 3
+Primera aparicion: -1 (no esta)
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Valor a buscar (-999 a 999): Lista:  4 6 8 10
+Buscar: 11
+Primera aparicion: -1 (no esta)
+
+1. Buscar la primera aparicion  0. Salir
+Opcion: Fin.
