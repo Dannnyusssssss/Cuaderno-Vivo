@@ -187,7 +187,7 @@ describe('registro de Estudios', () => {
     }
   });
 
-  it('cubre los archivos de la Unidad 0, de la 1.3, de la 1.4, de la 1.5 y de la 2.1, con toda línea de código en un tramo', () => {
+  it('cubre los archivos de la Unidad 0, de la 1.3, de la 1.4, de la 1.5, de la 2.1 y de la 2.2, con toda línea de código en un tramo', () => {
     const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
       esEstudioUml(def) ? [] : [[id, def] as const],
     );
@@ -215,6 +215,7 @@ describe('registro de Estudios', () => {
       'Bicola.cpp',
       'ColaPrioridad.cpp',
       'Ordenamiento.cpp',
+      'Mezcla.cpp',
     ]);
     for (const [id, def] of deCodigo) {
       const { filas } = prepararEstudioCodigo(def, id);

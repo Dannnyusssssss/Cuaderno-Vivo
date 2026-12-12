@@ -387,7 +387,9 @@ flowchart LR
   definición (en una plantilla, las que van debajo de la clase en el `.h`).
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página; no existe en el build.
+  esta misma página, y `/unidad-2-2-previa`, la teoría de una unidad que todavía no se publica
+  (`src/dev/unidad-2-2.mdx`, con la práctica de relleno de la unidad de los tests); ninguna existe
+  en el build.
 
 ## Flujo del build
 

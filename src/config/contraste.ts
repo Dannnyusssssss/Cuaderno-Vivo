@@ -131,8 +131,8 @@ function paresRellenoFijo(modo: string, version: 'oscuro' | 'sobre-ink'): ParCon
  * escena (panel), gráficos que piden 3:1 (WCAG 1.4.11). El filete discontinuo
  * del tramo que se está escribiendo, en materia-texto (en claro, la versión
  * oscura de la tapa; en noche, la versión sobre ink), en las 12 tapas; y el
- * filete punteado de las celdas por llenar, en muted-paper (paper-line, el que
- * nombra DESIGN.md, da 1,29:1 en claro y 1,24:1 en noche: no llega). La caja de
+ * filete punteado de las celdas por llenar, en muted-paper (paper-line da 1,29:1
+ * en claro y 1,24:1 en noche: no llega; DESIGN.md ya lo dice). La caja de
  * un tramo (text-dark) ya la mide «texto sobre el panel».
  */
 function paresCintas(modo: string, version: 'oscuro' | 'sobre-ink'): ParContraste[] {

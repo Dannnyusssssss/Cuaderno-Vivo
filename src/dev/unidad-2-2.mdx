@@ -1,0 +1,355 @@
+---
+materia: estructura-de-datos
+unidad: '2.2'
+titulo: Algoritmos de ordenación externa
+subtemas: ['2.2.1', '2.2.2']
+revisado: 2026-12-11
+prerrequisitos: ['0', '2.1']
+frase: 'Repartir y mezclar: F se reparte en F1 y F2 y se mezcla de vuelta en F; la directa usa tramos de 1, 2, 4…, y la natural, los tramos que ya vienen ordenados.'
+idea:
+  - 'Idea central: un archivo se lee en orden, de principio a fin. La mezcla ordena así: reparte F en dos archivos, F1 y F2, y los mezcla de vuelta en F, con tramos ordenados cada vez más largos.'
+  - 'Cómo lo ejecuta la computadora: ifstream lee y ofstream escribe (y vacía el archivo al abrirlo). En memoria solo hay un número leído de cada archivo, nunca el archivo entero.'
+  - 'Cuándo usar cada una: la directa hace siempre las mismas pasadas; la natural aprovecha el orden que ya traen los datos: con F casi ordenado, una o dos pasadas.'
+  - 'Costo: cada pasada graba cada número dos veces, 2n escrituras. La directa hace ⌈log₂ n⌉ pasadas; la natural, 1 si F ya viene ordenado y como mucho ⌈log₂ r⌉ si trae r ≥ 2 tramos.'
+  - 'Trampa principal: abrir con ofstream un archivo que todavía hay que leer: se vacía sin aviso. Y en la natural, dos tramos seguidos que caen en el mismo archivo se juntan en uno.'
+sinChips: 'Son dos métodos con costos distintos: la directa hace siempre ⌈log₂ n⌉ pasadas, O(n log n) escrituras; la natural, una sola pasada si F ya viene ordenado, O(n). La tabla de 2.2.2 las compara con las mismas entradas.'
+trampas:
+  - error: 'Abrir F.txt con ofstream antes de terminar de leerlo.'
+    explicacion: 'Síntoma: F termina vacío o con menos números, sin ningún mensaje de error. Abrir con ofstream crea el archivo o lo vacía en ese momento, antes de escribir nada. Corrección: F se abre para escribir solo cuando sus números ya están en F1 y F2, como en mezclarDirecta y mezclarNatural.'
+  - error: 'Recorrer el archivo con while (!f.eof()) { f >> x; … }.'
+    explicacion: 'Síntoma: el último número aparece dos veces. eof() solo se vuelve true después de una lectura que falla, así que hay una vuelta de más que usa el x anterior. Corrección: preguntar con la lectura misma, while (f >> x).'
+  - error: 'Escribir los números sin separador: f << x;'
+    explicacion: 'Síntoma: al volver a leer, los números salen pegados: 12 y 5 quedan escritos como 125 y se leen como un solo número. Corrección: f << x << " "; el espacio separa cada número del siguiente.'
+  - error: 'En la directa, repartir con i % 2 en vez de (i / t) % 2.'
+    explicacion: 'Síntoma: F termina desordenado. Con i % 2 se reparte uno y uno en todas las pasadas, y los tramos de 2 o de 4 que dejó la pasada anterior se parten: con 12 5 33 7 19 2 45 8 sale 5 7 12 2 19 33 8 45. Corrección: i / t es el número de tramo, y su paridad dice el archivo.'
+  - error: 'En la directa, comparar sin i < t && j < t.'
+    explicacion: 'Síntoma: F termina desordenado. La comparación no se detiene al acabar el tramo y sigue con el siguiente del mismo archivo: junta números de dos tramos distintos. Con 1 2 0 sale 1 0 2. Corrección: while (hayA && hayB && i < t && j < t).'
+  - error: 'Mezclar con while (hayA && hayB) en vez de while (hayA || hayB).'
+    explicacion: 'Síntoma: se pierden números. Cuando F2 se acaba, lo que queda en F1 nunca se copia, y F se vacía antes de escribir: con 38 27 43 3 9 82 10, F termina vacío. Con 8 números (potencia de 2) puede salir bien y esconder el error. Corrección: seguir mientras a alguno de los dos le quede algo.'
+  - error: 'En la directa, comparar con a < b en vez de a <= b.'
+    explicacion: 'Síntoma: el resultado está ordenado, pero dos iguales cambian de orden: con 7 7′, en F1 queda el 7 y en F2 el 7′, y con < se escribe primero el 7′. La mezcla directa deja de ser estable. Corrección: con <=, ante un empate gana F1, que venía antes en F.'
+  - error: 'En la natural, guardar anterior después de leer el siguiente.'
+    explicacion: 'Síntoma: una sola pasada y F desordenado. Se compara el número nuevo consigo mismo, a < a nunca es cierto y ningún tramo termina: la mezcla toma F1 y F2 enteros como un tramo cada uno. Con 12 5 33 7 19 2 45 8 sale 5 12 7 19 8 33 2 45. Corrección: int anterior = a; antes de f1 >> a.'
+  - error: 'En la natural, esperar que cada pasada deje la mitad de los tramos que se repartieron.'
+    explicacion: 'Síntoma: la traza a mano no coincide con el programa. Al repartir, F1 y F2 reciben un tramo sí y uno no; si el último de F1 es menor o igual que el primero del tramo nuevo, en el archivo quedan pegados y se leen como uno solo. Con 5 1 8 6 11 9 12, F tiene 4 tramos, F1 lee 5 6 11 y F2 lee 1 8 9 12: una pasada.'
+  - error: 'Pensar que los tramos escritos en F se juntan al volver a leerlo, y que la cuenta de mezclarNatural no sirve.'
+    explicacion: 'Síntoma: se agrega un recorrido de F para recontar, o se calcula mal cuántas pasadas faltan. Los tramos de F no se juntan: cada uno termina en el mayor de su par, que es mayor que el primero del par siguiente. Por eso el do-while usa directamente los tramos que devuelve mezclarNatural.'
+  - error: 'Decir que la mezcla natural siempre hace menos pasadas que la directa.'
+    explicacion: 'Con los datos al revés, cada número es un tramo y hace las mismas: 3 con 8 números. Con un solo número, la natural hace 1 y la directa ninguna: la natural tiene que mezclar para saber que había un solo tramo. Nunca hace más que la directa con 2 números o más.'
+  - error: 'Leer F1 en el mismo método donde se escribió, sin cerrarlo.'
+    explicacion: 'Síntoma: F1 parece vacío o le faltan los últimos números. Lo escrito queda en memoria hasta que el ofstream se cierra; se cierra solo al terminar el método. Por eso repartir y mezclar son dos métodos: al mezclar, F1 y F2 ya están completos. Si van juntos, f1.close() antes de abrirlo para leer.'
+papel:
+  - 'Dibuja tres renglones, F1 y F2 arriba y F abajo, como la escena del bloque vivo. Encierra cada tramo ordenado en una caja.'
+  - 'Directa: antes de empezar, escribe los t de cada pasada, 1, 2, 4…, mientras t < n. Con 8 números son 3 pasadas; con 5, también 3.'
+  - 'Directa, al repartir: pon una raya vertical cada t números de F y manda los grupos a F1, F2, F1, F2…'
+  - 'Natural, antes de repartir: pon una raya en F cada vez que un número es menor que el anterior. Esas rayas separan los tramos que ya vienen.'
+  - 'Natural, al copiar un tramo a F1 o F2: mira el último que ya tiene ese archivo. Si es menor o igual que el primero del tramo nuevo, dibuja una sola caja: se juntaron.'
+  - 'Al mezclar, tacha el número que sale de F1 o de F2 y escríbelo en F. El primero sin tachar de cada archivo es el próximo a comparar, a y b.'
+  - 'Al terminar cada pasada, cuenta los números de F: tienen que ser los n de siempre. Si falta alguno, se perdió un resto de tramo.'
+  - 'Lleva una tabla al costado: pasada, tramos en F y escrituras (2n por pasada). Responde «cuánto cuesta» sin volver a contar.'
+---
+
+## 2.2.1 Mezcla directa
+
+En la 2.1, los datos estaban en un arreglo: cualquier celda se lee o se escribe en cualquier momento.
+Aquí los datos están en un **archivo de texto**, y eso cambia la forma de ordenar.
+
+<Definicion termino="Ordenación externa" esencial>
+  Ordenar datos guardados en archivos, porque no caben en la memoria principal o porque se quiere
+  trabajar sobre el disco. Solo hay en memoria unos pocos valores a la vez; el resto se lee y se
+  escribe en archivos.
+</Definicion>
+
+### Un archivo se lee como una cinta
+
+<Esencial>
+
+Un archivo de texto se recorre en orden: para llegar al quinto número hay que leer los cuatro de
+antes. Es como una cinta, que pasa una sola vez por el cabezal, de principio a fin. Por eso en este
+cuaderno los archivos se dibujan como cintas.
+
+</Esencial>
+
+<Definicion termino="Acceso secuencial" esencial>
+  Leer o escribir los datos uno detrás de otro, en el orden en que están. Es lo contrario del acceso
+  directo de un arreglo, donde `*(a + i)` llega a cualquier celda sin pasar por las anteriores.
+</Definicion>
+
+<Esencial>
+
+Con acceso secuencial no se puede intercambiar dos números lejanos, como en la 2.1. La mezcla ordena
+con solo dos operaciones: **repartir** (leer un archivo y copiarlo en otros dos) y **mezclar** (leer
+dos archivos a la vez y escribir uno, eligiendo siempre el menor). Las dos recorren los archivos de
+principio a fin.
+
+</Esencial>
+
+<Margen titulo="Por qué cintas">
+  Durante décadas, los datos grandes se guardaron en cintas magnéticas, que solo se recorren en
+  orden. La ordenación por mezcla se usó mucho con ellas, y la idea sigue sirviendo con archivos.
+</Margen>
+
+### Lo mínimo de fstream
+
+<Esencial>
+
+`<fstream>` trae dos tipos de flujo, que se usan como `cin` y `cout`:
+
+- **`ifstream f("F.txt");`** abre el archivo para leer, desde el principio. `f >> x` lee el número
+  siguiente y vale `true` si pudo leerlo y `false` al llegar al final: por eso el archivo se recorre
+  con **`while (f >> x)`** ([líneas 16 y 19](#estudio-mezcla-cpp-l16)).
+- **`ofstream f("F.txt");`** abre el archivo para escribir. Si no existe, lo crea; si existe, **lo
+  vacía en ese momento**, antes de escribir nada. `f << x << " "` escribe un número y un espacio
+  que lo separa del siguiente ([líneas 8 a 11](#estudio-mezcla-cpp-l8)).
+- Un flujo se cierra solo al terminar la función donde se creó, y ahí termina de grabarse lo escrito.
+  Convertido a `bool`, dice si se abrió y si las escrituras salieron bien ([línea 12](#estudio-mezcla-cpp-l12)).
+
+</Esencial>
+
+<NotaAdhesiva esencial>
+
+**Antes de correr el ejercicio en tu computadora.** Los nombres son fijos y relativos: el programa
+crea o **sobrescribe** `F.txt`, `F1.txt` y `F2.txt` en la carpeta donde se ejecuta. Si ahí tenías
+un archivo con ese nombre, se pierde. Al terminar, F1 y F2 **no se borran**: quedan con el último
+reparto. No estorban (la próxima vez se vacían al abrirlos), y puedes borrarlos a mano.
+
+</NotaAdhesiva>
+
+### La idea: tramos de 1, 2, 4…
+
+<Esencial>
+
+**La frase:** repartir en tramos de t, uno a cada archivo, y mezclarlos de a dos en tramos de 2t;
+t = 1, 2, 4… mientras t sea menor que n.
+
+Un <Clave significa="Una racha de números seguidos que ya está de menor a mayor.">tramo</Clave> es
+una racha de números seguidos ya ordenados. La mezcla directa empieza viendo F como tramos de 1: un
+número solo siempre está ordenado. En cada <Clave significa="Repartir F en F1 y F2 y mezclarlos de vuelta en F, una vez.">pasada</Clave>
+reparte los tramos de F, uno a F1 y el siguiente a F2, y después mezcla el primero de F1 con el
+primero de F2, el segundo con el segundo, y así: de dos tramos de t sale uno de 2t. Los tramos crecen
+1, 2, 4, 8… y cuando uno tiene los n números, F está ordenado.
+
+</Esencial>
+
+El bloque vivo corre `directa` paso a paso con el «Ejemplo de la unidad», 12 5 33 7 19 2 45 8. Mira
+las cajas: en cada pasada, los tramos de F duplican su largo. Debajo del mensaje se ve la línea de
+`Mezcla.cpp` que corre en cada paso. Prueba también «Siete números», o escribe tus números en «Tus
+datos».
+
+<CintasMezcla titulo="Mezcla directa: tramos de 1, 2, 4" algoritmo="directa" esencial />
+
+### La receta
+
+<Esencial>
+
+Así se escribe de memoria, en este orden (cada paso enlaza sus líneas en el Estudio de abajo):
+
+1. El encabezado, `int directa(int n)`, y el contador de pasadas ([líneas 29 y 30](#estudio-mezcla-cpp-l29)).
+2. El `for` de tramos: `t` empieza en 1, se duplica con `t *= 2` y sigue mientras `t < n` ([línea 31](#estudio-mezcla-cpp-l31)).
+3. Repartir: F se abre para leer, F1 y F2 para escribir ([líneas 42 a 44](#estudio-mezcla-cpp-l42)).
+4. Se recorre F con `while (f >> x)`; el tramo de cada número es `i / t`, y su paridad elige el archivo: `(i / t) % 2 == 0` a F1, si no a F2 ([líneas 47 a 53](#estudio-mezcla-cpp-l47)).
+5. Mezclar: F1 y F2 se abren para leer y F para escribir; se lee el primero de cada uno y se anota si se pudo, `hayA` y `hayB` ([líneas 58 a 64](#estudio-mezcla-cpp-l58)).
+6. `while (hayA || hayB)`: cada vuelta mezcla un par de tramos, con `i` y `j` en 0 ([líneas 65 a 67](#estudio-mezcla-cpp-l65)).
+7. Se compara mientras los dos tramos tengan números; con `a <= b`, F escribe el de F1 y F1 lee el siguiente; si no, el de F2 ([líneas 68 a 77](#estudio-mezcla-cpp-l68)).
+8. Se copia lo que queda de cada tramo, hasta sus t ([líneas 79 a 88](#estudio-mezcla-cpp-l79)).
+9. Se cuenta la pasada y, al salir del `for`, se devuelven las pasadas ([líneas 34 y 38](#estudio-mezcla-cpp-l34)).
+
+</Esencial>
+
+El Estudio trae `Mezcla.cpp` entero: los métodos que escriben y muestran F (`escribirF` y `mostrarF`), la
+mezcla directa y la natural, partidas en los pasos de su receta. Toca una línea para ver qué hace y,
+en «Más teoría», el error que evita. En 2.2.2 vuelves aquí, a las líneas de la natural.
+
+<Estudio estudio="mezcla-cpp" esencial />
+
+<Critico>
+
+La mezcla compara con **`while (hayA && hayB && i < t && j < t)`**: sin los límites de `t`, junta
+dos tramos distintos. El ciclo de pares es **`while (hayA || hayB)`**: con `&&`, lo que queda en un
+archivo cuando el otro se acaba nunca llega a F. Y F se abre con `ofstream` **solo después** de
+repartir: abrirlo antes lo vacía.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+La mezcla directa no mira los datos: con n números hace las mismas pasadas, vengan como vengan.
+Los tramos se duplican hasta tener los n, así que son ⌈log₂ n⌉ pasadas (el logaritmo redondeado
+hacia arriba): 3 con 8 números, también 3 con 5, y ninguna con 1. En cada pasada cada número se
+graba dos veces: una al repartir, en F1 o F2, y otra al mezclar, en F.
+
+</Esencial>
+
+<Formula
+  descripcion="Las escrituras de la mezcla directa con n números: 2 por n en cada pasada, por el logaritmo en base 2 de n redondeado hacia arriba, que son las pasadas."
+  esencial
+>
+  escrituras = 2n · ⌈log₂ n⌉
+</Formula>
+
+<Esencial>
+
+- **Tiempo O(n log n) en todos los casos**, también con F ya ordenado: la directa no lo nota.
+- **Estable:** F1 recibe los tramos 0, 2, 4… (el primero, el tercero…) y F2 los 1, 3, 5…, así que en
+  cada par el tramo de F1 venía antes en F. Con `a <= b`, ante un empate gana F1: dos iguales nunca cambian de orden.
+- **Memoria:** en el disco, F1 y F2 guardan entre los dos los n números, O(n) extra. En memoria, solo
+  `a`, `b` y los contadores, O(1): por eso sirve con archivos que no caben.
+
+</Esencial>
+
+## 2.2.2 Mezcla natural
+
+### La idea: los tramos que ya vienen
+
+<Esencial>
+
+**La frase:** los tramos son las rachas que ya vienen ordenadas: cambiar de archivo donde un valor
+baja, mezclar y repetir hasta escribir un solo tramo.
+
+La mezcla directa empieza con tramos de 1 aunque los datos ya traigan rachas ordenadas. La natural
+las aprovecha: un tramo termina donde un número es **menor que el anterior**. Con 12 5 33 7 19 2 45 8
+los tramos son 12 | 5 33 | 7 19 | 2 45 | 8: cinco en vez de ocho. Al repartir, cambia de archivo en
+cada bajada; al mezclar, cada tramo termina donde se acaba el archivo o el valor baja. Repite
+mientras la mezcla escriba más de un tramo.
+
+</Esencial>
+
+En el bloque vivo, prueba «Tramos que se juntan», 5 1 8 6 11 9 12: ordena en una sola pasada. Con
+«Ya ordenado», también una: F entero es un tramo y va todo a F1.
+
+<CintasMezcla titulo="Mezcla natural: los tramos que ya vienen" algoritmo="natural" esencial />
+
+### Tramos que se juntan al repartir
+
+<Esencial>
+
+F1 recibe un tramo sí y uno no, pero dentro del archivo quedan pegados, sin ninguna marca entre
+ellos. Si el último número que ya tiene F1 es **menor o igual** que el primero del tramo que llega,
+al leer F1 no hay bajada: los dos se ven como **uno solo**. Con 5 1 8 6 11 9 12:
+
+- F tiene 4 tramos: 5 | 1 8 | 6 11 | 9 12.
+- F1 recibe el 5 y después 6 11. Como 5 ≤ 6, F1 queda 5 6 11: un solo tramo.
+- F2 recibe 1 8 y después 9 12. Como 8 ≤ 9, F2 queda 1 8 9 12: un solo tramo.
+- La mezcla junta un tramo con otro y escribe 1 5 6 8 9 11 12: un tramo, ordenado en una pasada.
+
+No es un fallo: el código del curso los ve así, y el bloque vivo lo muestra igual. Lo que cambia es
+la cuenta: de 4 tramos repartidos no salen 2, sale 1. Por eso se cuentan los tramos **al mezclar**,
+no al repartir.
+
+</Esencial>
+
+<Esencial>
+
+Lo contrario no pasa: **los tramos de F no se juntan al volver a leerlo**. Cada tramo que escribe la
+mezcla termina en el mayor de los dos que mezcló, y ese número es mayor que el primero del par
+siguiente (si no, esos tramos ya se habrían juntado en F1 o en F2). Así, los tramos que cuenta
+`mezclarNatural` son exactamente los que verá el reparto siguiente, y el `do-while` puede decidir
+con ese número.
+
+</Esencial>
+
+### La receta
+
+<Esencial>
+
+1. El encabezado, `int natural()` (no necesita n), las pasadas y los tramos ([líneas 92 a 94](#estudio-mezcla-cpp-l92)).
+2. Un `do-while`: repartir, `tramos = mezclarNatural()`, contar la pasada, y repetir mientras `tramos > 1` ([líneas 95 a 102](#estudio-mezcla-cpp-l95)).
+3. Repartir: `anterior`, `primero` y `aF1`, el archivo del tramo actual ([líneas 110 a 113](#estudio-mezcla-cpp-l110)).
+4. Se recorre F con `while (f >> x)`; si `x < anterior`, empieza otro tramo y se cambia de archivo con `aF1 = !aF1` ([líneas 114 a 117](#estudio-mezcla-cpp-l114)).
+5. Se escribe `x` en el archivo de `aF1` y pasa a ser el anterior ([líneas 118 a 124](#estudio-mezcla-cpp-l118)).
+6. Mezclar: se lee el primero de cada archivo, como en la directa, y `tramos = 0` ([líneas 132 a 136](#estudio-mezcla-cpp-l132)).
+7. `while (hayA || hayB)`: un tramo nuevo, `tramos++`, con `finA = !hayA` y `finB = !hayB` ([líneas 137 a 140](#estudio-mezcla-cpp-l137)).
+8. Se compara mientras ningún tramo haya terminado: F escribe el menor, se guarda como `anterior`, su archivo lee el siguiente, y el tramo termina si se acabó o bajó ([líneas 141 a 152](#estudio-mezcla-cpp-l141)).
+9. Se copia lo que queda del tramo que no terminó ([líneas 154 a 165](#estudio-mezcla-cpp-l154)) y, al final, se devuelven los tramos ([línea 167](#estudio-mezcla-cpp-l167)).
+
+</Esencial>
+
+<Critico>
+
+La bajada es **`x < anterior`**, estricto: dos iguales seguidos son del mismo tramo. En la mezcla,
+**`int anterior = a;` va antes de `f1 >> a`**: al revés, el tramo nunca termina. Y se repite con un
+**`do-while`**, que hace al menos una pasada: la natural solo sabe cuántos tramos había después de
+mezclar.
+
+</Critico>
+
+### Cuánto cuesta y qué no garantiza
+
+<Esencial>
+
+Cada pasada graba cada número dos veces, como en la directa: 2n escrituras. Lo que cambia son las
+pasadas. Si F trae r tramos, cada pasada deja como mucho la mitad (redondeada hacia arriba), y
+menos si al repartir se juntan.
+
+- **Mejor caso, O(n):** F ya ordenado es un solo tramo; una pasada, 2n escrituras, y F2 queda vacío.
+- **Peor caso, O(n log n):** con los datos al revés, cada número es un tramo, r = n, y hace las mismas
+  pasadas que la directa.
+- **Nunca más pasadas que la directa** con 2 números o más. Con uno solo hace 1, y la directa ninguna.
+- **No es estable:** por los tramos que se juntan, un número que venía después en F puede quedar
+  en F1, que gana los empates. Con 5 3 6 8 6′ (el 6′ es el segundo 6), F1 queda 5 6′ y F2, 3 6 8: la
+  mezcla escribe 3 5 6′ 6 8.
+- **Memoria:** la misma que la directa, O(n) en el disco para F1 y F2, O(1) en memoria.
+
+</Esencial>
+
+### El ejercicio completo
+
+Aquí tienes el ejercicio para copiarlo o descargarlo: la clase `Mezcla`, con la directa y la
+natural, y un `main.cpp` con un menú para elegir una, leer la lista con los mismos topes del bloque
+vivo (de 1 a 8 números de 0 a 99) y mostrar F al empezar, después de cada pasada y al terminar. El
+núcleo de examen es la clase `Mezcla`. Recuerda el aviso de 2.2.1: crea o sobrescribe `F.txt`,
+`F1.txt` y `F2.txt` en la carpeta donde lo corres.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-2-ordenacion-externa/mezcla" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-2-ordenacion-externa/mezcla" />
+
+### Directa contra natural con las mismas entradas
+
+<Esencial>
+
+La tabla corre las dos mezclas con las mismas listas. «Escrituras» cuenta cada número que se graba
+en un archivo durante el orden: al repartir (en F1 o F2) y al mezclar (en F); no cuenta la primera
+vez que se escribe F. Cada celda dice primero las pasadas y después las escrituras, que siempre
+son 2 · n · pasadas.
+
+</Esencial>
+
+<Figura pie="Directa contra natural con las mismas entradas (de 1 a 8 números): en cada celda, pasadas · escrituras en F1, F2 y F, contadas con los pasos del bloque vivo." esencial>
+
+| Entrada             | Directa | Natural |
+| ------------------- | ------- | ------- |
+| 12 5 33 7 19 2 45 8 | 3 · 48  | 3 · 48  |
+| 5 1 8 6 11 9 12     | 3 · 42  | 1 · 14  |
+| 38 27 43 3 9 82 10  | 3 · 42  | 2 · 28  |
+| 2 5 7 8 12 19 33 45 | 3 · 48  | 1 · 16  |
+| 45 33 19 12 8 7 5 2 | 3 · 48  | 3 · 48  |
+| 7                   | 0 · 0   | 1 · 2   |
+
+</Figura>
+
+<Esencial>
+
+Cómo leerla:
+
+- **La directa no mira los datos:** 3 pasadas con 7 u 8 números, desordenados, ordenados o al revés.
+- **La natural gana cuando los datos traen orden:** con F ya ordenado, 16 escrituras contra 48; con
+  «Tramos que se juntan», 14 contra 42, porque los 4 tramos se juntan en 2 al repartir y basta una
+  pasada.
+- **Al revés, empatan:** 8 tramos de un número, como los de la directa, y las mismas 3 pasadas. Con
+  el «Ejemplo de la unidad» también empatan: sus 5 tramos piden 3 pasadas.
+- **Con un solo número, la natural hace una pasada de más:** tiene que mezclar para saber que había
+  un solo tramo.
+
+</Esencial>
+
+<Esencial>
+
+**¿Cuál uso?** Si los datos suelen venir casi ordenados (un archivo al que se le agregan unos pocos
+al final, por ejemplo), la natural: hace muchas menos pasadas. Si necesitas saber de antemano
+cuántas pasadas hará, o que los iguales no cambien de orden, la directa: siempre ⌈log₂ n⌉ y es
+estable.
+
+</Esencial>

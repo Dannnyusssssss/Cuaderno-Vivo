@@ -18,6 +18,7 @@ import { ESTUDIO_LISTA_CIRCULAR_CPP } from './lista-circular-cpp.ts';
 import { ESTUDIO_LISTA_DOBLE_CPP } from './lista-doble-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_CPP } from './lista-simple-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_H } from './lista-simple-h.ts';
+import { ESTUDIO_MEZCLA_CPP } from './mezcla-cpp.ts';
 import { ESTUDIO_NODO_CPP } from './nodo-cpp.ts';
 import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
@@ -59,6 +60,7 @@ export const ESTUDIOS = {
   'bicola-cpp': ESTUDIO_BICOLA_CPP,
   'cola-prioridad-cpp': ESTUDIO_COLA_PRIORIDAD_CPP,
   'ordenamiento-cpp': ESTUDIO_ORDENAMIENTO_CPP,
+  'mezcla-cpp': ESTUDIO_MEZCLA_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;
