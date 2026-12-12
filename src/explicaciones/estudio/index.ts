@@ -9,6 +9,7 @@ import { ESTUDIO_ARREGLO_CPP } from './arreglo-cpp.ts';
 import { ESTUDIO_ARREGLO_H } from './arreglo-h.ts';
 import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
 import { ESTUDIO_BICOLA_CPP } from './bicola-cpp.ts';
+import { ESTUDIO_BUSQUEDA_CPP } from './busqueda-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_CPP } from './cola-circular-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_H } from './cola-circular-h.ts';
 import { ESTUDIO_COLA_DINAMICA_CPP } from './cola-dinamica-cpp.ts';
@@ -31,6 +32,8 @@ import { ESTUDIO_PILA_ESTATICA_CPP } from './pila-estatica-cpp.ts';
 import { ESTUDIO_PILA_ESTATICA_H } from './pila-estatica-h.ts';
 import { ESTUDIO_PILA_H } from './pila-h.ts';
 import { ESTUDIO_POLINOMIO_CPP } from './polinomio-cpp.ts';
+import { ESTUDIO_TABLA_HASH_CPP } from './tabla-hash-cpp.ts';
+import { ESTUDIO_TABLA_LINEAL_CPP } from './tabla-lineal-cpp.ts';
 
 export type DefinicionEstudio = DefinicionEstudioCodigo | DefinicionEstudioUml;
 
@@ -61,6 +64,9 @@ export const ESTUDIOS = {
   'cola-prioridad-cpp': ESTUDIO_COLA_PRIORIDAD_CPP,
   'ordenamiento-cpp': ESTUDIO_ORDENAMIENTO_CPP,
   'mezcla-cpp': ESTUDIO_MEZCLA_CPP,
+  'busqueda-cpp': ESTUDIO_BUSQUEDA_CPP,
+  'tabla-hash-cpp': ESTUDIO_TABLA_HASH_CPP,
+  'tabla-lineal-cpp': ESTUDIO_TABLA_LINEAL_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;

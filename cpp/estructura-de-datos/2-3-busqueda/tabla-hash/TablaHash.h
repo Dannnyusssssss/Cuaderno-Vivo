@@ -21,7 +21,7 @@ public:
     void insertar(int x);
     // Devuelve true si la clave esta en la lista de su casilla.
     bool buscar(int x) const;
-    // Muestra cada casilla con su lista: 1: 22 -> 15 -> 8 -> NULL.
+    // Muestra cada casilla con su lista: 1: 22 -> 8 -> 15 -> NULL.
     void mostrar() const;
 };
 

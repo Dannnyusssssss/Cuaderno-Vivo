@@ -1,0 +1,481 @@
+---
+materia: estructura-de-datos
+unidad: '2.3'
+titulo: Algoritmos de búsqueda
+subtemas: ['2.3.1', '2.3.2', '2.3.3']
+revisado: 2026-12-12
+prerrequisitos: ['1.2', '1.3', '2.1']
+frase: 'Buscar es comparar o calcular: la secuencial revisa uno por uno, la binaria mira el del medio y descarta la mitad, y el hash calcula la casilla con x % m.'
+idea:
+  - 'Idea central: buscar es decir si x está y dónde. La secuencial revisa celda por celda; la binaria, con el arreglo ordenado, descarta la mitad en cada comparación; el hash calcula en qué casilla debería estar.'
+  - 'Cómo lo ejecuta la computadora: secuencial y binaria reciben la dirección de la primera celda, const int* a, y leen con *(a + i). La tabla hash reparte las claves en m casillas: una lista de nodos por casilla, o el mismo arreglo.'
+  - 'Cuándo usar cada una: la secuencial, con pocos datos o desordenados; la binaria, con datos ordenados que se consultan muchas veces; el hash, cuando importa buscar e insertar rápido y no hace falta el orden.'
+  - 'Costo: la secuencial hace hasta n comparaciones, O(n); la binaria, unas log₂ n, O(log n); el hash, O(1) en promedio si las claves se reparten bien, y O(n) en el peor caso, si todas caen en la misma casilla.'
+  - 'Trampa principal: la binaria con datos sin ordenar no avisa: puede devolver -1 aunque x esté. En el hash, insertar y buscar calculan la misma casilla, x % m, y siguen la misma ruta.'
+sinChips: 'Son tres métodos con costos distintos: la secuencial es O(n); la binaria, O(log n) y pide datos ordenados; el hash, O(1) en promedio y O(n) en el peor caso. La tabla de 2.3.3 los compara con la misma entrada.'
+trampas:
+  - error: 'En la secuencial, poner el return -1 dentro del ciclo, en un else.'
+    explicacion: 'Síntoma: solo mira la posición 0. Si ahí no está x, se rinde: con 4 9 2 7 1 y x = 7 devuelve -1 al mirar el 4. Corrección: return -1; va fuera y después del for, cuando ya se revisaron todas.'
+  - error: 'En la secuencial, recorrer con i <= n.'
+    explicacion: 'Síntoma: si x no está, la última vuelta lee *(a + n), una celda fuera del arreglo: comportamiento indefinido, y si esa memoria justo vale x, devuelve n como si estuviera. Corrección: i < n; las posiciones van de 0 a n - 1.'
+  - error: 'Usar la binaria con un arreglo sin ordenar.'
+    explicacion: 'Síntoma: puede devolver -1 aunque x esté, sin ningún aviso. Con 38 2 23 5 16 8 12 y x = 38: compara con el 5, el 8 y el 12, siempre menores, y se va a la derecha, pero el 38 está en la posición 0. Corrección: ordenar antes (2.1) o usar la secuencial.'
+  - error: 'En la binaria, escribir izq = med o der = med, sin el ± 1.'
+    explicacion: 'Síntoma: si x no está, el ciclo puede no terminar. Con 2 5 y x = 9: izq = 0, der = 1, med = 0; 2 < 9 e izq = med deja otra vez 0. Corrección: med ya se comparó, así que se descarta con él: izq = med + 1 y der = med - 1.'
+  - error: 'En la binaria, calcular med una sola vez, antes del ciclo.'
+    explicacion: 'Síntoma: se compara siempre la misma celda. Si no es x, izq o der se mueven pero med no, y el ciclo puede no terminar. Corrección: int med = (izq + der) / 2; como primera línea dentro del while: cada vuelta tiene su tramo.'
+  - error: 'Esperar que, con repetidos, la binaria devuelva la primera aparición.'
+    explicacion: 'Síntoma: la traza a mano no coincide. La binaria devuelve el primer med que tiene x, que puede ser cualquiera de las apariciones: con 2 2 2 2 2 y x = 2 devuelve 2, no 0. La secuencial sí da la primera.'
+  - error: 'En binariaRec, llamar sin return: binariaRec(a, med + 1, der, x);'
+    explicacion: 'Síntoma: la llamada busca en la mitad derecha, pero su resultado se descarta y el método sigue a la línea siguiente: busca también en la izquierda y devuelve lo de ahí. Con 2 5 8 12 16 23 38 y x = 23 devuelve -1. Corrección: return binariaRec(…) en los dos casos recursivos.'
+  - error: 'Llamar la primera vez con binariaRec(a, 0, n, x).'
+    explicacion: 'Síntoma: el tramo incluye la posición n, fuera del arreglo. Si x es mayor que todos, la última llamada compara con *(a + n): con 7 números, med llega a 7. Corrección: b.binariaRec(a, 0, n - 1, x), como en el main del ejercicio.'
+  - error: 'En el encadenamiento, recorrer con while (aux->getSig() != NULL).'
+    explicacion: 'Síntoma: el último nodo de la lista nunca se compara: con el «Ejemplo de clase» (m = 7), buscar 15 da false aunque esté al final de la casilla 1. Y si la casilla está vacía, aux es NULL y aux->getSig() rompe el programa. Corrección: while (aux != NULL).'
+  - error: 'En el sondeo lineal, buscar solo en la casilla x % m.'
+    explicacion: 'Síntoma: no encuentra las claves que chocaron. En el «Ejemplo de clase» (m = 7), el 22 da la casilla 1, que ocupa el 15: se guardó en la 3, después de probar la 1 y la 2. Corrección: seguir la misma ruta que al insertar, hasta encontrarla o llegar a una libre.'
+  - error: 'En el sondeo lineal, pasar a la siguiente con pos + 1, sin % m.'
+    explicacion: 'Síntoma: después de la última casilla se prueba *(tabla + m), fuera del arreglo. Con m = 7, una clave que da 6 con la 6 ocupada sale de la tabla en vez de volver a la 0. Corrección: pos = (pos + 1) % m.'
+  - error: 'En el sondeo lineal, buscar casilla libre con un while sin tope.'
+    explicacion: 'Síntoma: con la tabla llena, el ciclo no termina: con 0 5 10 15 20 25 y m = 5, el 25 da vueltas sin encontrar lugar. Corrección: for (int k = 0; k < m; k++), a lo sumo m pruebas, y return false si no hubo lugar.'
+papel:
+  - 'Secuencial: dibuja el arreglo con los índices debajo y una flecha i que avanza. Tacha cada celda que no es x: las comparaciones son las tachadas más la acertada.'
+  - 'Binaria: antes de empezar, mira si la lista está ordenada. Si no lo está, la binaria no sirve: ordénala o usa la secuencial.'
+  - 'Binaria: haz una tabla con columnas izq, der, med y a[med], una fila por vuelta. med se calcula con división entera: (0 + 5) / 2 = 2.'
+  - 'Binaria: en el dibujo, tacha la mitad que se descarta junto con med. Si el tramo se vacía sin encontrarla, no está.'
+  - 'Recursiva: la misma tabla, una fila por llamada. Al final, escribe al costado de cada fila lo que devuelve: la misma posición, o -1, sube sin cambios.'
+  - 'Hash: dibuja las m casillas en columna, numeradas de 0 a m - 1, y al lado de cada clave escribe su cuenta antes de ubicarla: 22 % 7 = 1.'
+  - 'Encadenamiento: dibuja el nodo nuevo pegado a la casilla, delante de los que ya estaban. La lista queda al revés del orden en que llegaron.'
+  - 'Sondeo lineal: si la casilla está ocupada, dibuja una flecha a la siguiente y anota «1.ª prueba», «2.ª prueba». Desde la última casilla, la flecha vuelve a la 0.'
+  - 'Al terminar de insertar, anota α = n / m. Con sondeo lineal nunca pasa de 1; con encadenamiento puede pasar.'
+  - 'Para buscar en el sondeo lineal, recorre la misma ruta que al insertar y detente en la primera casilla libre: si x estuviera, estaría antes.'
+---
+
+## 2.3.1 Secuencial
+
+Buscar es responder dónde está un valor. En la 2.1 dejaste un arreglo de menor a mayor; aquí lo
+recorres para encontrar un número. Hay dos formas de hacerlo: mirar las celdas una por una, o
+aprovechar que están ordenadas.
+
+<Definicion termino="Búsqueda" esencial>
+  Encontrar la posición de un valor x en una colección, o saber que no está. Los métodos de este
+  cuaderno devuelven la posición, o `-1` si no está (ninguna celda tiene la posición -1); la tabla
+  hash con encadenamiento devuelve `true` o `false`.
+</Definicion>
+
+### La idea: uno por uno
+
+<Esencial>
+
+**La frase:** revisa uno por uno; si coincide devuelve la posición, y al final del ciclo devuelve -1.
+
+La búsqueda secuencial recorre el arreglo desde la posición 0 y compara cada elemento con `x`. Si
+coincide, devuelve la posición en ese momento. Si el ciclo termina sin coincidencias, devuelve
+`-1`. No pide nada a los datos: sirve aunque estén desordenados.
+
+</Esencial>
+
+El bloque vivo corre `secuencial` con el «Ejemplo de clase», 4 9 2 7 1 buscando el 7. Mira cómo
+crece la cuenta de comparaciones y cómo las celdas ya vistas quedan atrás. Prueba también «No
+está», o escribe tus números y el que buscas en «Tus datos». Debajo del mensaje se ve la línea de
+`Busqueda.cpp` que corre en cada paso.
+
+<TiraBusqueda titulo="Secuencial: uno por uno" algoritmo="secuencial" esencial />
+
+### La receta
+
+<Esencial>
+
+Así se escribe de memoria, en este orden (cada paso enlaza sus líneas en el Estudio de abajo):
+
+1. El encabezado, `int Busqueda::secuencial(const int* a, int n, int x) const` ([líneas 3 y 8](#estudio-busqueda-cpp-l3)).
+2. Un `for` que recorre las posiciones de la 0 a la `n - 1` ([línea 4](#estudio-busqueda-cpp-l4)).
+3. Dentro, un `if` que compara `*(a + i) == x` y, si son iguales, `return i;` ([líneas 5 y 6](#estudio-busqueda-cpp-l5)).
+4. Fuera y después del `for`, `return -1;` ([línea 7](#estudio-busqueda-cpp-l7)).
+
+</Esencial>
+
+El Estudio trae `Busqueda.cpp` entero: la secuencial, la binaria iterativa y la recursiva. Toca una
+línea para ver qué hace y, en «Más teoría», el error que evita. En 2.3.2 vuelves aquí, a las líneas
+de la binaria.
+
+<Estudio estudio="busqueda-cpp" esencial />
+
+<Critico>
+
+El **`return -1;` va fuera y después del ciclo**: dentro, en un `else`, la función se rinde en el
+primer elemento distinto. Y el ciclo llega hasta **`i < n`**: la posición `n` ya está fuera del
+arreglo.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Mejor caso, O(1):** `x` está en la posición 0; una comparación.
+- **Peor caso, O(n):** `x` está al final o no está; `n` comparaciones.
+- **Caso promedio, O(n):** si `x` está y cualquier posición es igual de probable, unas (n + 1) / 2
+  comparaciones: la mitad del arreglo.
+- **Sin requisitos:** sirve con datos desordenados, y también en una lista enlazada, recorriendo con
+  `aux` como en la 1.3.
+- **Con repetidos,** devuelve la primera aparición: el `return` sale en la primera coincidencia.
+- **Memoria:** O(1) extra; solo `i`.
+
+</Esencial>
+
+## 2.3.2 Binaria
+
+### La idea: la mitad que sirve
+
+<Esencial>
+
+**La frase:** mira el del medio y descarta la mitad donde x no puede estar; repite mientras quede
+tramo donde buscar.
+
+Es como buscar una palabra en el diccionario: lo abres por la mitad y, si la palabra va después,
+descartas la mitad izquierda; si va antes, la derecha. Para eso el arreglo tiene que estar
+**ordenado de menor a mayor**.
+
+</Esencial>
+
+<Definicion termino="Tramo de búsqueda" esencial>
+  Las posiciones de `izq` a `der` donde todavía puede estar `x`. Empieza siendo todo el arreglo, de
+  0 a `n - 1`, y cada comparación lo deja en la mitad o menos. Si `izq` pasa a la derecha de `der`,
+  el tramo está vacío.
+</Definicion>
+
+<Esencial>
+
+En cada vuelta, `med = (izq + der) / 2` es la posición del medio, con división entera. Si
+`*(a + med)` es `x`, la encontró. Si es menor, `x` solo puede estar a la derecha y el tramo
+empieza en `med + 1`; si es mayor, solo a la izquierda y termina en `med - 1`. Cada vuelta descarta
+la mitad: con 1.000.000 de datos bastan unas 20 comparaciones.
+
+</Esencial>
+
+El bloque vivo corre `binaria` con el «Ejemplo de clase», 2 5 8 12 16 23 38 buscando el 23. Las
+celdas que quedan fuera del tramo se ven discontinuas, y la línea de variables lleva `izq`, `der`,
+`med` y las comparaciones. Prueba «No está» y «Desordenada»: el bloque busca en una copia ordenada y
+lo avisa. El `main` del ejercicio, en cambio, rechaza la lista desordenada y la vuelve a pedir.
+
+<TiraBusqueda titulo="Binaria: la mitad que sirve" algoritmo="binaria" esencial />
+
+### La receta
+
+<Esencial>
+
+1. El encabezado, `int Busqueda::binaria(const int* a, int n, int x) const` ([líneas 10 y 22](#estudio-busqueda-cpp-l10)).
+2. El tramo es todo el arreglo: `int izq = 0, der = n - 1;` ([línea 11](#estudio-busqueda-cpp-l11)).
+3. Un `while` que repite mientras quede tramo, de `izq` a `der` ([líneas 12 a 20](#estudio-busqueda-cpp-l12)).
+4. Como primera línea del ciclo, `int med = (izq + der) / 2;` ([línea 13](#estudio-busqueda-cpp-l13)).
+5. Si `*(a + med) == x`, `return med;` ([líneas 14 y 15](#estudio-busqueda-cpp-l14)).
+6. Si el del medio es menor, `izq = med + 1`; si no, `der = med - 1` ([líneas 16 a 19](#estudio-busqueda-cpp-l16)).
+7. Al salir del ciclo, el tramo se vació: `return -1;` ([línea 21](#estudio-busqueda-cpp-l21)).
+
+</Esencial>
+
+<Critico>
+
+`med` ya se comparó: se descarta junto con su mitad, **`izq = med + 1`** y **`der = med - 1`**. Sin
+el ± 1, el tramo puede no achicarse y el ciclo no termina. `med` se calcula **dentro** del ciclo,
+porque cada vuelta tiene su tramo. Y el arreglo tiene que estar **ordenado**: si no, la binaria
+devuelve -1 sin avisar.
+
+</Critico>
+
+### La versión recursiva
+
+<Esencial>
+
+La misma búsqueda se escribe con recursión (1.2): en vez de un ciclo que achica el tramo, el método
+se llama a sí mismo con la mitad que sirve. Recibe el tramo como parámetros, `izq` y `der`, y tiene
+**dos casos base**: el tramo vacío (`izq > der`, devuelve -1) y el elemento del medio igual a `x`
+(devuelve `med`). El **caso recursivo** llama con la mitad derecha o con la izquierda y devuelve lo
+que esa llamada devuelva.
+
+</Esencial>
+
+<Esencial>
+
+1. El encabezado, con el tramo: `int Busqueda::binariaRec(const int* a, int izq, int der, int x) const` ([líneas 24 y 33](#estudio-busqueda-cpp-l24)).
+2. Primer caso base: `if (izq > der) return -1;` ([líneas 25 y 26](#estudio-busqueda-cpp-l25)).
+3. `med` y el segundo caso base: si `*(a + med) == x`, `return med;` ([líneas 27 a 29](#estudio-busqueda-cpp-l27)).
+4. Si el del medio es menor, `return binariaRec(a, med + 1, der, x);` ([líneas 30 y 31](#estudio-busqueda-cpp-l30)); si no, `return binariaRec(a, izq, med - 1, x);` ([línea 32](#estudio-busqueda-cpp-l32)).
+5. Desde `main`, la primera llamada lleva todo el arreglo: `b.binariaRec(a, 0, n - 1, x)`.
+
+</Esencial>
+
+<Figura pie="Las llamadas de binariaRec buscando 10 en 2 5 8 12 16 23 38, una por fila, con los valores del bloque vivo." esencial>
+
+| Llamada | izq | der | med | a[med] | Qué hace               |
+| ------- | --- | --- | --- | ------ | ---------------------- |
+| 1       | 0   | 6   | 3   | 12     | 12 > 10: llama (0, 2)  |
+| 2       | 0   | 2   | 1   | 5      | 5 < 10: llama (2, 2)   |
+| 3       | 2   | 2   | 2   | 8      | 8 < 10: llama (3, 2)   |
+| 4       | 3   | 2   | —   | —      | izq > der: devuelve -1 |
+
+</Figura>
+
+<Esencial>
+
+Cada llamada recibe el mismo tramo que tendría la iterativa en esa vuelta, y hace las mismas
+comparaciones: aquí, 3 (las llamadas 1 a 3). La llamada 4 encuentra el tramo vacío y devuelve -1;
+ese -1 sube sin cambios: la 3 lo devuelve a la 2, la 2 a la 1 y la 1 a `main`. Buscando el 23
+bastan dos llamadas: la segunda tiene `med = 5` y `a[5] = 23`.
+
+</Esencial>
+
+<Critico>
+
+Los dos casos recursivos llevan **`return` delante**: sin él, lo que encuentra la llamada se descarta
+y el método sigue con la línea siguiente: busca en la otra mitad y devuelve lo de ahí. La primera llamada es **`(a, 0, n - 1, x)`**: con `n`, el
+tramo incluye una posición fuera del arreglo.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Mejor caso, O(1):** `x` está en el primer `med`; una comparación.
+- **Peor caso, O(log n):** `x` no está, o aparece en la última vuelta. A lo sumo ⌊log₂ n⌋ + 1 comparaciones (el logaritmo redondeado hacia abajo, más uno): 3 con 7
+  números, 4 con 14 y 20 con 1.000.000.
+- **Requisito:** el arreglo ordenado. Ordenar cuesta más que una búsqueda secuencial (O(n log n)
+  contra O(n)): la binaria conviene si se busca muchas veces en los mismos datos.
+- **No sirve en una lista enlazada:** llegar al del medio obliga a recorrer desde la cabeza; no hay
+  `*(a + med)`.
+- **Con repetidos,** devuelve una de las posiciones de `x`, no necesariamente la primera: con
+  2 2 2 2 2 y x = 2 devuelve 2.
+- **Memoria:** la iterativa, O(1). La recursiva, O(log n) en la pila: una llamada por vuelta, cada
+  una con su `izq`, `der` y `med`.
+
+</Esencial>
+
+### El ejercicio completo
+
+Aquí tienes el ejercicio para copiarlo o descargarlo: la clase `Busqueda`, con las tres búsquedas,
+y un `main.cpp` con un menú para elegir la secuencial o la binaria, leer la lista con los mismos
+topes del bloque vivo (de 1 a 14 números de -999 a 999) y el valor, y mostrar lo que devuelve cada
+método. Para la binaria, si la lista no está ordenada, la vuelve a pedir. El núcleo de examen es la
+clase `Busqueda`.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-3-busqueda/busqueda" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-3-busqueda/busqueda" />
+
+## 2.3.3 Hash
+
+### La idea: calcular dónde está
+
+<Esencial>
+
+**La frase:** la posición se calcula con x % m, igual para guardar y para buscar; si chocan, se
+encadena o se prueba la siguiente casilla.
+
+La secuencial y la binaria **buscan**: comparan hasta dar con `x`. Una tabla hash **calcula** dónde
+tiene que estar: la casilla de una clave sale de una cuenta con la clave misma, y ahí se guarda y
+ahí se busca.
+
+</Esencial>
+
+<Definicion termino="Tabla hash" esencial>
+  Un arreglo de m casillas donde cada clave se guarda en la casilla que le da una función hash. Para
+  buscarla, se calcula la misma casilla y se mira solo ahí (o en su ruta), sin recorrer las demás.
+</Definicion>
+
+<Definicion termino="Función hash" esencial>
+  La cuenta que convierte una clave en una casilla entre 0 y m - 1. En este cuaderno, `hash(x) = x %
+  m`, el residuo de dividir la clave entre m: con m = 7, 22 % 7 = 1.
+</Definicion>
+
+<Esencial>
+
+Dos claves distintas pueden dar la misma casilla: con m = 7, 15 % 7 y 22 % 7 dan 1. Eso es una <Clave significa="Dos claves distintas a las que la función hash les da la misma casilla.">colisión</Clave>, y no es un error: con más claves posibles que casillas, siempre puede pasar. Hay dos formas de
+resolverla: el **encadenamiento** (cada casilla guarda una lista) y el **sondeo lineal** (se prueba
+la casilla siguiente).
+
+</Esencial>
+
+<Definicion termino="Factor de carga" esencial>
+  α = n / m: las claves guardadas, n, entre las casillas, m. Dice qué tan llena está la tabla: con 6
+  claves y m = 7, α = 6 / 7 ≈ 0,86.
+</Definicion>
+
+<Margen titulo="Por qué m primo">
+  Los tamaños del bloque vivo son 5, 7 y 11, todos primos. Con m = 10, las claves 10, 20 y 30 caen
+  las tres en la casilla 0; con m = 7 se reparten en la 3, la 6 y la 2. Un m primo reparte mejor las
+  claves que siguen un patrón.
+</Margen>
+
+### Encadenamiento: una lista por casilla
+
+<Esencial>
+
+Cada casilla es la **cabeza de una lista de nodos**, con el `Nodo` de la 1.3: `Nodo** tabla` es un
+arreglo de m cabezas, todas en `NULL` al empezar. Para insertar, se calcula la casilla y el nodo
+nuevo se pone **al inicio** de su lista, sin recorrerla. Para buscar, se recorre solo la lista de la
+casilla de `x`, hasta encontrarla o llegar a `NULL`.
+
+</Esencial>
+
+En el bloque vivo, el «Ejemplo de clase» inserta 15 27 8 22 5 12 con m = 7 y busca el 22. El 15, el
+8 y el 22 chocan en la casilla 1: mira cómo cada uno entra delante del anterior. Prueba «12 en una
+casilla»: doce claves en la misma lista, el peor caso.
+
+<CasillasHash titulo="Encadenamiento: una lista por casilla" metodo="encadenamiento" esencial />
+
+<Esencial>
+
+1. El constructor: `m = tam`, `tabla = new Nodo*[m]` y cada cabeza en `NULL` ([líneas 7 a 12](#estudio-tabla-hash-cpp-l7)).
+2. La función hash, privada: `return x % m;` ([líneas 26 a 28](#estudio-tabla-hash-cpp-l26)).
+3. Insertar: la casilla, `int pos = hash(x);`, y el nodo nuevo ([líneas 31 y 32](#estudio-tabla-hash-cpp-l31)).
+4. Enlazar el nodo nuevo a la lista de su casilla y dejarlo como cabeza ([líneas 33 y 34](#estudio-tabla-hash-cpp-l33)).
+5. Buscar: `aux` toma la cabeza de la casilla `hash(x)` ([línea 38](#estudio-tabla-hash-cpp-l38)).
+6. Recorrer con `while (aux != NULL)`: si `aux->getDato() == x`, `return true;`; si no, avanzar ([líneas 39 a 43](#estudio-tabla-hash-cpp-l39)).
+7. Al llegar a `NULL`, `return false;` ([línea 44](#estudio-tabla-hash-cpp-l44)).
+8. El destructor: libera cada lista nodo por nodo y, al final, el arreglo ([líneas 14 a 24](#estudio-tabla-hash-cpp-l14)).
+
+</Esencial>
+
+El Estudio trae `TablaHash.cpp` entero. `Nodo.cpp` es el mismo de la 1.3.
+
+<Estudio estudio="tabla-hash-cpp" esencial />
+
+<Critico>
+
+La búsqueda recorre con **`while (aux != NULL)`**: con `aux->getSig() != NULL`, el último nodo no se
+compara y una casilla vacía rompe el programa. El destructor guarda el nodo en **`borrar`**, avanza
+y recién entonces lo libera, y termina con **`delete[] tabla`**: sin recorrer las listas, los nodos
+quedan perdidos en el heap.
+
+</Critico>
+
+### Sondeo lineal: la siguiente libre
+
+<Esencial>
+
+Aquí no hay nodos: las claves van **en el mismo arreglo**, `int* tabla`, y `-1` marca una casilla
+libre (por eso las claves son enteros >= 0). Si la casilla de una clave está ocupada, se prueba la
+siguiente, `(pos + 1) % m`; después de la última se vuelve a la 0. Se prueban a lo sumo m casillas:
+si todas están ocupadas, la tabla está llena y la clave no entra.
+
+</Esencial>
+
+<Esencial>
+
+Para buscar se sigue **la misma ruta**: desde `hash(x)`, casilla por casilla. Si aparece `x`,
+devuelve esa casilla. Si aparece una casilla **libre**, `x` no está: si estuviera, se habría guardado
+ahí o antes.
+
+</Esencial>
+
+En el bloque vivo, el «Ejemplo de clase» mete las mismas claves con m = 7: el 8 prueba la 1 y queda
+en la 2; el 22 prueba la 1 y la 2 y queda en la 3. «Tabla llena» es el error de este método: seis
+claves en cinco casillas, y la última no entra.
+
+<CasillasHash titulo="Sondeo lineal: la siguiente libre" metodo="sondeo" esencial />
+
+<Esencial>
+
+1. El constructor: `tabla = new int[m]` y cada casilla en `-1` ([líneas 6 a 11](#estudio-tabla-lineal-cpp-l6)).
+2. Insertar: `int pos = hash(x);` ([línea 22](#estudio-tabla-lineal-cpp-l22)) y un `for` de a lo sumo m pruebas ([líneas 23 a 29](#estudio-tabla-lineal-cpp-l23)).
+3. Si la casilla está libre, se guarda la clave y `return true;` ([líneas 24 a 27](#estudio-tabla-lineal-cpp-l24)); si no, `pos = (pos + 1) % m;` ([línea 28](#estudio-tabla-lineal-cpp-l28)).
+4. Si el `for` termina, la tabla está llena: `return false;` ([línea 30](#estudio-tabla-lineal-cpp-l30)).
+5. Buscar: la misma casilla de partida y el mismo `for` ([líneas 34 y 35](#estudio-tabla-lineal-cpp-l34)).
+6. Casilla libre, `return -1;`; casilla con `x`, `return pos;` ([líneas 36 a 39](#estudio-tabla-lineal-cpp-l36)).
+7. Si no, la siguiente ([línea 40](#estudio-tabla-lineal-cpp-l40)) y, tras m pruebas, `return -1;` ([línea 42](#estudio-tabla-lineal-cpp-l42)).
+
+</Esencial>
+
+El Estudio trae `TablaLineal.cpp` entero.
+
+<Estudio estudio="tabla-lineal-cpp" esencial />
+
+<Critico>
+
+La siguiente casilla es **`(pos + 1) % m`**: sin `% m`, después de la última se sale del arreglo. El
+ciclo es un **`for` de m vueltas**: con un `while` sin tope, la tabla llena no termina nunca. Y
+buscar **no se queda en `hash(x)`**: una clave que chocó está más adelante en su ruta.
+
+</Critico>
+
+### Cuánto cuesta
+
+<Esencial>
+
+- **Caso promedio, O(1):** si la función hash reparte bien y α es chico, cada lista del
+  encadenamiento tiene en promedio α nodos, y en el sondeo la ruta es corta: unas pocas
+  comparaciones, sin importar cuántas claves haya en total.
+- **Peor caso, O(n):** todas las claves caen en la misma casilla. «12 en una casilla» recorre los 12
+  nodos: es una búsqueda secuencial en una lista.
+- **El sondeo se degrada al llenarse:** las claves que chocan ocupan las casillas siguientes y forman
+  racimos, y las rutas se alargan. Con α = 1 la tabla está llena y no entra ninguna más; el
+  encadenamiento admite α > 1.
+- **Insertar** con encadenamiento es O(1): el nodo va a la cabeza. Ninguna de las dos tablas revisa
+  si la clave ya estaba: una repetida entra dos veces.
+- **Memoria:** encadenamiento, m cabezas y n nodos, O(m + n); sondeo, m casillas, O(m).
+- **No guarda orden:** para listar las claves de menor a mayor hay que ordenarlas aparte.
+
+</Esencial>
+
+### El ejercicio completo
+
+Aquí tienes el ejercicio para copiarlo o descargarlo: `Nodo`, `TablaHash` y `TablaLineal`, y un
+`main.cpp` que pide el tamaño m (5, 7 u 11) y, con un menú, inserta cada clave en las dos tablas
+(hasta 12, de 0 a 999; avisa si el sondeo está lleno), busca una clave en las dos y las muestra. El
+núcleo de examen son las dos tablas.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-3-busqueda/tabla-hash" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-3-busqueda/tabla-hash" />
+
+### Los cuatro con la misma entrada
+
+<Esencial>
+
+La tabla busca cinco valores en la misma lista, 2 5 8 12 16 23 38 (ordenada, para que la binaria
+sirva), y cuenta las comparaciones con `x`. Las dos tablas hash tienen m = 11 y las mismas siete
+claves, insertadas en ese orden. Se cuenta como lo cuentan los bloques vivos: cada celda o clave que
+se compara con `x` es una comparación (en la binaria, el `==` y el `<` del mismo `med` cuentan como
+una); ver que una casilla está libre no cuenta. No se cuenta lo que costó armar la tabla.
+
+</Esencial>
+
+<Figura pie="Comparaciones con x en la lista 2 5 8 12 16 23 38: secuencial, binaria y tabla hash de m = 11 por encadenamiento y por sondeo lineal, contadas con los pasos de los bloques vivos." esencial>
+
+| x   | Secuencial | Binaria | Encadenamiento | Sondeo |
+| --- | ---------- | ------- | -------------- | ------ |
+| 2   | 1          | 3       | 1              | 1      |
+| 12  | 4          | 1       | 2              | 1      |
+| 38  | 7          | 3       | 1              | 3      |
+| 23  | 6          | 2       | 1              | 3      |
+| 10  | 7          | 3       | 0              | 0      |
+
+</Figura>
+
+<Esencial>
+
+Cómo leerla:
+
+- **La secuencial depende de la posición:** 1 si `x` está primero, 7 si está último o no está.
+- **La binaria nunca pasa de 3** con 7 números (⌊log₂ 7⌋ + 1), y el 12, que está justo en el medio,
+  sale en la primera.
+- **El hash casi no compara:** con m = 11 y 7 claves (α ≈ 0,64), las listas son cortas: la más larga
+  tiene 3 nodos. Buscar el 10 no compara nada: su casilla, la 10, está vacía.
+- **Las colisiones cuestan:** el 12 y el 23 comparten la casilla 1 en el encadenamiento, y el 12
+  queda segundo (2 comparaciones). En el sondeo, el 38 chocó con el 5 y el 16 y quedó dos casillas
+  más allá: 3 comparaciones.
+- **Con m = 7, el sondeo se llena:** las 7 claves ocupan las 7 casillas, α = 1, y buscar el 10 prueba
+  las 7 sin encontrarlo.
+
+</Esencial>
+
+<Esencial>
+
+**¿Cuál uso?** Con pocos datos, o desordenados y para una sola búsqueda, la secuencial: no pide
+nada. Con datos ordenados que se consultan muchas veces, la binaria. Si lo que importa es insertar
+y buscar rápido, y no hace falta el orden, una tabla hash: con encadenamiento si no sabes cuántas
+claves llegarán; con sondeo lineal si caben de sobra en m casillas.
+
+</Esencial>
