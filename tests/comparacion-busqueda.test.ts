@@ -8,7 +8,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EJEMPLOS_BUSQUEDA, pasosBusqueda, type PasoBusqueda } from '../src/engines/busqueda.ts';
-import { EJEMPLO_HASH, pasosHash, type MetodoHash, type PasoHash } from '../src/engines/hash.ts';
+import {
+  EJEMPLO_HASH,
+  METODOS_HASH,
+  pasosHash,
+  type MetodoHash,
+  type PasoHash,
+} from '../src/engines/hash.ts';
 import { EJEMPLOS_HASH } from '../src/lib/vista-hash.ts';
 import { EJEMPLOS_TIRA } from '../src/lib/vista-busqueda.ts';
 import type { DefinicionEstudioCodigo } from '../src/lib/estudio.ts';
@@ -528,6 +534,20 @@ describe('los enlaces de las recetas de la 2.3', () => {
       expect(textos).not.toMatch(
         /izq\s*<(?!=)\s*der|el orden importa|pierdes la lista|queda uno solo|un solo elemento|queda detrás|setSig\(NULL\)|(no|nunca) se engancha/i,
       );
+    }
+    // Junto a la línea 33, «su siguiente empieza en NULL» haría ver setSig(NULL) como
+    // redundante: la línea 32 no lo dice.
+    const linea32 = ESTUDIO_TABLA_HASH_CPP.tramos.find((t) => t.lineas.some((l) => l.n === 32));
+    expect(linea32?.corta).toBeDefined();
+    expect(`${linea32?.corta ?? ''} ${Object.values(linea32?.mas ?? {}).join(' ')}`).not.toMatch(
+      /NULL/,
+    );
+    // Los mensajes de los bloques vivos de hash no citan la línea del enganche.
+    for (const metodo of METODOS_HASH) {
+      for (const e of EJEMPLOS_HASH[metodo]) {
+        const mensajes = pasosHash(metodo, e.m, e.claves, e.buscada).map((p) => p.mensaje);
+        expect(mensajes.join(' ')).not.toMatch(/setSig/);
+      }
     }
   });
 });

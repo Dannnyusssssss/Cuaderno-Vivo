@@ -144,7 +144,7 @@ export function pasosHash(
         pos,
         null,
         0,
-        `Se crea el nodo y se pone al inicio de la lista de la casilla ${String(pos)} (nuevo->setSig(cabeza); cabeza = nuevo;).`,
+        `Se crea el nodo y queda al inicio de la lista de la casilla ${String(pos)}: apunta a la cabeza que había y pasa a ser la nueva cabeza.`,
       );
     } else {
       let p = pos;

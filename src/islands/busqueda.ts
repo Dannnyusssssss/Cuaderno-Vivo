@@ -8,27 +8,23 @@
 import {
   ALGORITMOS_BUSQUEDA,
   LINEAS_BUSQUEDA,
-  TOPES_BUSQUEDA,
   pasosBusqueda,
   type AlgoritmoBusqueda,
   type PasoBusqueda,
 } from '../engines/busqueda.ts';
-import { error, ok, validarEnteroConSigno, validarListaEnteros } from '../lib/validation.ts';
+import { error, ok } from '../lib/validation.ts';
 import {
   AVISO_COPIA_ORDENADA,
   EJEMPLOS_TIRA,
   estaOrdenada,
+  validarDatosBusqueda,
   vistaBusqueda,
   type CeldaTira,
+  type DatosBusqueda as Datos,
 } from '../lib/vista-busqueda.ts';
 import { textoCuenta } from '../lib/vista-ordenacion.ts';
 import { elemento, fallar, piezas, pintarCodigo } from './comun-ordenacion.ts';
 import { prepararControles } from './controles-recursion.ts';
-
-interface Datos {
-  readonly valores: readonly number[];
-  readonly x: number;
-}
 
 /** El mismo marcado que las celdas de EscenaTira.astro. */
 function celdasDe(celdas: readonly CeldaTira[]): HTMLElement[] {
@@ -72,6 +68,10 @@ export function montarTira(raiz: HTMLElement): void {
   }
   let x = inicial.buscado;
   let pasos: PasoBusqueda[] = pasosBusqueda(alg, inicial.valores, x);
+  // Al recargar, el navegador puede restaurar otros valores en los campos: se
+  // escriben los del ejemplo que se pinta, para que el primer «Usar» no cambie la tira.
+  p.entrada.value = inicial.valores.join(' ');
+  campoX.value = String(inicial.buscado);
   // El campo que falló la última validación (la lista o el número que se busca).
   let campoConError: HTMLInputElement = p.entrada;
 
@@ -93,17 +93,10 @@ export function montarTira(raiz: HTMLElement): void {
     },
     datos: {
       validar: (texto) => {
-        const lista = validarListaEnteros(texto, TOPES_BUSQUEDA);
-        if (!lista.ok) {
-          campoConError = p.entrada;
-          return lista;
-        }
-        const buscado = validarEnteroConSigno(campoX.value, TOPES_BUSQUEDA.min, TOPES_BUSQUEDA.max);
-        if (!buscado.ok) {
-          campoConError = campoX;
-          return error<Datos>(`Buscar x: ${buscado.error}`);
-        }
-        return ok<Datos>({ valores: lista.valor, x: buscado.valor });
+        const r = validarDatosBusqueda(texto, campoX.value);
+        if (r.ok) return ok<Datos>(r.valor);
+        campoConError = { lista: p.entrada, buscada: campoX }[r.campo];
+        return error<Datos>(r.error);
       },
       usar: (datos) => {
         pasos = pasosBusqueda(alg, datos.valores, datos.x);

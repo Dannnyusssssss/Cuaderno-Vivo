@@ -8,10 +8,12 @@
 
 import {
   EJEMPLOS_BUSQUEDA,
+  TOPES_BUSQUEDA,
   type AlgoritmoBusqueda,
   type EstadoCelda,
   type PasoBusqueda,
 } from '../engines/busqueda.ts';
+import { validarEnteroConSigno, validarListaEnteros } from './validation.ts';
 import { textoVariables } from './vista-ordenacion.ts';
 
 /** Los estados de la celda en el CSS de la tira (styles/ordenacion.css). */
@@ -95,6 +97,30 @@ export const estaOrdenada = (valores: readonly number[]): boolean =>
 
 export const AVISO_COPIA_ORDENADA =
   'Tus datos no estaban ordenados: la binaria busca en una copia ordenada.';
+
+export interface DatosBusqueda {
+  readonly valores: readonly number[];
+  readonly x: number;
+}
+
+/** Qué campo de «Tus datos» falló: es el que la isla marca con aria-invalid. */
+export type CampoBusqueda = 'lista' | 'buscada';
+
+export type ResultadoDatosBusqueda =
+  | { readonly ok: true; readonly valor: DatosBusqueda }
+  | { readonly ok: false; readonly error: string; readonly campo: CampoBusqueda };
+
+/**
+ * Valida los dos campos en el orden en que se ven: la lista (TOPES_BUSQUEDA) y el
+ * número que se busca. Devuelve el primer error y de qué campo es.
+ */
+export function validarDatosBusqueda(lista: unknown, buscado: unknown): ResultadoDatosBusqueda {
+  const valores = validarListaEnteros(lista, TOPES_BUSQUEDA);
+  if (!valores.ok) return { ok: false, error: valores.error, campo: 'lista' };
+  const x = validarEnteroConSigno(buscado, TOPES_BUSQUEDA.min, TOPES_BUSQUEDA.max);
+  if (!x.ok) return { ok: false, error: `Buscar x: ${x.error}`, campo: 'buscada' };
+  return { ok: true, valor: { valores: valores.valor, x: x.valor } };
+}
 
 const ESTADO: Readonly<Record<EstadoCelda, EstadoCeldaTira>> = {
   normal: 'normal',

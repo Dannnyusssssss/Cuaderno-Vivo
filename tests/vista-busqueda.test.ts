@@ -16,6 +16,7 @@ import {
   EJEMPLOS_TIRA,
   LEYENDA_BUSQUEDA,
   estaOrdenada,
+  validarDatosBusqueda,
   vistaBusqueda,
 } from '../src/lib/vista-busqueda.ts';
 
@@ -189,5 +190,46 @@ describe('textos y ejemplos', () => {
     expect(estaOrdenada([5])).toBe(true);
     expect(estaOrdenada([-999, 999])).toBe(true);
     expect(estaOrdenada([2, 1])).toBe(false);
+  });
+});
+
+describe('validarDatosBusqueda: el primer campo que falla, en el orden en que se ven', () => {
+  it('acepta y normaliza los dos, con signo', () => {
+    expect(validarDatosBusqueda(' 2  -5 8 ', ' -5 ')).toEqual({
+      ok: true,
+      valor: { valores: [2, -5, 8], x: -5 },
+    });
+  });
+
+  it.each([
+    ['lista vacía', '', '3', 'lista'],
+    ['15 números', '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15', '1', 'lista'],
+    ['número de 4 cifras', '1000', '1', 'lista'],
+    ['letras en la lista', '1 a 3', '1', 'lista'],
+    ['x mayor que 999', '1 2', '1000', 'buscada'],
+    ['x menor que -999', '1 2', '-1000', 'buscada'],
+    ['x vacía', '1 2', '', 'buscada'],
+    ['x con letras', '1 2', '2e1', 'buscada'],
+    ['x con dos números', '1 2', '1 2', 'buscada'],
+    ['todo mal: manda la lista', 'x', 'y', 'lista'],
+  ])('%s → %s', (_n, lista, buscado, campo) => {
+    const r = validarDatosBusqueda(lista, buscado);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.campo).toBe(campo);
+    if (campo === 'buscada') expect(r.error).toMatch(/^Buscar x: /);
+    else expect(r.error).not.toMatch(/^Buscar x: /);
+    expect(r.error).not.toMatch(SIN_HTML);
+  });
+
+  it('rechaza lo que no es texto', () => {
+    expect(validarDatosBusqueda(['1'], '1')).toMatchObject({ ok: false, campo: 'lista' });
+    expect(validarDatosBusqueda('1', 1)).toMatchObject({ ok: false, campo: 'buscada' });
+  });
+
+  it('los topes son los del motor', () => {
+    const tope = Array.from({ length: TOPES_BUSQUEDA.maxCantidad }, () => TOPES_BUSQUEDA.max);
+    expect(validarDatosBusqueda(tope.join(' '), String(TOPES_BUSQUEDA.min)).ok).toBe(true);
+    expect(validarDatosBusqueda([...tope, 1].join(' '), '1')).toMatchObject({ campo: 'lista' });
   });
 });

@@ -100,7 +100,7 @@ export const ESTUDIO_TABLA_HASH_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        'Guarda el nodo actual en `borrar`, avanza al siguiente y recién entonces libera el que ya se visitó.',
+        'Guarda el nodo actual en `borrar`, avanza al siguiente y solo entonces libera el que ya se visitó.',
       mas: {
         error:
           'Con `delete aux;` y después `aux = aux->getSig();`, se lee el siguiente de un nodo ya liberado: comportamiento indefinido. Por eso se guarda en `borrar` y se avanza antes de liberar.',
@@ -155,7 +155,7 @@ export const ESTUDIO_TABLA_HASH_CPP: DefinicionEstudioCodigo = {
     {
       lineas: [{ n: 32, texto: '    Nodo* nuevo = new Nodo(x);' }],
       tipo: 'sentencia',
-      corta: 'Crea en el heap el nodo que guardará la clave; su siguiente empieza en `NULL`.',
+      corta: 'Crea en el heap el nodo que guardará la clave.',
     },
     {
       lineas: [
