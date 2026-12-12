@@ -1,6 +1,6 @@
 /*
- * Barras de ordenación y cubetas de distribución y radix (DESIGN.md §5,
- * decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
+ * Barras de ordenación, cubetas de distribución y radix y cintas de mezcla
+ * (DESIGN.md §5, decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
  * crea elementos sin el ámbito del componente. Los controles (.rec__…) vienen
  * de recursion.css; la carcasa y las dos caras, como las Torres de Hanói.
  * Solo tokens de tokens.css. Ningún estado depende solo del color: cada uno
@@ -67,7 +67,7 @@
 }
 
 /* Sin los márgenes de párrafo y de lista de la teoría (como el dibujo del simulador). */
-.orden.orden.orden :is(p, ol, ul, figure) {
+.orden.orden.orden :is(p, ol, ul, dl, dd, figure) {
   margin: 0;
 }
 
@@ -377,7 +377,7 @@
   color: var(--color-muted-paper);
 }
 
-.orden__celda[data-estado='lee'] .orden__celda-valor {
+.orden__celda:is([data-estado='lee'], [data-estado='escribe']) .orden__celda-valor {
   outline: 2px solid var(--materia-texto);
   outline-offset: -1px;
   background: var(--color-highlight);
@@ -461,6 +461,119 @@
 .orden__vacia {
   font-size: 0.75rem;
   color: var(--color-muted-paper);
+}
+
+/* --- Cintas de mezcla (D7): F1, F2 y F; cada tramo, una caja que no se parte --- */
+/*
+ * Alto de un renglón de tramos: filete y relleno de la caja (3 + 6 px), filete y
+ * relleno de la celda (2 + 4 px) y los renglones del valor y de «↑» con su
+ * line-height fijo. Reserva el lugar de una cinta vacía (y el segundo renglón de F
+ * en pantallas angostas): al avanzar, nada de lo de abajo se mueve.
+ */
+.orden__cintas {
+  --alto-tramo: calc(15px + 1.65 * (0.8125rem + 0.75rem));
+  display: grid;
+  gap: var(--espacio-3);
+  container: cintas / inline-size;
+}
+
+/* El nombre del archivo en su columna fija; los tramos pasan de renglón entre cajas. */
+.orden__cinta {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--espacio-2);
+}
+
+.orden__cinta-nombre {
+  padding-block-start: 3px;
+  font-family: var(--fuente-codigo);
+  font-weight: 700;
+}
+
+.orden__tramos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espacio-2) var(--espacio-3);
+  min-inline-size: 0;
+  min-block-size: var(--alto-tramo);
+}
+
+.orden__tramo {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+}
+
+/* El tramo que se está escribiendo. */
+.orden__tramo[data-abierto] {
+  border-style: dashed;
+  border-color: var(--materia-texto);
+}
+
+.orden__tramo .orden__celda {
+  min-inline-size: 1.75rem;
+}
+
+.orden__tramo :is(.orden__celda-valor, .orden__celda-marca) {
+  line-height: 1.65;
+}
+
+/* «↑» bajo la celda que se lee o se escribe: su renglón existe siempre (nada se mueve). */
+.orden__celda-marca {
+  min-block-size: 1lh;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Por llenar: punteada desde el principio, sin número. */
+.orden__celda[data-estado='vacia'] .orden__celda-valor {
+  border-style: dotted;
+  border-color: var(--color-muted-paper);
+  background: transparent;
+  color: transparent;
+}
+
+.orden__tramos .orden__vacia {
+  padding-block-start: 6px;
+}
+
+/*
+ * La línea de variables de las cintas llega a unos 65 caracteres («F1 lee el 99 ·
+ * F2 lee el 98 · F escribe el 98 · t = 1 · tramo = 4»): mientras el bloque no le
+ * da un renglón entero, reserva dos.
+ */
+.orden[data-orden='cintas'] {
+  container: bloque-cintas / inline-size;
+}
+
+@container bloque-cintas (max-width: 34rem) {
+  .orden__variables--cintas {
+    min-block-size: 2lh;
+  }
+}
+
+/* Hasta 26,5 rem, F puede pasar a dos renglones (ocho tramos de 1): se reservan los dos. */
+@container cintas (max-width: 26.5rem) {
+  .orden__vivo .orden__cinta:last-child .orden__tramos {
+    min-block-size: calc(2 * var(--alto-tramo) + var(--espacio-2));
+  }
+}
+
+/* Hasta 18,25 rem (320 px de pantalla), el tramo de 8 cabe con la columna y las celdas más angostas. */
+@container cintas (max-width: 18.25rem) {
+  .orden__cinta {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: var(--espacio-1);
+  }
+
+  .orden__tramo .orden__celda {
+    min-inline-size: 1.5rem;
+  }
 }
 
 @media (max-width: 30rem) {

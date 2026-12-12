@@ -1,0 +1,52 @@
+---
+// Escena de las cintas de mezcla en un paso (DESIGN.md §5, «Cintas de mezcla»):
+// una fila por archivo, F1, F2 y F, con su nombre en una columna fija; cada tramo
+// es una caja con sus celdas y la cinta se parte entre tramos, nunca dentro. El
+// dibujo es aria-hidden: cada cinta se describe en texto (visualmente oculto) y
+// la línea de variables dice qué lee o escribe cada archivo. La usan las dos
+// caras de CintasMezcla.astro; la isla (src/islands/mezcla.ts) pinta el mismo
+// marcado con las mismas clases (styles/ordenacion.css). El estado sale de
+// src/lib/vista-mezcla.ts.
+import type { CintaVista } from '../lib/vista-mezcla.ts';
+
+interface Props {
+  cintas: readonly CintaVista[];
+  /** Marca el contenedor que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { cintas, viva = false } = Astro.props;
+---
+
+<div class="orden__escena">
+  <dl class="orden__cintas" data-orden-cintas={viva ? '' : undefined}>
+    {cintas.map((c) => (
+      <div class="orden__cinta">
+        <dt class="orden__cinta-nombre">{c.nombre}</dt>
+        <dd class="orden__tramos">
+          <span class="visualmente-oculto">{c.descripcion}</span>
+          {c.tramos.length === 0 ? (
+            <span class="orden__vacia" aria-hidden="true">
+              vacía
+            </span>
+          ) : (
+            c.tramos.map((t) => (
+              <span
+                class="orden__tramo"
+                data-abierto={t.abierto ? '' : undefined}
+                aria-hidden="true"
+              >
+                {t.celdas.map((celda) => (
+                  <span class="orden__celda" data-estado={celda.estado}>
+                    <span class="orden__celda-valor">{celda.texto}</span>
+                    <span class="orden__celda-marca">{celda.marca}</span>
+                  </span>
+                ))}
+              </span>
+            ))
+          )}
+        </dd>
+      </div>
+    ))}
+  </dl>
+</div>

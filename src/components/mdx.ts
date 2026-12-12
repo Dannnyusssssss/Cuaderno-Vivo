@@ -22,6 +22,7 @@ import Hanoi from './Hanoi.astro';
 import PilaExpresiones from './PilaExpresiones.astro';
 import BarrasOrdenacion from './BarrasOrdenacion.astro';
 import Cubetas from './Cubetas.astro';
+import CintasMezcla from './CintasMezcla.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -44,4 +45,5 @@ export const componentesMdx = {
   PilaExpresiones,
   BarrasOrdenacion,
   Cubetas,
+  CintasMezcla,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

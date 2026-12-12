@@ -126,9 +126,36 @@ function paresRellenoFijo(modo: string, version: 'oscuro' | 'sobre-ink'): ParCon
   }));
 }
 
+/**
+ * Cintas de mezcla (Hito 6 C2, DESIGN.md §5): dos trazos propios frente a la
+ * escena (panel), gráficos que piden 3:1 (WCAG 1.4.11). El filete discontinuo
+ * del tramo que se está escribiendo, en materia-texto (en claro, la versión
+ * oscura de la tapa; en noche, la versión sobre ink), en las 12 tapas; y el
+ * filete punteado de las celdas por llenar, en muted-paper (paper-line, el que
+ * nombra DESIGN.md, da 1,29:1 en claro y 1,24:1 en noche: no llega). La caja de
+ * un tramo (text-dark) ya la mide «texto sobre el panel».
+ */
+function paresCintas(modo: string, version: 'oscuro' | 'sobre-ink'): ParContraste[] {
+  return [
+    ...TAPAS.map((tapa): ParContraste => ({
+      uso: `${modo}Mezcla: tapa ${NOMBRE_TAPA[tapa]}, filete discontinuo del tramo abierto sobre la escena`,
+      texto: `--tapa-${tapa}-${version}`,
+      fondo: '--color-panel',
+      minimo: 3,
+    })),
+    {
+      uso: `${modo}Mezcla: filete punteado de la celda por llenar sobre la escena`,
+      texto: '--color-muted-paper',
+      fondo: '--color-panel',
+      minimo: 3,
+    },
+  ];
+}
+
 export const PARES_CONTRASTE: readonly ParContraste[] = [
   ...paresDeSuperficies(''),
   ...paresRellenoFijo('', 'oscuro'),
+  ...paresCintas('', 'oscuro'),
   ...TAPAS.map((tapa): ParContraste => ({
     uso: `Tapa ${NOMBRE_TAPA[tapa]}: texto sobre la tarjeta`,
     texto: `--tapa-${tapa}-oscuro`,
@@ -326,6 +353,7 @@ export const PARES_CONTRASTE: readonly ParContraste[] = [
 export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
   ...paresDeSuperficies('Noche: '),
   ...paresRellenoFijo('Noche: ', 'sobre-ink'),
+  ...paresCintas('Noche: ', 'sobre-ink'),
   {
     uso: 'Noche: texto sobre papel',
     texto: '--color-text-dark',

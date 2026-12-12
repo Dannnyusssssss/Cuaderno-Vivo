@@ -1,14 +1,16 @@
-// Barras de ordenación y cubetas pintadas en el build (DESIGN.md §5): las dos
-// caras (la viva en el paso 0 del «Ejemplo de clase», con los controles y los
-// ejemplos inactivos hasta montar; la estática con el inicio y el final), la
-// línea de Ordenamiento.cpp bajo el mensaje y una por cada nombre del motor en
-// el <template>, sin estilos en línea (CSP) y con las props en lista blanca.
+// Barras de ordenación, cubetas y cintas de mezcla pintadas en el build
+// (DESIGN.md §5): las dos caras (la viva en el paso 0 del primer ejemplo, con
+// los controles y los ejemplos inactivos hasta montar; la estática con el
+// inicio y el final), la línea de Ordenamiento.cpp o Mezcla.cpp bajo el mensaje
+// y una por cada nombre del motor en el <template>, sin estilos en línea (CSP)
+// y con las props en lista blanca.
 
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import { etiquetas } from '../scripts/lib/dist.ts';
 import BarrasOrdenacion from '../src/components/BarrasOrdenacion.astro';
+import CintasMezcla from '../src/components/CintasMezcla.astro';
 import Cubetas from '../src/components/Cubetas.astro';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
 import {
@@ -23,6 +25,13 @@ import {
   LINEAS_BARRAS,
   pasosBarras,
 } from '../src/engines/ordenacion.ts';
+import {
+  ALGORITMOS_MEZCLA,
+  EJEMPLOS_MEZCLA,
+  LINEAS_MEZCLA,
+  pasosMezcla,
+} from '../src/engines/mezcla.ts';
+import { lineasDeMezcla } from '../src/lib/lineas-mezcla.ts';
 import { lineasDeOrdenamiento } from '../src/lib/lineas-ordenamiento.ts';
 
 const pintar = async (
@@ -188,6 +197,92 @@ describe('Cubetas', () => {
   });
 });
 
+describe('CintasMezcla', () => {
+  it.each(ALGORITMOS_MEZCLA)(
+    '%s: paso 0 del ejemplo, F1 y F2 vacías, línea de Mezcla.cpp y F al empezar y al terminar',
+    async (alg) => {
+      const html = await pintar(CintasMezcla, { titulo: `Prueba ${alg}`, algoritmo: alg });
+      const todas = etiquetas(html);
+      expect(todas.filter((e) => e.atributos.has('style'))).toEqual([]);
+      const botones = todas.filter((e) => e.nombre === 'button');
+      expect(botones).toHaveLength(4 + EJEMPLOS_MEZCLA[alg].length);
+      comprobarEnganches(html, ['data-orden-cintas'], EJEMPLOS_MEZCLA[alg].length);
+      expect(botones.every((b) => b.atributos.get('aria-disabled') === 'true')).toBe(true);
+      expect(botones.every((b) => b.atributos.get('tabindex') === '-1')).toBe(true);
+
+      const ejemplo = EJEMPLOS_MEZCLA[alg][0]?.valores ?? [];
+      const pasos = pasosMezcla(alg, ejemplo);
+      const total = pasos.length - 1;
+      const pasadas = pasos.at(-1)?.pasadas ?? 0;
+      const { vivo, estatico } = caras(html);
+      expect(html).toContain('Experimenta · Mezcla en archivos');
+      expect(vivo).toContain(`Paso 0 de ${String(total)} · pasada 0 de ${String(pasadas)}`);
+      expect(vivo).toContain('hasta 8 números de 0 a 99');
+      expect(vivo).toContain(`value="${ejemplo.join(' ')}"`);
+      // Tres cintas; en el paso 0, F1 y F2 vacías y F con los números del ejemplo.
+      expect(contar(vivo, /class="orden__cinta"/g)).toBe(3);
+      expect(contar(vivo, />\s*vacía\s*</g)).toBe(2);
+      expect(contar(vivo, /class="orden__celda"/g)).toBe(ejemplo.length);
+      expect(vivo).not.toContain('data-abierto');
+      // La línea del paso 0 (la cabecera del método) y una plantilla por nombre del motor.
+      const lineas = lineasDeMezcla(alg);
+      expect(vivo).toContain(`Mezcla.cpp · línea ${String(lineas[0]?.numero)}`);
+      expect(vivo).not.toContain('Ordenamiento.cpp');
+      expect(contar(vivo, /<p data-linea="/g)).toBe(LINEAS_MEZCLA[alg].length);
+      // El dibujo es aria-hidden; cada cinta se describe en texto.
+      expect(contar(vivo, /class="visualmente-oculto"/g)).toBe(3);
+      expect(todas.filter((e) => e.atributos.get('class') === 'orden__tramo')).not.toHaveLength(0);
+      expect(
+        todas
+          .filter((e) => e.atributos.get('class') === 'orden__tramo')
+          .every((e) => e.atributos.get('aria-hidden') === 'true'),
+      ).toBe(true);
+      // Estática: solo F, al empezar (sus tramos) y al terminar (un tramo ordenado).
+      expect(contar(estatico, /class="orden__cinta"/g)).toBe(2);
+      expect(estatico).toContain('F al empezar');
+      expect(estatico).toMatch(
+        new RegExp(`F al terminar: ${String(pasadas)} pasada${pasadas === 1 ? '' : 's'}`),
+      );
+      expect(estatico).toContain(pasos.at(-1)?.mensaje ?? '¡Ordenado');
+      const valores = [...estatico.matchAll(/class="orden__celda-valor"[^>]*>([^<]*)</g)].map((m) =>
+        Number((m[1] ?? '').trim()),
+      );
+      expect(valores.slice(0, ejemplo.length)).toEqual(ejemplo);
+      expect(valores.slice(ejemplo.length)).toEqual([...ejemplo].sort((a, b) => a - b));
+      expect(contar(estatico, /class="orden__tramo"/g)).toBe(
+        (pasos[0]?.cintas.F.tramos.length ?? 0) + 1,
+      );
+    },
+  );
+
+  it.each([
+    { titulo: 'x', algoritmo: 'radix' },
+    { titulo: 'x', algoritmo: 'Directa' },
+    { titulo: 'x' },
+    { titulo: '', algoritmo: 'directa' },
+    { titulo: '¡¡¡!!!', algoritmo: 'natural' },
+    { titulo: 'x', algoritmo: 'natural', otra: 1 },
+    { titulo: 'x', algoritmo: 'directa', esencial: 'si' },
+  ])('rechaza props fuera de la lista blanca (%o)', async (props) => {
+    await expect(pintar(CintasMezcla, props)).rejects.toThrow();
+  });
+
+  it('los trazos de las cintas usan los colores que mide contraste.ts', () => {
+    const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
+    const regla = (selector: string) => {
+      const desde = hoja.indexOf(`${selector} {`);
+      expect(desde, selector).toBeGreaterThan(-1);
+      return hoja.slice(desde, hoja.indexOf('}', desde));
+    };
+    expect(regla('.orden__tramo')).toMatch(/border: 1\.5px solid var\(--color-text-dark\)/);
+    expect(regla('.orden__tramo[data-abierto]')).toMatch(/border-style: dashed;/);
+    expect(regla('.orden__tramo[data-abierto]')).toMatch(/border-color: var\(--materia-texto\)/);
+    const vacia = regla(".orden__celda[data-estado='vacia'] .orden__celda-valor");
+    expect(vacia).toMatch(/border-style: dotted;/);
+    expect(vacia).toMatch(/border-color: var\(--color-muted-paper\)/);
+  });
+});
+
 describe('registro', () => {
   it('al imprimir se ve la cara estática, no la viva', () => {
     const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
@@ -196,8 +291,50 @@ describe('registro', () => {
     expect(impresion).toMatch(/\.orden \.orden__estatico \{\s*display: grid !important;/);
   });
 
-  it('las dos están en el MDX cerrado', () => {
+  it('las tres están en el MDX cerrado', () => {
     expect(COMPONENTES_MDX).toContain('BarrasOrdenacion');
     expect(COMPONENTES_MDX).toContain('Cubetas');
+    expect(COMPONENTES_MDX).toContain('CintasMezcla');
+  });
+});
+
+describe('cintas: la isla pinta el mismo marcado que el build', () => {
+  // Sin DOM en los tests: se compara el texto de las dos fuentes.
+  const isla = readFileSync('src/islands/mezcla.ts', 'utf8');
+  const escena = readFileSync('src/components/EscenaCintas.astro', 'utf8');
+
+  it('cada clase que crea la isla está en EscenaCintas.astro', () => {
+    const clases = [...isla.matchAll(/elemento\('\w+', '([\w-]+)'/g)].map((m) => m[1] ?? '');
+    expect([...new Set(clases)].sort()).toEqual(
+      [
+        'orden__celda',
+        'orden__celda-marca',
+        'orden__celda-valor',
+        'orden__cinta',
+        'orden__cinta-nombre',
+        'orden__tramo',
+        'orden__tramos',
+        'orden__vacia',
+        'visualmente-oculto',
+      ].sort(),
+    );
+    for (const clase of clases) expect(escena, clase).toContain(`class="${clase}"`);
+  });
+
+  it('los mismos atributos y textos, sacados de vista-mezcla.ts en las dos', () => {
+    for (const [enIsla, enEscena] of [
+      ["dataset['abierto'] = ''", 'data-abierto='],
+      ["dataset['estado'] = celda.estado", 'data-estado={celda.estado}'],
+      ["setAttribute('aria-hidden', 'true')", 'aria-hidden="true"'],
+      ['celda.texto', '{celda.texto}'],
+      ['celda.marca', '{celda.marca}'],
+      ['c.descripcion', '{c.descripcion}'],
+    ]) {
+      expect(isla, enIsla).toContain(enIsla);
+      expect(escena, enEscena).toContain(enEscena);
+    }
+    // Las dos ocultan los dos dibujos (la cinta vacía y cada tramo) al lector de pantalla.
+    expect(isla.split("setAttribute('aria-hidden', 'true')").length - 1).toBe(2);
+    expect(escena.split('aria-hidden="true"').length - 1).toBe(2);
   });
 });

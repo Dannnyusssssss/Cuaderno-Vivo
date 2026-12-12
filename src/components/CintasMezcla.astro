@@ -1,0 +1,156 @@
+---
+// Cintas de mezcla directa y natural (DESIGN.md §5, «Cintas de mezcla»; 2.2):
+// paso a paso con el motor de src/engines/mezcla.ts (F se reparte en F1 y F2 y
+// se mezclan de vuelta en F), la línea de Mezcla.cpp que corre bajo el mensaje y
+// «Tus datos» (hasta 8 números de 0 a 99). Dos caras, como las barras: la viva
+// (con JS desde el principio, con el «Ejemplo de la unidad» en el paso 0 y los
+// controles inactivos) y la estática (sin JS, si la isla no carga y al imprimir:
+// F al empezar y al terminar, con el número de pasadas). La isla
+// (src/islands/mezcla.ts) se descarga al acercarse.
+import { plural } from '../engines/lista-numeros.ts';
+import {
+  ALGORITMOS_MEZCLA,
+  EJEMPLOS_MEZCLA,
+  TOPES_MEZCLA,
+  pasosMezcla,
+  type AlgoritmoMezcla,
+} from '../engines/mezcla.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { ARCHIVO_MEZCLA, lineasDeMezcla } from '../lib/lineas-mezcla.ts';
+import { LEYENDA_CINTAS, textoCuentaMezcla, vistaCinta, vistaMezcla } from '../lib/vista-mezcla.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaCintas from './EscenaCintas.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+
+interface Props {
+  titulo: string;
+  algoritmo: AlgoritmoMezcla;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'algoritmo', 'esencial'], 'CintasMezcla');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'CintasMezcla (titulo)');
+const algoritmo: unknown = Astro.props.algoritmo;
+if (!(ALGORITMOS_MEZCLA as readonly unknown[]).includes(algoritmo)) {
+  throw new Error(
+    `CintasMezcla: «algoritmo» debe ser ${ALGORITMOS_MEZCLA.join(' o ')} (recibido ${JSON.stringify(algoritmo)}).`,
+  );
+}
+const alg = algoritmo as AlgoritmoMezcla;
+const esencial = marcaEsencial(Astro.props.esencial, 'CintasMezcla');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('CintasMezcla: el título necesita letras o números.');
+const id = `cintas-${slug}`;
+
+const ejemplo = EJEMPLOS_MEZCLA[alg][0];
+if (ejemplo === undefined) throw new Error(`CintasMezcla: ${alg} no tiene ejemplos.`);
+const pasos = pasosMezcla(alg, ejemplo.valores);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('CintasMezcla: el motor no dio pasos.');
+const total = pasos.length - 1;
+const lineas = lineasDeMezcla(alg);
+const linea = lineas.find((x) => x.nombre === primero.linea);
+if (linea === undefined) throw new Error(`CintasMezcla: falta la línea «${primero.linea}».`);
+const inicio = vistaMezcla(primero);
+const tope = `hasta ${String(TOPES_MEZCLA.maxCantidad)} números de ${String(TOPES_MEZCLA.min)} a ${String(TOPES_MEZCLA.max)}`;
+---
+
+<section
+  class="orden vivo"
+  data-orden="cintas"
+  data-algoritmo={alg}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Mezcla en archivos</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={tope}
+      valores={ejemplo.valores}
+      ejemplos={EJEMPLOS_MEZCLA[alg].map((e) => e.nombre)}
+      cuenta={textoCuentaMezcla(0, total, primero)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+      archivo={ARCHIVO_MEZCLA}
+    />
+    <EscenaCintas cintas={inicio.cintas} viva />
+    <p class="orden__variables orden__variables--cintas" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_CINTAS.map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">F al empezar</figcaption>
+      <EscenaCintas cintas={[vistaCinta(primero, 'F')]} />
+    </figure>
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">
+        F al terminar: {plural(ultimo.pasadas, 'pasada', 'pasadas')}
+      </figcaption>
+      <EscenaCintas cintas={[vistaCinta(ultimo, 'F')]} />
+    </figure>
+    <p>{ultimo.mensaje}</p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="cintas"]');
+  // Hasta que la isla se monte, Enter en el campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/mezcla.ts'),
+      (m) => {
+        m.montarCintas(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

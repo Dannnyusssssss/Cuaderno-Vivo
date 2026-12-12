@@ -48,6 +48,23 @@ describe('contraste', () => {
   });
 });
 
+// Cintas de mezcla (Hito 6 C2): el filete discontinuo del tramo abierto en las
+// 12 tapas y el punteado de las celdas por llenar, en claro y en noche.
+describe('pares de las cintas de mezcla', () => {
+  it.each([
+    ['claro', PARES_CONTRASTE],
+    ['noche', PARES_CONTRASTE_NOCHE],
+  ] as const)('%s: 12 tapas para el tramo abierto y la celda por llenar', (_modo, pares) => {
+    const tramo = pares.filter((p) => p.uso.includes('filete discontinuo del tramo abierto'));
+    expect(tramo).toHaveLength(12);
+    expect(tramo.every((p) => p.fondo === '--color-panel' && p.minimo === 3)).toBe(true);
+    const vacia = pares.filter((p) => p.uso.includes('celda por llenar'));
+    expect(vacia).toEqual([
+      expect.objectContaining({ texto: '--color-muted-paper', fondo: '--color-panel', minimo: 3 }),
+    ]);
+  });
+});
+
 describe('pares de color (WCAG 2.1 AA)', () => {
   it.each(PARES_CONTRASTE.map((p) => [p.uso, p] as const))('%s', (_uso, par) => {
     const valor = contraste(

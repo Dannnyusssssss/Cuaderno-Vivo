@@ -29,6 +29,7 @@ export const COMPONENTES_MDX = [
   'PilaExpresiones',
   'BarrasOrdenacion',
   'Cubetas',
+  'CintasMezcla',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

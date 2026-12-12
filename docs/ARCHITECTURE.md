@@ -123,7 +123,7 @@ flowchart LR
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
   `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
-  `BarrasOrdenacion` y `Cubetas`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `BarrasOrdenacion`, `Cubetas` y `CintasMezcla`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -234,6 +234,18 @@ flowchart LR
   una línea deja de aparecer exactamente donde se espera, el build se detiene) y deja todas en un
   `<template>` inerte con su número y sus dos notaciones; la isla copia la del paso, sin armar HTML
   con texto. Lo que escribe el lector pasa por `validarListaEnteros` con los topes del motor.
+  `CintasMezcla.astro` (mezcla directa o natural) sigue el mismo patrón con su escena,
+  `EscenaCintas.astro`: una fila por archivo (F1, F2 y F), cada tramo una caja que no se parte, el
+  tramo que se escribe con filete discontinuo y las celdas por llenar punteadas desde el principio;
+  el dibujo es `aria-hidden` y cada cinta se describe en texto oculto a la vista. Su cara estática
+  muestra F al empezar y al terminar, con el número de pasadas. `src/lib/vista-mezcla.ts` decide el
+  estado de cada celda y la línea de variables (qué lee o escribe cada archivo);
+  `src/lib/lineas-mezcla.ts` busca la línea de `Mezcla.cpp` de cada paso dentro del método que corre
+  (la pasada, el reparto o la mezcla), con la misma regla de detener el build. Su isla,
+  `src/islands/mezcla.ts`, comparte con la de ordenación las piezas de
+  `src/islands/comun-ordenacion.ts` (enganches del build, línea de código y ejemplos). La escena
+  reserva su alto con consultas de contenedor: al avanzar, lo de abajo no se mueve, y a 320 px el
+  tramo de ocho celdas cabe con la columna de nombres y las celdas más angostas.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

@@ -1,9 +1,9 @@
 ---
-// Parte común de las barras de ordenación y las cubetas (DESIGN.md §5): los
-// controles como el árbol de llamadas («← Anterior | Siguiente →», «Reproducir»,
-// «Tus datos» con el tope escrito y «Ejemplos:»), «Paso k de N», el mensaje y,
-// bajo el mensaje, la línea de Ordenamiento.cpp que corre (con su número y en
-// las dos notaciones). Todo nace inactivo (aria-disabled, fuera del orden de
+// Parte común de las barras de ordenación, las cubetas y las cintas de mezcla
+// (DESIGN.md §5): los controles como el árbol de llamadas («← Anterior |
+// Siguiente →», «Reproducir», «Tus datos» con el tope escrito y «Ejemplos:»),
+// «Paso k de N», el mensaje y, bajo el mensaje, la línea del .cpp que corre
+// (Ordenamiento.cpp o Mezcla.cpp, con su número y en las dos notaciones). Todo nace inactivo (aria-disabled, fuera del orden de
 // Tab) hasta que se monta la isla. Las líneas de cada paso viajan en un
 // <template> (inerte): la isla copia la que toca, sin armar HTML con texto.
 import { MAX_CARACTERES_LISTA } from '../lib/validation.ts';
@@ -19,10 +19,22 @@ interface Props {
   mensaje: string;
   linea: LineaOrdenamiento;
   lineas: readonly LineaOrdenamiento[];
+  /** El archivo de las líneas (por omisión, Ordenamiento.cpp de la 2.1). */
+  archivo?: string;
 }
 
-const { id, tope, valores, ejemplos, cuenta, mensaje, linea, lineas } = Astro.props;
-const donde = (l: LineaOrdenamiento) => `${ARCHIVO_ORDENAMIENTO} · línea ${String(l.numero)}`;
+const {
+  id,
+  tope,
+  valores,
+  ejemplos,
+  cuenta,
+  mensaje,
+  linea,
+  lineas,
+  archivo = ARCHIVO_ORDENAMIENTO,
+} = Astro.props;
+const donde = (l: LineaOrdenamiento) => `${archivo} · línea ${String(l.numero)}`;
 ---
 
 <div class="rec__controles">
