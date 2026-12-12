@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EJEMPLOS_BUSQUEDA,
   ErrorBusqueda,
+  LINEAS_BUSQUEDA,
   pasosBusqueda,
   type AlgoritmoBusqueda,
 } from '../src/engines/busqueda.ts';
@@ -158,6 +159,81 @@ describe('búsqueda y hash: cada paso es dueño de sus datos', () => {
       const antes = JSON.stringify(pasos.slice(1));
       (pasos[0]?.arreglo as number[] | undefined)?.reverse();
       expect(JSON.stringify(pasos.slice(1))).toBe(antes);
+    }
+  });
+
+  it('ni los estados ni las marcas se comparten entre pasos, ni con la entrada', () => {
+    for (const alg of ['secuencial', 'binaria'] as const) {
+      const entrada = [9, 1, 5, 3, 7, 2, 8];
+      const pasos = pasosBusqueda(alg, entrada, 4);
+      for (let k = 1; k < pasos.length; k++) {
+        const [a, b] = [pasos[k - 1], pasos[k]];
+        expect(a?.estados).not.toBe(b?.estados);
+        expect(a?.marcas).not.toBe(b?.marcas);
+      }
+      for (const p of pasos) expect(p.arreglo).not.toBe(entrada);
+      const antes = JSON.stringify(pasos.slice(1));
+      const primero = pasos[0] as unknown as { estados: string[]; marcas: Record<string, number> };
+      primero.estados.fill('encontrado');
+      primero.marcas['med'] = 99;
+      expect(JSON.stringify(pasos.slice(1))).toBe(antes);
+      // La binaria ordena una copia: la lista de quien llama no cambia.
+      expect(entrada).toEqual([9, 1, 5, 3, 7, 2, 8]);
+    }
+  });
+});
+
+describe('búsqueda: la línea de Busqueda.cpp y las comparaciones de cada paso', () => {
+  it('secuencial: cabecera, una comparación por posición y el return', () => {
+    const pasos = pasosBusqueda('secuencial', [4, 9, 2, 7, 1], 7);
+    expect(pasos.map((p) => p.linea)).toEqual(['head', 'cmp', 'cmp', 'cmp', 'cmp', 'ret']);
+    expect(pasos.map((p) => p.comparaciones)).toEqual([0, 1, 2, 3, 4, 4]);
+    const no = pasosBusqueda('secuencial', [4, 9, 2], 5);
+    expect(no.map((p) => p.linea)).toEqual(['head', 'cmp', 'cmp', 'cmp', 'fin']);
+    expect(no.at(-1)?.comparaciones).toBe(3);
+  });
+
+  it('binaria: izq y der, la mitad que se descarta y el return', () => {
+    const pasos = pasosBusqueda('binaria', [2, 5, 8, 12, 16, 23, 38], 23);
+    expect(pasos.map((p) => p.linea)).toEqual(['ini', 'izq', 'ret']);
+    expect(pasos.map((p) => p.comparaciones)).toEqual([0, 1, 2]);
+    const no = pasosBusqueda('binaria', [2, 5, 8], 6);
+    // med = 1 (5 < 6) → izq = 2; med = 2 (8 > 6) → der = 1; el tramo se vacía.
+    expect(no.map((p) => p.linea)).toEqual(['ini', 'izq', 'der', 'fin']);
+    expect(no.map((p) => p.comparaciones)).toEqual([0, 1, 2, 2]);
+  });
+
+  it('las comparaciones del último paso son las que dice su mensaje', () => {
+    for (const alg of ['secuencial', 'binaria'] as const) {
+      for (let x = -1; x <= 28; x++) {
+        const fin = pasosBusqueda(
+          alg,
+          Array.from({ length: 14 }, (_, k) => k * 2),
+          x,
+        ).at(-1);
+        const dice = /(\d+) comparaci/.exec(fin?.mensaje ?? '')?.[1];
+        if (alg === 'binaria' && fin?.linea === 'fin') {
+          // La binaria sin acierto no da la cifra en el mensaje (como el HTML): una por paso con med.
+          expect(dice).toBeUndefined();
+          const conMed = pasosBusqueda(
+            alg,
+            Array.from({ length: 14 }, (_, k) => k * 2),
+            x,
+          ).filter((p) => 'med' in p.marcas).length;
+          expect(fin.comparaciones).toBe(conMed);
+          expect(conMed).toBeGreaterThan(0);
+        } else {
+          expect(dice).toBeDefined();
+          expect(fin?.comparaciones).toBe(Number(dice));
+        }
+      }
+    }
+  });
+
+  it('cada línea del paso es de su algoritmo', () => {
+    for (const alg of ['secuencial', 'binaria'] as const) {
+      for (const p of pasosBusqueda(alg, [3, -1, 7, 7, 0], 7))
+        expect(LINEAS_BUSQUEDA[alg] as readonly string[]).toContain(p.linea);
     }
   });
 });

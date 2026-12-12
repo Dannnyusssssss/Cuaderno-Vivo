@@ -1,0 +1,160 @@
+---
+// Tira de búsqueda secuencial o binaria (DESIGN.md §5, «Cubetas»: «la misma tira
+// sirve para la búsqueda»; 2.3): paso a paso con el motor de
+// src/engines/busqueda.ts, la línea de Busqueda.cpp que corre bajo el mensaje y
+// «Tus datos» (hasta 14 números de −999 a 999 y el número que se busca). Marcas
+// «↑ i» (secuencial) o «↑ izq», «↑ med» y «↑ der» (binaria) bajo sus celdas y
+// «✓ encontrado» bajo la encontrada; la línea de variables cuenta las
+// comparaciones. Dos caras, como las cubetas: la viva (con JS desde el
+// principio, con el «Ejemplo de clase» en el paso 0 y los controles inactivos) y
+// la estática (sin JS, si la isla no carga y al imprimir: el arreglo inicial y
+// el final). La isla (src/islands/busqueda.ts) se descarga al acercarse.
+import {
+  ALGORITMOS_BUSQUEDA,
+  TOPES_BUSQUEDA,
+  pasosBusqueda,
+  type AlgoritmoBusqueda,
+} from '../engines/busqueda.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { ARCHIVO_BUSQUEDA, lineasDeBusqueda } from '../lib/lineas-busqueda.ts';
+import { EJEMPLOS_TIRA, LEYENDA_BUSQUEDA, vistaBusqueda } from '../lib/vista-busqueda.ts';
+import { textoCuenta } from '../lib/vista-ordenacion.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaTira from './EscenaTira.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+
+interface Props {
+  titulo: string;
+  algoritmo: AlgoritmoBusqueda;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'algoritmo', 'esencial'], 'TiraBusqueda');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'TiraBusqueda (titulo)');
+const algoritmo: unknown = Astro.props.algoritmo;
+if (!(ALGORITMOS_BUSQUEDA as readonly unknown[]).includes(algoritmo)) {
+  throw new Error(
+    `TiraBusqueda: «algoritmo» debe ser ${ALGORITMOS_BUSQUEDA.join(' o ')} (recibido ${JSON.stringify(algoritmo)}).`,
+  );
+}
+const alg = algoritmo as AlgoritmoBusqueda;
+const esencial = marcaEsencial(Astro.props.esencial, 'TiraBusqueda');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('TiraBusqueda: el título necesita letras o números.');
+const id = `tira-${slug}`;
+
+const ejemplo = EJEMPLOS_TIRA[alg][0];
+if (ejemplo === undefined) throw new Error(`TiraBusqueda: ${alg} no tiene ejemplos.`);
+const pasos = pasosBusqueda(alg, ejemplo.valores, ejemplo.buscado);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('TiraBusqueda: el motor no dio pasos.');
+const total = pasos.length - 1;
+const lineas = lineasDeBusqueda(alg);
+const linea = lineas.find((x) => x.nombre === primero.linea);
+if (linea === undefined) throw new Error(`TiraBusqueda: falta la línea «${primero.linea}».`);
+const inicio = vistaBusqueda(alg, primero, ejemplo.buscado);
+const final = vistaBusqueda(alg, ultimo, ejemplo.buscado);
+const tope = `hasta ${String(TOPES_BUSQUEDA.maxCantidad)} números de ${String(TOPES_BUSQUEDA.min)} a ${String(TOPES_BUSQUEDA.max)}`;
+---
+
+<section
+  class="orden vivo"
+  data-orden="busqueda"
+  data-algoritmo={alg}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Búsqueda</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={tope}
+      valores={ejemplo.valores}
+      ejemplos={EJEMPLOS_TIRA[alg].map((e) => e.nombre)}
+      cuenta={textoCuenta(0, total)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+      archivo={ARCHIVO_BUSQUEDA}
+      buscado={ejemplo.buscado}
+      conSigno
+    />
+    <EscenaTira vista={inicio} viva />
+    <p class="orden__variables" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_BUSQUEDA[alg].map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">
+        Al empezar: buscamos x = {ejemplo.buscado}
+      </figcaption>
+      <EscenaTira vista={inicio} />
+    </figure>
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">Al terminar: {total} pasos</figcaption>
+      <EscenaTira vista={final} />
+    </figure>
+    <p>{ultimo.mensaje}</p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="busqueda"]');
+  // Hasta que la isla se monte, Enter en un campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/busqueda.ts'),
+      (m) => {
+        m.montarTira(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

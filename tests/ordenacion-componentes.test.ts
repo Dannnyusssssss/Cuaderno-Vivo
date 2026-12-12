@@ -1,7 +1,8 @@
-// Barras de ordenación, cubetas y cintas de mezcla pintadas en el build
-// (DESIGN.md §5): las dos caras (la viva en el paso 0 del primer ejemplo, con
-// los controles y los ejemplos inactivos hasta montar; la estática con el
-// inicio y el final), la línea de Ordenamiento.cpp o Mezcla.cpp bajo el mensaje
+// Barras de ordenación, cubetas, cintas de mezcla y tira de búsqueda pintadas en
+// el build (DESIGN.md §5): las dos caras (la viva en el paso 0 del primer
+// ejemplo, con los controles y los ejemplos inactivos hasta montar; la estática
+// con el inicio y el final), la línea de Ordenamiento.cpp, Mezcla.cpp o
+// Busqueda.cpp bajo el mensaje
 // y una por cada nombre del motor en el <template>, sin estilos en línea (CSP)
 // y con las props en lista blanca.
 
@@ -12,7 +13,9 @@ import { etiquetas } from '../scripts/lib/dist.ts';
 import BarrasOrdenacion from '../src/components/BarrasOrdenacion.astro';
 import CintasMezcla from '../src/components/CintasMezcla.astro';
 import Cubetas from '../src/components/Cubetas.astro';
+import TiraBusqueda from '../src/components/TiraBusqueda.astro';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
+import { ALGORITMOS_BUSQUEDA, LINEAS_BUSQUEDA, pasosBusqueda } from '../src/engines/busqueda.ts';
 import {
   ALGORITMOS_CUBETAS,
   EJEMPLOS_CUBETAS,
@@ -31,7 +34,9 @@ import {
   LINEAS_MEZCLA,
   pasosMezcla,
 } from '../src/engines/mezcla.ts';
+import { lineasDeBusqueda } from '../src/lib/lineas-busqueda.ts';
 import { lineasDeMezcla } from '../src/lib/lineas-mezcla.ts';
+import { EJEMPLOS_TIRA } from '../src/lib/vista-busqueda.ts';
 import { lineasDeOrdenamiento } from '../src/lib/lineas-ordenamiento.ts';
 
 const pintar = async (
@@ -283,6 +288,105 @@ describe('CintasMezcla', () => {
   });
 });
 
+describe('TiraBusqueda', () => {
+  it.each(ALGORITMOS_BUSQUEDA)(
+    '%s: paso 0 del ejemplo de clase, campo de x, línea de Busqueda.cpp y cara estática',
+    async (alg) => {
+      const html = await pintar(TiraBusqueda, { titulo: `Prueba ${alg}`, algoritmo: alg });
+      const todas = etiquetas(html);
+      expect(todas.filter((e) => e.atributos.has('style'))).toEqual([]);
+      const botones = todas.filter((e) => e.nombre === 'button');
+      expect(botones).toHaveLength(4 + EJEMPLOS_TIRA[alg].length);
+      comprobarEnganches(
+        html,
+        ['data-orden-tira', 'data-orden-buscado', 'data-orden-aviso'],
+        EJEMPLOS_TIRA[alg].length,
+      );
+      expect(botones.every((b) => b.atributos.get('aria-disabled') === 'true')).toBe(true);
+      expect(botones.every((b) => b.atributos.get('tabindex') === '-1')).toBe(true);
+
+      const ejemplo = EJEMPLOS_TIRA[alg][0];
+      const valores = ejemplo?.valores ?? [];
+      const pasos = pasosBusqueda(alg, valores, ejemplo?.buscado);
+      const { vivo, estatico } = caras(html);
+      expect(html).toContain('Experimenta · Búsqueda');
+      expect(vivo).toContain(`Paso 0 de ${String(pasos.length - 1)}`);
+      expect(vivo).toContain('hasta 14 números de -999 a 999');
+      expect(vivo).toContain(`value="${valores.join(' ')}"`);
+      expect(vivo).toContain(`value="${String(ejemplo?.buscado)}"`);
+      // Los dos campos, con teclado de texto (admiten el signo menos) e inactivos.
+      const campos = todas.filter((e) => e.nombre === 'input');
+      expect(campos).toHaveLength(2);
+      for (const c of campos) {
+        expect(c.atributos.get('inputmode')).toBe('text');
+        expect(c.atributos.get('aria-disabled')).toBe('true');
+        expect(c.atributos.get('aria-describedby')).toBe(
+          `tira-prueba-${alg}-error tira-prueba-${alg}-aviso`,
+        );
+      }
+      expect(vivo).toMatch(/<label[^>]*for="tira-prueba-\w+-buscado"[^>]*>\s*Buscar x\s*</);
+      expect(contar(vivo, /class="orden__celda"/g)).toBe(valores.length);
+      // Paso 0: la secuencial no marca nada; la binaria, «↑ izq» y «↑ der» en los extremos.
+      expect(contar(vivo, /class="orden__marca-renglon"/g)).toBe(alg === 'binaria' ? 4 : 0);
+      expect(vivo).not.toContain('data-estado="encontrado"');
+      const lineas = lineasDeBusqueda(alg);
+      expect(vivo).toContain(`Busqueda.cpp · línea ${String(lineas[0]?.numero)}`);
+      expect(vivo).not.toContain('Ordenamiento.cpp');
+      expect(contar(vivo, /<p data-linea="/g)).toBe(LINEAS_BUSQUEDA[alg].length);
+      // Estática: el arreglo al empezar y al terminar, con «✓ encontrado» y el mensaje final.
+      expect(estatico).toContain(`Al empezar: buscamos x = ${String(ejemplo?.buscado)}`);
+      expect(estatico).toContain(`Al terminar: ${String(pasos.length - 1)} pasos`);
+      expect(estatico).toContain(pasos.at(-1)?.mensaje ?? 'return');
+      expect(contar(estatico, /data-estado="encontrado"/g)).toBe(1);
+      expect(estatico).toMatch(/>✓<\/span>\s*<span class="orden__marca-renglon">encontrado</);
+      expect(contar(estatico, /class="orden__celda"/g)).toBe(2 * valores.length);
+      // Las marcas no se leen: la tira se describe en su aria-label.
+      expect(
+        todas
+          .filter((e) => e.atributos.get('class') === 'orden__celda-marca')
+          .every((e) => e.atributos.get('aria-hidden') === 'true'),
+      ).toBe(true);
+      expect(estatico).toMatch(
+        /aria-label="Arreglo de \d+ números: [^"]*Encontrado en la posición/,
+      );
+    },
+  );
+
+  it.each([
+    { titulo: 'x', algoritmo: 'radix' },
+    { titulo: 'x', algoritmo: 'Binaria' },
+    { titulo: 'x' },
+    { titulo: '', algoritmo: 'binaria' },
+    { titulo: '¡¡¡!!!', algoritmo: 'secuencial' },
+    { titulo: 'x', algoritmo: 'secuencial', otra: 1 },
+    { titulo: 'x', algoritmo: 'binaria', esencial: 'si' },
+  ])('rechaza props fuera de la lista blanca (%o)', async (props) => {
+    await expect(pintar(TiraBusqueda, props)).rejects.toThrow();
+  });
+
+  it('las barras, las cubetas y las cintas no traen el campo de x ni el aviso', async () => {
+    for (const html of [
+      await pintar(BarrasOrdenacion, { titulo: 'b', algoritmo: 'burbuja' }),
+      await pintar(Cubetas, { titulo: 'c', algoritmo: 'radix' }),
+      await pintar(CintasMezcla, { titulo: 'm', algoritmo: 'directa' }),
+    ]) {
+      expect(html).not.toContain('data-orden-buscado');
+      expect(html).not.toContain('data-orden-aviso');
+      expect(html).toContain('inputmode="numeric"');
+    }
+  });
+
+  it('la celda encontrada usa el color que mide contraste.ts', () => {
+    const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
+    const selector = ".orden__celda[data-estado='encontrado'] .orden__celda-valor {";
+    const desde = hoja.indexOf(selector);
+    expect(desde).toBeGreaterThan(-1);
+    expect(hoja.slice(desde, hoja.indexOf('}', desde))).toMatch(
+      /outline: 3px solid var\(--color-success\)/,
+    );
+  });
+});
+
 describe('registro', () => {
   it('al imprimir se ve la cara estática, no la viva', () => {
     const hoja = readFileSync('src/styles/ordenacion.css', 'utf8');
@@ -291,10 +395,11 @@ describe('registro', () => {
     expect(impresion).toMatch(/\.orden \.orden__estatico \{\s*display: grid !important;/);
   });
 
-  it('las tres están en el MDX cerrado', () => {
+  it('las cuatro están en el MDX cerrado', () => {
     expect(COMPONENTES_MDX).toContain('BarrasOrdenacion');
     expect(COMPONENTES_MDX).toContain('Cubetas');
     expect(COMPONENTES_MDX).toContain('CintasMezcla');
+    expect(COMPONENTES_MDX).toContain('TiraBusqueda');
   });
 });
 
@@ -336,5 +441,37 @@ describe('cintas: la isla pinta el mismo marcado que el build', () => {
     // Las dos ocultan los dos dibujos (la cinta vacía y cada tramo) al lector de pantalla.
     expect(isla.split("setAttribute('aria-hidden', 'true')").length - 1).toBe(2);
     expect(escena.split('aria-hidden="true"').length - 1).toBe(2);
+  });
+});
+
+describe('tira de búsqueda: la isla pinta el mismo marcado que el build', () => {
+  const isla = readFileSync('src/islands/busqueda.ts', 'utf8');
+  const escena = readFileSync('src/components/EscenaTira.astro', 'utf8');
+
+  it('cada clase que crea la isla está en EscenaTira.astro', () => {
+    const clases = [...isla.matchAll(/elemento\('\w+', '([\w-]+)'/g)].map((m) => m[1] ?? '');
+    expect([...new Set(clases)].sort()).toEqual(
+      [
+        'orden__celda',
+        'orden__celda-indice',
+        'orden__celda-marca',
+        'orden__celda-valor',
+        'orden__marca-renglon',
+      ].sort(),
+    );
+    for (const clase of clases) expect(escena, clase).toContain(`class="${clase}"`);
+  });
+
+  it('los mismos atributos y textos, sacados de vista-busqueda.ts en las dos', () => {
+    for (const [enIsla, enEscena] of [
+      ["dataset['estado'] = c.estado", 'data-estado={c.estado}'],
+      ["setAttribute('aria-hidden', 'true')", 'aria-hidden="true"'],
+      ["setAttribute('aria-label', vista.descripcion)", 'aria-label={vista.descripcion}'],
+      ['String(c.valor)', '{c.valor}'],
+      ['c.marca.map(', 'c.marca.map('],
+    ]) {
+      expect(isla, enIsla).toContain(enIsla);
+      expect(escena, enEscena).toContain(enEscena);
+    }
   });
 });

@@ -1,0 +1,37 @@
+---
+// Tira de búsqueda en un paso (DESIGN.md §5, «Cubetas»: «la misma tira sirve para
+// la búsqueda»): las celdas del arreglo con su índice y, debajo, la marca («↑ i»;
+// «↑» e «izq/med»; «✓ encontrado»). La usan las dos caras de TiraBusqueda.astro;
+// la isla (src/islands/busqueda.ts) pinta el mismo marcado con las mismas clases
+// (styles/ordenacion.css). El estado sale de src/lib/vista-busqueda.ts. Las
+// marcas no se leen: la tira se describe en su aria-label.
+import type { VistaBusqueda } from '../lib/vista-busqueda.ts';
+
+interface Props {
+  vista: VistaBusqueda;
+  /** Marca el contenedor que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { vista, viva = false } = Astro.props;
+---
+
+<div class="orden__escena">
+  <ol
+    class="orden__tira orden__tira--busqueda"
+    aria-label={vista.descripcion}
+    data-orden-tira={viva ? '' : undefined}
+  >
+    {vista.celdas.map((c, k) => (
+      <li class="orden__celda" data-estado={c.estado}>
+        <span class="orden__celda-valor">{c.valor}</span>
+        <span class="orden__celda-indice">{k}</span>
+        <span class="orden__celda-marca" aria-hidden="true">
+          {c.marca.map((renglon) => (
+            <span class="orden__marca-renglon">{renglon}</span>
+          ))}
+        </span>
+      </li>
+    ))}
+  </ol>
+</div>

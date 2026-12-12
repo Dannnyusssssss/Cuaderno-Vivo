@@ -23,6 +23,7 @@ import PilaExpresiones from './PilaExpresiones.astro';
 import BarrasOrdenacion from './BarrasOrdenacion.astro';
 import Cubetas from './Cubetas.astro';
 import CintasMezcla from './CintasMezcla.astro';
+import TiraBusqueda from './TiraBusqueda.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -46,4 +47,5 @@ export const componentesMdx = {
   BarrasOrdenacion,
   Cubetas,
   CintasMezcla,
+  TiraBusqueda,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

@@ -123,7 +123,7 @@ flowchart LR
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
   `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
-  `BarrasOrdenacion`, `Cubetas` y `CintasMezcla`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `BarrasOrdenacion`, `Cubetas`, `CintasMezcla` y `TiraBusqueda`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
@@ -246,6 +246,16 @@ flowchart LR
   `src/islands/comun-ordenacion.ts` (enganches del build, línea de código y ejemplos). La escena
   reserva su alto con consultas de contenedor: al avanzar, lo de abajo no se mueve, y a 320 px el
   tramo de ocho celdas cabe con la columna de nombres y las celdas más angostas.
+  `TiraBusqueda.astro` (búsqueda secuencial o binaria) reutiliza la tira de las cubetas en su
+  escena, `EscenaTira.astro`: bajo cada celda, su índice y una marca en dos renglones reservados
+  («↑ i»; «↑» y «izq/med/der»; «✓ encontrado»), que no se leen porque la tira se describe en su
+  `aria-label`. Sus controles piden además el número que se busca, en un segundo campo; cada
+  campo pasa por su validador (`validarListaEnteros` y `validarEnteroConSigno` con los topes del
+  motor) y el que falla queda marcado con `aria-invalid`. Si la lista no estaba ordenada, la binaria
+  avisa que busca en una copia ordenada. `src/lib/vista-busqueda.ts` decide el estado de cada
+  celda, las marcas y la línea de variables, que cuenta las comparaciones;
+  `src/lib/lineas-busqueda.ts` busca la línea de `Busqueda.cpp` de cada paso dentro del método de
+  su algoritmo, con la misma regla de detener el build. Su isla es `src/islands/busqueda.ts`.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

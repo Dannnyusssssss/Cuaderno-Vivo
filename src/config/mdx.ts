@@ -30,6 +30,7 @@ export const COMPONENTES_MDX = [
   'BarrasOrdenacion',
   'Cubetas',
   'CintasMezcla',
+  'TiraBusqueda',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];

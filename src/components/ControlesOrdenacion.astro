@@ -1,12 +1,15 @@
 ---
-// Parte común de las barras de ordenación, las cubetas y las cintas de mezcla
-// (DESIGN.md §5): los controles como el árbol de llamadas («← Anterior |
-// Siguiente →», «Reproducir», «Tus datos» con el tope escrito y «Ejemplos:»),
-// «Paso k de N», el mensaje y, bajo el mensaje, la línea del .cpp que corre
-// (Ordenamiento.cpp o Mezcla.cpp, con su número y en las dos notaciones). Todo nace inactivo (aria-disabled, fuera del orden de
-// Tab) hasta que se monta la isla. Las líneas de cada paso viajan en un
-// <template> (inerte): la isla copia la que toca, sin armar HTML con texto.
-import { MAX_CARACTERES_LISTA } from '../lib/validation.ts';
+// Parte común de las barras de ordenación, las cubetas, las cintas de mezcla y
+// la tira de búsqueda (DESIGN.md §5): los controles como el árbol de llamadas
+// («← Anterior | Siguiente →», «Reproducir», «Tus datos» con el tope escrito y
+// «Ejemplos:»), «Paso k de N», el mensaje y, bajo el mensaje, la línea del .cpp
+// que corre (Ordenamiento.cpp, Mezcla.cpp o Busqueda.cpp, con su número y en las
+// dos notaciones). La búsqueda pide además el número que se busca (un segundo
+// campo, con «Usar» en su renglón) y deja un aviso bajo el error. Todo nace
+// inactivo (aria-disabled, fuera del orden de Tab) hasta que se monta la isla.
+// Las líneas de cada paso viajan en un <template> (inerte): la isla copia la que
+// toca, sin armar HTML con texto.
+import { MAX_CARACTERES_ENTERO, MAX_CARACTERES_LISTA } from '../lib/validation.ts';
 import { ARCHIVO_ORDENAMIENTO, type LineaOrdenamiento } from '../lib/lineas-ordenamiento.ts';
 
 interface Props {
@@ -21,6 +24,13 @@ interface Props {
   lineas: readonly LineaOrdenamiento[];
   /** El archivo de las líneas (por omisión, Ordenamiento.cpp de la 2.1). */
   archivo?: string;
+  /** El número que se busca: con él aparece su campo («Buscar x») y el aviso. */
+  buscado?: number;
+  /**
+   * Los datos admiten negativos: el teclado del celular es el de texto (el
+   * numérico de algunos no trae el signo menos).
+   */
+  conSigno?: boolean;
 }
 
 const {
@@ -33,8 +43,12 @@ const {
   linea,
   lineas,
   archivo = ARCHIVO_ORDENAMIENTO,
+  buscado,
+  conSigno = false,
 } = Astro.props;
 const donde = (l: LineaOrdenamiento) => `${archivo} · línea ${String(l.numero)}`;
+const teclado = conSigno ? 'text' : 'numeric';
+const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-aviso`;
 ---
 
 <div class="rec__controles">
@@ -76,21 +90,50 @@ const donde = (l: LineaOrdenamiento) => `${archivo} · línea ${String(l.numero)
         class="rec__entrada orden__entrada"
         id={`${id}-entrada`}
         type="text"
-        inputmode="numeric"
+        inputmode={teclado}
         autocomplete="off"
         spellcheck="false"
         maxlength={String(MAX_CARACTERES_LISTA)}
         value={valores.join(' ')}
-        aria-describedby={`${id}-error`}
+        aria-describedby={describe}
         aria-disabled="true"
         tabindex="-1"
         data-rec-entrada
       />
-      <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
-        Usar
-      </button>
+      {buscado === undefined && (
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Usar
+        </button>
+      )}
     </div>
+    {buscado !== undefined && (
+      <div class="orden__fila-entrada orden__fila-buscado">
+        <label class="orden__rotulo-entrada" for={`${id}-buscado`}>
+          Buscar x
+        </label>
+        <input
+          class="rec__entrada orden__entrada orden__entrada--buscado"
+          id={`${id}-buscado`}
+          type="text"
+          inputmode={teclado}
+          autocomplete="off"
+          spellcheck="false"
+          maxlength={String(MAX_CARACTERES_ENTERO)}
+          value={String(buscado)}
+          aria-describedby={describe}
+          aria-disabled="true"
+          tabindex="-1"
+          data-orden-buscado
+        />
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Usar
+        </button>
+      </div>
+    )}
     <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
+    {buscado !== undefined && (
+      <p class="orden__aviso" id={`${id}-aviso`} data-orden-aviso aria-live="polite"></p>
+    )}
     <div class="orden__pastillas" role="group" aria-label="Ejemplos">
       <span class="orden__rotulo">Ejemplos:</span>
       {ejemplos.map((nombre, k) => (

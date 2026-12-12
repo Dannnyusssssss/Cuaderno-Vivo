@@ -1,6 +1,6 @@
 /*
- * Barras de ordenación, cubetas de distribución y radix y cintas de mezcla
- * (DESIGN.md §5, decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
+ * Barras de ordenación, cubetas de distribución y radix, cintas de mezcla y
+ * tira de búsqueda (DESIGN.md §5, decisiones D1–D9 del Hito 6). Global (con prefijo de clase) porque la isla
  * crea elementos sin el ámbito del componente. Los controles (.rec__…) vienen
  * de recursion.css; la carcasa y las dos caras, como las Torres de Hanói.
  * Solo tokens de tokens.css. Ningún estado depende solo del color: cada uno
@@ -576,6 +576,51 @@
   }
 }
 
+/* --- Tira de búsqueda (2.3): la misma tira, con marcas y la celda encontrada --- */
+
+/* El número que se busca, en su renglón con «Usar». */
+.orden__fila-buscado {
+  align-items: center;
+}
+
+.rec__entrada.orden__entrada--buscado {
+  flex: 0 0 auto;
+  inline-size: 5.5rem;
+}
+
+.orden__aviso {
+  font-size: 0.875rem;
+}
+
+.orden__aviso:empty {
+  display: none;
+}
+
+/* La encontrada: contorno de 3 px en el color de acierto, y «✓ encontrado» debajo. */
+.orden__celda[data-estado='encontrado'] .orden__celda-valor {
+  outline: 3px solid var(--color-success);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+/* La columna de la celda es la celda: una marca ancha no la ensancha. */
+.orden__tira--busqueda .orden__celda {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
+ * Bajo el índice, la marca en dos renglones reservados (al avanzar no se mueve
+ * nada). Cada renglón es corto («↑», «izq/med», «encontrado») y va centrado bajo
+ * su celda; si es más ancho, sobresale por los dos lados sin pisar a la vecina.
+ */
+.orden__tira--busqueda .orden__celda-marca {
+  display: grid;
+  justify-items: center;
+  min-block-size: 2lh;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 @media (max-width: 30rem) {
   .orden__barras {
     --paso: 0.14rem;
@@ -586,7 +631,8 @@
     font-size: 0.75rem;
   }
 
-  .orden__marca {
+  .orden__marca,
+  .orden__tira--busqueda .orden__celda-marca {
     font-size: 0.6875rem;
   }
 

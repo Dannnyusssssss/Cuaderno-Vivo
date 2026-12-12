@@ -2,7 +2,9 @@
 // «Tira del arreglo»), portados de los generadores del HTML «Ordenamientos a
 // lápiz y papel» con los mismos pasos. Cada paso trae el estado de cada celda
 // (vista, comparada, encontrada o fuera del tramo), los marcadores (i; izq, med
-// y der) y el mensaje.
+// y der), el mensaje, la línea de Busqueda.cpp que corre (LINEAS_BUSQUEDA; su
+// número sale de src/lib/lineas-busqueda.ts) y las comparaciones hechas hasta
+// ese paso.
 //
 // Lógica pura: sin DOM, sin azar, sin reloj. Fuera de los topes lanza
 // ErrorBusqueda antes de generar nada.
@@ -32,6 +34,19 @@ export const EJEMPLOS_BUSQUEDA: Readonly<
   binaria: { valores: [2, 5, 8, 12, 16, 23, 38], buscado: 23 },
 };
 
+/**
+ * Nombres de las líneas de Busqueda.cpp que corren en cada paso, por método:
+ * head (la cabecera de secuencial), ini (izq y der de binaria), cmp (la
+ * comparación de secuencial), ret (el return de la posición), izq y der (la
+ * mitad que se descarta) y fin (el return -1).
+ */
+export const LINEAS_BUSQUEDA = {
+  secuencial: ['head', 'cmp', 'ret', 'fin'],
+  binaria: ['ini', 'ret', 'izq', 'der', 'fin'],
+} as const satisfies Record<AlgoritmoBusqueda, readonly string[]>;
+
+export type LineaBusqueda = (typeof LINEAS_BUSQUEDA)[AlgoritmoBusqueda][number];
+
 export type EstadoCelda = 'normal' | 'visto' | 'compara' | 'encontrado' | 'fuera';
 
 export interface PasoBusqueda {
@@ -41,6 +56,10 @@ export interface PasoBusqueda {
   readonly estados: readonly EstadoCelda[];
   /** Marcadores bajo las celdas: nombre → posición (pueden compartir celda). */
   readonly marcas: Readonly<Record<string, number>>;
+  /** La línea de Busqueda.cpp que corre en este paso. */
+  readonly linea: LineaBusqueda;
+  /** Comparaciones con x hechas hasta este paso (incluido). */
+  readonly comparaciones: number;
 }
 
 function secuencial(a: readonly number[], x: number): PasoBusqueda[] {
@@ -53,6 +72,8 @@ function secuencial(a: readonly number[], x: number): PasoBusqueda[] {
     mensaje: `Buscamos x = ${String(x)}. Empezamos en la posición 0.`,
     estados: estados(0, -1, 'normal'),
     marcas: {},
+    linea: 'head',
+    comparaciones: 0,
   });
   for (let i = 0; i < n; i++) {
     const v = en(a, i);
@@ -62,6 +83,8 @@ function secuencial(a: readonly number[], x: number): PasoBusqueda[] {
       mensaje: `i = ${String(i)}: a[${String(i)}] = ${String(v)}. ¿${String(v)} == ${String(x)}? ${igual ? 'Sí' : 'No'}.`,
       estados: estados(i, i, 'compara'),
       marcas: { i },
+      linea: 'cmp',
+      comparaciones: i + 1,
     });
     if (igual) {
       pasos.push({
@@ -69,6 +92,8 @@ function secuencial(a: readonly number[], x: number): PasoBusqueda[] {
         mensaje: `Encontrado: return ${String(i)}; Hizo ${plural(i + 1, 'comparación', 'comparaciones')}.`,
         estados: estados(i, i, 'encontrado'),
         marcas: { i },
+        linea: 'ret',
+        comparaciones: i + 1,
       });
       return pasos;
     }
@@ -78,6 +103,8 @@ function secuencial(a: readonly number[], x: number): PasoBusqueda[] {
     mensaje: `El ciclo terminó sin coincidencias: return -1; (no está). Hizo ${plural(n, 'comparación', 'comparaciones')}.`,
     estados: estados(n, -1, 'normal'),
     marcas: {},
+    linea: 'fin',
+    comparaciones: n,
   });
   return pasos;
 }
@@ -87,7 +114,12 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
   let izq = 0;
   let der = a.length - 1;
   let comparaciones = 0;
-  const paso = (med: number | null, acierto: boolean, mensaje: string): void => {
+  const paso = (
+    linea: LineaBusqueda,
+    med: number | null,
+    acierto: boolean,
+    mensaje: string,
+  ): void => {
     const marcas: Record<string, number> = {};
     if (izq <= der) {
       marcas['izq'] = izq;
@@ -101,9 +133,12 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
         k === med ? (acierto ? 'encontrado' : 'compara') : k < izq || k > der ? 'fuera' : 'normal',
       ),
       marcas,
+      linea,
+      comparaciones,
     });
   };
   paso(
+    'ini',
     null,
     false,
     `Buscamos x = ${String(x)}. Al inicio izq = 0 y der = ${String(a.length - 1)}: todo el arreglo.`,
@@ -115,6 +150,7 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
     const calculo = `med = (${String(izq)} + ${String(der)}) / 2 = ${String(med)}, a[${String(med)}] = ${String(v)}`;
     if (v === x) {
       paso(
+        'ret',
         med,
         true,
         `${calculo} == ${String(x)}. ¡Encontrado! return ${String(med)}; (${plural(comparaciones, 'comparación', 'comparaciones')}).`,
@@ -123,6 +159,7 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
     }
     if (v < x) {
       paso(
+        'izq',
         med,
         false,
         `${calculo} < ${String(x)}: x está a la derecha. izq = med + 1 = ${String(med + 1)}.`,
@@ -130,6 +167,7 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
       izq = med + 1;
     } else {
       paso(
+        'der',
         med,
         false,
         `${calculo} > ${String(x)}: x está a la izquierda. der = med - 1 = ${String(med - 1)}.`,
@@ -138,6 +176,7 @@ function binaria(a: readonly number[], x: number): PasoBusqueda[] {
     }
   }
   paso(
+    'fin',
     null,
     false,
     `Ahora izq = ${String(izq)} > der = ${String(der)}: el tramo se vació. return -1; (no está).`,

@@ -1,7 +1,8 @@
 // Controles comunes del árbol de llamadas, las Torres de Hanói y la pila de
 // expresiones (DESIGN.md §5): «← Anterior | Siguiente →», «Reproducir» / «Pausar»,
-// ← → con el foco en el bloque (no en el campo de texto) y «tus datos» (un entero
-// o una expresión, validados por quien llama). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
+// ← → con el foco en el bloque (no en un campo de texto) y «tus datos» (un entero,
+// una lista o una expresión, validados por quien llama; la búsqueda suma el
+// número que se busca). Nacen inactivos en el build (aria-disabled, fuera del orden de Tab);
 // aquí se activan. Nada arranca solo: «Reproducir» lo pulsa el lector, se para
 // al final y al ocultarse la pestaña.
 
@@ -21,6 +22,12 @@ export interface OpcionesControles<T> {
     readonly usar: (valor: T) => void;
     /** Cómo queda escrito en el campo lo aceptado (por defecto, el valor como texto). */
     readonly mostrar?: (valor: T, texto: string) => string;
+    /**
+     * Si el formulario tiene otro campo (el número que se busca), el campo que
+     * falló la última validación: es el que queda marcado con aria-invalid. Por
+     * defecto, el de los datos.
+     */
+    readonly campoConError?: () => HTMLInputElement;
   };
 }
 
@@ -125,9 +132,15 @@ export function prepararControles<T>(
       if (paso >= opciones.total()) pararReproducir();
     }, RITMO_REPRODUCIR_MS);
   });
-  // ← → con el foco dentro del bloque, salvo escribiendo en el campo.
+  // ← → con el foco dentro del bloque, salvo escribiendo en un campo.
   raiz.addEventListener('keydown', (evento) => {
-    if (evento.target === entrada || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+    if (
+      evento.target instanceof HTMLInputElement ||
+      evento.altKey ||
+      evento.ctrlKey ||
+      evento.metaKey
+    )
+      return;
     if (evento.key === 'ArrowRight' && paso < opciones.total()) {
       evento.preventDefault();
       pararReproducir();
@@ -138,16 +151,23 @@ export function prepararControles<T>(
       irA(paso - 1);
     }
   });
+  // El campo marcado con aria-invalid (uno a la vez).
+  let marcado: HTMLInputElement | undefined;
+  const marcar = (campo: HTMLInputElement | undefined) => {
+    marcado?.removeAttribute('aria-invalid');
+    marcado = campo;
+    campo?.setAttribute('aria-invalid', 'true');
+  };
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
     const r = opciones.datos.validar(entrada.value);
     if (!r.ok) {
       errorDatos.textContent = `✗ ${r.error}`;
-      entrada.setAttribute('aria-invalid', 'true');
+      marcar(opciones.datos.campoConError?.() ?? entrada);
       return;
     }
     errorDatos.textContent = '';
-    entrada.removeAttribute('aria-invalid');
+    marcar(undefined);
     entrada.value = opciones.datos.mostrar?.(r.valor, entrada.value) ?? String(r.valor);
     pararReproducir();
     try {
@@ -156,7 +176,7 @@ export function prepararControles<T>(
       // El borde ya validó: si el motor aun así falla, se dice en vez de quedar en la consola.
       console.error('Controles: el motor no aceptó los datos validados.', e);
       errorDatos.textContent = '✗ No se pudieron usar estos datos. Prueba con otros.';
-      entrada.setAttribute('aria-invalid', 'true');
+      marcar(entrada);
       return;
     }
     irA(0);
