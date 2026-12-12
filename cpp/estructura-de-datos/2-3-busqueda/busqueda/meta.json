@@ -1,0 +1,68 @@
+{
+  "titulo": "Busqueda: secuencial y binaria iterativa y recursiva",
+  "nivel": "examen",
+  "enunciado": "Escribe la clase Busqueda, sin atributos, en Busqueda.h y Busqueda.cpp: cada método busca x en el arreglo que recibe con *(a + i) y devuelve su posición, o -1 si no está. secuencial(a, n, x) revisa de izquierda a derecha y devuelve la primera posición donde está x; binaria(a, n, x) pide el arreglo ordenado de menor a mayor y, con izq, der y med = (izq + der) / 2, descarta la mitad donde x no puede estar; binariaRec(a, izq, der, x) hace lo mismo con una llamada por mitad y para cuando izq > der. Los tres métodos son const. En main.cpp, un menú para elegir la búsqueda, leer la lista (de 1 a 14 números de -999 a 999; para la binaria, la vuelve a pedir si no está ordenada) y el valor, y mostrar lo que devuelve cada método.",
+  "archivos": ["Busqueda.h", "Busqueda.cpp", "main.cpp"],
+  "nucleo": ["Busqueda"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Los ejemplos de clase: secuencial de 7 en 4 9 2 7 1 (posición 3) y binaria de 23 en 2 5 8 12 16 23 38 (posición 5), y los dos con un valor que no está."
+    },
+    {
+      "id": "2",
+      "descripcion": "Un solo elemento (está y no está), 14 números con -999 y 999 en los extremos, repetidos (la secuencial da la primera; la binaria, el med) y 14 sin el valor.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, opciones 3 y -1, cantidad 0 y 15, una lista sin ordenar para la binaria, valores 1000 y -1000 y la entrada que se acaba a mitad de la lista.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "Busqueda",
+        "atributos": [],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "secuencial",
+            "parametros": [
+              { "nombre": "a", "tipo": "const int*" },
+              { "nombre": "n", "tipo": "int" },
+              { "nombre": "x", "tipo": "int" }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "binaria",
+            "parametros": [
+              { "nombre": "a", "tipo": "const int*" },
+              { "nombre": "n", "tipo": "int" },
+              { "nombre": "x", "tipo": "int" }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "binariaRec",
+            "parametros": [
+              { "nombre": "a", "tipo": "const int*" },
+              { "nombre": "izq", "tipo": "int" },
+              { "nombre": "der", "tipo": "int" },
+              { "nombre": "x", "tipo": "int" }
+            ],
+            "retorno": "int",
+            "consulta": true
+          }
+        ]
+      }
+    ],
+    "relaciones": []
+  }
+}

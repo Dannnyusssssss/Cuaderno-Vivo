@@ -1,0 +1,47 @@
+Tamano de la tabla (5, 7 u 11): 
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 15: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 27: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 8: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 22: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 5: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 12: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Encadenamiento (m = 7):
+0: NULL
+1: 22 -> 8 -> 15 -> NULL
+2: NULL
+3: NULL
+4: NULL
+5: 12 -> 5 -> NULL
+6: 27 -> NULL
+Sondeo lineal (m = 7):
+0: 12
+1: 15
+2: 8
+3: 22
+4: -
+5: 5
+6: 27
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(22) = true
+Sondeo lineal:  buscar(22) = 3
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(9) = false
+Sondeo lineal:  buscar(9) = -1
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Fin.

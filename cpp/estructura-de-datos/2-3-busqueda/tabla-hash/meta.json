@@ -1,0 +1,181 @@
+{
+  "titulo": "TablaHash y TablaLineal: encadenamiento y sondeo lineal",
+  "nivel": "examen",
+  "enunciado": "Escribe Nodo (un dato y un puntero al siguiente), TablaHash y TablaLineal, cada una en su .h y su .cpp. Las dos tablas guardan claves enteras >= 0 en m casillas, con la función privada hash(x) = x % m. TablaHash (encadenamiento) tiene un arreglo de cabezas Nodo** tabla: insertar pone el nodo nuevo al inicio de la lista de su casilla (primero lo engancha, luego mueve la cabeza), buscar recorre esa lista y devuelve true o false, y el destructor libera todos los nodos y el arreglo. TablaLineal (sondeo lineal) guarda las claves en int* tabla, con -1 en las casillas libres: insertar prueba su casilla y las siguientes dando la vuelta, y devuelve false si la tabla está llena; buscar devuelve la casilla de la clave o -1, y para en la primera libre. Las dos muestran cada casilla. En main.cpp, el tamaño (5, 7 u 11) y un menú para insertar cada clave (0 a 999, hasta 12) en las dos tablas, buscarla y mostrarlas.",
+  "archivos": [
+    "TablaHash.h",
+    "TablaHash.cpp",
+    "TablaLineal.h",
+    "TablaLineal.cpp",
+    "Nodo.h",
+    "Nodo.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["TablaHash", "TablaLineal"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "El ejemplo de clase: 15 27 8 22 5 12 en una tabla de 7, las dos tablas y buscar 22 (está) y 9 (no está: el sondeo para en la casilla libre)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Tabla de 5: buscar en la vacía, las claves 0 y 999, el sondeo se llena con la 6.ª clave (buscar recorre toda la tabla), una clave repetida y el tope de 12.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, tamaños 6 y 0, opciones 4 y -1, claves 1000 y -1 y la entrada que se acaba al pedir una clave.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Tabla de 11 con 12 múltiplos de 11: una sola cadena de 12 nodos, el sondeo lleno con la 12.ª y buscar la última clave y una que no está.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "TablaHash",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "tabla", "tipo": "Nodo**" },
+          { "visibilidad": "-", "nombre": "m", "tipo": "int" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "hash",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "TablaHash",
+            "parametros": [{ "nombre": "tam", "tipo": "int" }]
+          },
+          { "visibilidad": "+", "nombre": "~TablaHash", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "insertar",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "buscar",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "TablaLineal",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "tabla", "tipo": "int*" },
+          { "visibilidad": "-", "nombre": "m", "tipo": "int" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "hash",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "TablaLineal",
+            "parametros": [{ "nombre": "tam", "tipo": "int" }]
+          },
+          { "visibilidad": "+", "nombre": "~TablaLineal", "parametros": [] },
+          {
+            "visibilidad": "+",
+            "nombre": "insertar",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "bool"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "buscar",
+            "parametros": [{ "nombre": "x", "tipo": "int" }],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          { "visibilidad": "-", "nombre": "dato", "tipo": "int" },
+          { "visibilidad": "-", "nombre": "sig", "tipo": "Nodo*" }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [{ "nombre": "valor", "tipo": "int" }],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [{ "nombre": "siguiente", "tipo": "Nodo*" }],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "TablaHash",
+        "hasta": "Nodo",
+        "rol": "tabla",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

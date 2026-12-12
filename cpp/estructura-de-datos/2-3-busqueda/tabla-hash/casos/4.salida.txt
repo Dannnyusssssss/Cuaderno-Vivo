@@ -1,0 +1,73 @@
+Tamano de la tabla (5, 7 u 11): 
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 0: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 11: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 22: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 33: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 44: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 55: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 66: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 77: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 88: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 99: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 110: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 121: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Encadenamiento (m = 11):
+0: 121 -> 110 -> 99 -> 88 -> 77 -> 66 -> 55 -> 44 -> 33 -> 22 -> 11 -> 0 -> NULL
+1: NULL
+2: NULL
+3: NULL
+4: NULL
+5: NULL
+6: NULL
+7: NULL
+8: NULL
+9: NULL
+10: NULL
+Sondeo lineal (m = 11):
+0: 0
+1: 11
+2: 22
+3: 33
+4: 44
+5: 55
+6: 66
+7: 77
+8: 88
+9: 99
+10: 110
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(121) = true
+Sondeo lineal:  buscar(121) = -1
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(1) = false
+Sondeo lineal:  buscar(1) = -1
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Fin.

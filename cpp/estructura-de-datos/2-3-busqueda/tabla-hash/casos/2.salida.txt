@@ -1,0 +1,82 @@
+Tamano de la tabla (5, 7 u 11): 
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(0) = false
+Sondeo lineal:  buscar(0) = -1
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 0: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 999: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 5: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 10: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 15: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 4: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Encadenamiento (m = 5):
+0: 15 -> 10 -> 5 -> 0 -> NULL
+1: NULL
+2: NULL
+3: NULL
+4: 4 -> 999 -> NULL
+Sondeo lineal (m = 5):
+0: 0
+1: 5
+2: 10
+3: 15
+4: 999
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(4) = true
+Sondeo lineal:  buscar(4) = -1
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Encadenamiento: buscar(15) = true
+Sondeo lineal:  buscar(15) = 3
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 10: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 20: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 25: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 30: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 35: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Insertar 40: solo por encadenamiento; con sondeo lineal la tabla esta llena.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Ya hay 12 claves: es el tope.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Encadenamiento (m = 5):
+0: 40 -> 35 -> 30 -> 25 -> 20 -> 10 -> 15 -> 10 -> 5 -> 0 -> NULL
+1: NULL
+2: NULL
+3: NULL
+4: 4 -> 999 -> NULL
+Sondeo lineal (m = 5):
+0: 0
+1: 5
+2: 10
+3: 15
+4: 999
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Fin.

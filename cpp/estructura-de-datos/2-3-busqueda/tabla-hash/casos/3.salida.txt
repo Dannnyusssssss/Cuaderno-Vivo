@@ -1,0 +1,42 @@
+Tamano de la tabla (5, 7 u 11): Entrada invalida: escribe un numero entero.
+Tamano de la tabla (5, 7 u 11): Tamano invalido: elige 5, 7 u 11.
+Tamano de la tabla (5, 7 u 11): Tamano invalido: elige 5, 7 u 11.
+Tamano de la tabla (5, 7 u 11): 
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1, 2 o 3.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2 o 3.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Fuera de rango.
+Clave (0 a 999): Fuera de rango.
+Clave (0 a 999): Insertar 3: en las dos tablas.
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): Entrada invalida: escribe un numero entero.
+Clave (0 a 999): Encadenamiento: buscar(3) = true
+Sondeo lineal:  buscar(3) = 3
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Encadenamiento (m = 7):
+0: NULL
+1: NULL
+2: NULL
+3: 3 -> NULL
+4: NULL
+5: NULL
+6: NULL
+Sondeo lineal (m = 7):
+0: -
+1: -
+2: -
+3: 3
+4: -
+5: -
+6: -
+
+1. Insertar  2. Buscar  3. Mostrar  0. Salir
+Opcion: Clave (0 a 999): 
+No hay mas datos.

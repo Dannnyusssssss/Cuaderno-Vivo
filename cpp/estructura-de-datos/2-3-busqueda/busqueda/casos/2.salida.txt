@@ -1,0 +1,53 @@
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: secuencial
+Cantidad de elementos (1 a 14): Elemento 1 (-999 a 999): Valor a buscar (-999 a 999): Lista:  5
+Buscar: 5
+Secuencial: 0
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: binaria
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Valor a buscar (-999 a 999): Lista:  5
+Buscar: 3
+Iterativa:  -1 (no esta)
+Recursiva:  -1 (no esta)
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: binaria
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Elemento 7 (-999 a 999): Elemento 8 (-999 a 999): Elemento 9 (-999 a 999): Elemento 10 (-999 a 999): Elemento 11 (-999 a 999): Elemento 12 (-999 a 999): Elemento 13 (-999 a 999): Elemento 14 (-999 a 999): Valor a buscar (-999 a 999): Lista:  -999 -500 -20 -3 0 4 8 15 16 23 42 100 500 999
+Buscar: -999
+Iterativa:  0
+Recursiva:  0
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: binaria
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Elemento 7 (-999 a 999): Elemento 8 (-999 a 999): Elemento 9 (-999 a 999): Elemento 10 (-999 a 999): Elemento 11 (-999 a 999): Elemento 12 (-999 a 999): Elemento 13 (-999 a 999): Elemento 14 (-999 a 999): Valor a buscar (-999 a 999): Lista:  -999 -500 -20 -3 0 4 8 15 16 23 42 100 500 999
+Buscar: 999
+Iterativa:  13
+Recursiva:  13
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: secuencial
+Cantidad de elementos (1 a 14): Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Valor a buscar (-999 a 999): Lista:  3 7 3 7
+Buscar: 7
+Secuencial: 1
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: binaria
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Valor a buscar (-999 a 999): Lista:  2 2 2 2 2
+Buscar: 2
+Iterativa:  2
+Recursiva:  2
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: secuencial
+Cantidad de elementos (1 a 14): Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Elemento 4 (-999 a 999): Elemento 5 (-999 a 999): Elemento 6 (-999 a 999): Elemento 7 (-999 a 999): Elemento 8 (-999 a 999): Elemento 9 (-999 a 999): Elemento 10 (-999 a 999): Elemento 11 (-999 a 999): Elemento 12 (-999 a 999): Elemento 13 (-999 a 999): Elemento 14 (-999 a 999): Valor a buscar (-999 a 999): Lista:  31 -7 58 0 -999 999 12 44 -3 6 70 81 5 2
+Buscar: 4
+Secuencial: -1 (no esta)
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Fin.

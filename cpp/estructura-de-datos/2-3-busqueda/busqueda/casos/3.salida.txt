@@ -1,0 +1,27 @@
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1 o 2.
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Opcion invalida: elige 0, 1 o 2.
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: binaria
+Cantidad de elementos (1 a 14): Fuera de rango.
+Cantidad de elementos (1 a 14): Fuera de rango.
+Cantidad de elementos (1 a 14): Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): La lista no esta ordenada: la binaria podria no encontrar el valor.
+Escribe los elementos ya ordenados de menor a mayor.
+Elemento 1 (-999 a 999): Fuera de rango.
+Elemento 1 (-999 a 999): Fuera de rango.
+Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): Valor a buscar (-999 a 999): Entrada invalida: escribe un numero entero.
+Valor a buscar (-999 a 999): Lista:  1 5 9
+Buscar: 9
+Iterativa:  2
+Recursiva:  2
+
+1. Busqueda secuencial  2. Busqueda binaria  0. Salir
+Opcion: Busqueda: secuencial
+Cantidad de elementos (1 a 14): Elemento 1 (-999 a 999): Elemento 2 (-999 a 999): Elemento 3 (-999 a 999): 
+No hay mas datos.
