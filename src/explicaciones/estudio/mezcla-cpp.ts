@@ -358,7 +358,7 @@ export const ESTUDIO_MEZCLA_CPP: DefinicionEstudioCodigo = {
       corta: 'Lo mismo con lo que queda del tramo de F2. Solo uno de los dos copia algo.',
       mas: {
         error:
-          'Olvidar estos dos `while` deja los últimos números de cada tramo sin escribir: F termina con menos números de los que tenía.',
+          'Olvidar estos dos `while` deja el programa en un ciclo sin fin: cuando un archivo se acaba, el otro todavía tiene un número leído que nadie escribe, y el `while` de afuera da vueltas sin avanzar.',
       },
     },
     {

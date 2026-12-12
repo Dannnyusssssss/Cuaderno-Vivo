@@ -72,7 +72,7 @@ Vector<T>& Vector<T>::operator=(const Vector<T>& otro) {
         *(nuevo + i) = *(otro.datos + i);       // nuevo[i] = otro.datos[i];
     }
     ⟪delete[] datos;⟫
-    ⟪datos = nuevo;⟫
+    datos = nuevo;
     cantidad = otro.cantidad;
     capacidad = otro.capacidad;
     return *this;

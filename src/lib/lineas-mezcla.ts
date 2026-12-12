@@ -86,11 +86,15 @@ export function lineasDeMezcla(
     if (busqueda === undefined) throw error(`el motor usa «${nombre}» y no tiene línea.`);
     const halladas = delMetodo(busqueda.metodo).filter((l) => l.codigo === busqueda.codigo);
     const vez = busqueda.vez;
-    const elegida =
-      vez === undefined ? (halladas.length === 1 ? halladas[0] : undefined) : halladas[vez - 1];
+    // Cuántas veces debe aparecer: 1 sin «vez»; con «vez», la mayor que pide la
+    // tabla para ese código en ese método (una aparición de más también detiene).
+    const veces = Object.values(busquedas)
+      .filter((b) => b.metodo === busqueda.metodo && b.codigo === busqueda.codigo)
+      .reduce((m, b) => Math.max(m, b.vez ?? 1), 1);
+    const elegida = halladas.length === veces ? halladas[(vez ?? 1) - 1] : undefined;
     if (elegida === undefined) {
       throw error(
-        `«${nombre}» busca «${busqueda.codigo}» en ${busqueda.metodo} ${vez === undefined ? 'una sola vez' : `por ${String(vez)}.ª vez`} y aparece ${String(halladas.length)}.`,
+        `«${nombre}» busca «${busqueda.codigo}» en ${busqueda.metodo} ${veces === 1 ? 'una sola vez' : `${String(veces)} veces (toma la ${String(vez)}.ª)`} y aparece ${String(halladas.length)}.`,
       );
     }
     return {

@@ -150,7 +150,15 @@ export function prepararControles<T>(
     entrada.removeAttribute('aria-invalid');
     entrada.value = opciones.datos.mostrar?.(r.valor, entrada.value) ?? String(r.valor);
     pararReproducir();
-    opciones.datos.usar(r.valor);
+    try {
+      opciones.datos.usar(r.valor);
+    } catch (e) {
+      // El borde ya validó: si el motor aun así falla, se dice en vez de quedar en la consola.
+      console.error('Controles: el motor no aceptó los datos validados.', e);
+      errorDatos.textContent = '✗ No se pudieron usar estos datos. Prueba con otros.';
+      entrada.setAttribute('aria-invalid', 'true');
+      return;
+    }
     irA(0);
   });
 

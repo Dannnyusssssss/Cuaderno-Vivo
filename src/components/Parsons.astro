@@ -21,7 +21,8 @@ const { datos } = Astro.props;
 // Valida la ruta y el archivo (lista blanca); un error detiene el build.
 const punteros = leerArchivo(datos.ejercicio, datos.archivo);
 const parsons = construirParsons(datos, punteros, aCorchetes(punteros), aCorchetes);
-const id = `parsons-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}`;
+// Con «vez», dos Parsons del mismo archivo (cabeceras iguales) no comparten id.
+const id = `parsons-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}${datos.vez === undefined ? '' : `-v${String(datos.vez)}`}`;
 const LETRAS = 'ABCDEFGHIJKL';
 const letraDe = new Map(parsons.desorden.map((b, i) => [b, LETRAS.charAt(i)]));
 

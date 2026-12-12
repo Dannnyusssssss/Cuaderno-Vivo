@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include "Mezcla.h"
 
@@ -66,6 +67,7 @@ bool probar(int opcion) {
     Mezcla m;
     bool escrito = m.escribirF(a, n);
     delete[] a;
+    a = NULL;
     if (!escrito) {
         cout << "No se pudo escribir F.txt en esta carpeta." << endl;
         return true;
@@ -92,15 +94,20 @@ int main() {
             cout << endl << "No hay mas datos." << endl;
             return 0;
         }
-        if (opcion == 1 || opcion == 2) {
-            if (!probar(opcion)) {
-                cout << endl << "No hay mas datos." << endl;
-                return 0;
-            }
-        } else if (opcion == 0) {
-            cout << "Fin." << endl;
-        } else {
-            cout << "Opcion invalida: elige 0, 1 o 2." << endl;
+        switch (opcion) {
+            case 1:
+            case 2:
+                if (!probar(opcion)) {
+                    cout << endl << "No hay mas datos." << endl;
+                    return 0;
+                }
+                break;
+            case 0:
+                cout << "Fin." << endl;
+                break;
+            default:
+                cout << "Opcion invalida: elige 0, 1 o 2." << endl;
+                break;
         }
     } while (opcion != 0);
     return 0;

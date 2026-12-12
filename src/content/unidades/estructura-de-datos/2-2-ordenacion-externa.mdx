@@ -11,7 +11,7 @@ idea:
   - 'Cómo lo ejecuta la computadora: ifstream lee y ofstream escribe (y vacía el archivo al abrirlo). En memoria solo hay un número leído de cada archivo, nunca el archivo entero.'
   - 'Cuándo usar cada una: la directa hace siempre las mismas pasadas; la natural aprovecha el orden que ya traen los datos: con F casi ordenado, una o dos pasadas.'
   - 'Costo: cada pasada graba cada número dos veces, 2n escrituras. La directa hace ⌈log₂ n⌉ pasadas; la natural, 1 si F ya viene ordenado y como mucho ⌈log₂ r⌉ si trae r ≥ 2 tramos.'
-  - 'Trampa principal: abrir con ofstream un archivo que todavía hay que leer: se vacía sin aviso. Y en la natural, dos tramos seguidos que caen en el mismo archivo se juntan en uno.'
+  - 'Trampa principal: abrir con ofstream un archivo que aún hay que leer lo vacía sin aviso. En la natural, dos tramos seguidos que caen en el mismo archivo se juntan si el segundo empieza en un número ≥ el último del primero.'
 sinChips: 'Son dos métodos con costos distintos: la directa hace siempre ⌈log₂ n⌉ pasadas, O(n log n) escrituras; la natural, una sola pasada si F ya viene ordenado, O(n). La tabla de 2.2.2 las compara con las mismas entradas.'
 trampas:
   - error: 'Abrir F.txt con ofstream antes de terminar de leerlo.'
@@ -93,25 +93,25 @@ practica:
           que: 'Devuelve los tramos que escribió la mezcla. Es correcta.'
     - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
       archivo: main.cpp
-      desde: 73
-      hasta: 81
+      desde: 75
+      hasta: 83
       titulo: 'Con 5 números, a medias'
       pregunta: 'Este tramo es de probar. Con la directa y 8 números sale bien, en 3 pasadas. Con 12 5 33 7 19 hace 2 pasadas y termina en 5 7 12 33 19; con 9 3, ninguna. Con la natural, todo bien. ¿Qué línea falla?'
       causa: 'directa recibe la cantidad de números, n, y hace pasadas mientras t < n. Con n - 1 para antes: con 5 números prueba t < 4 y se salta la pasada de t = 4, la que mezclaba 5 7 12 33 con el 19. Con 8 no se nota: t < 7 también llega a t = 4. Tiene que ser m.directa(n).'
       lineas:
-        - linea: 73
-          que: 'Escribe el rótulo antes de mostrar F. Es correcta.'
-        - linea: 74
-          que: 'Muestra F tal como quedó escrito, antes de ordenar. Es correcta.'
         - linea: 75
-          que: 'pasadas guardará lo que devuelva la mezcla. Es correcta.'
+          que: 'Escribe el rótulo antes de mostrar F. Es correcta.'
         - linea: 76
-          que: 'La opción 1 es la directa. Es correcta.'
+          que: 'Muestra F tal como quedó escrito, antes de ordenar. Es correcta.'
+        - linea: 77
+          que: 'pasadas guardará lo que devuelva la mezcla. Es correcta.'
         - linea: 78
+          que: 'La opción 1 es la directa. Es correcta.'
+        - linea: 80
           que: 'Si no, la opción es la 2: la natural. Es correcta.'
-        - linea: 79
-          que: 'natural lee F hasta el final en cada pasada y devuelve cuántas hizo. Es correcta.'
         - linea: 81
+          que: 'natural lee F hasta el final en cada pasada y devuelve cuántas hizo. Es correcta.'
+        - linea: 83
           que: 'Muestra cuántas pasadas hizo. Es correcta.'
 propuestos:
   - ejercicio: estructura-de-datos/2-2-ordenacion-externa/mezcla
@@ -124,7 +124,7 @@ quiz:
     opciones: ['3', '8', '4', 'Depende de cómo vengan los datos']
     correcta: 0
     explicacion: 't vale 1, 2 y 4; con t = 8, t < 8 es falso. Son ⌈log₂ 8⌉ = 3, vengan como vengan: la directa no mira el orden que ya traen los datos.'
-  - pregunta: 'Directa con t = 2. ¿A qué archivo va el número de la posición 6 de F (contando desde 0)?'
+  - pregunta: 'Directa con t = 2. ¿A qué archivo va el número de la posición 6 de F (contando desde 0), y por qué?'
     opciones:
       [
         'A F1: 6 % 2 es 0',
@@ -133,7 +133,7 @@ quiz:
         'A F2: los de la segunda mitad van a F2',
       ]
     correcta: 1
-    explicacion: 'Con t = 2, las posiciones van de a dos: 0 y 1 a F1, 2 y 3 a F2, 4 y 5 a F1, 6 y 7 a F2. i / t dice en qué tramo está (el 3) y % 2 los alterna. Con i % 2 se repartiría de a uno, como si t fuera 1.'
+    explicacion: 'Con t = 2, las posiciones van de a dos: 0 y 1 a F1, 2 y 3 a F2, 4 y 5 a F1, 6 y 7 a F2. i / t dice en qué tramo está (el 3) y % 2 los alterna. Con i % 2 se repartiría de a uno, como si t fuera 1. Y no es por mitades: con 8 números, la 4 y la 5 van a F1.'
   - pregunta: 'Mezcla natural con 4 9 2 7 8 1. ¿Cuántos tramos tiene F antes de repartir?'
     opciones: ['2', '6', '3', '4']
     correcta: 2
@@ -278,7 +278,7 @@ principio a fin.
   vacía en ese momento**, antes de escribir nada. `f << x << " "` escribe un número y un espacio
   que lo separa del siguiente ([líneas 8 a 11](#estudio-mezcla-cpp-l8)).
 - Un flujo se cierra solo al terminar la función donde se creó, y ahí termina de grabarse lo escrito.
-  Convertido a `bool`, dice si se abrió y si las escrituras salieron bien ([línea 12](#estudio-mezcla-cpp-l12)).
+  Convertido a `bool`, dice si se abrió y si no falló ninguna escritura hasta ese momento ([línea 12](#estudio-mezcla-cpp-l12)).
 
 </Esencial>
 
@@ -432,10 +432,10 @@ con ese número.
 
 1. El encabezado, `int natural()` (no necesita n), las pasadas y los tramos ([líneas 92 a 94](#estudio-mezcla-cpp-l92)).
 2. Un `do-while`: repartir, `tramos = mezclarNatural()`, contar la pasada, y repetir mientras `tramos > 1` ([líneas 95 a 102](#estudio-mezcla-cpp-l95)).
-3. Repartir: `anterior`, `primero` y `aF1`, el archivo del tramo actual ([líneas 110 a 113](#estudio-mezcla-cpp-l110)).
+3. Repartir: F se abre para leer, F1 y F2 para escribir; después, `anterior`, `primero` y `aF1`, el archivo del tramo actual ([líneas 107 a 113](#estudio-mezcla-cpp-l107)).
 4. Se recorre F con `while (f >> x)`; si `x < anterior`, empieza otro tramo y se cambia de archivo con `aF1 = !aF1` ([líneas 114 a 117](#estudio-mezcla-cpp-l114)).
 5. Se escribe `x` en el archivo de `aF1` y pasa a ser el anterior ([líneas 118 a 124](#estudio-mezcla-cpp-l118)).
-6. Mezclar: se lee el primero de cada archivo, como en la directa, y `tramos = 0` ([líneas 132 a 136](#estudio-mezcla-cpp-l132)).
+6. Mezclar: F1 y F2 se abren para leer y F para escribir; se lee el primero de cada archivo, como en la directa, y `tramos = 0` ([líneas 129 a 136](#estudio-mezcla-cpp-l129)).
 7. `while (hayA || hayB)`: un tramo nuevo, `tramos++`, con `finA = !hayA` y `finB = !hayB` ([líneas 137 a 140](#estudio-mezcla-cpp-l137)).
 8. Se compara mientras ningún tramo haya terminado: F escribe el menor, se guarda como `anterior`, su archivo lee el siguiente, y el tramo termina si se acabó o bajó ([líneas 141 a 152](#estudio-mezcla-cpp-l141)).
 9. Se copia lo que queda del tramo que no terminó ([líneas 154 a 165](#estudio-mezcla-cpp-l154)) y, al final, se devuelven los tramos ([línea 167](#estudio-mezcla-cpp-l167)).
@@ -462,6 +462,8 @@ menos si al repartir se juntan.
 - **Mejor caso, O(n):** F ya ordenado es un solo tramo; una pasada, 2n escrituras, y F2 queda vacío.
 - **Peor caso, O(n log n):** con los datos al revés, cada número es un tramo, r = n, y hace las mismas
   pasadas que la directa.
+- **Caso promedio, O(n log n):** con datos al azar, un tramo dura unos 2 números, así que r ronda
+  n/2: más o menos una pasada menos que la directa, que sigue siendo del orden de log n.
 - **Nunca más pasadas que la directa** con 2 números o más. Con uno solo hace 1, y la directa ninguna.
 - **No es estable:** por los tramos que se juntan, un número que venía después en F puede quedar
   en F1, que gana los empates. Con 5 3 6 8 6′ (el 6′ es el segundo 6), F1 queda 5 6′ y F2, 3 6 8: la

@@ -126,7 +126,15 @@ describe('líneas de Mezcla.cpp para el motor de mezcla', () => {
       '$1f << a << "\\n";',
     );
     expect(sinResto).not.toBe(texto);
-    expect(() => lineasDeMezcla('directa', sinResto)).toThrow(/«r1»/);
+    // Sin la 2.ª escritura, ya la 1.ª («f1») se detiene: deben ser exactamente 2.
+    expect(() => lineasDeMezcla('directa', sinResto)).toThrow(/«f1».*2 veces.*aparece 1/);
+    // Una tercera escritura de F1 en mezclarDirecta: «r1» (la 2.ª) ya no es segura.
+    const tercera = texto.replace(
+      /( {8}while \(hayA && i < t\) \{[^}]*?f << a << " ";)/,
+      '$1\n            f << a << " ";',
+    );
+    expect(tercera).not.toBe(texto);
+    expect(() => lineasDeMezcla('directa', tercera)).toThrow(/«f1».*2 veces.*aparece 3/);
     const sinMetodo = texto.replace('void Mezcla::repartirNatural(', 'void Mezcla::repartirX(');
     expect(() => lineasDeMezcla('natural', sinMetodo)).toThrow(/método/);
   });

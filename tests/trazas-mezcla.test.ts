@@ -89,6 +89,17 @@ describe('trazas de mezcla', () => {
     expect(t.preguntas[2]?.texto).toContain('¿cuánto vale tramos?');
   });
 
+  it('cada pregunta señala la línea del motor que dicen su pista y sus errores', () => {
+    // Si Mezcla.cpp se corre, el número fijo deja de ser el de esa línea y esto falla
+    // (la respuesta cambiaría sola, pero la pista y los errores son texto fijo).
+    const nombreDe = (mezcla: 'directa' | 'natural', n: number) =>
+      lineasDeMezcla(mezcla).find((l) => l.numero === n)?.nombre;
+    const lineas = (id: 'mezcla-directa-pasadas' | 'mezcla-natural-tramos') =>
+      TRAZAS[id].preguntas.map((p) => nombreDe(TRAZAS[id].mezcla, p.despuesDeLinea));
+    expect(lineas('mezcla-directa-pasadas')).toEqual(['rep', 't', 't', 't']);
+    expect(lineas('mezcla-natural-tramos')).toEqual(['rep', 'cuenta', 'cuenta']);
+  });
+
   it('cada traza de mezcla se prepara', () => {
     const deMezcla = Object.entries(TRAZAS).filter(([, d]) => 'mezcla' in d);
     expect(deMezcla.map(([id]) => id)).toEqual(['mezcla-directa-pasadas', 'mezcla-natural-tramos']);
@@ -326,8 +337,8 @@ describe('los dos «Encuentra el bug» de la 2.2', () => {
       /^while \(hayB\) \{\s+\/\/ lo que queda del tramo de F2 ⟦culpable⟧$/,
     );
     expect(CPP[159]?.trimStart()).toMatch(/^while \(!finB\) \{/);
-    expect(bugMain[76]?.trim()).toBe('pasadas = m.directa(n - 1); ⟦culpable⟧');
-    expect(MAIN[76]?.trim()).toBe('pasadas = m.directa(n);');
+    expect(bugMain[78]?.trim()).toBe('pasadas = m.directa(n - 1); ⟦culpable⟧');
+    expect(MAIN[78]?.trim()).toBe('pasadas = m.directa(n);');
   });
 
   it('las réplicas sin el fallo dan lo mismo que el motor', () => {

@@ -2,7 +2,7 @@
 // cambiada y marcada; el tramo de la unidad explica cada línea elegible; la isla
 // usa el teclado de Estudio y solo escribe texto.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { leerArchivo, leerBugDe, tieneBug } from '../src/lib/ejercicios-cpp.ts';
 import {
@@ -14,6 +14,7 @@ import {
   type ArchivoBug,
   type DatosBug,
 } from '../src/lib/encuentra-bug.ts';
+import { leerHuecos } from '../src/lib/huecos.ts';
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
 const real = leerArchivo(RUTA, 'main.cpp');
@@ -228,5 +229,27 @@ describe('etiqueta de la cabecera', () => {
     expect(readFileSync('src/content/unidades/estructura-de-datos/00-bases.mdx', 'utf8')).toContain(
       "pregunta: 'Este trozo de main.cpp debería liberar los tres nodos. Compila, pero tiene un fallo de memoria en una línea. ¿Cuál es?'",
     );
+  });
+});
+
+describe('los huecos no adelantan un «Encuentra el bug»', () => {
+  // Si la línea culpable de un .bug es hueco en el .huecos del mismo archivo, quien
+  // completa el código ve la corrección exacta antes de buscar el fallo.
+  const conBug = readdirSync('cpp', { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.bug'))
+    .map((f) => f.replaceAll('\\', '/'));
+
+  it('hay .bug que revisar', () => {
+    expect(conBug.length).toBeGreaterThanOrEqual(17);
+  });
+
+  it.each(conBug)('%s: su línea culpable no es hueco', (bug) => {
+    const ruta = bug.slice(0, bug.lastIndexOf('/'));
+    const archivo = bug.slice(bug.lastIndexOf('/') + 1, -'.bug'.length);
+    const huecos = `cpp/${ruta}/${archivo}.huecos`;
+    if (!existsSync(huecos)) return;
+    const { linea } = leerBugDe(ruta, archivo);
+    const segmentos = leerHuecos(readFileSync(huecos, 'utf8')).lineas[linea - 1] ?? [];
+    expect(segmentos.some((s) => s.tipo === 'hueco')).toBe(false);
   });
 });

@@ -151,13 +151,13 @@ int Mezcla::mezclarNatural() {
                 finB = !hayB || b < anterior;
             }
         }
-        while (⟦!finA⟧) {                           // lo que queda del tramo de F1
+        while (!finA) {                           // lo que queda del tramo de F1
             f << a << " ";
             int anterior = a;
             hayA = static_cast<bool>(f1 >> a);
             finA = !hayA || ⟪a < anterior⟫;
         }
-        while (⟦!finB⟧) {                           // lo que queda del tramo de F2
+        while (!finB) {                           // lo que queda del tramo de F2
             f << b << " ";
             int anterior = b;
             hayB = static_cast<bool>(f2 >> b);

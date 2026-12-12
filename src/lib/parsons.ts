@@ -437,6 +437,10 @@ export function construirParsons(
     cierre: (lineas[cierre] ?? '').trim(),
     solucion,
     distractores,
-    desorden: desordenar([...solucion, ...distractores], `${clave}/${datos.funcion.trim()}`),
+    desorden: desordenar(
+      [...solucion, ...distractores],
+      // Sin «vez», la semilla de siempre (no cambia el orden de los Parsons publicados).
+      `${clave}/${datos.funcion.trim()}${datos.vez === undefined ? '' : `#${String(datos.vez)}`}`,
+    ),
   };
 }

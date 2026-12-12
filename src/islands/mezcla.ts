@@ -71,7 +71,10 @@ export function montarCintas(raiz: HTMLElement): void {
     total: () => pasos.length - 1,
     pintar: (k) => {
       const paso = pasos[k];
-      if (paso === undefined) return;
+      if (paso === undefined) {
+        console.error(`Cintas de mezcla: no hay paso ${String(k)}.`);
+        return;
+      }
       const vista = vistaMezcla(paso);
       p.cuenta.textContent = textoCuentaMezcla(k, pasos.length - 1, paso);
       p.mensaje.textContent = paso.mensaje;
