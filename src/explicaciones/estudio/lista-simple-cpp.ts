@@ -332,7 +332,7 @@ export const ESTUDIO_LISTA_SIMPLE_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        '`aux` guarda el nodo que sale, `primero` avanza al segundo y recién entonces se libera el viejo.',
+        '`aux` guarda el nodo que sale, `primero` avanza al segundo y solo entonces se libera el viejo.',
       mas: {
         porque:
           'Hacen falta dos direcciones a la vez: la del nodo que se libera (`aux`) y la del que pasa a ser el primero (`primero->getSig()`). Por eso el puntero auxiliar.',

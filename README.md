@@ -10,13 +10,16 @@ propios.
 > **Estado:** en construcción. Hoy están la portada, las fichas de materia, el cuaderno abierto,
 > la página de unidad con sus modos de lectura, el simulador de memoria, el árbol de llamadas, las
 > Torres de Hanói, la pila de expresiones (conversión a postfija y prefija, evaluación y
-> paréntesis), el bloque de código completo (pestañas por archivo, notación `*(a + i)` o `a[i]`,
-> copiar y descargar), el diagrama de clases y la práctica (problemas de Parsons, huecos en tres
-> niveles, quiz, trazas a mano corregidas al instante y «Encuentra el bug»), además de la tubería
-> que compila y prueba el C++. De Estructura de Datos están publicadas la Unidad 0 (antes de
-> empezar: compilación, memoria, punteros, clases y diagramas de clases) y las unidades 1.1 Tipos
-> de datos abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas y 1.5 Colas, con sus 30 programas
-> en C++. El resto del temario llega por unidades y el sitio todavía no está en línea.
+> paréntesis), los bloques de ordenación paso a paso (barras, cubetas y cintas de mezcla), la tira
+> de búsqueda secuencial y binaria, la tabla hash (encadenamiento y sondeo lineal), el bloque de
+> código completo (pestañas por archivo, notación `*(a + i)` o `a[i]`, copiar y descargar), el
+> diagrama de clases y la práctica (problemas de Parsons, huecos en tres niveles, quiz, trazas a
+> mano corregidas al instante y «Encuentra el bug»), además de la tubería que compila y prueba el
+> C++. De Estructura de Datos están publicadas la Unidad 0 (antes de empezar: compilación, memoria,
+> punteros, clases y diagramas de clases) y las unidades 1.1 Tipos de datos abstractos,
+> 1.2 Recursividad, 1.3 Listas, 1.4 Pilas, 1.5 Colas, 2.1 Ordenación interna, 2.2 Ordenación
+> externa y 2.3 Búsqueda, con sus 35 programas en C++. El resto del temario llega por unidades y
+> el sitio todavía no está en línea.
 
 ## Requisitos
 

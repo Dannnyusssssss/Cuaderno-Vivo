@@ -598,6 +598,11 @@ primero sale primero.
 
 </Esencial>
 
+Las colas de las cubetas no se copian: `Cola b = a;` copiaría solo `frente` y `fin`, y las dos
+compartirían los nodos; al salir, cada destructor los liberaría: doble liberación. Por eso viven en
+el heap y se usan por puntero, desde `Cola** cubetas`. Si una clase con nodos se copia, necesita la
+regla de tres, como `Polinomio` en 1.3.3.
+
 Aquí tienes el ejercicio completo para copiarlo o descargarlo: `Ordenamiento`, `Cola`, `Nodo` y un
 `main.cpp` con un menú para elegir uno de los seis algoritmos, leer la lista con sus topes (los
 mismos del bloque vivo) y mostrarla antes y después. El núcleo de examen es la clase `Ordenamiento`.

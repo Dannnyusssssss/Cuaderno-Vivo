@@ -43,7 +43,7 @@ export const ESTUDIO_TABLA_HASH_CPP: DefinicionEstudioCodigo = {
       corta: 'Reserva en el heap un arreglo de `m` punteros a `Nodo`. Todavía contienen basura.',
       mas: {
         memoria:
-          '`tabla` es un `Nodo**`: un puntero a un arreglo de punteros a `Nodo`. Cada elemento del arreglo es la cabeza de una lista, como la `cabeza` de la lista simple de la 1.3.',
+          '`tabla` es un `Nodo**`: un puntero a un arreglo de punteros a `Nodo`. Cada elemento del arreglo es la cabeza de una lista, como `primero` en la lista simple de la 1.3; el arreglo de punteros es el mismo truco que `Cola** cubetas` en la 2.1.5.',
       },
     },
     {

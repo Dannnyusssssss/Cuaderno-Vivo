@@ -147,15 +147,24 @@ int main() {
             cout << endl << "No hay mas datos." << endl;
             return 0;
         }
-        if (opcion >= 1 && opcion <= 6) {
+        switch (opcion) {
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
             if (!probar(opcion)) {
                 cout << endl << "No hay mas datos." << endl;
                 return 0;
             }
-        } else if (opcion == 0) {
+            break;
+        case 0:
             cout << "Fin." << endl;
-        } else {
+            break;
+        default:
             cout << "Opcion invalida: elige de 0 a 6." << endl;
+            break;
         }
     } while (opcion != 0);
     return 0;

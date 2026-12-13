@@ -481,7 +481,7 @@ la casilla siguiente).
 <Esencial>
 
 Cada casilla es la **cabeza de una lista de nodos**, con el `Nodo` de la 1.3: `Nodo** tabla` es un
-arreglo de m cabezas, todas en `NULL` al empezar. Para insertar, se calcula la casilla y el nodo
+arreglo de m cabezas (como `Cola** cubetas` en la 2.1.5), todas en `NULL` al empezar. Para insertar, se calcula la casilla y el nodo
 nuevo se pone **al inicio** de su lista, sin recorrerla. Para buscar, se recorre solo la lista de la
 casilla de `x`, hasta encontrarla o llegar a `NULL`.
 
@@ -518,6 +518,11 @@ y solo entonces lo libera, y termina con **`delete[] tabla`**: sin recorrer las 
 quedan perdidos en el heap.
 
 </Critico>
+
+Las tablas de esta unidad no se copian: `TablaHash b = a;` copiaría solo `tabla` y `m`, y las dos
+compartirían el arreglo y sus nodos; al terminar `main`, cada destructor los liberaría: doble
+liberación. Con `TablaLineal` pasa lo mismo con su arreglo. Si una clase así se copia, necesita la
+regla de tres, como `Polinomio` en 1.3.3.
 
 ### Sondeo lineal: la siguiente libre
 
