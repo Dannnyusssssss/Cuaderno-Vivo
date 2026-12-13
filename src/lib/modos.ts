@@ -37,24 +37,47 @@ export const CLAVE_MODO: DefinicionClave<Modo> = {
 };
 
 /**
- * Hasta cuánto (ms) espera el cuerpo de la unidad a las fuentes cuando la página
- * llega con un ancla (Hito 4 P3); pasado el tope se muestra igual. No pasa del
- * respaldo CSS que muestra el cuerpo aunque la isla no corra (1,5 s en
- * PaginaUnidad.astro, test): con más, el CSS lo mostraría antes de ir al ancla.
+ * Hasta cuándo (ms desde el inicio de la navegación, `performance.now()`) espera
+ * el cuerpo de la unidad a las fuentes cuando la página llega con un ancla;
+ * pasado el tope se muestra igual. Se cuenta desde la navegación y no desde que
+ * corre la isla, para que el LCP con ancla no pase de lo que ya era (3,1–3,5 s
+ * con Slow 4G y CPU 4×). Mientras la isla espera, el respaldo CSS de 1,5 s queda
+ * en pausa (`data-fuentes-espera` en PaginaUnidad.astro): decide solo la isla.
  */
-export const TOPE_FUENTES_ANCLA_MS = 1500;
+export const TOPE_FUENTES_ANCLA_MS = 3500;
 
 /**
  * Si el cuerpo debe esperar a las fuentes antes de mostrarse: solo al llegar con
- * un ancla (#1-3-2) y mientras alguna fuente siga cargando. Por qué: con
+ * un ancla (#1-3-2) y si el navegador tiene `document.fonts`. Por qué: con
  * `font-display: swap`, la llegada de cada fuente recoloca el texto de toda la
  * página; arriba no se nota, pero con un ancla mueve todo lo que queda encima y
- * Chrome lo cuenta como desplazamiento (CLS 0,35 medido). `estadoFuentes` es
- * `document.fonts.status` («loading» o «loaded»), o undefined si el navegador
- * no tiene `document.fonts` (entonces no se espera).
+ * Chrome lo cuenta como desplazamiento (CLS 0,35 medido). No se mira
+ * `document.fonts.status` en este momento: antes del primer layout aún no se
+ * pidió ninguna fuente y dice «loaded» aunque falten todas; tampoco basta
+ * `document.fonts.ready`, que a veces es todavía la promesa ya resuelta (las
+ * carreras del Hito 7 P9). Qué caras faltan se decide tras un fotograma
+ * (carasPendientes) y se espera a cada una.
  */
-export function esperarFuentes(hash: string, estadoFuentes: string | undefined): boolean {
-  return hash.length > 1 && estadoFuentes === 'loading';
+export function esperarFuentes(hash: string, hayFuentes: boolean): boolean {
+  return hash.length > 1 && hayFuentes;
+}
+
+/**
+ * Las caras que siguen cargando: tras un fotograma con layout, el navegador ya
+ * pidió todas las que usa el cuerpo (oculto con `visibility`, pero maquetado).
+ * Las «unloaded» no se esperan: nadie las usa y su `loaded` no llegaría nunca.
+ */
+export function carasPendientes<T extends { readonly status: string }>(caras: Iterable<T>): T[] {
+  return [...caras].filter((cara) => cara.status === 'loading');
+}
+
+/**
+ * Cuántos ms faltan para el tope, contados desde `ahora` (`performance.now()`).
+ * Nunca negativo; ante un valor raro (NaN, infinito), 0: se muestra ya.
+ */
+export function msHastaTope(ahora: number, tope: number = TOPE_FUENTES_ANCLA_MS): number {
+  if (!Number.isFinite(ahora) || !Number.isFinite(tope)) return 0;
+  return Math.max(0, Math.round(tope - ahora));
 }
 
 export interface Cabecera {

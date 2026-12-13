@@ -1264,6 +1264,17 @@ const chips = (unidad.chips ?? []).map((c) => {
       animation: mostrar-cuerpo 0s 1.5s forwards !important;
     }
 
+    /*
+     * Al llegar con un ancla, la isla espera a las fuentes y pausa el respaldo:
+     * contaba 1,5 s desde el estilo y mostraba el cuerpo antes de que llegaran
+     * (CLS de hasta 0,39 al recolocarse lo de encima del ancla). La isla tiene su
+     * propio tope (lib/modos.ts). Va después de la regla anterior, con la misma
+     * especificidad y !important, para pausar también con «Reducir movimiento».
+     */
+    :global(:root[data-fuentes-espera]) :is(.unidad__cuerpo, .unidad__ir-subtemas) {
+      animation-play-state: paused !important;
+    }
+
     :global(:root[data-modo-listo]) :is(.unidad__cuerpo, .unidad__ir-subtemas) {
       visibility: visible;
       animation: none !important;

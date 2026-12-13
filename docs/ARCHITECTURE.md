@@ -402,8 +402,11 @@ flowchart LR
   en el orden del documento, y al final de la página esperaría a los de simuladores y práctica.
   Al terminar el build, `src/integraciones/precarga-modos.ts` añade a cada página un
   `<link rel="modulepreload">` del módulo de los modos y de lo que importa, para que el modo se
-  aplique antes. Si la página llega con un ancla, el cuerpo espera además a las fuentes (con el
-  mismo tope de 1,5 s): así, al cambiar de fuente, el texto de encima no empuja la sección elegida.
+  aplique antes. Si la página llega con un ancla, el cuerpo espera además a las fuentes: la isla
+  marca `<html data-fuentes-espera>`, que pausa el respaldo de 1,5 s, y tras un fotograma espera a
+  cada cara que siga cargando y a `document.fonts.ready`, con un tope de 3,5 s contado desde el
+  inicio de la navegación. Así, al cambiar de fuente, el texto de encima no empuja la sección
+  elegida.
 - **Hoja del código núcleo.** Al final de Repaso rápido, `HojaNucleo.astro` muestra el núcleo de
   examen de cada ejercicio de la unidad, sacado del archivo real y sin comentarios:
   `src/lib/hoja-nucleo.ts` parte cada `.h` y `.cpp` en sus elementos de primer nivel contando
@@ -463,7 +466,8 @@ flowchart LR
    para el módulo de los modos de lectura y para cada archivo que importa de forma estática: el
    cuerpo de la unidad espera a que ese módulo aplique el modo guardado, y así no depende de una
    cadena de peticiones. Si la página llega con un ancla, el cuerpo espera también a las fuentes
-   (con un tope de 3 s), para que su llegada no mueva lo que hay encima del ancla.
+   (con un tope de 3,5 s desde el inicio de la navegación), para que su llegada no mueva lo que
+   hay encima del ancla.
 
 ## Ejercicios de C++
 

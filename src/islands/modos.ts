@@ -9,7 +9,8 @@
 // lo que ya se veía, el CSS de la página mantiene invisible el cuerpo de la
 // unidad hasta que esta isla marca <html data-modo-listo> (con respaldo CSS a
 // los 1,5 s si la isla no corre). Al llegar con un ancla, la marca espera
-// además a las fuentes, con tope. El build precarga este módulo y lo que
+// además a las fuentes, con tope, y pausa ese respaldo mientras tanto
+// (<html data-fuentes-espera>). El build precarga este módulo y lo que
 // importa (src/integraciones/precarga-modos.ts), para que llegue pronto.
 
 import {
@@ -17,9 +18,10 @@ import {
   DESCRIPCION_MODO,
   MODOS,
   NOMBRE_MODO,
-  TOPE_FUENTES_ANCLA_MS,
   cabeceraVisible,
+  carasPendientes,
   esperarFuentes,
+  msHastaTope,
   seccionDelLector,
   type Modo,
 } from '../lib/modos.ts';
@@ -101,20 +103,34 @@ if (control !== null) {
   // El modo ya está aplicado: marcarlo hace que el CSS muestre el cuerpo. Una
   // sola vez (la espera de las fuentes y su tope pueden llegar los dos).
   let mostrado = false;
+  let tope = 0;
   const mostrar = (): void => {
     if (mostrado) return;
     mostrado = true;
+    window.clearTimeout(tope);
     irAlAncla();
     raiz.dataset['modoListo'] = '';
+    delete raiz.dataset['fuentesEspera'];
   };
-  // Con un ancla, el cuerpo espera también a las fuentes (con tope): si no, su
-  // llegada recoloca lo que hay encima del ancla (lib/modos.ts, esperarFuentes).
-  const estadoFuentes = 'fonts' in document ? document.fonts.status : undefined;
-  if (esperarFuentes(location.hash, estadoFuentes)) {
-    const tope = window.setTimeout(mostrar, TOPE_FUENTES_ANCLA_MS);
-    void document.fonts.ready.then(() => {
-      window.clearTimeout(tope);
-      mostrar();
+  // Con un ancla, el cuerpo espera también a las fuentes: si no, su llegada
+  // recoloca lo que hay encima del ancla (lib/modos.ts, esperarFuentes). La marca
+  // pausa el respaldo CSS de 1,5 s (que contaba desde el estilo y podía mostrar
+  // el cuerpo antes que las fuentes): desde aquí decide la isla, con su tope
+  // contado desde la navegación.
+  if (esperarFuentes(location.hash, 'fonts' in document)) {
+    raiz.dataset['fuentesEspera'] = '';
+    tope = window.setTimeout(mostrar, msHastaTope(performance.now()));
+    // Dos fotogramas: el segundo llega tras un layout, cuando el navegador ya
+    // pidió todas las caras que usa el cuerpo; entonces se espera a cada una de
+    // las que siguen cargando y, por si alguna empezó tarde, `document.fonts.ready`.
+    // `ready` solo no basta: medido, a veces es aún la promesa resuelta de antes
+    // de que empezaran a cargar y el cuerpo se mostraba ~50 ms después (P9).
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        void Promise.allSettled(carasPendientes(document.fonts).map((cara) => cara.loaded))
+          .then(() => document.fonts.ready)
+          .then(mostrar, mostrar);
+      });
     });
   } else {
     mostrar();
