@@ -1,0 +1,897 @@
+---
+materia: estructura-de-datos
+unidad: '2.4'
+titulo: Árboles
+subtemas: ['2.4.1', '2.4.2', '2.4.3']
+revisado: 2026-12-13
+prerrequisitos: ['1.2', '1.3', '2.3']
+frase: 'Cada subárbol es otro árbol: en un ABB los menores van a la izquierda; el AVL rota para no torcerse y el B y el B+ guardan varias claves por nodo y crecen por la raíz.'
+idea:
+  - 'Idea central: un árbol guarda datos en nodos unidos de padre a hijos, sin ciclos. Cada hijo es la raíz de un subárbol, así que casi todo se programa con recursión y el caso base es NULL.'
+  - 'Cómo lo ejecuta la computadora: cada nodo vive en el heap, con su dato y dos punteros, izq y der. El árbol solo guarda la raíz; las operaciones bajan por los punteros, de la raíz hacia las hojas.'
+  - 'La regla del ABB: menores a la izquierda, mayores a la derecha. Cada comparación descarta un subárbol entero, como la binaria descarta media lista; si se tuerce, es una lista y se pierde la ventaja.'
+  - 'El AVL es un ABB que no se tuerce: si un nodo queda con fe ±2, rota. Los árboles B y B+ guardan varias claves por nodo, dividen al llenarse y crecen por la raíz: todas sus hojas quedan al mismo nivel.'
+  - 'Costo: buscar, insertar y eliminar miran un nodo por nivel, O(h). En un ABB, h va de log₂ n a n; en el AVL, el B y el B+, h es O(log n) siempre. Los recorridos visitan todos: O(n).'
+sinChips: 'Son cuatro árboles con costos distintos: el ABB es O(log n) si está equilibrado y O(n) si se tuerce; el AVL, el B y el B+ son O(log n) siempre. La tabla de 2.4.3 los compara con la misma entrada.'
+trampas:
+  - error: 'Llamar insertar(r->getIzq(), x); sin guardar lo que devuelve.'
+    explicacion: 'Síntoma: el nodo se crea, pero nadie lo apunta: el árbol no cambia y el nodo queda perdido en el heap. Corrección: r->setIzq(insertar(r->getIzq(), x));. El método devuelve la raíz del subárbol justamente para que el padre se enganche.'
+  - error: 'En la pública, escribir insertar(raiz, x); en vez de raiz = insertar(raiz, x);'
+    explicacion: 'Síntoma: con el árbol vacío, raiz sigue en NULL después de cada inserción: el árbol nunca tiene nodos. Corrección: guardar en raiz lo que devuelve la privada. En el AVL pasa lo mismo con una rotación en la raíz.'
+  - error: 'Al quitar un nodo con un solo hijo, hacer delete r; y después return r->getDer();'
+    explicacion: 'Síntoma: se lee un nodo ya liberado: comportamiento indefinido; a veces funciona y a veces no. Corrección: guardar primero el hijo en una variable, después delete r y devolver esa variable.'
+  - error: 'Con dos hijos, reemplazar por el menor del subárbol izquierdo.'
+    explicacion: 'Síntoma: el árbol deja de ser un ABB. Con el árbol de «Para eliminar» antes de quitar nada, borrar el 50 pondría el 20 en la raíz, con 30 y 40 a su izquierda, siendo mayores. Corrección: el sucesor, el menor del subárbol derecho (o el predecesor, el mayor del izquierdo).'
+  - error: 'Liberar en preorden: delete r; antes de liberar sus hijos.'
+    explicacion: 'Síntoma: después de delete r, r->getIzq() lee memoria liberada; si no falla, los hijos quedan perdidos. Corrección: postorden, primero los dos subárboles y al final el nodo.'
+  - error: 'Esperar que el inorden salga en el orden en que se insertaron las claves.'
+    explicacion: 'Síntoma: la traza a mano no coincide. En un ABB el inorden sale de menor a mayor, sin importar el orden de inserción: con 50 30 70 20 40 60 80 da 20 30 40 50 60 70 80.'
+  - error: 'En el AVL, tomar como z la raíz del árbol.'
+    explicacion: 'Síntoma: se rota donde no hay problema y el desequilibrio sigue. Corrección: z es el primer nodo con fe ±2 subiendo desde la hoja que cambió. Con 10 20 30 40 50 25, z es el 20, no la raíz.'
+  - error: 'En el AVL, hacer una rotación simple en un codo (casos LR y RL).'
+    explicacion: 'Síntoma: el codo cambia de lado y sigue en ±2. Con 30 10 20, rotar a la derecha sobre el 30 deja 10 arriba con fe −2. Corrección: si fe(y) tiene el signo contrario al de fe(z), primero se rota sobre y y después sobre z.'
+  - error: 'En una rotación, actualizar la altura de y antes que la de z.'
+    explicacion: 'Síntoma: la altura de y se calcula con la de z vieja y los fe siguientes salen mal. Corrección: después de rotar, z quedó abajo: primero actualizar(z) y después actualizar(y).'
+  - error: 'En el árbol B, dejar la clave del medio también en uno de los nodos al dividir.'
+    explicacion: 'Síntoma: la clave aparece dos veces, una arriba y otra abajo, y el nodo tiene una clave de más. En el árbol B cada clave está en un solo nodo: la del medio sube y sale. Solo en las hojas del B+ se copia.'
+  - error: 'Al eliminar en un árbol B, pasar la clave del hermano directo al nodo corto.'
+    explicacion: 'Síntoma: el separador del padre queda mayor que una clave de su derecha (o menor que una de su izquierda) y la búsqueda se pierde. Corrección: girar por el padre: el separador baja al nodo corto y la clave del hermano sube a su lugar.'
+  - error: 'En un B+, terminar la búsqueda al ver x en un nodo guía.'
+    explicacion: 'Síntoma: dice que está una clave ya eliminada. En «Con eliminaciones», el 6 se quita de su hoja pero queda como guía. Corrección: las guías solo orientan; la búsqueda baja siempre hasta una hoja y mira ahí.'
+papel:
+  - 'ABB: inserta una clave por vez y, al lado, escribe las comparaciones: «35 < 50 → izq, 35 > 30 → der». La forma del árbol depende del orden: no ordenes las claves antes.'
+  - 'Dos hijos: marca el sucesor con un paso a la derecha y después todo a la izquierda. Tacha su nodo, escribe su clave en el lugar del que eliminas y engancha su hijo derecho donde estaba.'
+  - 'AVL: después de cada inserción, escribe al lado de cada nodo del camino su altura y su fe, de abajo hacia arriba. El primero con ±2 es z: rodea z, y y x.'
+  - 'AVL: para rotar, dibuja z, y y x en línea y sus subárboles como triángulos. Ordena los tres nodos de menor a mayor: el del medio queda arriba y los triángulos se reparten en el mismo orden.'
+  - 'Árbol B: dibuja cada nodo como una caja con m − 1 casilleros. Si una clave no cabe, escríbela afuera, subraya la del medio y divide: la subrayada sube al padre.'
+  - 'Árbol B: al terminar cada operación revisa tres cosas: todas las hojas a la misma altura, las claves ordenadas y cada nodo entre el mínimo y m − 1 claves (la raíz puede tener menos).'
+  - 'Árbol B+: dibuja las hojas en una fila con flechas → entre ellas, y las guías con otro trazo. Al dividir una hoja, la primera clave de la derecha se escribe dos veces: arriba y en la hoja.'
+  - 'Recorridos: rodea el árbol con una línea por fuera, empezando a la izquierda de la raíz. Preorden: anota cada nodo al pasar por su izquierda; inorden, por debajo; postorden, por su derecha.'
+---
+
+## 2.4.1 Concepto de árbol
+
+En la 1.3 encadenaste nodos en fila: cada uno apuntaba al siguiente. Un árbol también es una
+estructura de nodos enlazados, pero cada nodo puede apuntar a **varios**, y así los datos quedan
+organizados por niveles, como un organigrama o las carpetas de una computadora.
+
+<Definicion termino="Árbol" esencial>
+  Un conjunto de nodos unidos por enlaces de padre a hijo, sin ciclos: un nodo especial, la raíz, no
+  tiene padre, y cada uno de los demás tiene exactamente un padre. Un árbol sin nodos es el árbol
+  vacío.
+</Definicion>
+
+### Las palabras del árbol
+
+<Esencial>
+
+**La frase:** la raíz arriba, las hojas abajo; cada hijo es la raíz de su propio subárbol.
+
+Los árboles se dibujan al revés que en la naturaleza: la raíz arriba y las ramas hacia abajo. Este
+es el árbol que deja el ejemplo «Equilibrado» del bloque vivo del ABB, con las claves 50 30 70 20 40
+60 80:
+
+</Esencial>
+
+<Figura pie="El árbol de 50 30 70 20 40 60 80 y sus palabras. La raíz está en el nivel 1." esencial>
+
+| Palabra               | Qué es                                            | En el ejemplo     |
+| --------------------- | ------------------------------------------------- | ----------------- |
+| Raíz                  | El único nodo sin padre                           | 50                |
+| Padre e hijo          | Un nodo y los que cuelgan directamente de él      | 30 es padre de 40 |
+| Hermanos              | Hijos del mismo padre                             | 60 y 80           |
+| Hoja                  | Un nodo sin hijos                                 | 20, 40, 60 y 80   |
+| Nodo interno          | Un nodo con al menos un hijo                      | 50, 30 y 70       |
+| Nivel (o profundidad) | Cuántos nodos hay de la raíz hasta él, contándolo | 40 está en el 3   |
+| Altura del árbol      | La cantidad de niveles                            | 3                 |
+| Subárbol              | Un nodo con todo lo que cuelga de él              | 30, 20 y 40       |
+| Grado de un nodo      | Cuántos hijos tiene                               | 30 tiene grado 2  |
+
+</Figura>
+
+<Esencial>
+
+La palabra más importante es <Clave significa="Un nodo junto con todos los que cuelgan de él: es un árbol completo, con su propia raíz.">subárbol</Clave>: el 30, con el 20 y el 40, es un árbol con todas las de la ley, con su
+raíz y sus hojas. Y el 20 solo también lo es. Por eso un árbol se define y se programa en
+términos de sí mismo: un árbol es o el vacío, o una raíz con sus subárboles.
+
+</Esencial>
+
+<Margen titulo="Nivel 0 o nivel 1">
+  Algunos libros cuentan la raíz como nivel 0 y dicen que una hoja sola tiene altura 0. Este
+  cuaderno, el bloque vivo y el C++ cuentan desde 1: la raíz está en el nivel 1, una hoja sola mide
+  1 y el árbol vacío, 0. En el examen, usa la convención de tu clase.
+</Margen>
+
+### El árbol binario y su nodo
+
+<Definicion termino="Árbol binario" esencial>
+  Un árbol en el que cada nodo tiene a lo sumo dos hijos, y se distingue cuál es el izquierdo y cuál
+  el derecho: un nodo con un solo hijo a la izquierda es distinto de uno con un solo hijo a la
+  derecha.
+</Definicion>
+
+<Esencial>
+
+El nodo de un árbol binario es el `Nodo` de la 1.3 con dos punteros en vez de uno: `NodoArbol`
+guarda un `dato` y los punteros `izq` y `der`. Un puntero en `NULL` significa «no hay hijo de ese
+lado»; una hoja tiene los dos en `NULL`. La clase del árbol solo guarda un puntero, `raiz`: desde
+ahí se llega a todos los nodos, que viven en el heap.
+
+</Esencial>
+
+Como cada hijo es la raíz de otro árbol, las operaciones se escriben con recursión (1.2). Mira la
+altura en el Estudio de `ABB.cpp`, más abajo, en 2.4.2:
+
+<Esencial>
+
+1. El caso base es el árbol vacío: `if (r == NULL) return 0;` ([líneas 104 y 105](#estudio-abb-cpp-l104)).
+2. Se pide la altura de cada subárbol, `a` y `b`: son árboles más chicos ([líneas 106 y 107](#estudio-abb-cpp-l106)).
+3. Se devuelve la mayor más 1, por el nivel del propio nodo ([línea 108](#estudio-abb-cpp-l108)).
+
+</Esencial>
+
+Contar nodos y contar hojas siguen el mismo molde: el vacío da 0, y el resto se arma con lo que
+devuelven los dos subárboles. Esa es la forma de pensar todo el tema: **resuelve el nodo y confía
+en que la llamada resuelve cada subárbol**.
+
+<Critico>
+
+Toda función recursiva sobre un árbol empieza preguntando **`if (r == NULL)`**: sin ese caso base,
+al llegar a un hijo que no existe se lee `r->getIzq()` desde `NULL` y el programa se rompe.
+
+</Critico>
+
+### Cuántos nodos caben
+
+<Esencial>
+
+En un árbol binario, el nivel 1 tiene a lo sumo 1 nodo, el 2 a lo sumo 2, el 3 a lo sumo 4: cada
+nivel puede tener el doble que el anterior. Un árbol de altura h tiene, como mucho, 2ʰ − 1 nodos:
+con altura 3, 7 nodos, como el ejemplo.
+
+Al revés, con n nodos la altura es **por lo menos** ⌈log₂(n + 1)⌉ (el logaritmo redondeado hacia
+arriba): 12 nodos necesitan 4 niveles. Y es **a lo sumo n**, si cada nodo tiene un solo hijo: una
+fila de nodos, como una lista. Toda la unidad gira alrededor de esta diferencia, porque buscar
+cuesta un nodo por nivel.
+
+</Esencial>
+
+## 2.4.2 Clasificación de árboles
+
+<Esencial>
+
+Un árbol binario cualquiera no dice dónde está cada dato: para buscar, habría que recorrerlo
+entero. Los árboles de esta unidad agregan una **regla** que lo evita, y cada uno existe porque el
+anterior tiene un problema:
+
+</Esencial>
+
+<Figura pie="Los cuatro árboles de la unidad: cada uno agrega una regla para resolver el problema del anterior." esencial>
+
+| Árbol         | Hijos por nodo | Su regla                                                     | Problema que resuelve                       |
+| ------------- | -------------- | ------------------------------------------------------------ | ------------------------------------------- |
+| ABB           | 0 a 2          | Menores a la izquierda, mayores a la derecha                 | Buscar sin recorrer todo                    |
+| AVL           | 0 a 2          | La del ABB, y en cada nodo las alturas difieren en 1 o menos | Que el ABB se tuerza y se vuelva lista      |
+| B de orden m  | Hasta m        | Varias claves ordenadas por nodo, hojas al mismo nivel       | Pocos niveles, con nodos grandes            |
+| B+ de orden m | Hasta m        | La del B, con los datos solo en hojas enlazadas              | Además, recorrer en orden sin subir y bajar |
+
+</Figura>
+
+<Margen titulo="Por su forma">
+  Un árbol binario es **lleno** si todos sus niveles están completos (2ʰ − 1 nodos), **completo** si
+  lo están todos menos quizás el último, que se llena de izquierda a derecha, y **degenerado** si
+  cada nodo tiene a lo sumo un hijo: es una lista con otro nombre.
+</Margen>
+
+### Árbol binario de búsqueda (ABB)
+
+<Esencial>
+
+**La frase:** menores a la izquierda, mayores a la derecha; cada comparación elige un lado y
+descarta el otro.
+
+</Esencial>
+
+<Definicion termino="Árbol binario de búsqueda (ABB)" esencial>
+  Un árbol binario en el que, para cada nodo, todas las claves de su subárbol izquierdo son menores
+  que la suya y todas las de su subárbol derecho son mayores. En este cuaderno no hay claves
+  repetidas: insertar una que ya está no hace nada.
+</Definicion>
+
+<Esencial>
+
+La regla vale para **todo el subárbol**, no solo para los hijos directos: en el ejemplo, el 40 está
+a la izquierda del 50 porque es menor que 50, y a la derecha del 30 porque es mayor que 30.
+
+**Por qué buscar es rápido.** Para buscar el 60, se compara con la raíz: 60 > 50. Por la regla,
+todo lo que está a la izquierda del 50 es menor que 50, así que el 60 no puede estar ahí: se
+descarta ese subárbol entero sin mirarlo. Se baja a la derecha y se repite con el 70: 60 < 70, a la
+izquierda, y ahí está. Es la binaria de la 2.3, pero con punteros en vez de posiciones: **un nodo
+por nivel**.
+
+**Insertar es buscar el hueco.** Se baja comparando igual que al buscar. Cuando se llega a un
+puntero en `NULL`, ese es el único lugar donde la clave respeta la regla con todos sus antecesores:
+ahí se crea el nodo, siempre como hoja. Ningún nodo existente se mueve.
+
+</Esencial>
+
+El bloque vivo arranca con «Equilibrado»: 50 30 70 20 40 60 80 insertados uno por uno. Mira el
+camino de comparaciones de cada inserción. Después prueba «Torcido», 10 20 30 40 50 en orden: cada
+clave es mayor que todas las anteriores y siempre va a la derecha. Debajo del mensaje se ve la
+línea de `ABB.cpp` que corre en cada paso.
+
+<ArbolBinario titulo="ABB: buscar, insertar y eliminar" tipo="abb" esencial />
+
+<Esencial>
+
+Las mismas claves en otro orden dan otro árbol. «Equilibrado» tiene 3 niveles para 7 claves, lo
+mínimo posible. «Torcido» tiene 5 niveles para 5 claves: es **degenerado**, una lista, y buscar el
+50 mira los 5 nodos. El ABB no controla su forma: la decide el orden de llegada.
+
+</Esencial>
+
+### La receta: buscar e insertar
+
+<Esencial>
+
+Buscar, en el Estudio de abajo:
+
+1. El encabezado privado, con la raíz del subárbol: `bool ABB::buscar(NodoArbol* r, int x) const` ([líneas 25 y 33](#estudio-abb-cpp-l25)).
+2. Caso base, el hueco: `if (r == NULL) return false;` ([líneas 26 y 27](#estudio-abb-cpp-l26)).
+3. Caso base, lo encontró: si `x == r->getDato()`, `return true;` ([líneas 28 y 29](#estudio-abb-cpp-l28)).
+4. Si es menor, `return buscar(r->getIzq(), x);` ([líneas 30 y 31](#estudio-abb-cpp-l30)); si no, por la derecha ([línea 32](#estudio-abb-cpp-l32)).
+
+Insertar:
+
+1. El encabezado devuelve la raíz del subárbol: `NodoArbol* ABB::insertar(NodoArbol* r, int x)` ([líneas 15 y 23](#estudio-abb-cpp-l15)).
+2. El hueco: `if (r == NULL) return new NodoArbol(x);` ([líneas 16 y 17](#estudio-abb-cpp-l16)).
+3. Si es menor, `r->setIzq(insertar(r->getIzq(), x));` ([líneas 18 y 19](#estudio-abb-cpp-l18)); si es mayor, lo mismo con `der` ([líneas 20 y 21](#estudio-abb-cpp-l20)).
+4. `return r;`: el subárbol sigue empezando en el mismo nodo ([línea 22](#estudio-abb-cpp-l22)).
+5. La pública empieza en la raíz y la guarda: `raiz = insertar(raiz, x);` ([líneas 143 a 145](#estudio-abb-cpp-l143)).
+
+</Esencial>
+
+El Estudio trae `ABB.cpp` entero. Toca una línea para ver qué hace y, en «Más teoría», el porqué.
+En 2.4.3 vuelves aquí, a eliminar y a los recorridos.
+
+<Estudio estudio="abb-cpp" esencial />
+
+### AVL: el árbol que no se tuerce
+
+<Esencial>
+
+**La frase:** si un nodo queda con fe ±2, rota: simple si z, y, x van en línea recta; doble si
+hacen un codo.
+
+Un AVL es un ABB que, después de cada inserción o eliminación, revisa su forma y la corrige. Para
+eso cada nodo guarda su altura, y con ella se calcula su factor de equilibrio.
+
+</Esencial>
+
+<Definicion termino="Factor de equilibrio (fe)" esencial>
+  fe(n) = altura del subárbol izquierdo − altura del subárbol derecho. Un subárbol vacío mide 0. En
+  un AVL todos los nodos tienen fe −1, 0 o +1; con +2 el nodo pesa demasiado a la izquierda, y con
+  −2, a la derecha.
+</Definicion>
+
+<Esencial>
+
+**Por qué alcanza con eso.** Si en todos los nodos las dos ramas difieren en un nivel o menos, el
+árbol no puede torcerse: su altura queda en O(log n). En «Torcido», la raíz 10 tiene fe 0 − 4 =
+−4; un AVL nunca deja que pase de −1.
+
+Cuando una inserción deja un nodo en ±2, se nombran tres nodos:
+
+- **z**: el primer nodo con fe ±2, **subiendo desde la hoja que cambió** (no necesariamente la
+  raíz).
+- **y**: el hijo de z del lado más alto, el que tiene la culpa.
+- **x**: el hijo de y del lado más alto (si empatan, el del mismo lado que y).
+
+</Esencial>
+
+<Esencial>
+
+Mirando de z a y y de y a x, cada paso va a la izquierda (L) o a la derecha (R). Hay cuatro casos:
+
+</Esencial>
+
+<Figura pie="Los cuatro casos del AVL con tres claves, como los ejemplos del bloque vivo. LL y RR van en línea recta; LR y RL hacen un codo. Los cuatro terminan con 20 arriba, 10 a la izquierda y 30 a la derecha." esencial>
+
+| Caso | Inserta  | z, y, x    | fe(z), fe(y) | Rotaciones                         |
+| ---- | -------- | ---------- | ------------ | ---------------------------------- |
+| LL   | 30 20 10 | 30, 20, 10 | +2, +1       | Derecha sobre z                    |
+| RR   | 10 20 30 | 10, 20, 30 | −2, −1       | Izquierda sobre z                  |
+| LR   | 30 10 20 | 30, 10, 20 | +2, −1       | Izquierda sobre y, derecha sobre z |
+| RL   | 10 30 20 | 10, 30, 20 | −2, +1       | Derecha sobre y, izquierda sobre z |
+
+</Figura>
+
+<Esencial>
+
+**Por qué la rotación simple arregla la línea recta (LL).** z = 30 tiene a la izquierda a y = 20,
+que tiene a la izquierda a x = 10: la rama izquierda mide 2 y la derecha, 0. Rotar a la derecha
+sobre z **sube a y** a su lugar y **baja a z** a la derecha de y. Ahora y tiene un nivel a cada
+lado: fe 0. El orden se conserva, porque y < z antes y después: z sigue a la derecha de y.
+
+Si y tenía un hijo derecho (llámalo T2), ese subárbol cambia de padre: pasa a ser el hijo izquierdo
+de z. **Por qué ahí:** sus claves son mayores que y (estaban a su derecha) y menores que z (estaban
+a su izquierda); después de rotar, el único lugar que respeta los dos órdenes es a la izquierda de z.
+
+**Por qué el codo necesita dos.** En LR, x está **entre** y y z: y < x < z. Una rotación a la
+derecha sobre z dejaría a y arriba con z a su derecha, y x colgando de z: otra vez un codo, ahora
+hacia el otro lado, y fe −2. Por eso primero se **endereza**: una rotación a la izquierda sobre y
+sube a x y deja los tres en línea recta, el caso LL. La segunda rotación, sobre z, sube a x arriba
+de todo: el del medio de los tres queda arriba, con el menor a la izquierda y el mayor a la derecha.
+
+</Esencial>
+
+El bloque vivo del AVL arranca con los cuatro casos. En cada rotación se ven z, y y x, el fe con
+sus alturas y, discontinuos, los enlaces que la rotación acaba de crear. «Ejemplo de clase»
+inserta 10 20 30 40 50 25 5:
+
+<ArbolBinario titulo="AVL: rotar para equilibrar" tipo="avl" esencial />
+
+<Figura pie="«Ejemplo de clase» del AVL: cada inserción y su rotación, con los valores del bloque vivo. Un árbol se escribe raíz(izquierdo, derecho), y – es un hijo vacío." esencial>
+
+| Inserta | Rota                       | Queda                           |
+| ------- | -------------------------- | ------------------------------- |
+| 10      | No                         | 10                              |
+| 20      | No                         | 10(–, 20)                       |
+| 30      | RR: z = 10, y = 20, x = 30 | 20(10, 30)                      |
+| 40      | No                         | 20(10, 30(–, 40))               |
+| 50      | RR: z = 30, y = 40, x = 50 | 20(10, 40(30, 50))              |
+| 25      | RL: z = 20, y = 40, x = 30 | 30(20(10, 25), 40(–, 50))       |
+| 5       | No                         | 30(20(10(5, –), 25), 40(–, 50)) |
+
+</Figura>
+
+<Esencial>
+
+Mira el 25: baja por el 20, el 40 y el 30, y entra como hijo izquierdo del 30.
+Subiendo, el 30 y el 40 quedan con fe +1 y el 20 con fe(20) = 1 − 3 = −2: es z. Su lado alto es el
+derecho, y = 40, y el lado alto de y es el izquierdo, x = 30: derecha y después izquierda, un codo
+RL. Tras las dos rotaciones, el 30 queda arriba con el 20 y el 40 a los lados, y el 25, que era su
+hijo izquierdo, pasa a ser el hijo derecho del 20.
+
+**Por qué basta una rotación al insertar.** Después de la rotación, el subárbol de z vuelve a
+tener la altura que tenía **antes** de insertar. Para los nodos de más arriba no cambió nada:
+ninguno puede quedar desequilibrado.
+
+</Esencial>
+
+### La receta: balancear
+
+<Esencial>
+
+1. `alt` lee la altura guardada (0 si es `NULL`) y `fe` resta izquierda menos derecha ([líneas 15 a 17](#estudio-avl-cpp-l15) y [líneas 19 a 21](#estudio-avl-cpp-l19)).
+2. `actualizar(n)`: la mayor altura de los dos hijos, más 1 ([líneas 23 y 27](#estudio-avl-cpp-l23)).
+3. La rotación a la derecha recibe z y devuelve la nueva raíz del subárbol ([líneas 29 y 36](#estudio-avl-cpp-l29)): `y = z->getIzq()` ([línea 30](#estudio-avl-cpp-l30)), el subárbol derecho de y pasa a la izquierda de z ([línea 31](#estudio-avl-cpp-l31)) y z baja a la derecha de y ([línea 32](#estudio-avl-cpp-l32)).
+4. Las alturas, primero la de z, que quedó abajo, y después la de y ([líneas 33 y 34](#estudio-avl-cpp-l33)); y `return y;` ([línea 35](#estudio-avl-cpp-l35)).
+5. La rotación a la izquierda es el espejo, cambiando `izq` por `der` ([líneas 38 y 45](#estudio-avl-cpp-l38)).
+6. `balancear(n)`: actualiza la altura y calcula el fe ([líneas 48 y 49](#estudio-avl-cpp-l48)).
+7. Si `f > 1` pesa a la izquierda ([línea 50](#estudio-avl-cpp-l50)): si además `fe(n->getIzq()) < 0`, es el codo LR y primero rota y a la izquierda ([líneas 51 y 52](#estudio-avl-cpp-l51)); en los dos casos termina con `return rotarDerecha(n);` ([línea 53](#estudio-avl-cpp-l53)).
+8. Si `f < -1`, el espejo ([líneas 55 a 58](#estudio-avl-cpp-l55)); si no, `return n;` ([línea 60](#estudio-avl-cpp-l60)).
+9. `insertar` es el del ABB con una sola diferencia: termina con `return balancear(r);` ([línea 72](#estudio-avl-cpp-l72)). La pública guarda la raíz, que una rotación puede cambiar ([líneas 169 a 171](#estudio-avl-cpp-l169)).
+
+</Esencial>
+
+El Estudio trae `AVL.cpp` entero. `NodoAVL` es `NodoArbol` con un atributo más, `altura`.
+
+<Estudio estudio="avl-cpp" esencial />
+
+<Critico>
+
+En el codo, **una rotación simple no alcanza**: el codo solo cambia de lado. Se reconoce porque
+fe(y) tiene el **signo contrario** al de fe(z). Y después de rotar, las alturas se actualizan
+**de abajo hacia arriba**: primero z y después y.
+
+</Critico>
+
+### Árbol B: varias claves por nodo
+
+<Esencial>
+
+**La frase:** cada nodo guarda hasta m − 1 claves; al desbordarse, se divide y la clave del medio
+sube al padre.
+
+Un ABB de un millón de claves tiene, como mínimo, 20 niveles. Si cada nodo está en un disco y leer
+uno cuesta lo mismo que leer muchas claves juntas, conviene que cada nodo guarde **varias claves** y
+tenga **varios hijos**: así el árbol es bajo y ancho, y se leen pocos nodos.
+
+</Esencial>
+
+<Definicion termino="Árbol B de orden m" esencial>
+  Un árbol de búsqueda en el que cada nodo guarda sus claves ordenadas, a lo sumo m − 1, y un nodo
+  interno con k claves tiene k + 1 hijos. Todos los nodos, salvo la raíz, tienen al menos ⌈m/2⌉ − 1
+  claves, y todas las hojas están en el mismo nivel.
+</Definicion>
+
+<Esencial>
+
+Las claves de un nodo son **separadores**: con [10, 20], el primer hijo tiene las menores que 10;
+el segundo, las que están entre 10 y 20; y el tercero, las mayores que 20. Buscar es como en el
+ABB, pero en cada nodo se elige entre varios caminos.
+
+Con m = 3, cada nodo que no es la raíz tiene 1 o 2 claves (y, si no es hoja, 2 o 3 hijos); con
+m = 4, de 1 a 3 claves. La raíz es la
+única que puede tener menos que el mínimo.
+
+**Insertar siempre en una hoja.** Se baja como al buscar y la clave entra ordenada en la hoja. Si
+la hoja queda con m claves, se **desborda**: no cabe, y se divide en dos nodos.
+
+**Por qué sube la clave del medio.** Las menores que ella quedan en un nodo y las mayores en otro.
+Ella sube al padre como separador de esos dos nodos: es mayor que todo el izquierdo y menor que todo
+el derecho, justo lo que pide un separador. Y como es la del medio, los dos nodos que quedan tienen
+al menos el mínimo. Con m = 4 hay dos «del medio»: el cuaderno sube la de centro-derecha.
+
+**Por qué crece por arriba.** Si el padre también se desborda, se divide igual, y así hacia
+arriba. Si se divide la raíz, se crea una raíz nueva con la clave que subió. El árbol B nunca
+agrega un nivel abajo, solo arriba: por eso **todas las hojas quedan siempre al mismo nivel**, sin
+rotar nada.
+
+</Esencial>
+
+El bloque vivo del árbol B dibuja cada nodo como una caja con sus claves. «Ejemplo de clase»
+inserta 10 20 5 6 12 30 7 17 3 25 con m = 3 (a lo sumo 2 claves por nodo). Mira el 7: entra en la
+hoja [5, 6], que se desborda; sube el 6, y entonces se desborda el padre. «Crecer: 1…8» muestra
+cómo el árbol gana niveles solo por la raíz.
+
+<ArbolMultivia titulo="Árbol B: dividir y fusionar" tipo="b" esencial />
+
+<Figura pie="«Ejemplo de clase» del árbol B con m = 3, con los valores del bloque vivo. Cada nivel va separado por una barra, de izquierda a derecha." esencial>
+
+| Inserta | Qué pasa                                    | Queda                                       |
+| ------- | ------------------------------------------- | ------------------------------------------- |
+| 10      | Cabe                                        | [10]                                        |
+| 20      | Cabe                                        | [10 20]                                     |
+| 5       | Se divide la raíz; sube 10                  | [10] / [5] [20]                             |
+| 6       | Cabe                                        | [10] / [5 6] [20]                           |
+| 12      | Cabe                                        | [10] / [5 6] [12 20]                        |
+| 30      | Se divide una hoja; sube 20                 | [10 20] / [5 6] [12] [30]                   |
+| 7       | Se dividen una hoja y la raíz; suben 6 y 10 | [10] / [6] [20] / [5] [7] [12] [30]         |
+| 17      | Cabe                                        | [10] / [6] [20] / [5] [7] [12 17] [30]      |
+| 3       | Cabe                                        | [10] / [6] [20] / [3 5] [7] [12 17] [30]    |
+| 25      | Cabe                                        | [10] / [6] [20] / [3 5] [7] [12 17] [25 30] |
+
+</Figura>
+
+### La receta: insertar en el árbol B
+
+<Esencial>
+
+1. La privada recibe el nodo y avisa con `true` si se dividió; la clave que sube y el nodo nuevo salen por referencia ([líneas 16 y 62](#estudio-arbol-b-cpp-l16)).
+2. Busca el hueco `i` de `x` en el nodo ([líneas 17 a 19](#estudio-arbol-b-cpp-l17)); si ya está, no se repite ([líneas 20 y 21](#estudio-arbol-b-cpp-l20)).
+3. En una hoja, corre las mayores y pone `x` en su lugar ([líneas 23 a 27](#estudio-arbol-b-cpp-l23)).
+4. En un nodo interno, baja por el hijo `i`; si ese hijo se dividió, abre lugar y recibe la clave que subió y el nodo nuevo ([líneas 28 a 38](#estudio-arbol-b-cpp-l28)).
+5. Si el nodo tiene menos de m claves, cabe: `return false;` ([líneas 42 y 43](#estudio-arbol-b-cpp-l42)).
+6. Si no, se divide: `medio = m / 2` ([línea 47](#estudio-arbol-b-cpp-l47)), las mayores (y sus hijos) se mudan a un nodo nuevo ([líneas 48 a 57](#estudio-arbol-b-cpp-l48)), la del medio sale por `subida` ([línea 58](#estudio-arbol-b-cpp-l58)) y el nodo se queda con las menores ([línea 59](#estudio-arbol-b-cpp-l59)).
+7. La pública: si la raíz se dividió, crea una raíz nueva con la clave que subió ([líneas 191 y 202](#estudio-arbol-b-cpp-l191)).
+
+</Esencial>
+
+El Estudio trae `ArbolB.cpp` entero, también la eliminación, que vuelve en 2.4.3. `NodoB` guarda
+`n`, la cantidad de claves, y dos arreglos: `claves` e `hijos`, con un lugar de sobra para el
+momento del desborde.
+
+<Estudio estudio="arbol-b-cpp" esencial />
+
+### Árbol B+: los datos en las hojas
+
+<Esencial>
+
+**La frase:** en el B+ todos los datos están en las hojas, enlazadas en orden; arriba solo hay
+copias que orientan.
+
+</Esencial>
+
+<Definicion termino="Árbol B+" esencial>
+  Una variante del árbol B en la que todas las claves están en las hojas, enlazadas de izquierda a
+  derecha. Los nodos internos, llamados nodos guía, solo tienen copias de algunas claves para
+  orientar la búsqueda.
+</Definicion>
+
+<Esencial>
+
+**Por qué se copia en la hoja.** Cuando se divide una **hoja**, la primera clave de la mitad
+derecha se **copia** al padre como guía y **también se queda en la hoja**. Tiene que quedarse:
+en un B+ los datos viven solo en las hojas, y si saliera, se perdería. Arriba queda una copia que
+dice «desde aquí, a la derecha».
+
+**Por qué sube en un nodo guía.** Cuando se divide un **nodo guía**, la clave del medio **sube** y
+no se repite, como en el árbol B: abajo solo había una copia que orientaba, y para separar los dos
+nodos nuevos basta con una.
+
+**Las hojas enlazadas.** Cada hoja apunta a la siguiente. Para listar todas las claves en orden,
+basta llegar a la primera hoja y seguir los enlaces, sin subir y bajar por el árbol. Por eso las
+bases de datos usan B+ para pedir rangos («todas las claves entre 10 y 20»).
+
+**Buscar siempre termina en una hoja.** En un nodo guía, si x es **mayor o igual** que una guía, va
+a su derecha (la copia de una clave está en la hoja de la derecha). Aunque x aparezca como guía, se
+baja hasta la hoja y se mira ahí.
+
+</Esencial>
+
+En el bloque vivo del B+, «Ejemplo de clase» inserta las mismas claves que el árbol B. Al insertar
+el 5, la raíz [10, 20] se divide en [5] y [10, 20], y el 10 se copia arriba: queda dos veces.
+Compara el resultado con el del árbol B: el B+ tiene más nodos, porque las guías repiten claves.
+
+<ArbolMultivia titulo="Árbol B+: los datos en las hojas" tipo="bmas" esencial />
+
+<Figura pie="«Ejemplo de clase» con m = 3 en los dos árboles, con los valores de los bloques vivos. Cada nivel va separado por una barra." esencial>
+
+| Árbol | Queda                                                         | Niveles | Nodos |
+| ----- | ------------------------------------------------------------- | ------- | ----- |
+| B     | [10] / [6] [20] / [3 5] [7] [12 17] [25 30]                   | 3       | 7     |
+| B+    | [12] / [6 10] [20 25] / [3 5] [6 7] [10] [12 17] [20] [25 30] | 3       | 9     |
+
+</Figura>
+
+<Esencial>
+
+En el B+, las seis hojas tienen las 10 claves, una vez cada una; el 6, el 10, el 12, el 20 y el 25
+aparecen además arriba, como guías. Recorrer las hojas por sus enlaces da 3 5 6 7 10 12 17 20 25
+30: todas, en orden.
+
+</Esencial>
+
+<Critico>
+
+Al dividir, en el **árbol B** la clave del medio **sube y sale** del nodo: cada clave está en un
+solo lugar. En las **hojas del B+** la primera de la derecha **se copia** y se queda abajo: los
+datos no pueden salir de las hojas.
+
+</Critico>
+
+El ejercicio en C++ es el árbol B; el B+ se estudia con el bloque vivo y en el papel.
+
+## 2.4.3 Operaciones básicas
+
+<Esencial>
+
+La creación y la inserción ya están en 2.4.2: el constructor deja el árbol vacío (`raiz` en
+`NULL`; en el árbol B, una hoja sin claves) y cada tipo inserta con su regla. Aquí está lo que
+falta: **eliminar**, que es donde cada árbol tiene que reparar su regla; **recorrer**, y **cuánto
+cuesta** cada cosa.
+
+</Esencial>
+
+### Eliminar en un ABB: tres casos
+
+<Esencial>
+
+**La frase:** hoja, se quita; un hijo, sube el hijo; dos hijos, se copia el sucesor inorden y se
+quita el sucesor.
+
+Primero se busca el nodo, bajando como siempre. Lo que se hace al encontrarlo depende de cuántos
+hijos tiene:
+
+1. **Hoja (caso 1):** se libera y su padre pasa a apuntar a `NULL`. Ningún otro nodo se mueve.
+2. **Un hijo (caso 2):** el hijo sube a su lugar, con todo su subárbol. **Por qué no se rompe el
+   orden:** ese subárbol ya estaba del mismo lado que el nodo eliminado respecto de todos los de
+   arriba, así que sigue cumpliendo la regla con ellos.
+3. **Dos hijos (caso 3):** no se puede quitar el nodo: quedarían dos subárboles sueltos y el padre
+   tiene un solo puntero para ellos. Se deja el nodo donde está y se le cambia el dato.
+
+</Esencial>
+
+<Definicion termino="Sucesor inorden" esencial>
+  El nodo con la menor clave del subárbol derecho: un paso a la derecha y después siempre a la
+  izquierda, hasta un nodo sin hijo izquierdo. Es el que viene justo después en el inorden.
+</Definicion>
+
+<Esencial>
+
+**Por qué el sucesor conserva el orden.** El sucesor está en el subárbol derecho, así que es
+**mayor que todo el subárbol izquierdo**. Y es el mínimo del subárbol derecho, así que es **menor
+que todo lo demás del derecho**. Puesto en el lugar del nodo eliminado, cumple la regla con los dos
+lados. Ningún otro nodo tiene esa propiedad, salvo el **predecesor** (el mayor del izquierdo), que
+también serviría; este cuaderno usa el sucesor.
+
+**Por qué después es fácil.** Copiado el dato, el nodo original del sucesor queda repetido y hay
+que quitarlo del subárbol derecho. Como es el mínimo, no tiene hijo izquierdo: quitarlo es el caso
+1 o el 2, nunca otra vez el 3.
+
+</Esencial>
+
+En el bloque vivo del ABB, de 2.4.2, elige «Para eliminar»: inserta 50 30 70 20 40 60 80 35 65 y
+elimina el 20, el 40 y el 50, un caso cada uno.
+
+<Figura pie="«Para eliminar» en el ABB: los tres casos, con los valores del bloque vivo. Un árbol se escribe raíz(izquierdo, derecho), y – es un hijo vacío." esencial>
+
+| Elimina | Caso                              | Queda                                    |
+| ------- | --------------------------------- | ---------------------------------------- |
+| —       | Antes de eliminar                 | 50(30(20, 40(35, –)), 70(60(–, 65), 80)) |
+| 20      | 1, hoja: se quita                 | 50(30(–, 40(35, –)), 70(60(–, 65), 80))  |
+| 40      | 2, un hijo: sube el 35            | 50(30(–, 35), 70(60(–, 65), 80))         |
+| 50      | 3, dos hijos: el sucesor es el 60 | 60(30(–, 35), 70(65, 80))                |
+
+</Figura>
+
+<Esencial>
+
+En el caso 3, el sucesor del 50 se encuentra con un paso a la derecha, al 70, y después a la
+izquierda, al 60, que no tiene hijo izquierdo. Su dato se copia sobre el 50 y su nodo original,
+que tiene solo hijo derecho, se quita como caso 2: el 65 sube a su lugar.
+
+</Esencial>
+
+### La receta: eliminar en el ABB
+
+<Esencial>
+
+1. El encabezado devuelve la raíz del subárbol, como insertar ([líneas 41 y 68](#estudio-abb-cpp-l41)).
+2. Si `r == NULL`, no está: `return NULL;` ([líneas 42 y 43](#estudio-abb-cpp-l42)).
+3. Si es menor o mayor, elimina en ese lado y engancha lo que devuelve ([líneas 44 a 47](#estudio-abb-cpp-l44)).
+4. Si no, es igual: este es el nodo ([línea 48](#estudio-abb-cpp-l48)).
+5. Casos 1 y 2: sin hijo izquierdo, guarda el derecho, libera y lo devuelve; sin derecho, lo mismo con el izquierdo ([líneas 51 a 60](#estudio-abb-cpp-l51)).
+6. Caso 3: busca el sucesor con `minimo(r->getDer())` ([línea 63](#estudio-abb-cpp-l63)), copia su dato ([línea 64](#estudio-abb-cpp-l64)) y quita su nodo original del subárbol derecho ([línea 65](#estudio-abb-cpp-l65)).
+7. `return r;` ([líneas 66 y 67](#estudio-abb-cpp-l66)), y la pública guarda la raíz, que cambia si se elimina la raíz ([líneas 151 a 153](#estudio-abb-cpp-l151)).
+
+</Esencial>
+
+<Critico>
+
+Con **dos hijos** no se libera el nodo: se le **copia el dato del sucesor** (el menor del subárbol
+derecho) y se quita el sucesor de ahí. Y en los casos 1 y 2 se **guarda el hijo antes** del
+`delete`: después, el nodo ya no se puede leer.
+
+</Critico>
+
+### Eliminar en un AVL: revisar hasta la raíz
+
+<Esencial>
+
+Se elimina como en el ABB, con los mismos tres casos, y al volver de la recursión se llama a
+`balancear` en cada nodo del camino, igual que al insertar. Las rotaciones y los cuatro casos son
+los mismos, con una diferencia en cada punta:
+
+- **y puede tener fe 0.** Al eliminar, el lado alto puede tener sus dos ramas iguales. Entonces no
+  hay codo y basta una rotación simple: el código solo hace la doble si fe(y) tiene el signo
+  **contrario**, `< 0` o `> 0`, nunca con 0.
+- **Puede hacer falta rotar más de una vez.** Al insertar, la rotación devolvía el subárbol a su
+  altura de antes. Al eliminar, la rama ya era más corta, y la rotación puede dejar el subárbol
+  **un nivel más bajo**: eso puede desequilibrar a un nodo de más arriba. Por eso la revisión sigue
+  hasta la raíz.
+
+</Esencial>
+
+En el bloque vivo del AVL, «Eliminar con rotación» inserta 30 20 40 10 y elimina el 40: el 30 queda
+con fe(30) = 2 − 0 = +2, su lado alto es el 20, con fe +1, y se rota a la derecha (LL). Queda
+20(10, 30).
+
+<Margen titulo="Dos rotaciones al eliminar">
+  Con 64 40 88 24 56 80 96 16 32 48 72 8 (insertadas en ese orden, sin que el AVL rote), eliminar el
+  88 desequilibra primero al 96 y, después de rotarlo, a la raíz 64: dos rotaciones LL en la misma
+  eliminación. Pruébalo en «Tus datos» del bloque vivo.
+</Margen>
+
+<Esencial>
+
+En el código, `eliminar` es el del ABB y termina con `return balancear(r);` ([líneas 91 y 116](#estudio-avl-cpp-l91)), y la pública guarda la raíz nueva ([líneas 177 a 179](#estudio-avl-cpp-l177)).
+
+</Esencial>
+
+### Eliminar en el árbol B: préstamo o fusión
+
+<Esencial>
+
+**La frase:** si a un nodo le faltan claves, primero pide prestado a un hermano girando por el
+padre; si ningún hermano puede, se fusiona con uno y el separador baja.
+
+Quitar la clave tiene dos partes, como en el ABB. Si está en una **hoja**, se quita sin más. Si está
+en un **nodo interno**, se reemplaza por su **sucesor**, la menor clave del subárbol derecho, que
+siempre está en una hoja, y se quita de ahí. **Por qué:** quitar un separador dejaría dos hijos con
+uno solo que los separe; el sucesor separa igual de bien, por la misma razón que en el ABB.
+
+</Esencial>
+
+<Esencial>
+
+Al quitar, la hoja puede quedar por debajo del mínimo, ⌈m/2⌉ − 1 claves: eso es un <Clave significa="Un nodo que, al eliminar, queda con menos claves que el mínimo ⌈m/2⌉ − 1 (la raíz no cuenta).">subdesborde</Clave>. Hay dos arreglos, y se prueban en este orden:
+
+1. **Préstamo.** Si un hermano vecino tiene **claves de sobra** (más que el mínimo), presta una.
+   **Por qué gira por el padre:** pasar la clave directo rompería el orden, porque el separador del
+   padre quedaría mal parado entre los dos. Entonces el **separador baja** al nodo corto (es mayor
+   que todo el hermano izquierdo y menor que todo el nodo) y la **mayor del hermano sube** a su
+   lugar. Con el hermano derecho es el espejo: baja el separador y sube la menor del hermano.
+2. **Fusión.** Si ningún hermano tiene de sobra, el nodo corto, el **separador del padre** y un
+   hermano se juntan en un solo nodo. **Por qué el separador baja:** el padre pierde un hijo, y con
+   un hijo menos necesita una clave menos. **Por qué cabe:** los dos nodos tienen el mínimo o menos,
+   y juntos, más el separador, no pasan de m − 1 claves.
+
+**Por qué primero el préstamo.** El préstamo no cambia la forma del árbol: mueve dos claves y
+termina. La fusión quita un nodo y le saca una clave al padre, que puede quedar él en subdesborde:
+el problema sube un nivel y se repite. Si la raíz se queda sin claves, su único hijo pasa a ser la
+raíz y el árbol **baja un nivel por arriba**, todas las hojas juntas.
+
+</Esencial>
+
+En el bloque vivo del árbol B, elige «Con eliminaciones»: construye el «Ejemplo de clase» y elimina
+el 25, el 6, el 10 y el 3.
+
+<Figura pie="«Con eliminaciones» en el árbol B con m = 3 (mínimo 1 clave), con los valores del bloque vivo. Cada nivel va separado por una barra." esencial>
+
+| Elimina | Qué pasa                                                                                                                                 | Queda                                       |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| —       | Antes de eliminar                                                                                                                        | [10] / [6] [20] / [3 5] [7] [12 17] [25 30] |
+| 25      | De una hoja, que conserva una clave                                                                                                      | [10] / [6] [20] / [3 5] [7] [12 17] [30]    |
+| 6       | Interno: lo reemplaza el 7; la hoja queda vacía y el hermano izquierdo presta: baja el 7, sube el 5                                      | [10] / [5] [20] / [3] [7] [12 17] [30]      |
+| 10      | La raíz: la reemplaza el 12, que sale de [12 17]                                                                                         | [12] / [5] [20] / [3] [7] [17] [30]         |
+| 3       | La hoja queda vacía, nadie presta: fusión con [7] bajando el 5; el padre queda vacío: fusión con [20] bajando el 12; la raíz vacía se va | [12 20] / [5 7] [17] [30]                   |
+
+</Figura>
+
+### La receta: eliminar en el árbol B
+
+<Esencial>
+
+1. `eliminar(p, x)` busca el lugar de `x` en el nodo ([líneas 75 y 101](#estudio-arbol-b-cpp-l75)); en una hoja, la quita corriendo las de la derecha ([líneas 80 a 84](#estudio-arbol-b-cpp-l80)).
+2. En un nodo interno, busca el sucesor bajando al hijo derecho y después siempre al primero ([líneas 88 a 90](#estudio-arbol-b-cpp-l88)), lo copia ([líneas 91 y 92](#estudio-arbol-b-cpp-l91)), lo borra de su hoja ([línea 93](#estudio-arbol-b-cpp-l93)) y arregla ese hijo ([línea 94](#estudio-arbol-b-cpp-l94)).
+3. Si no está en el nodo, baja por el hijo `i` ([línea 99](#estudio-arbol-b-cpp-l99)) y, al volver, lo arregla ([línea 100](#estudio-arbol-b-cpp-l100)).
+4. `arreglar(p, i)` calcula el mínimo, `(m + 1) / 2 - 1` ([línea 104](#estudio-arbol-b-cpp-l104)), y prueba el préstamo izquierdo, después el derecho ([líneas 109 a 112](#estudio-arbol-b-cpp-l109)), y si no, la fusión ([líneas 113 a 116](#estudio-arbol-b-cpp-l113)).
+5. `prestarIzq`: el separador baja al inicio del hijo ([línea 124](#estudio-arbol-b-cpp-l124)) y la mayor del hermano sube a su lugar ([línea 132](#estudio-arbol-b-cpp-l132)).
+6. `fusionar`: el separador baja al final del izquierdo ([línea 158](#estudio-arbol-b-cpp-l158)), el padre corre sus claves y pierde una ([líneas 167 a 172](#estudio-arbol-b-cpp-l167)) y se libera el nodo derecho ([línea 173](#estudio-arbol-b-cpp-l173)).
+7. La pública: si la raíz quedó vacía y tiene hijo, ese hijo es la raíz nueva ([líneas 210 a 215](#estudio-arbol-b-cpp-l210)).
+
+</Esencial>
+
+### Eliminar en el árbol B+
+
+<Esencial>
+
+La clave se quita de su **hoja**, siempre: ahí están los datos. **Si también es guía, la guía puede
+quedarse:** sigue separando bien, porque todo lo de su izquierda es menor y todo lo de su derecha
+es mayor o igual. En «Con eliminaciones», el 6 se quita de su hoja y sigue arriba como guía.
+
+Si la hoja queda corta, se repara como en el B, con dos diferencias, porque arriba solo hay copias:
+
+- **Préstamo:** la clave del hermano pasa a la hoja y la guía del padre se **actualiza** a la nueva
+  primera clave de la hoja de la derecha (una copia nueva). Eliminando el 20 del «Ejemplo de
+  clase», la hoja [20] queda vacía, la hoja [12 17] le presta el 17 y la guía 20 pasa a ser 17.
+- **Fusión:** las dos hojas se unen, el enlace salta a la hoja que sigue y la guía que las separaba
+  **se quita**, sin bajar a ninguna hoja: era solo una copia. Si un nodo guía queda corto, se
+  repara como en el árbol B, con el separador que baja.
+
+</Esencial>
+
+### Recorridos sistemáticos
+
+<Esencial>
+
+**La frase:** pre, la raíz antes; in, en medio; post, después. Por niveles, de arriba hacia abajo.
+
+Recorrer es visitar **todos** los nodos una vez. En una lista hay un solo orden; en un árbol hay
+que decidir cuándo se visita el nodo respecto de sus dos subárboles. Los tres recorridos en
+profundidad son la misma función recursiva, cambiando de lugar una línea:
+
+- **Preorden:** el nodo, el subárbol izquierdo, el derecho.
+- **Inorden:** el izquierdo, el nodo, el derecho.
+- **Postorden:** el izquierdo, el derecho, el nodo.
+- **Por niveles:** nivel por nivel, de izquierda a derecha.
+
+</Esencial>
+
+<Figura pie="Los cuatro recorridos del árbol de 50 30 70 20 40 60 80, con los valores del bloque vivo." esencial>
+
+| Recorrido   | Escribe              | Para qué sirve                                          |
+| ----------- | -------------------- | ------------------------------------------------------- |
+| Preorden    | 50 30 20 40 70 60 80 | Copiar el árbol: insertar en este orden lo rearma igual |
+| Inorden     | 20 30 40 50 60 70 80 | En un ABB, las claves de menor a mayor                  |
+| Postorden   | 20 40 30 60 80 70 50 | Liberar: cada nodo después de sus hijos                 |
+| Por niveles | 50 30 70 20 40 60 80 | Ver el árbol por niveles, de la raíz hacia abajo        |
+
+</Figura>
+
+<Esencial>
+
+**Por qué el inorden de un ABB sale ordenado.** En cada nodo, todo lo de la izquierda es menor y
+todo lo de la derecha es mayor. El inorden escribe primero la izquierda, después el nodo y después
+la derecha: cada clave queda entre sus menores y sus mayores, en todos los niveles a la vez. En un
+AVL también, porque una rotación nunca cambia el orden de las claves.
+
+**Por qué liberar es postorden.** Para hacer `delete` de un nodo hay que haber terminado con sus
+hijos: después del `delete` ya no se pueden leer sus punteros.
+
+</Esencial>
+
+En el bloque vivo del ABB, en «Tus datos», elige un recorrido en «Operación»: cada clave se agrega
+a la salida en el momento en que el recorrido la visita.
+
+<Esencial>
+
+1. Los tres en profundidad empiezan con el caso base, `if (r == NULL) return;` ([líneas 79 y 80](#estudio-abb-cpp-l79)).
+2. El inorden escribe el nodo entre sus dos llamadas ([líneas 81 a 83](#estudio-abb-cpp-l81)); el preorden, antes de las dos ([línea 73](#estudio-abb-cpp-l73)); el postorden, después ([líneas 89 a 91](#estudio-abb-cpp-l89)).
+3. Por niveles: `imprimirNivel` baja restando 1 y escribe cuando llega a 1 ([líneas 94 y 101](#estudio-abb-cpp-l94)), y `porNiveles` lo llama para cada nivel, del 1 a la altura ([líneas 170 y 175](#estudio-abb-cpp-l170)).
+4. `liberar` es un postorden con `delete` en vez de `cout` ([líneas 135 y 141](#estudio-abb-cpp-l135)).
+
+</Esencial>
+
+### Cuánto cuesta
+
+<Esencial>
+
+Buscar, insertar y eliminar bajan por **un camino**, de la raíz hacia una hoja: cuestan O(h), con
+h la altura. Lo que cambia entre los árboles es cuánto puede valer h.
+
+- **ABB:** O(log n) si está equilibrado, pero **O(n) en el peor caso**, cuando se tuerce: con las
+  claves en orden, h = n.
+- **AVL:** O(log n) **siempre**: el fe lo mantiene bajo (su altura nunca pasa de 1,44 · log₂(n + 2)).
+  Cada rotación cambia unos pocos punteros, O(1). Al insertar se rota a lo sumo una vez; al
+  eliminar, a lo sumo una vez por nivel.
+- **Árbol B y B+:** O(log n) siempre: crecen por la raíz y todas las hojas están al mismo nivel. En
+  cada nodo se comparan hasta m − 1 claves, pero se leen muy pocos nodos.
+- **Recorridos:** O(n): visitan cada nodo una vez. El de por niveles del C++ baja desde la raíz
+  para cada nivel: es simple, pero hace más trabajo; con una cola (1.5) sería O(n).
+- **Memoria:** n nodos en el heap. La recursión usa la pila: O(h) marcos, uno por nivel.
+
+</Esencial>
+
+### Los ejercicios completos
+
+Aquí tienes los tres ejercicios para copiarlos o descargarlos: `NodoArbol` y `ABB`; `NodoAVL` y
+`AVL`; `NodoB` y `ArbolB`. Cada `main.cpp` tiene un menú para insertar (hasta 12 claves, de 0 a
+99), buscar, eliminar y ver los recorridos y el dibujo, con los mismos topes del bloque vivo; el del
+árbol B pide primero el orden, 3 o 4. El núcleo de examen es la clase del árbol.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-4-arboles/abb" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-4-arboles/abb" />
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-4-arboles/avl" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-4-arboles/avl" />
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-4-arboles/arbol-b" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-4-arboles/arbol-b" />
+
+Los árboles de esta unidad no se copian: `ABB b = a;` copiaría solo el puntero `raiz`, y los dos
+árboles compartirían los mismos nodos; al terminar `main`, cada destructor los liberaría: doble
+liberación. Con `AVL` y con `ArbolB` pasa lo mismo. Si una clase así se copia, necesita la regla de
+tres, como `Polinomio` en 1.3.3.
+
+### Los cuatro con la misma entrada
+
+<Esencial>
+
+La tabla inserta las mismas claves en los cuatro árboles, con m = 3 en el B y el B+, y cuenta los
+niveles y los nodos que se miran para buscar una clave, de la raíz hasta el que la tiene (en el B+,
+siempre hasta una hoja). Dos entradas: 1 2 3 … 12 en orden, el peor caso del ABB, y el «Ejemplo de
+clase» del árbol B, 10 20 5 6 12 30 7 17 3 25.
+
+</Esencial>
+
+<Figura pie="Niveles y nodos mirados al buscar, con las mismas claves en los cuatro árboles, contados con los árboles que dejan los bloques vivos." esencial>
+
+| Árbol      | 1…12: niveles | Buscar 12 | Clase: niveles | Buscar 25 |
+| ---------- | ------------- | --------- | -------------- | --------- |
+| ABB        | 12            | 12        | 4              | 4         |
+| AVL        | 4             | 4         | 4              | 4         |
+| B (m = 3)  | 3             | 3         | 3              | 3         |
+| B+ (m = 3) | 4             | 4         | 3              | 3         |
+
+</Figura>
+
+<Esencial>
+
+Cómo leerla:
+
+- **El ABB depende del orden:** con las claves en orden es una lista de 12 niveles, y buscar el 12
+  mira los 12 nodos. Con el «Ejemplo de clase» queda razonable, 4 niveles, pero nada lo garantiza.
+- **El AVL no:** 4 niveles con 12 claves, lo mínimo posible para un árbol binario (⌈log₂ 13⌉ = 4).
+- **El B es el más bajo:** con 2 claves por nodo, 3 niveles bastan. Con m más grande, más bajo
+  todavía: por eso se usa en disco, con m de cientos.
+- **El B+ paga sus copias:** con 1…12 tiene un nivel más que el B, porque las guías repiten claves
+  y las hojas guardan todas. A cambio, sus hojas enlazadas dan las 12 claves en orden sin subir.
+
+</Esencial>
+
+<Esencial>
+
+**¿Cuál uso?** Si las claves llegan desordenadas y no importa el peor caso, un ABB: es el más
+simple. Si tienen que mantenerse rápidas pase lo que pase, en memoria, un AVL. Si los datos están en
+disco y cada nodo es un bloque que cuesta leer, un árbol B; y si además hay que recorrerlos en
+orden o pedir rangos, un B+.
+
+</Esencial>

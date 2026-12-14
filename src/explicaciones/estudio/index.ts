@@ -5,9 +5,12 @@
 
 import type { DefinicionEstudioCodigo } from '../../lib/estudio.ts';
 import type { DefinicionEstudioUml } from '../../lib/estudio-uml.ts';
+import { ESTUDIO_ABB_CPP } from './abb-cpp.ts';
+import { ESTUDIO_ARBOL_B_CPP } from './arbol-b-cpp.ts';
 import { ESTUDIO_ARREGLO_CPP } from './arreglo-cpp.ts';
 import { ESTUDIO_ARREGLO_H } from './arreglo-h.ts';
 import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
+import { ESTUDIO_AVL_CPP } from './avl-cpp.ts';
 import { ESTUDIO_BICOLA_CPP } from './bicola-cpp.ts';
 import { ESTUDIO_BUSQUEDA_CPP } from './busqueda-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_CPP } from './cola-circular-cpp.ts';
@@ -67,6 +70,9 @@ export const ESTUDIOS = {
   'busqueda-cpp': ESTUDIO_BUSQUEDA_CPP,
   'tabla-hash-cpp': ESTUDIO_TABLA_HASH_CPP,
   'tabla-lineal-cpp': ESTUDIO_TABLA_LINEAL_CPP,
+  'abb-cpp': ESTUDIO_ABB_CPP,
+  'avl-cpp': ESTUDIO_AVL_CPP,
+  'arbol-b-cpp': ESTUDIO_ARBOL_B_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;
