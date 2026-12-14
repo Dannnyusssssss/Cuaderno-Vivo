@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash; ABB, AVL, árbol B y B+), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -270,6 +270,26 @@ flowchart LR
   línea de encima), con la misma regla de detener el build. El grosor de la casilla y del nodo del
   paso es un contorno dibujado encima del filete, que no cambia: marcarlos no mueve nada. Su isla
   es `src/islands/hash.ts`.
+- **Árboles.** Cuatro motores puros construyen el árbol insertando las claves una por una y luego
+  encadenan hasta cuatro operaciones, con el estado entero en cada paso y sin compartir nada entre
+  pasos: `src/engines/abb.ts` (árbol binario de búsqueda: insertar, buscar, eliminar en sus tres
+  casos con el sucesor inorden, y los cuatro recorridos), `src/engines/avl.ts` (inserta y elimina
+  como el ABB y rota donde el factor de equilibrio llega a ±2, con los roles z, y, x, el antes y el
+  después de cada rotación y los enlaces nuevos que crea) y `src/engines/arbol-b.ts` (árbol B y
+  B+ de orden 3 o 4: división, préstamo y fusión; en el B+, las hojas enlazadas y la diferencia
+  entre la clave que se copia desde una hoja y la que sube desde un nodo guía). Cada paso trae la
+  foto del árbol (en los binarios, con la altura y el factor de equilibrio de cada nodo), el
+  estado de los nodos marcados, el camino que ya recorrió la operación, las claves que se mueven,
+  el mensaje (que explica por qué se toma cada decisión), la línea del programa por su nombre
+  («insertar.menor», «balancear.rotDer»; el B+ no tiene programa) y las variables. Lo común
+  (topes, operaciones, estados y error) está en `src/engines/arbol-comun.ts`: hasta 12 claves de
+  0 a 99, y las operaciones se copian con una lista blanca de tipos leyendo solo propiedades
+  propias. Lo que escribe el lector pasa por `validarListaEnteros`, `validarEnteroConSigno`,
+  `validarOrdenArbol` y `validarOperacionArbol` (listas blancas). Los tests fijan los pasos y el
+  árbol final de cada ejemplo y comprueban invariantes en todos los pasos con datos al azar: el
+  orden del árbol, la altura y el factor de equilibrio de cada nodo (|fe| ≤ 1 al terminar cada
+  operación del AVL), la ocupación de cada nodo del B y B+, todas las hojas a la misma
+  profundidad y, en el B+, que los enlaces pasan por todas las hojas en orden.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

@@ -205,6 +205,37 @@ export function validarTamanoTabla<const T extends readonly number[]>(
 }
 
 // ---------------------------------------------------------------------------
+// Árboles (Hito 7). Las claves se validan con validarListaEnteros y TOPES_ARBOL
+// (src/engines/arbol-comun.ts: hasta 12 de 0 a 99) y la clave de una operación
+// con validarEnteroConSigno(…, 0, 99). Aquí, el orden del árbol B y la operación
+// elegida: listas blancas, como el tamaño de la tabla hash.
+
+/**
+ * Valida el orden del árbol B o B+ elegido en el selector: solo los textos de
+ * `permitidos` («3», «4»); cualquier otro, aunque sea un número, no.
+ */
+export function validarOrdenArbol<const T extends readonly number[]>(
+  entrada: unknown,
+  permitidos: T,
+): Resultado<T[number]> {
+  const mensaje = `Elige un orden: ${permitidos.join(' o ')}.`;
+  if (typeof entrada !== 'string') return error(mensaje);
+  const elegido = permitidos.find((m) => String(m) === entrada);
+  return elegido === undefined ? error(mensaje) : ok(elegido);
+}
+
+/** Valida la operación elegida (un botón o un selector) contra la lista blanca `permitidas`. */
+export function validarOperacionArbol<const T extends readonly string[]>(
+  entrada: unknown,
+  permitidas: T,
+): Resultado<T[number]> {
+  const mensaje = 'Elige una operación de la lista.';
+  if (typeof entrada !== 'string') return error(mensaje);
+  const elegida = permitidas.find((o) => o === entrada);
+  return elegida === undefined ? error(mensaje) : ok(elegida);
+}
+
+// ---------------------------------------------------------------------------
 // Expresiones de la pila (infija, postfija y paréntesis; SECURITY.md §20.2).
 // Texto libre corto: tipo → tope de largo ANTES de recorrer → lista blanca por
 // carácter y por modo. Sin regex sobre la entrada: se recorre carácter por

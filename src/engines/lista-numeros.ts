@@ -24,9 +24,12 @@ export function comprobarLista(
       `Se admiten de ${String(topes.minCantidad)} a ${String(topes.maxCantidad)} números.`,
     );
   }
-  // for…of (no map): recorre también los huecos de un arreglo disperso, como undefined.
+  // Se leen las posiciones 0 … largo − 1 (no el iterador, que un arreglo con
+  // Symbol.iterator propio podría hacer infinito); un hueco llega como undefined.
+  const largo = lista.length;
   const copia: number[] = [];
-  for (const v of lista) {
+  for (let i = 0; i < largo; i++) {
+    const v = lista[i];
     if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < topes.min || v > topes.max) {
       throw error(`Cada número va de ${String(topes.min)} a ${String(topes.max)}.`);
     }
