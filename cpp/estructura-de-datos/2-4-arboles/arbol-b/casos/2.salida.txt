@@ -1,0 +1,149 @@
+Orden del arbol (3 o 4): 
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 0: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[0]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 99: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[0 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 25: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[0 25 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 33: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[33]
+    [0 25]
+    [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 23: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[33]
+    [0 23 25]
+    [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 28: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[25 33]
+    [0 23]
+    [28]
+    [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 97: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[25 33]
+    [0 23]
+    [28]
+    [97 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 41: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[25 33]
+    [0 23]
+    [28]
+    [41 97 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 92: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[25 33 97]
+    [0 23]
+    [28]
+    [41 92]
+    [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 74: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[25 33 97]
+    [0 23]
+    [28]
+    [41 74 92]
+    [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 43: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[74]
+    [25 33]
+        [0 23]
+        [28]
+        [41 43]
+    [97]
+        [92]
+        [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 45: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[74]
+    [25 33]
+        [0 23]
+        [28]
+        [41 43 45]
+    [97]
+        [92]
+        [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Ya hay 12 claves: es el tope.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 28: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[74]
+    [23 33]
+        [0]
+        [25]
+        [41 43 45]
+    [97]
+        [92]
+        [99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 74: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[33]
+    [23]
+        [0]
+        [25]
+    [92]
+        [41 43 45]
+        [97 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 25: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[33 92]
+    [0 23]
+    [41 43 45]
+    [97 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 0: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[33 92]
+    [23]
+    [41 43 45]
+    [97 99]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 45: ya esta en el arbol; no se repiten claves.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 50: no esta en el arbol.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(99) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Fin.

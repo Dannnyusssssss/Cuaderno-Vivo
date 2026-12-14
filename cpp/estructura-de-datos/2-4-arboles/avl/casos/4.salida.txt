@@ -1,0 +1,36 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Arbol (acostado, raiz a la izquierda):
+(arbol vacio)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    
+Inorden:     
+Postorden:   
+Por niveles: 
+Altura: 0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(7) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 7: no esta en el arbol.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1, 2, 3, 4 o 5.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Entrada invalida: escribe un numero entero.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Insertar 7: listo.
+Arbol (acostado, raiz a la izquierda):
+7 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 7: ya esta en el arbol; no se repiten claves.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): 
+No hay mas datos.

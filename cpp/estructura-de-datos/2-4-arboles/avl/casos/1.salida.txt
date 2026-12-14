@@ -1,0 +1,98 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 10: listo.
+Arbol (acostado, raiz a la izquierda):
+10 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 20: listo.
+Arbol (acostado, raiz a la izquierda):
+    20 (fe=0)
+10 (fe=-1)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 30: listo.
+Arbol (acostado, raiz a la izquierda):
+    30 (fe=0)
+20 (fe=0)
+    10 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+        40 (fe=0)
+    30 (fe=-1)
+20 (fe=-1)
+    10 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+        50 (fe=0)
+    40 (fe=0)
+        30 (fe=0)
+20 (fe=-1)
+    10 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 25: listo.
+Arbol (acostado, raiz a la izquierda):
+        50 (fe=0)
+    40 (fe=-1)
+30 (fe=0)
+        25 (fe=0)
+    20 (fe=0)
+        10 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 5: listo.
+Arbol (acostado, raiz a la izquierda):
+        50 (fe=0)
+    40 (fe=-1)
+30 (fe=1)
+        25 (fe=0)
+    20 (fe=1)
+        10 (fe=1)
+            5 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    30 20 10 5 25 40 50 
+Inorden:     5 10 20 25 30 40 50 
+Postorden:   5 10 25 20 50 40 30 
+Por niveles: 30 20 40 10 25 50 5 
+Altura: 4
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(25) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(35) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+        50 (fe=0)
+    30 (fe=0)
+        25 (fe=0)
+20 (fe=0)
+    10 (fe=1)
+        5 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+    30 (fe=1)
+        25 (fe=0)
+20 (fe=0)
+    10 (fe=1)
+        5 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    20 10 5 30 25 
+Inorden:     5 10 20 25 30 
+Postorden:   5 10 25 30 20 
+Por niveles: 20 10 30 5 25 
+Altura: 3
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Fin.

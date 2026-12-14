@@ -1,0 +1,427 @@
+{
+  "titulo": "ABB: insertar, buscar, eliminar y recorridos",
+  "nivel": "examen",
+  "enunciado": "Escribe NodoArbol (un dato y dos punteros, izq y der) y ABB, cada una en su .h y su .cpp. ABB solo guarda la raíz; cada operación pública llama a una privada y recursiva que recibe la raíz de un subárbol. insertar(r, x) crea el nodo en el hueco (r == NULL) y devuelve la raíz del subárbol para que el padre lo enganche; si x ya está, no hace nada. buscar baja por un solo lado. eliminar(r, x) resuelve los tres casos: hoja, un hijo (el hijo ocupa su lugar) y dos hijos (copia el sucesor, el menor del subárbol derecho, y borra su nodo original). Además: preorden, inorden, postorden, por niveles, altura, contar, hojas, un dibujo acostado y un destructor que libera cada nodo después de sus hijos. En main.cpp, un menú para insertar (claves de 0 a 99, hasta 12), buscar, eliminar, ver los recorridos y mostrar el árbol.",
+  "archivos": ["ABB.h", "ABB.cpp", "NodoArbol.h", "NodoArbol.cpp", "main.cpp"],
+  "nucleo": ["ABB"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "El ejemplo de clase: 50 30 70 20 40 60 80 35 65, los cuatro recorridos, buscar 35 (está) y 45 (no está), y eliminar 20 (hoja), 40 (un hijo) y 50 (dos hijos: lo reemplaza 60)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Árbol vacío, 12 claves en orden con 0 y 99 (una rama de altura 12), una repetida, el tope, y quitar la raíz (solo hijo derecho) y una clave con solo hijo izquierdo.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto en vez de número, opciones 9 y -1, claves 100 y -3, texto al buscar y la entrada que se acaba al pedir una clave.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Vaciar el árbol quitando siempre la raíz (primero con dos hijos) y volver a insertar en el árbol vacío.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "ABB",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "raiz",
+            "tipo": "NodoArbol*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "insertar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "NodoArbol*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "buscar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "minimo",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "NodoArbol*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "eliminar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "NodoArbol*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "preorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "inorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "postorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "imprimirNivel",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              },
+              {
+                "nombre": "nivel",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "altura",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "contar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "hojas",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "mostrar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              },
+              {
+                "nombre": "nivel",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "liberar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "ABB",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~ABB",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "buscar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "preorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "inorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "postorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "porNiveles",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "altura",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "contar",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "hojas",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoArbol",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "izq",
+            "tipo": "NodoArbol*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "der",
+            "tipo": "NodoArbol*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoArbol",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getIzq",
+            "parametros": [],
+            "retorno": "NodoArbol*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDer",
+            "parametros": [],
+            "retorno": "NodoArbol*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setIzq",
+            "parametros": [
+              {
+                "nombre": "hijo",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDer",
+            "parametros": [
+              {
+                "nombre": "hijo",
+                "tipo": "NodoArbol*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "ABB",
+        "hasta": "NodoArbol",
+        "rol": "raiz",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoArbol",
+        "hasta": "NodoArbol",
+        "rol": "izq",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoArbol",
+        "hasta": "NodoArbol",
+        "rol": "der",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

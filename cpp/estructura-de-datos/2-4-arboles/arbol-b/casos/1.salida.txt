@@ -1,0 +1,133 @@
+Orden del arbol (3 o 4): 
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 10: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 20: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10 20]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 5: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [5]
+    [20]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 6: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [5 6]
+    [20]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 12: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [5 6]
+    [12 20]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 30: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10 20]
+    [5 6]
+    [12]
+    [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 7: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [6]
+        [5]
+        [7]
+    [20]
+        [12]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 17: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [6]
+        [5]
+        [7]
+    [20]
+        [12 17]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 3: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [6]
+        [3 5]
+        [7]
+    [20]
+        [12 17]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 25: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [6]
+        [3 5]
+        [7]
+    [20]
+        [12 17]
+        [25 30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(17) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(8) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 25: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [6]
+        [3 5]
+        [7]
+    [20]
+        [12 17]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 6: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[10]
+    [5]
+        [3]
+        [7]
+    [20]
+        [12 17]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 10: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[12]
+    [5]
+        [3]
+        [7]
+    [20]
+        [17]
+        [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 3: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[12 20]
+    [5 7]
+    [17]
+    [30]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Fin.

@@ -1,0 +1,137 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+50
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 30: listo.
+Arbol (acostado, raiz a la izquierda):
+50
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 70: listo.
+Arbol (acostado, raiz a la izquierda):
+    70
+50
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 20: listo.
+Arbol (acostado, raiz a la izquierda):
+    70
+50
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+    70
+50
+        40
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 60: listo.
+Arbol (acostado, raiz a la izquierda):
+    70
+        60
+50
+        40
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 80: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+        60
+50
+        40
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 35: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+        60
+50
+        40
+            35
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 65: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+            65
+        60
+50
+        40
+            35
+    30
+        20
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    50 30 20 40 35 70 60 65 80 
+Inorden:     20 30 35 40 50 60 65 70 80 
+Postorden:   20 35 40 30 65 60 80 70 50 
+Por niveles: 50 30 70 20 40 60 80 35 65 
+Altura: 4  Nodos: 9  Hojas: 4
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(35) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(45) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 20: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+            65
+        60
+50
+        40
+            35
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+            65
+        60
+50
+        35
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+        80
+    70
+        65
+60
+        35
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    60 30 35 70 65 80 
+Inorden:     30 35 60 65 70 80 
+Postorden:   35 30 65 80 70 60 
+Por niveles: 60 30 70 35 65 80 
+Altura: 3  Nodos: 6  Hojas: 3
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Fin.

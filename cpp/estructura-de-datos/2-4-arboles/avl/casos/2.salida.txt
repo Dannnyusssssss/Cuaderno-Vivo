@@ -1,0 +1,176 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 64: listo.
+Arbol (acostado, raiz a la izquierda):
+64 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+64 (fe=1)
+    40 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 88: listo.
+Arbol (acostado, raiz a la izquierda):
+    88 (fe=0)
+64 (fe=0)
+    40 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 24: listo.
+Arbol (acostado, raiz a la izquierda):
+    88 (fe=0)
+64 (fe=1)
+    40 (fe=1)
+        24 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 56: listo.
+Arbol (acostado, raiz a la izquierda):
+    88 (fe=0)
+64 (fe=1)
+        56 (fe=0)
+    40 (fe=0)
+        24 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 80: listo.
+Arbol (acostado, raiz a la izquierda):
+    88 (fe=1)
+        80 (fe=0)
+64 (fe=0)
+        56 (fe=0)
+    40 (fe=0)
+        24 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 96: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=0)
+        80 (fe=0)
+64 (fe=0)
+        56 (fe=0)
+    40 (fe=0)
+        24 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 16: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=0)
+        80 (fe=0)
+64 (fe=1)
+        56 (fe=0)
+    40 (fe=1)
+        24 (fe=1)
+            16 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 32: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=0)
+        80 (fe=0)
+64 (fe=1)
+        56 (fe=0)
+    40 (fe=1)
+            32 (fe=0)
+        24 (fe=0)
+            16 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 48: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=0)
+        80 (fe=0)
+64 (fe=1)
+        56 (fe=1)
+            48 (fe=0)
+    40 (fe=0)
+            32 (fe=0)
+        24 (fe=0)
+            16 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 72: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=1)
+        80 (fe=1)
+            72 (fe=0)
+64 (fe=0)
+        56 (fe=1)
+            48 (fe=0)
+    40 (fe=0)
+            32 (fe=0)
+        24 (fe=0)
+            16 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 8: listo.
+Arbol (acostado, raiz a la izquierda):
+        96 (fe=0)
+    88 (fe=1)
+        80 (fe=1)
+            72 (fe=0)
+64 (fe=1)
+        56 (fe=1)
+            48 (fe=0)
+    40 (fe=1)
+            32 (fe=0)
+        24 (fe=1)
+            16 (fe=1)
+                8 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Ya hay 12 claves: es el tope.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 88: listo.
+Arbol (acostado, raiz a la izquierda):
+            96 (fe=0)
+        80 (fe=0)
+            72 (fe=0)
+    64 (fe=0)
+        56 (fe=1)
+            48 (fe=0)
+40 (fe=0)
+        32 (fe=0)
+    24 (fe=1)
+        16 (fe=1)
+            8 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 7: no esta en el arbol.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(96) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 7: listo.
+Arbol (acostado, raiz a la izquierda):
+            96 (fe=0)
+        80 (fe=0)
+            72 (fe=0)
+    64 (fe=0)
+        56 (fe=1)
+            48 (fe=0)
+40 (fe=0)
+        32 (fe=0)
+    24 (fe=1)
+            16 (fe=0)
+        8 (fe=0)
+            7 (fe=0)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    40 24 8 7 16 32 64 56 48 80 72 96 
+Inorden:     7 8 16 24 32 40 48 56 64 72 80 96 
+Postorden:   7 16 8 32 24 48 56 72 96 80 64 40 
+Por niveles: 40 24 64 8 32 56 80 7 16 48 72 96 
+Altura: 4
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Fin.

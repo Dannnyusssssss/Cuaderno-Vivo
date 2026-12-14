@@ -1,0 +1,87 @@
+Orden del arbol (3 o 4): 
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Arbol B de orden 4 (de lado, un nodo por linea):
+[]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(5) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 5: no esta en el arbol.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 90: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[90]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 94: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[90 94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[50 90 94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 82: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[90]
+    [50 82]
+    [94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 23: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[90]
+    [23 50 82]
+    [94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 65: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[65 90]
+    [23 50]
+    [82]
+    [94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 91: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[65 90]
+    [23 50]
+    [82]
+    [91 94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 39: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[65 90]
+    [23 39 50]
+    [82]
+    [91 94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 8: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[39 65 90]
+    [8 23]
+    [50]
+    [82]
+    [91 94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 65: listo.
+Arbol B de orden 4 (de lado, un nodo por linea):
+[39 82 91]
+    [8 23]
+    [50]
+    [90]
+    [94]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(91) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Fin.

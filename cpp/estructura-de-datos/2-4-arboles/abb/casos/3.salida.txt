@@ -1,0 +1,30 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1, 2, 3, 4 o 5.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2, 3, 4 o 5.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Entrada invalida: escribe un numero entero.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Insertar 42: listo.
+Arbol (acostado, raiz a la izquierda):
+42
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Entrada invalida: escribe un numero entero.
+Clave (0 a 99): buscar(42) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    42 
+Inorden:     42 
+Postorden:   42 
+Por niveles: 42 
+Altura: 1  Nodos: 1  Hojas: 1
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): 
+No hay mas datos.

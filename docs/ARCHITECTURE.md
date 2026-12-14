@@ -289,7 +289,12 @@ flowchart LR
   árbol final de cada ejemplo y comprueban invariantes en todos los pasos con datos al azar: el
   orden del árbol, la altura y el factor de equilibrio de cada nodo (|fe| ≤ 1 al terminar cada
   operación del AVL), la ocupación de cada nodo del B y B+, todas las hojas a la misma
-  profundidad y, en el B+, que los enlaces pasan por todas las hojas en orden.
+  profundidad y, en el B+, que los enlaces pasan por todas las hojas en orden. Los programas de
+  C++ de la 2.4 (`cpp/estructura-de-datos/2-4-arboles/`: `ABB`, `AVL` y `ArbolB`, este con
+  préstamo y fusión al eliminar) siguen los mismos algoritmos, y `tests/arboles-cpp.test.ts`
+  comprueba que cada árbol que dibujan sus casos (en el AVL, con el factor de equilibrio de cada
+  nodo) es el del motor con la misma historia de inserciones y eliminaciones, igual que sus
+  búsquedas y recorridos.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

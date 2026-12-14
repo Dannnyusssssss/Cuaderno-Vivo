@@ -1,0 +1,53 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+50
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 30: listo.
+Arbol (acostado, raiz a la izquierda):
+50
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 70: listo.
+Arbol (acostado, raiz a la izquierda):
+    70
+50
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+70
+    30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 70: listo.
+Arbol (acostado, raiz a la izquierda):
+30
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 30: listo.
+Arbol (acostado, raiz a la izquierda):
+(arbol vacio)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Arbol (acostado, raiz a la izquierda):
+(arbol vacio)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 10: listo.
+Arbol (acostado, raiz a la izquierda):
+10
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    10 
+Inorden:     10 
+Postorden:   10 
+Por niveles: 10 
+Altura: 1  Nodos: 1  Hojas: 1
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Fin.

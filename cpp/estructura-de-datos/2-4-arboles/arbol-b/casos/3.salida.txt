@@ -1,0 +1,26 @@
+Orden del arbol (3 o 4): Entrada invalida: escribe un numero entero.
+Orden del arbol (3 o 4): Orden invalido: elige 3 o 4.
+Orden del arbol (3 o 4): Orden invalido: elige 3 o 4.
+Orden del arbol (3 o 4): 
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Opcion invalida: elige 0, 1, 2, 3 o 4.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2, 3 o 4.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Entrada invalida: escribe un numero entero.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Fuera de rango.
+Clave (0 a 99): Insertar 9: listo.
+Arbol B de orden 3 (de lado, un nodo por linea):
+[9]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Arbol B de orden 3 (de lado, un nodo por linea):
+[9]
+
+1. Insertar  2. Buscar  3. Eliminar  4. Mostrar  0. Salir
+Opcion: Clave (0 a 99): 
+No hay mas datos.

@@ -1,0 +1,468 @@
+{
+  "titulo": "AVL: rotaciones simples y dobles al insertar y al eliminar",
+  "nivel": "examen",
+  "enunciado": "Escribe NodoAVL (un dato, su altura y dos punteros; una hoja mide 1) y AVL, cada una en su .h y su .cpp. AVL inserta y elimina como un ABB, con funciones privadas y recursivas, pero al volver de la recursión pasa cada nodo del camino por balancear(n): actualiza su altura, calcula fe = altura izquierda - altura derecha y, si llega a +2, rota a la derecha (antes, a la izquierda sobre el hijo si este tiene fe < 0: el codo Izquierda-Derecha); si llega a -2, al revés. rotarDerecha y rotarIzquierda recalculan primero la altura del nodo que baja y devuelven el que sube. Además: buscar, los cuatro recorridos, la altura, un dibujo acostado con el fe de cada nodo y un destructor que libera todo. En main.cpp, un menú para insertar (claves de 0 a 99, hasta 12), buscar, eliminar, ver los recorridos y mostrar el árbol.",
+  "archivos": ["AVL.h", "AVL.cpp", "NodoAVL.h", "NodoAVL.cpp", "main.cpp"],
+  "nucleo": ["AVL"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Ejemplo de clase: 10 20 30 40 50 25 5 (dos rotaciones simples y una doble), recorridos, buscar 25 y 35, y eliminar 40 y 50: el 30 queda con fe = +2 y rota a la derecha."
+    },
+    {
+      "id": "2",
+      "descripcion": "12 claves por niveles, sin rotar (el AVL más alto con 12), el tope, y eliminar 88: se desequilibra el 96 y, tras rotarlo, la raíz; luego una clave que no está y otra inserción.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Los dos codos: 30 10 20 (Izquierda-Derecha) y 40 35 (Derecha-Izquierda); después, eliminar 10 deja al hijo alto con fe = 0, y basta una rotación simple.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Árbol vacío (dibujo, recorridos, buscar y eliminar), texto en vez de número, opción 8, claves 100 y -1, una repetida y la entrada que se acaba al pedir una clave.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "AVL",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "raiz",
+            "tipo": "NodoAVL*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "alt",
+            "parametros": [
+              {
+                "nombre": "n",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fe",
+            "parametros": [
+              {
+                "nombre": "n",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "actualizar",
+            "parametros": [
+              {
+                "nombre": "n",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "rotarDerecha",
+            "parametros": [
+              {
+                "nombre": "z",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "rotarIzquierda",
+            "parametros": [
+              {
+                "nombre": "z",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "balancear",
+            "parametros": [
+              {
+                "nombre": "n",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "insertar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "buscar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "minimo",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "NodoAVL*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "eliminar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              },
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "preorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "inorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "postorden",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "imprimirNivel",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              },
+              {
+                "nombre": "nivel",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "mostrar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              },
+              {
+                "nombre": "nivel",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "liberar",
+            "parametros": [
+              {
+                "nombre": "r",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "AVL",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~AVL",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "insertar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "buscar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "eliminar",
+            "parametros": [
+              {
+                "nombre": "x",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "preorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "inorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "postorden",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "porNiveles",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "altura",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "NodoAVL",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "altura",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "izq",
+            "tipo": "NodoAVL*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "der",
+            "tipo": "NodoAVL*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoAVL",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getAltura",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getIzq",
+            "parametros": [],
+            "retorno": "NodoAVL*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDer",
+            "parametros": [],
+            "retorno": "NodoAVL*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setAltura",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setIzq",
+            "parametros": [
+              {
+                "nombre": "hijo",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDer",
+            "parametros": [
+              {
+                "nombre": "hijo",
+                "tipo": "NodoAVL*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "AVL",
+        "hasta": "NodoAVL",
+        "rol": "raiz",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoAVL",
+        "hasta": "NodoAVL",
+        "rol": "izq",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoAVL",
+        "hasta": "NodoAVL",
+        "rol": "der",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

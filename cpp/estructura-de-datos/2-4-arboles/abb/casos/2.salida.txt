@@ -1,0 +1,213 @@
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Arbol (acostado, raiz a la izquierda):
+(arbol vacio)
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    
+Inorden:     
+Postorden:   
+Por niveles: 
+Altura: 0  Nodos: 0  Hojas: 0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(50) = false
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 50: no esta en el arbol.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 0: listo.
+Arbol (acostado, raiz a la izquierda):
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 10: listo.
+Arbol (acostado, raiz a la izquierda):
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 20: listo.
+Arbol (acostado, raiz a la izquierda):
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 30: listo.
+Arbol (acostado, raiz a la izquierda):
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 40: listo.
+Arbol (acostado, raiz a la izquierda):
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: listo.
+Arbol (acostado, raiz a la izquierda):
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 60: listo.
+Arbol (acostado, raiz a la izquierda):
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 70: listo.
+Arbol (acostado, raiz a la izquierda):
+                            70
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 80: listo.
+Arbol (acostado, raiz a la izquierda):
+                                80
+                            70
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 90: listo.
+Arbol (acostado, raiz a la izquierda):
+                                    90
+                                80
+                            70
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 99: listo.
+Arbol (acostado, raiz a la izquierda):
+                                        99
+                                    90
+                                80
+                            70
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 50: ya esta en el arbol; no se repiten claves.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 95: listo.
+Arbol (acostado, raiz a la izquierda):
+                                        99
+                                            95
+                                    90
+                                80
+                            70
+                        60
+                    50
+                40
+            30
+        20
+    10
+0
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Ya hay 12 claves: es el tope.
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    0 10 20 30 40 50 60 70 80 90 99 95 
+Inorden:     0 10 20 30 40 50 60 70 80 90 95 99 
+Postorden:   95 99 90 80 70 60 50 40 30 20 10 0 
+Por niveles: 0 10 20 30 40 50 60 70 80 90 99 95 
+Altura: 12  Nodos: 12  Hojas: 1
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 0: listo.
+Arbol (acostado, raiz a la izquierda):
+                                    99
+                                        95
+                                90
+                            80
+                        70
+                    60
+                50
+            40
+        30
+    20
+10
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Eliminar 99: listo.
+Arbol (acostado, raiz a la izquierda):
+                                    95
+                                90
+                            80
+                        70
+                    60
+                50
+            40
+        30
+    20
+10
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): Insertar 5: listo.
+Arbol (acostado, raiz a la izquierda):
+                                    95
+                                90
+                            80
+                        70
+                    60
+                50
+            40
+        30
+    20
+10
+    5
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Clave (0 a 99): buscar(95) = true
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Preorden:    10 5 20 30 40 50 60 70 80 90 95 
+Inorden:     5 10 20 30 40 50 60 70 80 90 95 
+Postorden:   5 95 90 80 70 60 50 40 30 20 10 
+Por niveles: 10 5 20 30 40 50 60 70 80 90 95 
+Altura: 10  Nodos: 11  Hojas: 2
+
+1. Insertar  2. Buscar  3. Eliminar  4. Recorridos  5. Mostrar  0. Salir
+Opcion: Fin.
