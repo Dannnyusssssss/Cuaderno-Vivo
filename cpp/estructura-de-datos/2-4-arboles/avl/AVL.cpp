@@ -110,8 +110,8 @@ NodoAVL* AVL::eliminar(NodoAVL* r, int x) {
         r->setDato(suc->getDato());
         r->setDer(eliminar(r->getDer(), suc->getDato()));
     }
-    // Al volver de la recursion se revisa cada nodo del camino, de abajo hacia
-    // arriba: al eliminar puede hacer falta rotar en mas de uno.
+    // Se devuelve la raiz de este subarbol: el padre la vuelve a enganchar con
+    // setIzq o setDer (y la publica, arriba de todo, la guarda en raiz).
     return balancear(r);
 }
 

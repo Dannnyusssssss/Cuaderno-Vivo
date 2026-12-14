@@ -366,7 +366,11 @@ flowchart LR
     corrección compara los símbolos sin importar los espacios, las comas ni las mayúsculas. Las
     trazas de ordenación (`src/engines/trazas/ordenacion.ts`) preguntan cómo queda el arreglo, o
     cuánto vale una variable, después de una línea de `Ordenamiento.cpp`; la respuesta la calculan
-    los motores de ordenación y cubetas, y la línea sale del mismo mapa que usa el bloque vivo. Cada
+    los motores de ordenación y cubetas, y la línea sale del mismo mapa que usa el bloque vivo. Las
+    de árboles (`src/engines/trazas/arboles.ts`) preguntan por la raíz, el preorden, el factor de
+    equilibrio de un nodo o las claves de un nodo del árbol B después de una línea de `ABB.cpp`,
+    `AVL.cpp` o `ArbolB.cpp`; «la vez k» cuenta ejecuciones (pasos seguidos en la misma línea de la
+    misma llamada), y el build se detiene si una de ellas junta dos llamadas de la recursión. Cada
     traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
   - **Encuentra el bug** (`EncuentraBug.astro`, campo `practica.bugs`, después de las trazas): un
@@ -439,9 +443,7 @@ flowchart LR
   definición (en una plantilla, las que van debajo de la clase en el `.h`).
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página, y `/unidad-2-4-previa`, la teoría de una unidad que todavía no se publica
-  (`src/dev/unidad-2-4.mdx`, con el quiz, la práctica, los propuestos, el repaso y las tarjetas de relleno de la unidad de los tests); ninguna existe
-  en el build.
+  esta misma página; no existe en el build.
 
 ## Flujo del build
 

@@ -1,14 +1,16 @@
-// Teoría de la Unidad 2.4 (borrador de B2, solo en `astro dev`): las tablas
+// Teoría de la Unidad 2.4 (publicada en B3): las tablas
 // («Las palabras del árbol», los cuatro casos del AVL, el «Ejemplo de clase» del
 // AVL, del árbol B y del B+, «Para eliminar», «Con eliminaciones», los
 // recorridos y «Los cuatro con la misma entrada»), las cifras del texto y los
 // enlaces de las recetas al Estudio. El MDX es estático, así que todo se
 // recalcula aquí con los motores de árboles: si cambia un motor o alguien toca
-// un número a mano, este test falla. Al publicar la unidad (B3), ARCHIVO pasa a
-// src/content/unidades/estructura-de-datos/.
+// un número a mano, este test falla. Al final, las guardas de los tres
+// «Encuentra el bug»: nada fuera de ellos apunta a sus líneas culpables.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { TRAZAS, prepararTraza } from '../src/engines/trazas/index.ts';
+import { bugDe } from '../src/lib/encuentra-bug.ts';
 import { EJEMPLOS_ABB, pasosAbb, type NodoBinario } from '../src/engines/abb.ts';
 import { EJEMPLOS_AVL, pasosAvl } from '../src/engines/avl.ts';
 import {
@@ -25,7 +27,7 @@ import { ESTUDIO_ABB_CPP } from '../src/explicaciones/estudio/abb-cpp.ts';
 import { ESTUDIO_AVL_CPP } from '../src/explicaciones/estudio/avl-cpp.ts';
 import { ESTUDIO_ARBOL_B_CPP } from '../src/explicaciones/estudio/arbol-b-cpp.ts';
 
-const ARCHIVO = 'src/dev/unidad-2-4.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/2-4-arboles.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 const [, FRENTE_MDX = '', ...RESTO] = MDX.split(/^---\s*$/m);
 /** Cada grupo de espacios y saltos como un espacio: reajustar líneas no rompe nada. */
@@ -597,26 +599,54 @@ describe('los enlaces de las recetas de la 2.4', () => {
   });
 });
 
-describe('la teoría de la 2.4 no adelanta los bugs reservados para B3', () => {
-  // Candidatos (a confirmar en B3): en ABB::eliminar, quitar el sucesor buscando x
-  // (ABB.cpp, línea 65); en AVL::eliminar, devolver r sin balancear (AVL.cpp,
-  // línea 115); y en ArbolB::eliminar, arreglar el hijo i en vez del i + 1 tras
-  // copiar el sucesor (ArbolB.cpp, línea 94). Ni la teoría, ni el frontmatter, ni
-  // los Estudios pueden explicar qué falla con esas líneas cambiadas.
+describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', () => {
+  // Los tres bugs de la 2.4 (aprobados en B3): en ABB::eliminar, quitar el
+  // sucesor buscando x (ABB.cpp, línea 65); en AVL::eliminar, devolver r sin
+  // balancear (AVL.cpp, línea 115); y en ArbolB::eliminar, arreglar el hijo i en
+  // vez del i + 1 tras copiar el sucesor (ArbolB.cpp, línea 94). Ni la teoría,
+  // ni el resto del frontmatter (quiz, recordar, tarjetas, Parsons, propuesto),
+  // ni los Estudios, ni las trazas pueden explicar qué falla con esas líneas.
+  const DIR = 'cpp/estructura-de-datos/2-4-arboles/';
+  const CULPABLES = [
+    {
+      ejercicio: 'abb',
+      archivo: 'ABB.cpp',
+      linea: 65,
+      error: 'r->setDer(eliminar(r->getDer(), x));',
+    },
+    { ejercicio: 'avl', archivo: 'AVL.cpp', linea: 115, error: 'return r;' },
+    { ejercicio: 'arbol-b', archivo: 'ArbolB.cpp', linea: 94, error: 'arreglar(p, i);' },
+  ] as const;
   const estudios = [ESTUDIO_ABB_CPP, ESTUDIO_AVL_CPP, ESTUDIO_ARBOL_B_CPP]
     .flatMap((d) => d.tramos)
     .map((t) => [t.corta, ...Object.values(t.mas ?? {})].join(' '))
     .join(' ');
-  const todo = `${FRENTE} ${CUERPO} ${plano(estudios)}`;
+  // El frontmatter sin el bloque de los bugs, que sí los explica (al acertar).
+  const sinBugs = plano(FRENTE_MDX.replace(/^ {2}bugs:\n(?: {4}.*\n|\n)*/m, ''));
+  const trazas = (['abb-eliminar-casos', 'avl-rotacion-doble', 'arbol-b-division'] as const)
+    .map((id) => JSON.stringify(TRAZAS[id]))
+    .join(' ');
+  const todo = `${sinBugs} ${CUERPO} ${plano(estudios)} ${trazas}`;
+
+  it('el bloque de los bugs se quitó entero y nada más', () => {
+    expect(FRENTE).toContain('bugs: - ejercicio:');
+    expect(sinBugs).not.toContain('bugs:');
+    expect(sinBugs).toContain('propuestos:');
+    expect(sinBugs).toContain('trazas: [abb-eliminar-casos');
+  });
 
   it('ningún texto describe la línea cambiada ni su síntoma', () => {
     expect(todo).not.toMatch(/eliminar\(r->getDer\(\), x\)/);
     expect(todo).not.toMatch(/arreglar\(p, i\);/);
     expect(todo).not.toMatch(/al eliminar[^.]*sin balancear|sin balancear[^.]*al eliminar/i);
     expect(todo).not.toMatch(/x ya no está en el subárbol derecho/i);
+    // Describir el código correcto está bien (la teoría dice que eliminar termina con
+    // return balancear(r);); lo que no puede haber es un aviso de qué pasa sin eso.
+    expect(todo).not.toMatch(/olvid\w*[^.]{0,30}balance/i);
+    expect(todo).not.toMatch(/(?:hoja|nodo) vac[íi]a?[^.]*arregl|arregl[^.]*(?:hoja|nodo) vac/i);
   });
 
-  it('los tramos de esas líneas no traen «Error que evita»', () => {
+  it('los tramos de esas líneas en los Estudios no traen «Error que evita»', () => {
     const tramo = (d: DefinicionEstudioCodigo, n: number) =>
       d.tramos.find((t) => t.lineas.some((l) => l.n === n));
     for (const [d, n] of [
@@ -628,5 +658,48 @@ describe('la teoría de la 2.4 no adelanta los bugs reservados para B3', () => {
       expect(t, `${d.archivo}:${String(n)}`).toBeDefined();
       expect(t?.mas?.error, `${d.archivo}:${String(n)}`).toBeUndefined();
     }
+  });
+
+  it('cada .bug cambia justo la línea aprobada, por el error aprobado', () => {
+    for (const c of CULPABLES) {
+      const real = readFileSync(`${DIR}${c.ejercicio}/${c.archivo}`, 'utf8');
+      const bug = bugDe(readFileSync(`${DIR}${c.ejercicio}/${c.archivo}.bug`, 'utf8'), real);
+      expect(bug.linea, c.archivo).toBe(c.linea);
+      expect(bug.conFallo.trim(), c.archivo).toBe(c.error);
+    }
+  });
+
+  it('los huecos no tocan las culpables ni las líneas que las señalan', () => {
+    // Vecinas que, con un hueco, dirían dónde mirar: el sucesor del ABB, el
+    // cierre de eliminar y el return de insertar del AVL, y el caso del nodo
+    // interno del árbol B.
+    const vedadas: Record<string, readonly number[]> = {
+      'ABB.cpp': [64, 65],
+      'AVL.cpp': [72, 109, 110, 111, 115],
+      'ArbolB.cpp': [88, 89, 90, 91, 92, 93, 94, 99, 100],
+    };
+    for (const c of CULPABLES) {
+      const lineas = readFileSync(`${DIR}${c.ejercicio}/${c.archivo}.huecos`, 'utf8').split(
+        /\r?\n/,
+      );
+      for (const n of vedadas[c.archivo] ?? []) {
+        expect(lineas[n - 1], `${c.archivo}:${String(n)}`).not.toMatch(/[⟦⟪]/);
+      }
+    }
+  });
+
+  it('las trazas no preguntan por una culpable y el Parsons no la contiene', () => {
+    const culpable: Record<string, number> = { 'ABB.cpp': 65, 'AVL.cpp': 115, 'ArbolB.cpp': 94 };
+    for (const id of ['abb-eliminar-casos', 'avl-rotacion-doble', 'arbol-b-division'] as const) {
+      const traza = prepararTraza(id);
+      if (traza.codigo.tipo !== 'archivo') throw new Error(`${id}: sin archivo`);
+      const n = culpable[traza.codigo.archivo];
+      for (const p of traza.preguntas) expect(p.linea, id).not.toBe(n);
+    }
+    // El Parsons es de rotarDerecha (líneas 29 a 36 de AVL.cpp), lejos de la 115.
+    expect(FRENTE).toContain("funcion: 'NodoAVL* AVL::rotarDerecha(NodoAVL* z) {'");
+    const avl = readFileSync(`${DIR}avl/AVL.cpp`, 'utf8').split(/\r?\n/);
+    expect(avl[28]).toBe('NodoAVL* AVL::rotarDerecha(NodoAVL* z) {');
+    expect(avl[35]).toBe('}');
   });
 });

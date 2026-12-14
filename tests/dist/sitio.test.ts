@@ -118,8 +118,6 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
     // Maqueta A0 del Hito 7: ni su página, ni su aviso, ni sus clases o su hoja.
     expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
-    // Teoría de la 2.4 antes de publicarse (Hito 7 B2).
-    expect(archivos.filter((a) => a.startsWith('unidad-2-4-previa'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html') || a.endsWith('.css'))) {
       const texto = leerTexto(DIST, archivo);
       expect(texto, archivo).not.toContain('Página de estilos');

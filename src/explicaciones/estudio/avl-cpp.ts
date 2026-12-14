@@ -377,7 +377,7 @@ export const ESTUDIO_AVL_CPP: DefinicionEstudioCodigo = {
       corta: 'Elimina como en el ABB (tres casos) y, al volver, equilibra cada nodo del camino.',
       mas: {
         porque:
-          'Quitar un nodo acorta una rama: algún antecesor puede quedar con fe ±2. A diferencia de la inserción, una rotación puede dejar el subárbol un nivel más bajo, y eso puede desequilibrar a un nodo de más arriba: por eso se revisa hasta la raíz.',
+          'En la inserción, una rotación devuelve al subárbol la altura que tenía antes y nada más arriba cambia. Al eliminar no pasa eso: la rama ya era más corta y la rotación puede acortarla otro nivel, así que un nodo de más arriba también puede necesitar la suya.',
       },
     },
     {

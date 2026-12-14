@@ -383,7 +383,8 @@ describe('trazas de expresión registradas', () => {
         'algoritmo' in def ||
         'mezcla' in def ||
         'busqueda' in def ||
-        'hash' in def
+        'hash' in def ||
+        'arbol' in def
       )
         continue;
       for (const p of def.preguntas) {

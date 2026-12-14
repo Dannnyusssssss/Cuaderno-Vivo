@@ -84,7 +84,7 @@ export function pasoTrasEjecucion<T extends { readonly numero: number }>(
 }
 
 /** Del primer renglón que empieza con `cabecera` al «}» que cierra el último método pedido. */
-function tramoDelArchivo(
+export function tramoDelArchivo(
   texto: string,
   archivo: string,
   cabecera: string,

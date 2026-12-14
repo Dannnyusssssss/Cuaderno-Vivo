@@ -32,6 +32,7 @@ import {
   type DefinicionTrazaBusqueda,
   type DefinicionTrazaHash,
 } from './busqueda.ts';
+import { prepararDefinicionArbol, type DefinicionTrazaArbol } from './arboles.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -75,14 +76,15 @@ export interface DefinicionTraza {
   readonly preguntas: readonly PreguntaTraza[];
 }
 
-/** Cualquier definición del registro: de memoria, de expresión, de ordenación, de mezcla, de búsqueda o de hash. */
+/** Cualquier definición del registro: de memoria, de expresión, de ordenación, de mezcla, de búsqueda, de hash o de árbol. */
 export type DefinicionCualquiera =
   | DefinicionTraza
   | DefinicionTrazaExpresion
   | DefinicionTrazaOrdenacion
   | DefinicionTrazaMezcla
   | DefinicionTrazaBusqueda
-  | DefinicionTrazaHash;
+  | DefinicionTrazaHash
+  | DefinicionTrazaArbol;
 
 export const TRAZAS = {
   'nodo-cadena': {
@@ -1374,6 +1376,262 @@ export const TRAZAS = {
       },
     ],
   },
+  'abb-eliminar-casos': {
+    titulo: 'Traza a mano: los tres casos de eliminar en un ABB',
+    arbol: 'abb',
+    claves: [45, 25, 70, 15, 35, 60, 85, 30, 65],
+    operaciones: [
+      { tipo: 'eliminar', clave: 15 },
+      { tipo: 'eliminar', clave: 25 },
+      { tipo: 'eliminar', clave: 45 },
+    ],
+    desde: 'NodoArbol* ABB::eliminar(',
+    hasta: 'NodoArbol* ABB::eliminar(',
+    guia: {
+      anotar: [
+        'Dibuja el árbol de 45 25 70 15 35 60 85 30 65, insertando una clave por vez y comparando desde la raíz.',
+        'Para cada eliminación, el camino desde la raíz («15 < 45 → izq») y cuántos hijos tiene el nodo que se quita.',
+      ],
+      marcar: [
+        'Tacha el nodo que se quita y dibuja con otro color el enlace que lo reemplaza.',
+        'Con dos hijos, marca el sucesor: un paso a la derecha y después todo a la izquierda.',
+      ],
+      comprobaciones: [
+        'Después de cada eliminación, el inorden sigue saliendo de menor a mayor.',
+        'Cada eliminación quita un solo nodo: con 9 claves y 3 eliminaciones quedan 6.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 51,
+        consulta: { tipo: 'preorden' },
+        pista:
+          'La primera vez que la línea 51 encuentra r sin hijo izquierdo es al eliminar el 15, una hoja: su padre, el 25, pasa a apuntar a NULL. Escribe el preorden del árbol sin el 15.',
+        errores: [
+          {
+            respuesta: '45 25 15 35 30 70 60 65 85',
+            significa:
+              'Ese es el árbol de antes: el 15 ya no está. Una hoja se quita y nada más se mueve.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 51,
+        vez: 2,
+        consulta: { tipo: 'preorden' },
+        pista:
+          'La segunda vez es al eliminar el 25, que ya no tiene hijo izquierdo: su único hijo, el 35, sube a su lugar con todo su subárbol (el 30 sigue colgando a su izquierda).',
+        errores: [
+          {
+            respuesta: '45 30 35 70 60 65 85',
+            significa:
+              'Subiste el 30, el menor del subárbol. Con un solo hijo no se busca a nadie: ese hijo, el 35, ocupa el lugar del 25 con su subárbol entero.',
+          },
+          {
+            respuesta: '45 35 70 60 65 85',
+            significa:
+              'Perdiste el 30. El 35 sube con todo su subárbol: el 30 sigue siendo su hijo izquierdo.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 64,
+        consulta: { tipo: 'raiz' },
+        pista:
+          'El 45 tiene dos hijos. Su sucesor es el menor del subárbol derecho: un paso a la derecha, al 70, y después todo a la izquierda. La línea 64 copia esa clave en la raíz.',
+        errores: [
+          {
+            respuesta: '35',
+            significa:
+              'Ese es el predecesor, el mayor de la izquierda. También dejaría un ABB, pero este código usa el sucesor: minimo(r->getDer()).',
+          },
+          {
+            respuesta: '70',
+            significa:
+              'Ese es el hijo derecho, pero no es el menor de ese lado: desde el 70 se sigue bajando a la izquierda mientras se pueda.',
+          },
+          {
+            respuesta: '65',
+            significa:
+              'El 65 es el hijo derecho del 60. El menor del subárbol derecho es el que no tiene hijo izquierdo: el 60.',
+          },
+        ],
+      },
+    ],
+  },
+  'avl-rotacion-doble': {
+    titulo: 'Traza a mano: AVL con 50 20 70 10 30 25 (un codo)',
+    arbol: 'avl',
+    claves: [50, 20, 70, 10, 30, 25],
+    desde: 'NodoAVL* AVL::balancear(',
+    hasta: 'NodoAVL* AVL::insertar(',
+    guia: {
+      anotar: [
+        'Inserta como en un ABB y, junto a cada nodo del camino, su altura y su fe = altura izquierda − altura derecha, de abajo hacia arriba.',
+        'Al primer nodo con fe ±2, escribe z; a su hijo del lado alto, y; y al hijo alto de y, x.',
+      ],
+      marcar: [
+        'Rodea z, y y x: si al bajar de z a y y de y a x se dobla de lado, es un codo (rotación doble).',
+        'Dibuja el árbol después de cada rotación, no solo al final.',
+      ],
+      comprobaciones: [
+        'Antes de insertar el 25, todos los fe están entre −1 y 1: las primeras cinco no rotan.',
+        'Al terminar, el inorden es 10 20 25 30 50 70 y todos los fe están entre −1 y 1.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 49,
+        consulta: { tipo: 'fe', clave: 50 },
+        pista:
+          'El 25 baja por 50, 20 y 30 y queda a la izquierda del 30. Subiendo, mide alturas: el subárbol izquierdo del 50 (20 con 10, 30 y 25) tiene 3 niveles; el derecho (70), 1.',
+        errores: [
+          {
+            respuesta: '-2',
+            significa:
+              'Restaste al revés. fe = altura izquierda − altura derecha: 3 − 1 = +2, pesado a la izquierda.',
+          },
+          {
+            respuesta: '1',
+            significa:
+              'Contaste la altura de antes de insertar el 25. Con el 25, el lado izquierdo creció a 3 niveles.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 49,
+        consulta: { tipo: 'fe', clave: 20 },
+        pista:
+          'y es el 20, el hijo del lado alto de z. Su izquierdo (10) mide 1; su derecho (30 con el 25), 2. El signo dice para qué lado se inclina y.',
+        errores: [
+          {
+            respuesta: '1',
+            significa:
+              'El signo está al revés: 1 − 2 = −1. El 20 se inclina a la derecha mientras z se inclina a la izquierda: eso es un codo.',
+          },
+          {
+            respuesta: '0',
+            significa:
+              'El 10 y el 30 no pesan igual: el 30 tiene al 25 debajo, así que el derecho mide 2.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 52,
+        consulta: { tipo: 'preorden' },
+        pista:
+          'Es un codo (fe(z) = +2 y fe(y) = −1): la línea 52 endereza con una rotación a la izquierda sobre y = 20. x = 30 sube al lugar del 20, el 20 baja a su izquierda y se queda con el 25, el hijo izquierdo que tenía el 30.',
+        errores: [
+          {
+            respuesta: '30 20 10 25 50 70',
+            significa:
+              'Ese es el árbol final, después de las dos rotaciones. La línea 52 es solo la primera: el 50 todavía es la raíz.',
+          },
+          {
+            respuesta: '50 30 20 10 70 25',
+            significa:
+              'El 25 no puede quedar a la derecha del 50: es menor. Al subir el 30, su hijo izquierdo, el 25, pasa a ser el hijo derecho del 20.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 53,
+        consulta: { tipo: 'raiz' },
+        pista:
+          'La línea 53 rota a la derecha sobre z = 50: sube su hijo izquierdo, que después de la línea 52 ya no es el 20. En un codo, el que termina arriba es x.',
+        errores: [
+          {
+            respuesta: '20',
+            significa:
+              'Eso pasaría con una rotación simple sobre el 50, sin enderezar antes. En un codo sube x, el 30.',
+          },
+          {
+            respuesta: '50',
+            significa: 'La rotación a la derecha sobre el 50 lo baja: sube su hijo izquierdo.',
+          },
+        ],
+      },
+    ],
+  },
+  'arbol-b-division': {
+    titulo: 'Traza a mano: árbol B de orden 3 con 10 20 30 40 50 60 70',
+    arbol: 'arbol-b',
+    m: 3,
+    claves: [10, 20, 30, 40, 50, 60, 70],
+    desde: 'bool ArbolB::insertar(NodoB* p,',
+    hasta: 'bool ArbolB::insertar(NodoB* p,',
+    guia: {
+      anotar: [
+        'Cada nodo como una caja con m − 1 = 2 casilleros. Inserta siempre en la hoja que corresponde.',
+        'Si una clave no cabe, escribe las 3 afuera de la caja, subraya la del medio y anota a qué nodo sube.',
+      ],
+      marcar: [
+        'Al dividir, una flecha de la clave subrayada al padre; si no hay padre, dibuja una raíz nueva.',
+        'Con un color, las claves que suben; nunca quedan también abajo.',
+      ],
+      comprobaciones: [
+        'Al terminar cada inserción, cada nodo tiene 1 o 2 claves y todas las hojas están al mismo nivel.',
+        'Con 7 claves en orden y m = 3, el árbol termina con 3 niveles.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 47,
+        consulta: { tipo: 'nodo', clave: 30 },
+        pista:
+          'El 30 entra en la hoja [10 20], en orden. La línea 47 corre solo si la hoja quedó con m = 3 claves: el desborde se ve antes de dividir.',
+        errores: [
+          {
+            respuesta: '30',
+            significa:
+              'Todavía no se dividió: la línea 47 es el desborde, con las tres claves juntas en la hoja.',
+          },
+          {
+            respuesta: '20',
+            significa:
+              'El 20 es el que va a subir, pero en la línea 47 todavía no subió: la hoja tiene las tres.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 36,
+        consulta: { tipo: 'raiz' },
+        pista:
+          'La línea 36 pone en el padre la clave que subió de un hijo dividido. La primera vez es al insertar el 50: la hoja [30 40 50] se divide y su clave del medio sube a la raíz, que tenía al 20.',
+        errores: [
+          {
+            respuesta: '20 30 40',
+            significa:
+              'La raíz no se queda con el 30: al dividir, solo la del medio sube. El 30 queda en la hoja de la izquierda.',
+          },
+          {
+            respuesta: '20 50',
+            significa:
+              'Sube la clave del medio de [30 40 50], el 40, no la que acabas de insertar.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 47,
+        vez: 4,
+        consulta: { tipo: 'nodo', clave: 40 },
+        pista:
+          'Cuenta los desbordes: al insertar el 30, el 50 y el 70 se desborda una hoja. Con el 70, el 60 sube a la raíz [20 40], que ahora también se desborda: esa es la vez 4.',
+        errores: [
+          {
+            respuesta: '40',
+            significa:
+              'Ese es el árbol después de crear la raíz nueva. En la línea 47 la raíz todavía no se dividió: tiene las tres claves.',
+          },
+          {
+            respuesta: '20 40',
+            significa:
+              'Te faltó el 60: al dividirse la hoja [50 60 70], su clave del medio sube a la raíz antes de que la raíz se revise.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionCualquiera>;
 
 export type IdTraza = keyof typeof TRAZAS;
@@ -1658,6 +1916,7 @@ export interface TrazaPreparada {
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
   const def: DefinicionCualquiera = TRAZAS[id];
+  if ('arbol' in def) return prepararDefinicionArbol(def, id);
   if ('busqueda' in def) return prepararDefinicionBusqueda(def, id);
   if ('hash' in def) return prepararDefinicionHash(def, id);
   if ('mezcla' in def) return prepararDefinicionMezcla(def, id);

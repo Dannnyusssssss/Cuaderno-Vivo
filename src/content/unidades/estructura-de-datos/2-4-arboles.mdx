@@ -3,7 +3,7 @@ materia: estructura-de-datos
 unidad: '2.4'
 titulo: Árboles
 subtemas: ['2.4.1', '2.4.2', '2.4.3']
-revisado: 2026-12-13
+revisado: 2026-12-14
 prerrequisitos: ['1.2', '1.3', '2.3']
 frase: 'Cada subárbol es otro árbol: en un ABB los menores van a la izquierda; el AVL rota para no torcerse y el B y el B+ guardan varias claves por nodo y crecen por la raíz.'
 idea:
@@ -47,6 +47,193 @@ papel:
   - 'Árbol B: al terminar cada operación revisa tres cosas: todas las hojas a la misma altura, las claves ordenadas y cada nodo entre el mínimo y m − 1 claves (la raíz puede tener menos).'
   - 'Árbol B+: dibuja las hojas en una fila con flechas → entre ellas, y las guías con otro trazo. Al dividir una hoja, la primera clave de la derecha se escribe dos veces: arriba y en la hoja.'
   - 'Recorridos: rodea el árbol con una línea por fuera, empezando a la izquierda de la raíz. Preorden: anota cada nodo al pasar por su izquierda; inorden, por debajo; postorden, por su derecha.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/2-4-arboles/avl
+      archivo: AVL.cpp
+      funcion: 'NodoAVL* AVL::rotarDerecha(NodoAVL* z) {'
+      titulo: 'La rotación a la derecha'
+      consigna: 'Ordena el cuerpo de rotarDerecha: y sube, su subárbol derecho pasa a z, z baja a la derecha de y, se actualizan las alturas y se devuelve la raíz nueva. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'y->setDer(z);                                     // z baja a la derecha de y'
+          despues: 'actualizar(z);                                    // primero el que quedo abajo'
+        - antes: 'actualizar(z);                                    // primero el que quedo abajo'
+          despues: 'actualizar(y);'
+      distractores:
+        - codigo: 'z->setIzq(y->getIzq());'
+          porque: 'El que pasa a z es el subárbol derecho de y: sus claves son mayores que y y menores que z. El izquierdo de y tiene claves menores que y y se queda con él.'
+        - codigo: 'return z;'
+          porque: 'Después de rotar, z quedó abajo: la raíz del subárbol es y, y es lo que el padre tiene que enganchar. Con return z; el padre seguiría apuntando a z y el y quedaría suelto.'
+      explicacion: 'Primero se guarda en y el hijo izquierdo de z: es el que va a subir. Antes de cambiar el derecho de y, ese subárbol pasa a ser el izquierdo de z; después de y->setDer(z) se habría perdido. Las alturas van de abajo hacia arriba: primero z, que quedó abajo, y después y, cuya altura usa la nueva de z. actualizar(z) podría ir antes de y->setDer(z), porque la altura de z no depende de su padre; el curso primero termina de enganchar y después actualiza. Al final se devuelve y, la raíz nueva del subárbol.'
+  huecos:
+    - { ejercicio: estructura-de-datos/2-4-arboles/abb, archivo: ABB.cpp }
+    - { ejercicio: estructura-de-datos/2-4-arboles/avl, archivo: AVL.cpp }
+    - { ejercicio: estructura-de-datos/2-4-arboles/arbol-b, archivo: ArbolB.cpp }
+  trazas: [abb-eliminar-casos, avl-rotacion-doble, arbol-b-division]
+  bugs:
+    - ejercicio: estructura-de-datos/2-4-arboles/abb
+      archivo: ABB.cpp
+      desde: 63
+      hasta: 68
+      titulo: 'Un 60 de más'
+      pregunta: 'Este tramo es el caso de dos hijos de ABB::eliminar. Con 50 30 70 20 40 60 80, eliminar el 20 (hoja) y el 30 (un hijo) sale bien, pero eliminar el 50 dice «listo» y el inorden queda 40 60 60 70 80, con 5 nodos. ¿Qué línea falla?'
+      causa: 'Después de la línea 64, r ya guarda el 60: el 50 no está en ningún nodo. La línea 65 busca x = 50 en el subárbol derecho; como 50 es menor que todo lo de ese lado, baja por la izquierda hasta NULL y no quita nada: el nodo original del 60 sigue colgando del 70. Tiene que buscar la clave del sucesor: r->setDer(eliminar(r->getDer(), suc->getDato()));.'
+      lineas:
+        - linea: 63
+          que: 'Busca el sucesor: el menor del subárbol derecho (un paso a la derecha y después todo a la izquierda). Es correcta.'
+        - linea: 64
+          que: 'Copia la clave del sucesor en r: el 50 se reemplaza por el 60 y el orden se conserva. Es correcta.'
+        - linea: 67
+          que: 'Devuelve la raíz del subárbol para que el padre la vuelva a enganchar. Es correcta.'
+    - ejercicio: estructura-de-datos/2-4-arboles/avl
+      archivo: AVL.cpp
+      desde: 109
+      hasta: 116
+      titulo: 'Torcido después de eliminar'
+      pregunta: 'Final de AVL::eliminar. Con 20 10 30 5, eliminar el 30 dice «listo», pero el dibujo muestra 20 (fe=2) en la raíz, con el 10 y el 5 en fila a su izquierda. Si solo se inserta, todo queda equilibrado. ¿Qué línea falla?'
+      causa: 'return r; devuelve el nodo tal como quedó: no recalcula su altura ni mira su fe. Al quitar el 30, el 20 queda con fe = 2 − 0 = +2 y nadie rota. Tiene que ser return balancear(r);, como al final de insertar: actualiza la altura y, si el fe pasó de ±1, rota. Como cada llamada vuelve por esa línea, se revisan todos los nodos del camino, de abajo hacia arriba.'
+      lineas:
+        - linea: 109
+          que: 'Dos hijos: busca el sucesor, el menor del subárbol derecho. Es correcta.'
+        - linea: 110
+          que: 'Copia la clave del sucesor en r. Es correcta.'
+        - linea: 111
+          que: 'Quita del subárbol derecho el nodo original del sucesor. Es correcta.'
+    - ejercicio: estructura-de-datos/2-4-arboles/arbol-b
+      archivo: ArbolB.cpp
+      desde: 88
+      hasta: 96
+      titulo: 'Una hoja vacía'
+      pregunta: 'Caso «x está en un nodo interno» de ArbolB::eliminar. Con m = 3 y 10 20 30 40 50 queda [20 40] con [10], [30] y [50]. Eliminar el 10 o el 50 sale bien; eliminar el 20 deja [30 40] con [10], [] y [50]. ¿Qué línea falla?'
+      causa: 'La línea 93 quita el sucesor, el 30, de la hoja [30], que es el hijo i + 1 y queda sin claves, por debajo del mínimo de 1. Pero la 94 revisa el hijo i, la hoja [10], que está bien, y nadie arregla la vacía. Tiene que ser arreglar(p, i + 1);: con eso, la hoja vacía se funde con [10] y el 30 baja: [40] con [10 30] y [50].'
+      lineas:
+        - linea: 88
+          que: 'El sucesor está en el subárbol derecho de la clave i: empieza en el hijo i + 1. Es correcta.'
+        - linea: 89
+          que: 'Mientras no llegue a una hoja… Es correcta.'
+        - linea: 90
+          que: '…baja por el primer hijo: la menor clave de un subárbol está a la izquierda. Es correcta.'
+        - linea: 91
+          que: 'Guarda la clave del sucesor, la primera de esa hoja. Es correcta.'
+        - linea: 92
+          que: 'La copia en el lugar de x: el orden se conserva. Es correcta.'
+        - linea: 93
+          que: 'Quita el sucesor de su hoja, bajando por el hijo i + 1. Es correcta.'
+        - linea: 95
+          que: 'Termina: x ya no está en el árbol. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/2-4-arboles/contar-rango
+    pistas:
+      papel: 'Antes de escribir, dibuja el árbol de 50 30 70 20 40 60 80 y busca a mano el rango de 35 a 65. En cada nodo pregunta: ¿su clave es menor que 35, mayor que 65 o está adentro? ¿Por qué no hace falta bajar al 20 ni al 80?'
+      memoria: 'No hace falta guardar nada nuevo: cada llamada recibe la raíz de un subárbol, a, b y mirados por referencia (int&), el mismo int para todas las llamadas. Ningún nodo se crea ni se copia.'
+      estructura: 'Como inorden, con tres preguntas: si r es NULL, 0; si su clave es menor que a, solo la derecha; si es mayor que b, solo la izquierda; si no, 1 más las dos mitades. mostrarRango usa las mismas podas y escribe la clave entre las dos llamadas.'
+quiz:
+  - pregunta: 'Se insertan 40 20 60 10 30 en un ABB vacío. ¿Qué recorrido da 10 20 30 40 60?'
+    opciones: ['Inorden', 'Preorden', 'Postorden', 'Por niveles']
+    correcta: 0
+    explicacion: 'En un ABB el inorden sale de menor a mayor, sea cual sea el orden de inserción: escribe primero los menores, después el nodo y al final los mayores. El preorden da 40 20 10 30 60; el postorden, 10 30 20 60 40; por niveles, 40 20 60 10 30.'
+  - pregunta: 'Se insertan 10 20 30 40 50 en un ABB vacío. ¿Con cuántos nodos compara buscar(50), contando el que lo encuentra?'
+    opciones: ['5', '3', '1', '2']
+    correcta: 0
+    explicacion: 'Cada clave quedó a la derecha de la anterior: el árbol es una fila de 5 niveles, como una lista. buscar baja uno por nivel: 10, 20, 30, 40 y 50. Con las mismas claves en un árbol equilibrado serían 3: por eso importa la altura.'
+  - pregunta: 'En el ABB de 30 15 50 10 20 40 60 se elimina el 30, que tiene dos hijos. ¿Qué clave queda en la raíz?'
+    opciones: ['40', '20', '50', '15']
+    correcta: 0
+    explicacion: 'Con dos hijos se copia el sucesor inorden, el menor del subárbol derecho: un paso a la derecha (50) y después todo a la izquierda (40). El 20 es el predecesor, que también dejaría un ABB, pero este código usa el sucesor; el 50 es el hijo derecho, no el menor de ese lado.'
+  - pregunta: 'En un AVL, un nodo tiene a la izquierda un subárbol de altura 3 y a la derecha uno de altura 1. ¿Qué pasa?'
+    opciones:
+      [
+        'fe = +2: hay que rotar',
+        'fe = −2: hay que rotar',
+        'fe = +2, y está bien: el límite es 2',
+        'Nada: el fe solo compara a los hijos',
+      ]
+    correcta: 0
+    explicacion: 'fe = altura izquierda − altura derecha = 3 − 1 = +2. En un AVL cada fe tiene que estar entre −1 y 1: con ±2 el nodo es z y hay que rotar. El signo dice de qué lado pesa: + es la izquierda.'
+  - pregunta: 'Se insertan 30 10 20 en un AVL vacío. ¿Qué hace al insertar el 20?'
+    opciones:
+      [
+        'Una rotación doble: a la izquierda sobre el 10 y a la derecha sobre el 30',
+        'Una rotación simple a la derecha sobre el 30',
+        'Nada: el árbol queda equilibrado',
+        'Una rotación simple a la izquierda sobre el 10',
+      ]
+    correcta: 0
+    explicacion: 'fe(30) = +2 y fe(10) = −1: z se inclina a la izquierda e y a la derecha, un codo (caso Izquierda-Derecha). La rotación simple sobre el 30 dejaría al 10 arriba con fe −2. Primero se endereza rotando a la izquierda sobre y y después a la derecha sobre z: queda el 20 con el 10 y el 30.'
+  - pregunta: 'Se insertan 1 2 3 4 5 6 7 en un AVL vacío. ¿Cuántos niveles tiene al terminar?'
+    opciones: ['3', '7', '4', '5']
+    correcta: 0
+    explicacion: 'Cada vez que una rama se alarga de más, una rotación la reparte: queda el 4 en la raíz, el 2 y el 6 debajo, y 1, 3, 5 y 7 como hojas. Un ABB con la misma entrada sería una fila de 7 niveles.'
+  - pregunta: 'En un árbol B de orden 4, ¿cuántas claves puede tener un nodo como máximo y, salvo la raíz, como mínimo?'
+    opciones: ['3 y 1', '4 y 2', '3 y 2', '4 y 1']
+    correcta: 0
+    explicacion: 'Como máximo m − 1 = 3: al llegar a 4 se divide. Como mínimo ⌈m / 2⌉ − 1 = 2 − 1 = 1: con menos, se pide prestado o se fusiona. La raíz puede tener menos.'
+  - pregunta: 'Un árbol B de orden 3 es solo la hoja [10 20]. Se inserta el 30. ¿Cómo queda?'
+    opciones:
+      [
+        '[20] con las hojas [10] y [30]',
+        '[10 20 30]',
+        '[10] con las hojas [20] y [30]',
+        '[20] con las hojas [10 20] y [30]',
+      ]
+    correcta: 0
+    explicacion: 'Con m = 3 caben 2 claves: [10 20 30] se desborda y se divide. La del medio, el 20, sube a una raíz nueva y sale de la hoja: en el árbol B cada clave está en un solo nodo. Así el árbol crece por arriba y las dos hojas quedan al mismo nivel.'
+  - pregunta: 'En un B+ de orden 3, la hoja [10 20 30] se divide. ¿Qué pasa con el 20?'
+    opciones:
+      [
+        'Se copia arriba como guía y también queda en la hoja derecha',
+        'Sube y sale de la hoja, como en el árbol B',
+        'Queda en la hoja izquierda y no sube nada',
+        'Se borra: las guías no guardan datos',
+      ]
+    correcta: 0
+    explicacion: 'En el B+ los datos viven en las hojas: el 20 no puede salir de ahí. Queda [10] → [20 30], con las hojas enlazadas, y una copia del 20 sube como guía. Solo los nodos guía, al dividirse, suben su clave sin dejarla abajo.'
+  - pregunta: 'En un árbol B de orden 3, una hoja queda sin claves al eliminar y su único hermano tiene 1 clave. ¿Qué se hace?'
+    opciones:
+      [
+        'Se fusionan la hoja, el hermano y el separador del padre, que baja',
+        'El hermano le pasa su clave directamente',
+        'Se borra la hoja y no se hace nada más',
+        'Se divide el padre',
+      ]
+    correcta: 0
+    explicacion: 'El mínimo es 1 clave: el hermano no tiene de sobra para prestar. Se fusionan: el separador baja del padre y se junta con la clave del hermano en un solo nodo. Pasar la clave directo rompería el orden con el separador; si el padre queda corto, se repite un nivel más arriba.'
+recordar:
+  - 'Un árbol es una raíz con subárboles: cada hijo es la raíz de otro árbol. Casi todo se programa con recursión, con NULL como caso base.'
+  - 'ABB: menores a la izquierda, mayores a la derecha. insertar devuelve la raíz del subárbol y el padre la engancha: r->setIzq(insertar(r->getIzq(), x));.'
+  - 'Buscar, insertar y eliminar miran un nodo por nivel: O(h). Si las claves llegan en orden, el ABB se tuerce, h = n y es una lista.'
+  - 'Eliminar en un ABB: una hoja se quita; con un hijo, el hijo sube a su lugar; con dos, se copia el sucesor (el menor del subárbol derecho) y se quita su nodo original.'
+  - 'Preorden: nodo, izquierdo, derecho. Inorden: izquierdo, nodo, derecho (en un ABB, de menor a mayor). Postorden: izquierdo, derecho, nodo (el que usa liberar).'
+  - 'AVL: fe = altura izquierda − altura derecha, entre −1 y 1. z es el primer nodo con fe ±2 subiendo desde el cambio; y, su hijo del lado alto; x, el hijo alto de y.'
+  - 'Línea recta (LL o RR): una rotación simple sobre z. Codo (fe de y con el signo contrario al de z): primero sobre y, después sobre z. Tras rotar, actualizar(z) y después actualizar(y).'
+  - 'Árbol B de orden m: de ⌈m/2⌉ − 1 a m − 1 claves por nodo (la raíz, desde 1) y todas las hojas al mismo nivel. Se inserta en una hoja; con m claves se divide y la del medio sube.'
+  - 'Si un nodo del B queda con menos del mínimo, primero se pide prestado a un hermano girando por el padre; si ninguno tiene de sobra, se fusiona con uno y el separador baja.'
+  - 'B+: todas las claves están en las hojas, enlazadas en fila. Al dividir una hoja, su primera clave derecha se copia arriba. Las guías solo orientan: se busca siempre hasta una hoja.'
+tarjetas:
+  - pregunta: '¿Qué devuelve insertar(r, x) en el ABB y por qué?'
+    respuesta: 'La raíz del subárbol ya actualizado. Si r era NULL, es el nodo nuevo, y el padre lo engancha con setIzq o setDer; si no, es el mismo r.'
+  - pregunta: '¿Por qué el inorden de un ABB sale ordenado?'
+    respuesta: 'Escribe primero todo el subárbol izquierdo (los menores), después el nodo y al final el derecho (los mayores), y eso se repite en cada subárbol.'
+  - pregunta: '¿Qué es el sucesor inorden y por qué puede reemplazar a un nodo con dos hijos?'
+    respuesta: 'El menor del subárbol derecho: un paso a la derecha y después todo a la izquierda. Es mayor que todo lo de la izquierda y menor que el resto de la derecha, así que ocupa el lugar sin romper la regla.'
+  - pregunta: '¿Cuántos niveles tiene un ABB con n claves en el mejor y en el peor caso?'
+    respuesta: 'En el mejor, unos log₂ n (equilibrado). En el peor, n: si las claves llegan en orden, el árbol se tuerce como una lista.'
+  - pregunta: '¿Qué es el factor de equilibrio y qué valores admite un AVL?'
+    respuesta: 'fe = altura del subárbol izquierdo − altura del derecho. En un AVL, −1, 0 o +1 en cada nodo; con ±2 hay que rotar.'
+  - pregunta: '¿Cómo se distingue una rotación simple de una doble en el AVL?'
+    respuesta: 'Por los signos: si fe(y) tiene el mismo signo que fe(z) (línea recta), basta una simple sobre z; si tiene el contrario (codo), primero se rota sobre y y después sobre z.'
+  - pregunta: 'En rotarDerecha(z), ¿qué subárbol cambia de padre?'
+    respuesta: 'El derecho de y: pasa a ser el izquierdo de z. Sus claves están entre y y z, así que el orden se conserva.'
+  - pregunta: '¿Por qué sube la clave del medio al dividir un nodo del árbol B?'
+    respuesta: 'Porque deja a su izquierda las menores y a su derecha las mayores: separa a los dos nodos nuevos. Con m = 4 hay dos centrales, y este código sube la de la derecha (medio = m / 2).'
+  - pregunta: '¿Por qué todas las hojas de un árbol B están al mismo nivel?'
+    respuesta: 'Porque crece por arriba: cuando se divide la raíz se crea una raíz nueva, y todas las ramas ganan un nivel a la vez.'
+  - pregunta: '¿Qué diferencia hay entre el préstamo y la fusión en un árbol B?'
+    respuesta: 'El préstamo gira una clave: la del hermano sube al padre y el separador baja al nodo corto. La fusión junta el nodo corto, su hermano y el separador, que baja: el padre pierde una clave.'
+  - pregunta: '¿Qué tiene de distinto buscar en un B+?'
+    respuesta: 'Las guías solo orientan: aunque x aparezca en una guía, la búsqueda baja hasta una hoja, que es donde están los datos.'
+  - pregunta: '¿Por qué liberar recorre el árbol en postorden?'
+    respuesta: 'Porque después de delete r ya no se pueden leer sus punteros: primero se liberan los dos subárboles y al final el nodo.'
 ---
 
 ## 2.4.1 Concepto de árbol
@@ -516,7 +703,7 @@ En el bloque vivo del B+, «Ejemplo de clase» inserta las mismas claves que el 
 el 5, la raíz [10, 20] se divide en [5] y [10, 20], y el 10 se copia arriba: queda dos veces.
 Compara el resultado con el del árbol B: el B+ tiene más nodos, porque las guías repiten claves.
 
-<ArbolMultivia titulo="Árbol B+: los datos en las hojas" tipo="bmas" esencial />
+<ArbolMultivia titulo="Árbol B+: guías y hojas enlazadas" tipo="bmas" esencial />
 
 <Figura pie="«Ejemplo de clase» con m = 3 en los dos árboles, con los valores de los bloques vivos. Cada nivel va separado por una barra." esencial>
 

@@ -1,0 +1,85 @@
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Desde (0 a 99): Hasta (0 a 99): Entre 0 y 99: 
+Claves en el rango: 0
+Nodos mirados: 0 de 0
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 0: listo.
+Claves: 0 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 9: listo.
+Claves: 0 9 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 18: listo.
+Claves: 0 9 18 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 27: listo.
+Claves: 0 9 18 27 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 36: listo.
+Claves: 0 9 18 27 36 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 45: listo.
+Claves: 0 9 18 27 36 45 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 45: ya esta en el arbol; no se repiten claves.
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 54: listo.
+Claves: 0 9 18 27 36 45 54 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 63: listo.
+Claves: 0 9 18 27 36 45 54 63 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 72: listo.
+Claves: 0 9 18 27 36 45 54 63 72 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 81: listo.
+Claves: 0 9 18 27 36 45 54 63 72 81 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 90: listo.
+Claves: 0 9 18 27 36 45 54 63 72 81 90 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Clave (0 a 99): Insertar 99: listo.
+Claves: 0 9 18 27 36 45 54 63 72 81 90 99 
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Ya hay 12 claves: es el tope.
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Opcion invalida: elige 0, 1 o 2.
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Desde (0 a 99): Hasta (90 a 99): Entre 90 y 99: 90 99 
+Claves en el rango: 2
+Nodos mirados: 12 de 12
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Desde (0 a 99): Hasta (0 a 99): Entre 0 y 0: 0 
+Claves en el rango: 1
+Nodos mirados: 2 de 12
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Desde (0 a 99): Hasta (46 a 99): Entre 46 y 53: 
+Claves en el rango: 0
+Nodos mirados: 7 de 12
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Desde (0 a 99): Hasta (45 a 99): Entre 45 y 45: 45 
+Claves en el rango: 1
+Nodos mirados: 7 de 12
+
+1. Insertar  2. Consultar un rango  0. Salir
+Opcion: Fin.
