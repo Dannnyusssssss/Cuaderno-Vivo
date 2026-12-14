@@ -30,6 +30,14 @@ describe('ornamento del título', () => {
     expect(PORTADA).toMatch(/<OrnamentoTitulo \/>\s*<h1/);
   });
 
+  it('la cabecera de la portada lo recorta solo en horizontal (sin scroll a 320 px)', () => {
+    const regla = /\.portada__cabecera\s*\{([^}]*)\}/.exec(PORTADA)?.[1] ?? '';
+    expect(regla).toContain('overflow-x: clip;');
+    // Ni `hidden` ni el eje vertical: las ramas sobresalen por arriba y por abajo.
+    expect(regla).not.toMatch(/overflow(-y)?:/);
+    expect(PORTADA).not.toMatch(/\.portada__cabecera\s*\{[^}]*overflow-x: hidden/);
+  });
+
   it('todo el movimiento automático está bajo «sin reducir movimiento»', () => {
     const inicio = estilos.indexOf(MEDIA_MOVIMIENTO);
     expect(inicio).toBeGreaterThan(-1);

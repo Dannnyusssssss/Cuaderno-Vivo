@@ -48,8 +48,16 @@ const inicio = palabras.join(' ');
     padding-block: var(--espacio-7) var(--espacio-4);
   }
 
+  /*
+   * El ornamento del título es un 28 % más ancho que el título: en pantallas muy
+   * estrechas (320–330 px) asomaba por los lados y daba scroll horizontal. Se
+   * recorta solo en horizontal (`clip`, a diferencia de `hidden`, no crea una
+   * caja con desplazamiento propio y deja que las ramas sobresalgan en vertical).
+   * Desde 360 px el ornamento cabe entero y el recorte no hace nada.
+   */
   .portada__cabecera {
     padding-inline: var(--espacio-5);
+    overflow-x: clip;
     text-align: center;
   }
 
