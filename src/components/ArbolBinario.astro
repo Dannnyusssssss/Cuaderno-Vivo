@@ -1,0 +1,189 @@
+---
+// Árbol binario de búsqueda o AVL (DESIGN.md §5, «Árbol binario (ABB y AVL)»;
+// 2.4): paso a paso con los motores de src/engines/abb.ts y avl.ts, la línea de
+// ABB.cpp o AVL.cpp que corre bajo el mensaje y «Tus datos» (hasta 12 claves de 0
+// a 99, una operación de la lista y su clave). Cada nodo en su columna de inorden
+// y la fila de su nivel (src/lib/vista-arbol.ts). No se llama ABB ni AVL para no
+// confundirse con las clases de C++.
+// Dos caras, como la tabla hash: la viva (con JS desde el principio, con el
+// primer ejemplo en el paso 0 y los controles inactivos) y la estática (sin JS,
+// si la isla no carga y al imprimir: el árbol final). La isla
+// (src/islands/arbol-binario.ts) se descarga al acercarse.
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { ARCHIVO_ARBOL, lineasDeArbol } from '../lib/lineas-arboles.ts';
+import {
+  EJEMPLOS_BINARIO,
+  LEYENDA_BINARIO,
+  MEDIDAS_ANCHO,
+  MEDIDAS_ESTRECHO,
+  OPERACIONES_FORMULARIO,
+  TIPOS_BINARIO,
+  TOPE_TEXTO,
+  avisoOperaciones,
+  claveInicial,
+  marcoBinario,
+  pasosBinario,
+  rotuloFinal,
+  svgBinario,
+  valorOperacion,
+  vistaBinaria,
+  type TipoBinario,
+} from '../lib/vista-arbol.ts';
+import { textoCuenta } from '../lib/vista-ordenacion.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaArbol from './EscenaArbol.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+import '../styles/arboles.css';
+
+interface Props {
+  titulo: string;
+  tipo: TipoBinario;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'tipo', 'esencial'], 'ArbolBinario');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'ArbolBinario (titulo)');
+const valor: unknown = Astro.props.tipo;
+if (!(TIPOS_BINARIO as readonly unknown[]).includes(valor)) {
+  throw new Error(
+    `ArbolBinario: «tipo» debe ser ${TIPOS_BINARIO.join(' o ')} (recibido ${JSON.stringify(valor)}).`,
+  );
+}
+const tipo = valor as TipoBinario;
+const esencial = marcaEsencial(Astro.props.esencial, 'ArbolBinario');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('ArbolBinario: el título necesita letras o números.');
+// Prefijo propio y el tipo: no choca con el árbol de llamadas (arbol-…) ni entre ABB y AVL.
+const id = `abin-${tipo}-${slug}`;
+
+const ejemplos = EJEMPLOS_BINARIO[tipo];
+const ejemplo = ejemplos[0];
+if (ejemplo === undefined) throw new Error(`ArbolBinario: ${tipo} no tiene ejemplos.`);
+const pasos = pasosBinario(tipo, ejemplo.claves, ejemplo.operaciones);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('ArbolBinario: el motor no dio pasos.');
+const total = pasos.length - 1;
+// Cada línea que usa el motor existe una sola vez en el .cpp (si no, lineasDeArbol detiene el build).
+const lineas = lineasDeArbol(tipo);
+const linea =
+  primero.linea === null ? null : (lineas.find((x) => x.nombre === primero.linea) ?? null);
+if (primero.linea !== null && linea === null)
+  throw new Error(`ArbolBinario: falta la línea «${primero.linea}».`);
+const vistas = pasos.map((_, k) => vistaBinaria(tipo, pasos, k));
+const marco = marcoBinario(vistas);
+const inicio = vistas[0];
+const final = vistas.at(-1);
+if (inicio === undefined || final === undefined) throw new Error('ArbolBinario: sin vistas.');
+const marcoFinal = marcoBinario([final]);
+const rotulo = rotuloFinal(total, ejemplo.claves, ejemplo.operaciones);
+---
+
+<section
+  class="orden vivo"
+  data-orden="arbol-binario"
+  data-tipo-arbol={tipo}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Árbol binario de búsqueda</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={TOPE_TEXTO}
+      valores={ejemplo.claves}
+      ejemplos={ejemplos.map((e) => e.nombre)}
+      cuenta={textoCuenta(0, total)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+      conResumen
+      archivo={ARCHIVO_ARBOL[tipo]}
+      operaciones={OPERACIONES_FORMULARIO}
+      operacion={valorOperacion(ejemplo.operaciones)}
+      buscado={claveInicial(ejemplo.claves, ejemplo.operaciones)}
+      rotuloBuscado="Clave"
+    />
+    <EscenaArbol
+      ancho={svgBinario(inicio, marco, MEDIDAS_ANCHO)}
+      estrecho={svgBinario(inicio, marco, MEDIDAS_ESTRECHO)}
+      viva
+    />
+    <p class="orden__variables" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_BINARIO[tipo].map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">{rotulo}</figcaption>
+      <EscenaArbol
+        ancho={svgBinario(final, marcoFinal, MEDIDAS_ANCHO)}
+        estrecho={svgBinario(final, marcoFinal, MEDIDAS_ESTRECHO)}
+      />
+    </figure>
+    <p class="orden__variables">{final.variables}</p>
+    <p>{ultimo.mensaje}</p>
+    {avisoOperaciones(ejemplo.operaciones, 1) !== '' && (
+      <p class="orden__aviso">{avisoOperaciones(ejemplo.operaciones, 1)}</p>
+    )}
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="arbol-binario"]');
+  // Hasta que la isla se monte, Enter en un campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/arbol-binario.ts'),
+      (m) => {
+        m.montarArbolBinario(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

@@ -1,16 +1,24 @@
 // Piezas comunes de las islas de ordenación (islands/ordenacion.ts: barras y
-// cubetas) y de mezcla (islands/mezcla.ts: cintas): buscar en el build los
+// cubetas), de mezcla (islands/mezcla.ts: cintas), de búsqueda, de la tabla
+// hash y de los árboles (islands/arbol-binario.ts, arbol-multivia.ts): buscar en el build los
 // enganches de ControlesOrdenacion.astro, copiar la línea de código del paso
 // desde el <template> (nunca se arma HTML con texto) y los ejemplos.
 
-/** Nombres de línea seguros para un selector (los de los motores lo son). */
-const NOMBRE_LINEA = /^[A-Za-z0-9]+$/;
+/**
+ * Nombres de línea seguros para un selector (los de los motores lo son): «cmp» o,
+ * en los árboles, «función.nombre» («insertar.menor»).
+ */
+const NOMBRE_LINEA = /^[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?$/;
+
+/** La plantilla de los pasos de resumen de los árboles (sin línea nueva). */
+const RESUMEN = 'resumen';
 
 export interface Piezas {
   readonly vivo: HTMLElement;
   readonly cuenta: HTMLElement;
   readonly mensaje: HTMLElement;
-  readonly codigo: HTMLElement;
+  /** El párrafo de la línea de código; null en un bloque sin programa (el árbol B+). */
+  readonly codigo: HTMLElement | null;
   readonly plantillas: ReadonlyMap<string, HTMLElement>;
   readonly variables: HTMLElement;
   readonly entrada: HTMLInputElement;
@@ -18,7 +26,10 @@ export interface Piezas {
   readonly ejemplos: readonly HTMLElement[];
 }
 
-/** Las piezas comunes del build, o undefined si falta alguna o alguna línea del motor. */
+/**
+ * Las piezas comunes del build, o undefined si falta alguna o alguna línea del
+ * motor. Sin nombres de línea (el árbol B+), el bloque no lleva línea de código.
+ */
 export function piezas(raiz: HTMLElement, nombres: readonly string[]): Piezas | undefined {
   const vivo = raiz.querySelector<HTMLElement>('[data-orden-cara="vivo"]');
   if (vivo === null) return undefined;
@@ -32,8 +43,7 @@ export function piezas(raiz: HTMLElement, nombres: readonly string[]): Piezas | 
   if (
     cuenta === null ||
     mensaje === null ||
-    codigo === null ||
-    plantilla === null ||
+    (nombres.length > 0 && (codigo === null || plantilla === null)) ||
     variables === null ||
     entrada === null ||
     form === null
@@ -43,10 +53,12 @@ export function piezas(raiz: HTMLElement, nombres: readonly string[]): Piezas | 
   const plantillas = new Map<string, HTMLElement>();
   for (const nombre of nombres) {
     if (!NOMBRE_LINEA.test(nombre)) return undefined;
-    const p = plantilla.content.querySelector<HTMLElement>(`[data-linea="${nombre}"]`);
+    const p = plantilla?.content.querySelector<HTMLElement>(`[data-linea="${nombre}"]`) ?? null;
     if (p === null) return undefined;
     plantillas.set(nombre, p);
   }
+  const resumen = plantilla?.content.querySelector<HTMLElement>(`[data-linea="${RESUMEN}"]`);
+  if (resumen) plantillas.set(RESUMEN, resumen);
   const ejemplos = [...vivo.querySelectorAll<HTMLElement>('[data-orden-ejemplo]')];
   return { vivo, cuenta, mensaje, codigo, plantillas, variables, entrada, form, ejemplos };
 }
@@ -62,12 +74,16 @@ export function elemento<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-/** Copia en el párrafo del código la línea del paso (del <template> del build). */
-export function pintarCodigo(p: Piezas, nombre: string): void {
-  const plantilla = p.plantillas.get(nombre);
+/**
+ * Copia en el párrafo del código la línea del paso (del <template> del build);
+ * null es un paso de resumen. En un bloque sin programa no hace nada.
+ */
+export function pintarCodigo(p: Piezas, nombre: string | null): void {
+  if (p.codigo === null) return;
+  const plantilla = p.plantillas.get(nombre ?? RESUMEN);
   if (plantilla === undefined) {
     // piezas() ya comprobó todas las líneas del motor: esto no debería pasar.
-    console.error(`Ordenación: el paso usa la línea «${nombre}», que el build no dejó.`);
+    console.error(`Ordenación: el paso usa la línea «${String(nombre)}», que el build no dejó.`);
     p.codigo.replaceChildren();
     return;
   }

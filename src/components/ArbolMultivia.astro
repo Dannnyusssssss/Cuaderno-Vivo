@@ -1,0 +1,184 @@
+---
+// Árbol B o B+ (DESIGN.md §5, «Árbol B y B+»; 2.4): paso a paso con el motor de
+// src/engines/arbol-b.ts, la línea de ArbolB.cpp que corre bajo el mensaje (el B+
+// no tiene programa, decisión 9 del plan del Hito 7: no lleva línea) y «Tus
+// datos» (el orden m, 3 o 4, en un selector y hasta 12 claves de 0 a 99). De
+// arriba abajo desde 48rem y de lado debajo (src/lib/vista-arbol.ts). No se
+// llama ArbolB para no confundirse con la clase de C++.
+// Dos caras, como la tabla hash: la viva (con JS desde el principio, con el
+// primer ejemplo en el paso 0 y los controles inactivos) y la estática (sin JS,
+// si la isla no carga y al imprimir: el árbol final). La isla
+// (src/islands/arbol-multivia.ts) se descarga al acercarse.
+import { ORDENES_ARBOL_B } from '../engines/arbol-b.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { ARCHIVO_ARBOL, lineasDeArbol } from '../lib/lineas-arboles.ts';
+import {
+  EJEMPLOS_MULTIVIA,
+  LEYENDA_MULTIVIA,
+  TIPOS_MULTIVIA,
+  TOPE_TEXTO,
+  avisoOperaciones,
+  marcoMultivia,
+  pasosMultivia,
+  rotuloFinal,
+  svgMultivia,
+  textosMultivia,
+  type TipoMultivia,
+} from '../lib/vista-arbol.ts';
+import { textoCuenta } from '../lib/vista-ordenacion.ts';
+import ControlesOrdenacion from './ControlesOrdenacion.astro';
+import EscenaArbol from './EscenaArbol.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+import '../styles/arboles.css';
+
+interface Props {
+  titulo: string;
+  tipo: TipoMultivia;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'tipo', 'esencial'], 'ArbolMultivia');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'ArbolMultivia (titulo)');
+const valor: unknown = Astro.props.tipo;
+if (!(TIPOS_MULTIVIA as readonly unknown[]).includes(valor)) {
+  throw new Error(
+    `ArbolMultivia: «tipo» debe ser ${TIPOS_MULTIVIA.join(' o ')} (recibido ${JSON.stringify(valor)}).`,
+  );
+}
+const tipo = valor as TipoMultivia;
+const esencial = marcaEsencial(Astro.props.esencial, 'ArbolMultivia');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('ArbolMultivia: el título necesita letras o números.');
+const id = `arbolm-${tipo}-${slug}`;
+
+const ejemplos = EJEMPLOS_MULTIVIA[tipo];
+const ejemplo = ejemplos[0];
+if (ejemplo === undefined) throw new Error(`ArbolMultivia: ${tipo} no tiene ejemplos.`);
+const pasos = pasosMultivia(tipo, ejemplo.m, ejemplo.claves, ejemplo.operaciones);
+const primero = pasos[0];
+const ultimo = pasos.at(-1);
+if (primero === undefined || ultimo === undefined)
+  throw new Error('ArbolMultivia: el motor no dio pasos.');
+const total = pasos.length - 1;
+// El B: cada línea que usa el motor existe una sola vez en ArbolB.cpp (si no, el build se detiene).
+const lineas = tipo === 'b' ? lineasDeArbol('arbol-b') : [];
+const linea =
+  primero.linea === null ? null : (lineas.find((x) => x.nombre === primero.linea) ?? null);
+if (primero.linea !== null && linea === null)
+  throw new Error(`ArbolMultivia: falta la línea «${primero.linea}».`);
+const marco = marcoMultivia(pasos);
+const marcoFinal = marcoMultivia([ultimo]);
+const inicio = textosMultivia(primero);
+const final = textosMultivia(ultimo);
+const rotulo = rotuloFinal(total, ejemplo.claves, ejemplo.operaciones, ejemplo.m);
+// Cada dibujo con su propia punta de flecha (los id no se repiten en la página).
+const punta = (cara: string, modo: string) => `${id}-${cara}-${modo}-punta`;
+---
+
+<section
+  class="orden vivo"
+  data-orden="arbol-multivia"
+  data-tipo-arbol={tipo}
+  data-id={id}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · Árbol B y B+</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesOrdenacion
+      id={id}
+      tope={TOPE_TEXTO}
+      valores={ejemplo.claves}
+      ejemplos={ejemplos.map((e) => e.nombre)}
+      cuenta={textoCuenta(0, total)}
+      mensaje={primero.mensaje}
+      linea={linea}
+      lineas={lineas}
+      conResumen={tipo === 'b'}
+      archivo={ARCHIVO_ARBOL['arbol-b']}
+      tamanos={ORDENES_ARBOL_B}
+      tamano={ejemplo.m}
+      rotuloTamano="Orden m"
+    />
+    <EscenaArbol
+      ancho={svgMultivia(primero, 'arriba', marco, punta('vivo', 'arriba'))}
+      estrecho={svgMultivia(primero, 'lado', marco, punta('vivo', 'lado'))}
+      viva
+    />
+    <p class="orden__variables" data-orden-variables>
+      {inicio.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_MULTIVIA[tipo].map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">{rotulo}</figcaption>
+      <EscenaArbol
+        ancho={svgMultivia(ultimo, 'arriba', marcoFinal, punta('final', 'arriba'))}
+        estrecho={svgMultivia(ultimo, 'lado', marcoFinal, punta('final', 'lado'))}
+      />
+    </figure>
+    <p class="orden__variables">{final.variables}</p>
+    <p>{ultimo.mensaje}</p>
+    {avisoOperaciones(ejemplo.operaciones, 1) !== '' && (
+      <p class="orden__aviso">{avisoOperaciones(ejemplo.operaciones, 1)}</p>
+    )}
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="arbol-multivia"]');
+  // Hasta que la isla se monte, Enter en un campo no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/arbol-multivia.ts'),
+      (m) => {
+        m.montarArbolMultivia(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

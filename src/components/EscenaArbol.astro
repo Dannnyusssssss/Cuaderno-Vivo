@@ -1,0 +1,34 @@
+---
+// Escena de los árboles de la 2.4 (DESIGN.md §5, filas «Árbol binario (ABB y
+// AVL)» y «Árbol B y B+»): dos dibujos del mismo paso y el CSS muestra uno
+// (styles/arboles.css): el ancho desde 48rem (columnas de 40 px; el B de arriba
+// abajo) y el estrecho debajo (columnas de 19 px; el B de lado). La usan las dos
+// caras de ArbolBinario.astro y ArbolMultivia.astro; la isla repinta los mismos
+// datos en cada lienzo de la cara viva.
+import type { ElementoSvg } from '../lib/svg-datos.ts';
+import Svg from './Svg.astro';
+
+interface Props {
+  ancho: ElementoSvg;
+  estrecho: ElementoSvg;
+  /** Marca los lienzos que la isla repinta (solo en la cara viva). */
+  viva?: boolean;
+}
+
+const { ancho, estrecho, viva = false } = Astro.props;
+---
+
+<div class="orden__escena arboles__escena">
+  <div
+    class="arboles__lienzo arboles__lienzo--ancho"
+    data-arboles-lienzo={viva ? 'ancho' : undefined}
+  >
+    <Svg el={ancho} />
+  </div>
+  <div
+    class="arboles__lienzo arboles__lienzo--estrecho"
+    data-arboles-lienzo={viva ? 'estrecho' : undefined}
+  >
+    <Svg el={estrecho} />
+  </div>
+</div>

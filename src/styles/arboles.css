@@ -1,0 +1,243 @@
+/*
+ * Árboles de la 2.4 (DESIGN.md §5, filas «Árbol binario (ABB y AVL)» y «Árbol B
+ * y B+»): ArbolBinario.astro y ArbolMultivia.astro, sus islas y la escena
+ * EscenaArbol.astro. Los controles, el mensaje, la línea de código, las
+ * variables y la leyenda son los de ordenacion.css. Solo tokens.
+ *
+ * Nada depende solo del color: cada estado cambia el grosor o el trazo del
+ * filete (camino 2 px, el del paso 3 px con resaltador, problema discontinuo de
+ * 3 px, hueco punteado) y el mensaje y la leyenda lo dicen.
+ */
+
+/* --- Lienzos: dos dibujos del mismo paso, el CSS elige uno ----------------- */
+
+.arboles__lienzo svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  font-family: var(--fuente-codigo);
+  font-size: 12px;
+  overflow: visible;
+}
+
+.arboles__lienzo--ancho {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .arboles__lienzo--ancho {
+    display: block;
+  }
+
+  .arboles__lienzo--estrecho {
+    display: none;
+  }
+
+  .arboles__lienzo--ancho svg {
+    font-size: 13px;
+  }
+}
+
+/*
+ * El selector «Operación» (ControlesOrdenacion): a lo ancho de su texto («Solo
+ * construir»), no los 5.5rem del tamaño m; si no cabe, se encoge en su fila en
+ * vez de ensanchar la página.
+ */
+.rec__entrada.orden__selector.orden__selector--operacion {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+/* --- Ramas y fondos ------------------------------------------------------ */
+
+.arboles__rama {
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.arboles__rama[data-estado='camino'] {
+  stroke: var(--materia-texto);
+  stroke-width: 2.5;
+}
+
+/* Tras rotar (AVL): el enlace nuevo, discontinuo. */
+.arboles__rama[data-estado='nueva'] {
+  stroke: var(--materia-texto);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+/* Hacia el hueco del nuevo: punteada, como el hueco. */
+.arboles__rama[data-estado='hueco'] {
+  stroke-dasharray: 2 3;
+}
+
+/* Fondo opaco bajo cada forma: el resaltador es translúcido y dejaría ver las ramas. */
+.arboles__fondo {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
+/* --- Árbol binario (T1–T3) ------------------------------------------------ */
+
+.arboles__forma {
+  fill: var(--color-surface);
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.arboles__nodo text,
+.arboles__caja text {
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+.arboles__nodo .arboles__fe {
+  font-size: 11px;
+  fill: var(--color-muted-paper);
+}
+
+.arboles__nodo .arboles__fe[data-desequilibrado] {
+  font-weight: 700;
+  fill: var(--color-error);
+}
+
+.arboles__nodo[data-estado='camino'] .arboles__forma {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+}
+
+.arboles__nodo[data-estado='actual'] .arboles__forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.arboles__nodo[data-estado='actual'] .arboles__clave,
+.arboles__nodo[data-estado='encontrado'] .arboles__clave {
+  font-weight: 700;
+}
+
+/* Sobre el resaltador, todo el texto en tinta (como «Cambió en este paso»). */
+.arboles__nodo[data-estado='actual'] .arboles__fe:not([data-desequilibrado]) {
+  fill: var(--color-text-dark);
+}
+
+.arboles__nodo[data-estado='encontrado'] .arboles__forma {
+  stroke: var(--color-success);
+  stroke-width: 3;
+}
+
+/* A eliminar o desequilibrado: discontinuo de error de 3 px (no solo color). */
+.arboles__nodo[data-estado='problema'] .arboles__forma {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+/* Dónde irá el nuevo: punteado muted-paper, como la celda por llenar de las cintas. */
+.arboles__nodo[data-estado='hueco'] .arboles__forma {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-dasharray: 2 3;
+}
+
+.arboles__nodo[data-estado='hueco'] text {
+  fill: var(--color-muted-paper);
+}
+
+/* Insignia: el rol en la rotación (z, y, x) o ✓, en la esquina del nodo. */
+.arboles__insignia circle {
+  fill: var(--color-surface);
+  stroke: var(--materia-texto);
+  stroke-width: 1.5;
+}
+
+.arboles__nodo .arboles__insignia text {
+  font-family: var(--fuente-texto);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--materia-cabecera-texto);
+  fill: currentcolor;
+}
+
+.arboles__insignia[data-insignia='acierto'] circle {
+  stroke: var(--color-success);
+}
+
+/* --- Árbol B y B+ (T4–T6) ------------------------------------------------- */
+
+.arboles__borde {
+  fill: none;
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.arboles__separador {
+  stroke: var(--color-paper-line);
+  stroke-width: 1;
+}
+
+/* B+: los nodos de arriba guardan copias que solo guían. */
+.arboles__caja[data-guia] .arboles__fondo {
+  fill: var(--color-panel);
+}
+
+.arboles__caja[data-guia] text {
+  fill: var(--color-muted-paper);
+}
+
+/* La clave que sube, baja, se copia o se quita: resaltador y negrita. */
+.arboles__marca {
+  fill: var(--color-highlight);
+}
+
+.arboles__caja .arboles__clave[data-marcada] {
+  font-weight: 700;
+  fill: var(--color-text-dark);
+}
+
+.arboles__caja[data-estado='camino'] .arboles__borde {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+}
+
+.arboles__caja[data-estado='actual'] .arboles__borde {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.arboles__caja[data-estado='encontrado'] .arboles__borde {
+  stroke: var(--color-success);
+  stroke-width: 3;
+}
+
+.arboles__caja[data-estado='problema'] .arboles__borde {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+/* El hueco de una fusión: caja vacía discontinua de la materia. */
+.arboles__caja[data-estado='hueco'] .arboles__fondo {
+  fill: none;
+}
+
+.arboles__caja[data-estado='hueco'] .arboles__borde {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+/* B+: el enlace de cada hoja a la siguiente. */
+.arboles__enlace {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.arboles__punta path {
+  fill: var(--color-muted-paper);
+}

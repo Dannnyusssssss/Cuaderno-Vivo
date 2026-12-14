@@ -74,9 +74,11 @@ describe('cada bloque vivo carga su isla con cargarIsla', () => {
     .map((a) => ({ archivo: a, texto: readFileSync(`src/components/${a}`, 'utf8') }));
   const conIsla = componentes.filter((c) => c.texto.includes("import('../islands/"));
 
-  it('hay quince cargas perezosas (simulador, Estudio, Parsons, huecos, quiz, trazas, bug, árbol de llamadas, Hanói, pila de expresiones, barras, cubetas, cintas, tira de búsqueda y tabla hash)', () => {
+  it('hay diecisiete cargas perezosas (simulador, Estudio, Parsons, huecos, quiz, trazas, bug, árbol de llamadas, Hanói, pila de expresiones, barras, cubetas, cintas, tira de búsqueda, tabla hash, árbol binario y árbol B)', () => {
     expect(conIsla.map((c) => c.archivo).sort()).toEqual([
+      'ArbolBinario.astro',
       'ArbolLlamadas.astro',
+      'ArbolMultivia.astro',
       'BarrasOrdenacion.astro',
       'CasillasHash.astro',
       'CintasMezcla.astro',
@@ -103,6 +105,8 @@ describe('cada bloque vivo carga su isla con cargarIsla', () => {
     'CintasMezcla.astro',
     'TiraBusqueda.astro',
     'CasillasHash.astro',
+    'ArbolBinario.astro',
+    'ArbolMultivia.astro',
   ])('%s, si su isla no llega, vuelve a la cara estática', (archivo) => {
     const texto = conIsla.find((c) => c.archivo === archivo)?.texto ?? '';
     expect(texto).toContain("el.dataset['sinIsla'] = '';");

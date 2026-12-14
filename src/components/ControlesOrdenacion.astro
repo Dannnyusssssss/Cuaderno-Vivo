@@ -1,13 +1,17 @@
 ---
 // Parte común de las barras de ordenación, las cubetas, las cintas de mezcla y
-// la tira de búsqueda (DESIGN.md §5): los controles como el árbol de llamadas
+// la tira de búsqueda, la tabla hash y los árboles (DESIGN.md §5): los controles como el árbol de llamadas
 // («← Anterior | Siguiente →», «Reproducir», «Tus datos» con el tope escrito y
 // «Ejemplos:»), «Paso k de N», el mensaje y, bajo el mensaje, la línea del .cpp
 // que corre (Ordenamiento.cpp, Mezcla.cpp, Busqueda.cpp, TablaHash.cpp o
 // TablaLineal.cpp, con su número y en las dos notaciones). La búsqueda y la tabla
 // hash piden además el número que se busca (un segundo campo, con «Usar» en su
 // renglón) y dejan un aviso bajo el error; la tabla hash, también el tamaño m en
-// un selector (solo los valores de la lista blanca del motor). Todo nace
+// un selector (solo los valores de la lista blanca del motor). Los árboles
+// (2.4) usan el mismo selector para el orden m del árbol B, y el campo del número
+// para la clave de la operación, que se elige en otro selector. En los pasos de
+// resumen de un árbol no corre una línea nueva (la isla lo dice con la plantilla
+// «resumen»); el árbol B+ no tiene programa y no lleva línea. Todo nace
 // inactivo (aria-disabled, fuera del orden de Tab) hasta que se monta la isla.
 // Las líneas de cada paso viajan en un <template> (inerte): la isla copia la que
 // toca, sin armar HTML con texto.
@@ -22,16 +26,28 @@ interface Props {
   ejemplos: readonly string[];
   cuenta: string;
   mensaje: string;
-  linea: LineaOrdenamiento;
+  /** La línea del paso 0; null si es un paso de resumen (solo con `conResumen`). */
+  linea: LineaOrdenamiento | null;
+  /** Las líneas de los nombres del motor; vacía, el bloque no lleva línea de código. */
   lineas: readonly LineaOrdenamiento[];
+  /** Hay pasos sin línea (resumen): se deja su plantilla. */
+  conResumen?: boolean;
   /** El archivo de las líneas (por omisión, Ordenamiento.cpp de la 2.1). */
   archivo?: string;
   /** El número que se busca: con él aparece su campo («Buscar x») y el aviso. */
   buscado?: number;
+  /** El rótulo del campo del número (por omisión, «Buscar x»). */
+  rotuloBuscado?: string;
   /** Los tamaños que ofrece el selector («Tamaño m»; con ellos aparece). */
   tamanos?: readonly number[];
   /** El tamaño elegido al empezar (uno de `tamanos`). */
   tamano?: number;
+  /** El rótulo del selector de tamaños (por omisión, «Tamaño m»). */
+  rotuloTamano?: string;
+  /** Las operaciones del selector «Operación» (con ellas aparece, antes del número). */
+  operaciones?: readonly { readonly valor: string; readonly texto: string }[];
+  /** La operación elegida al empezar (una de `operaciones`). */
+  operacion?: string;
   /**
    * Los datos admiten negativos: el teclado del celular es el de texto (el
    * numérico de algunos no trae el signo menos).
@@ -49,17 +65,32 @@ const {
   linea,
   lineas,
   archivo = ARCHIVO_ORDENAMIENTO,
+  conResumen = false,
   buscado,
+  rotuloBuscado = 'Buscar x',
   tamanos,
   tamano,
+  rotuloTamano = 'Tamaño m',
+  operaciones,
+  operacion,
   conSigno = false,
 } = Astro.props;
 if (tamanos !== undefined && !tamanos.some((t) => t === tamano)) {
   throw new Error(`ControlesOrdenacion: el tamaño ${String(tamano)} no está en el selector.`);
 }
+if (operaciones !== undefined && !operaciones.some((o) => o.valor === operacion)) {
+  throw new Error(`ControlesOrdenacion: la operación ${String(operacion)} no está en el selector.`);
+}
+const conCodigo = lineas.length > 0;
+if (conCodigo && linea === null && !conResumen) {
+  throw new Error('ControlesOrdenacion: el paso 0 no tiene línea y no hay plantilla de resumen.');
+}
 const donde = (l: LineaOrdenamiento) => `${archivo} · línea ${String(l.numero)}`;
+const resumen = `${archivo} · paso de resumen, sin línea nueva`;
 const teclado = conSigno ? 'text' : 'numeric';
-const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-aviso`;
+// El aviso (bajo el error) acompaña a los formularios de más de un campo.
+const conAviso = buscado !== undefined || tamanos !== undefined || operaciones !== undefined;
+const describe = conAviso ? `${id}-error ${id}-aviso` : `${id}-error`;
 ---
 
 <div class="rec__controles">
@@ -120,7 +151,7 @@ const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-avis
     {tamanos !== undefined && (
       <div class="orden__fila-entrada orden__fila-buscado">
         <label class="orden__rotulo-entrada" for={`${id}-tamano`}>
-          Tamaño m
+          {rotuloTamano}
         </label>
         <select
           class="rec__entrada orden__selector"
@@ -138,10 +169,31 @@ const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-avis
         </select>
       </div>
     )}
+    {operaciones !== undefined && (
+      <div class="orden__fila-entrada orden__fila-buscado">
+        <label class="orden__rotulo-entrada" for={`${id}-operacion`}>
+          Operación
+        </label>
+        <select
+          class="rec__entrada orden__selector orden__selector--operacion"
+          id={`${id}-operacion`}
+          aria-describedby={describe}
+          aria-disabled="true"
+          tabindex="-1"
+          data-orden-operacion
+        >
+          {operaciones.map((o) => (
+            <option value={o.valor} selected={o.valor === operacion}>
+              {o.texto}
+            </option>
+          ))}
+        </select>
+      </div>
+    )}
     {buscado !== undefined && (
       <div class="orden__fila-entrada orden__fila-buscado">
         <label class="orden__rotulo-entrada" for={`${id}-buscado`}>
-          Buscar x
+          {rotuloBuscado}
         </label>
         <input
           class="rec__entrada orden__entrada orden__entrada--buscado"
@@ -163,7 +215,7 @@ const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-avis
       </div>
     )}
     <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
-    {buscado !== undefined && (
+    {conAviso && (
       <p class="orden__aviso" id={`${id}-aviso`} data-orden-aviso aria-live="polite"></p>
     )}
     <div class="orden__pastillas" role="group" aria-label="Ejemplos">
@@ -188,17 +240,32 @@ const describe = buscado === undefined ? `${id}-error` : `${id}-error ${id}-avis
 <p class="rec__mensaje" data-rec-mensaje aria-live="polite">
   {mensaje}
 </p>
-<p class="orden__codigo" data-orden-codigo>
-  <span class="orden__donde">{donde(linea)}</span>
-  <code data-vista="punteros">{linea.punteros}</code>
-  <code data-vista="corchetes">{linea.corchetes}</code>
-</p>
-<template data-orden-lineas>
-  {lineas.map((l) => (
-    <p data-linea={l.nombre}>
-      <span class="orden__donde">{donde(l)}</span>
-      <code data-vista="punteros">{l.punteros}</code>
-      <code data-vista="corchetes">{l.corchetes}</code>
-    </p>
-  ))}
-</template>
+{conCodigo && (
+  <p class="orden__codigo" data-orden-codigo>
+    {linea === null ? (
+      <span class="orden__donde">{resumen}</span>
+    ) : (
+      <>
+        <span class="orden__donde">{donde(linea)}</span>
+        <code data-vista="punteros">{linea.punteros}</code>
+        <code data-vista="corchetes">{linea.corchetes}</code>
+      </>
+    )}
+  </p>
+)}
+{conCodigo && (
+  <template data-orden-lineas>
+    {lineas.map((l) => (
+      <p data-linea={l.nombre}>
+        <span class="orden__donde">{donde(l)}</span>
+        <code data-vista="punteros">{l.punteros}</code>
+        <code data-vista="corchetes">{l.corchetes}</code>
+      </p>
+    ))}
+    {conResumen && (
+      <p data-linea="resumen">
+        <span class="orden__donde">{resumen}</span>
+      </p>
+    )}
+  </template>
+)}

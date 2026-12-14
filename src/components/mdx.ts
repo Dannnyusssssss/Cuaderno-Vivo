@@ -25,6 +25,8 @@ import Cubetas from './Cubetas.astro';
 import CintasMezcla from './CintasMezcla.astro';
 import TiraBusqueda from './TiraBusqueda.astro';
 import CasillasHash from './CasillasHash.astro';
+import ArbolBinario from './ArbolBinario.astro';
+import ArbolMultivia from './ArbolMultivia.astro';
 
 export const componentesMdx = {
   NotaAdhesiva,
@@ -50,4 +52,6 @@ export const componentesMdx = {
   CintasMezcla,
   TiraBusqueda,
   CasillasHash,
+  ArbolBinario,
+  ArbolMultivia,
 } as const satisfies Record<NombreComponenteMdx, unknown>;

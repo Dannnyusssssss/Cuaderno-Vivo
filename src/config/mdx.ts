@@ -32,6 +32,8 @@ export const COMPONENTES_MDX = [
   'CintasMezcla',
   'TiraBusqueda',
   'CasillasHash',
+  'ArbolBinario',
+  'ArbolMultivia',
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];
