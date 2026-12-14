@@ -116,8 +116,14 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('estudio-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('claves-prototipo'))).toEqual([]);
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
+    // Maqueta A0 del Hito 7: ni su página, ni su aviso, ni sus clases o su hoja.
+    expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html') || a.endsWith('.css'))) {
-      expect(leerTexto(DIST, archivo), archivo).not.toContain('Página de estilos');
+      const texto = leerTexto(DIST, archivo);
+      expect(texto, archivo).not.toContain('Página de estilos');
+      expect(texto, archivo).not.toContain('Maqueta A0 del Hito 7');
+      expect(texto, archivo).not.toContain('data-a7-maqueta');
+      expect(texto, archivo).not.toMatch(/\.a7-[a-z]/);
     }
   });
 });

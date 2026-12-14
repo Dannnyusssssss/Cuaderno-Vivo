@@ -92,7 +92,7 @@ describe('variables CSS', () => {
 });
 
 describe('pares de contraste de la paleta', () => {
-  it('cada tapa tiene sus seis usos de texto, el relleno de las barras y el tramo abierto medidos', () => {
+  it('cada tapa tiene sus seis usos de texto, el relleno de las barras, el tramo abierto y el vértice terminado medidos', () => {
     for (const tapa of TAPAS) {
       const oscuro = `--tapa-${tapa}-oscuro`;
       const sobreInk = `--tapa-${tapa}-sobre-ink`;
@@ -118,6 +118,8 @@ describe('pares de contraste de la paleta', () => {
           `${oscuro} / --color-panel`,
           // Filete discontinuo del tramo abierto de las cintas de mezcla (Hito 6 C2).
           `${oscuro} / --color-panel`,
+          // Nombre del vértice terminado sobre el relleno de la materia (Hito 7 A0).
+          `--color-surface / ${oscuro}`,
         ].sort(),
       );
       for (const par of pares) {

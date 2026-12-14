@@ -161,10 +161,41 @@ function paresCintas(modo: string, version: 'oscuro' | 'sobre-ink'): ParContrast
   ];
 }
 
+/**
+ * Árboles y grafos (Hito 7 A0, filas propuestas para DESIGN.md §5; pendientes de
+ * aprobación). Dos pares nuevos; el resto reutiliza los ya medidos (nodo y caja
+ * como «texto sobre la tarjeta», ramas, aristas y copias guía del B+ en
+ * muted-paper sobre la escena, resaltador sobre la escena, contorno de acierto,
+ * relleno de la materia frente a la escena como «ya en su sitio», insignias y
+ * notas en el color de la etiqueta en cabecera-vivo.test).
+ *  - El nodo con problema (desequilibrado en el AVL, desbordado en el árbol B):
+ *    filete discontinuo de 3 px en el color de error frente a la escena (gráfico, 3:1).
+ *  - El vértice terminado de BFS, DFS y Dijkstra: relleno de la materia con el
+ *    nombre en surface (en claro, la versión oscura; en noche, la versión sobre
+ *    ink con surface = ink-soft), en las 12 tapas.
+ */
+function paresArbolesYGrafos(modo: string, version: 'oscuro' | 'sobre-ink'): ParContraste[] {
+  return [
+    {
+      uso: `${modo}Árboles: filete de error del nodo desequilibrado o desbordado sobre la escena`,
+      texto: '--color-error',
+      fondo: '--color-panel',
+      minimo: 3,
+    },
+    ...TAPAS.map((tapa): ParContraste => ({
+      uso: `${modo}Grafos: tapa ${NOMBRE_TAPA[tapa]}, nombre del vértice terminado sobre su relleno`,
+      texto: '--color-surface',
+      fondo: `--tapa-${tapa}-${version}`,
+      minimo: 4.5,
+    })),
+  ];
+}
+
 export const PARES_CONTRASTE: readonly ParContraste[] = [
   ...paresDeSuperficies(''),
   ...paresRellenoFijo('', 'oscuro'),
   ...paresCintas('', 'oscuro'),
+  ...paresArbolesYGrafos('', 'oscuro'),
   ...TAPAS.map((tapa): ParContraste => ({
     uso: `Tapa ${NOMBRE_TAPA[tapa]}: texto sobre la tarjeta`,
     texto: `--tapa-${tapa}-oscuro`,
@@ -363,6 +394,7 @@ export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
   ...paresDeSuperficies('Noche: '),
   ...paresRellenoFijo('Noche: ', 'sobre-ink'),
   ...paresCintas('Noche: ', 'sobre-ink'),
+  ...paresArbolesYGrafos('Noche: ', 'sobre-ink'),
   {
     uso: 'Noche: texto sobre papel',
     texto: '--color-text-dark',

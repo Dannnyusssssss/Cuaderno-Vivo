@@ -1,0 +1,976 @@
+/*
+ * Maqueta A0 del Hito 7 (solo con `astro dev`; no existe en el build): escenas
+ * fijas de los bloques vivos nuevos de 2.4 y 2.5 (árbol binario, ABB, AVL,
+ * árbol B y B+, grafo, matriz y lista, cola y pila, Dijkstra y editor) para
+ * decidir su diseño antes de programar los motores. Solo tokens: el papel de
+ * noche sale solo. Se borra en E, cuando las filas aprobadas ya estén en
+ * DESIGN.md §5 y los componentes reales montados.
+ */
+
+.a7-aviso {
+  margin-block: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px dashed var(--color-muted-paper);
+  border-radius: var(--radio);
+  font-size: 0.875rem;
+}
+
+.a7-aviso > * {
+  margin: 0;
+}
+
+.a7-aviso > * + * {
+  margin-block-start: var(--espacio-2);
+}
+
+/* --- Tarjeta, rótulos y escena (como la maqueta del Hito 6) --------------- */
+
+.a7-bloque {
+  --vivo-relleno: var(--espacio-5);
+  --vivo-tras-cabecera: 0;
+  display: grid;
+  gap: var(--espacio-3);
+  margin-block: var(--espacio-6);
+  padding: var(--espacio-5);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+@media (max-width: 48rem) {
+  .a7-bloque {
+    --vivo-relleno: var(--espacio-3);
+    padding-inline: var(--espacio-3);
+  }
+}
+
+.a7-etiqueta {
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.a7-titulo {
+  font-family: var(--fuente-display);
+  font-weight: var(--peso-texto);
+  font-size: calc(var(--texto-unidad) * 0.75);
+  line-height: 1.15;
+}
+
+.a7-estado {
+  display: grid;
+  gap: var(--espacio-3);
+  min-inline-size: 0;
+}
+
+.a7-estado + .a7-estado {
+  margin-block-start: var(--espacio-4);
+  padding-block-start: var(--espacio-4);
+  border-block-start: 1px dashed var(--color-paper-line);
+}
+
+.a7-rotulo {
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.a7-decision {
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  color: var(--materia-cabecera-texto);
+}
+
+.a7-escena {
+  min-inline-size: 0;
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+}
+
+.a7-vars,
+.a7-orden {
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.a7-subrotulo,
+.a7-nota,
+.a7-alternativa {
+  font-size: 0.8125rem;
+  color: var(--color-muted-paper);
+}
+
+.a7-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1) var(--espacio-4);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-muted-paper);
+}
+
+.a7-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+
+.a7-muestra {
+  display: inline-block;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 3px;
+  background: var(--color-surface);
+}
+
+/* Los márgenes de la teoría no entran en la escena (como en el simulador). */
+.a7-bloque .a7-estado > *,
+.a7-bloque .a7-escena > *,
+.a7-bloque .a7-escena > * > *,
+.a7-bloque > .a7-leyenda,
+.a7-bloque > .a7-nota {
+  margin: 0;
+}
+
+/* --- Lienzos: dos dibujos del mismo árbol, como el árbol de llamadas ------ */
+
+.a7-lienzo svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  font-family: var(--fuente-codigo);
+  overflow: visible;
+}
+
+.a7-lienzo--ancho {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .a7-lienzo--ancho {
+    display: block;
+  }
+
+  .a7-lienzo--estrecho {
+    display: none;
+  }
+}
+
+.a7-lienzo--alternativa {
+  margin-block-start: var(--espacio-4);
+  padding-block-start: var(--espacio-3);
+  border-block-start: 1px dashed var(--color-muted-paper);
+}
+
+.a7-lienzo--alternativa .a7-alternativa {
+  margin-block-end: var(--espacio-2);
+}
+
+/* --- Árbol binario (T1–T3) ----------------------------------------------- */
+
+.a7-arbol {
+  font-size: 13px;
+}
+
+.a7-lienzo--estrecho .a7-arbol {
+  font-size: 12px;
+}
+
+.a7-rama {
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.a7-rama[data-estado='camino'] {
+  stroke: var(--materia-texto);
+  stroke-width: 2.5;
+}
+
+.a7-rama[data-estado='nueva'] {
+  stroke: var(--materia-texto);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+
+/* Fondo opaco bajo cada forma: el resaltador es translúcido y dejaría ver las ramas. */
+.a7-fondo {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
+.a7-peso .a7-fondo {
+  fill: var(--color-panel);
+}
+
+.a7-nodo .a7-forma {
+  fill: var(--color-surface);
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.a7-nodo text {
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+.a7-nodo .a7-fe {
+  font-size: 11px;
+  fill: var(--color-muted-paper);
+}
+
+.a7-nodo .a7-fe[data-desequilibrado] {
+  font-weight: 700;
+  fill: var(--color-error);
+}
+
+.a7-nodo[data-estado='camino'] .a7-forma {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+}
+
+.a7-nodo[data-estado='actual'] .a7-forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.a7-nodo[data-estado='actual'] .a7-clave {
+  font-weight: 700;
+}
+
+/* Sobre el resaltador, todo el texto en tinta (como «Cambió en este paso»). */
+.a7-nodo[data-estado='actual'] .a7-fe {
+  fill: var(--color-text-dark);
+}
+
+.a7-nodo[data-estado='encontrado'] .a7-forma {
+  stroke: var(--color-success);
+  stroke-width: 3;
+}
+
+.a7-nodo[data-estado='encontrado'] .a7-clave {
+  font-weight: 700;
+}
+
+/* A eliminar o desequilibrado: discontinuo de error de 3 px (no solo color). */
+.a7-nodo[data-estado='problema'] .a7-forma {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+/* Dónde irá el nuevo: punteado muted-paper, como la celda por llenar de las cintas. */
+.a7-nodo[data-estado='hueco'] .a7-forma {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.a7-nodo[data-estado='hueco'] text {
+  fill: var(--color-muted-paper);
+}
+
+/* Insignia: el rol en la rotación (z, y, x) o ✓, en la esquina del nodo. */
+.a7-insignia circle {
+  fill: var(--color-surface);
+  stroke: var(--materia-texto);
+  stroke-width: 1.5;
+}
+
+.a7-nodo .a7-insignia text {
+  font-family: var(--fuente-texto);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--materia-cabecera-texto);
+  fill: currentcolor;
+}
+
+.a7-insignia[data-insignia='acierto'] circle {
+  stroke: var(--color-success);
+}
+
+/* --- Árbol B y B+ (T4–T6) ------------------------------------------------ */
+
+.a7-multi {
+  font-size: 13px;
+}
+
+.a7-lienzo--estrecho .a7-multi {
+  font-size: 12px;
+}
+
+.a7-caja-borde {
+  fill: var(--color-surface);
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.a7-caja-sep {
+  stroke: var(--color-paper-line);
+  stroke-width: 1;
+}
+
+.a7-caja text {
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+/* B+: los nodos de arriba guardan copias que solo guían. */
+.a7-caja[data-guia] .a7-caja-borde {
+  fill: var(--color-panel);
+}
+
+.a7-caja[data-guia] text {
+  fill: var(--color-muted-paper);
+}
+
+.a7-caja-marca {
+  fill: var(--color-highlight);
+}
+
+.a7-caja text[data-marcada] {
+  font-weight: 700;
+  fill: var(--color-text-dark);
+}
+
+/* La marca va por detrás: el borde se dibuja sin relleno encima de ella. */
+.a7-caja:has(.a7-caja-marca) .a7-caja-borde {
+  fill: none;
+}
+
+.a7-caja[data-estado='camino'] .a7-caja-borde {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+}
+
+.a7-caja[data-estado='actual'] .a7-caja-borde {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.a7-caja[data-estado='encontrado'] .a7-caja-borde {
+  stroke: var(--color-success);
+  stroke-width: 3;
+}
+
+.a7-caja[data-estado='problema'] .a7-caja-borde {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+/* El hueco de la fusión: discontinuo de la materia, como el hueco de shellsort. */
+.a7-caja[data-estado='hueco'] .a7-caja-borde {
+  fill: none;
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.a7-enlace {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.a7-marcador path {
+  fill: var(--color-muted-paper);
+}
+
+/* --- Grafo (G1–G6) ------------------------------------------------------- */
+
+.a7-rep {
+  display: grid;
+  gap: var(--espacio-3);
+  min-inline-size: 0;
+}
+
+@media (min-width: 48rem) {
+  .a7-rep {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .a7-escena--lista {
+    grid-column: 1 / -1;
+  }
+}
+
+.a7-escena--grafo svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  block-size: auto;
+  margin-inline: auto;
+  font-family: var(--fuente-codigo);
+}
+
+.a7-arista {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.a7-arista[data-estado='arbol'],
+.a7-arista[data-estado='elegida'] {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.a7-arista[data-estado='examina'] {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.a7-arista[data-estado='descartada'] {
+  stroke-dasharray: 2 3;
+}
+
+.a7-marcador--materia path {
+  fill: var(--materia-texto);
+}
+
+.a7-peso .a7-forma {
+  fill: none;
+}
+
+.a7-peso text {
+  font-size: 12px;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+.a7-peso[data-estado='elegida'] .a7-forma,
+.a7-peso[data-estado='examina'] .a7-forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 1.5;
+}
+
+.a7-peso[data-estado='elegida'] text,
+.a7-peso[data-estado='examina'] text {
+  font-weight: 700;
+}
+
+.a7-vertice .a7-forma {
+  fill: var(--color-surface);
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.a7-vertice text {
+  font-size: 13px;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+.a7-vertice[data-estado='frontera'] .a7-forma {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.a7-vertice[data-estado='actual'] .a7-forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.a7-vertice[data-estado='actual'] text {
+  font-weight: 700;
+}
+
+/*
+ * Terminado: relleno de la materia, como «ya en su sitio» de las barras. El
+ * nombre va en surface: en claro, casi papel sobre la versión oscura; en noche,
+ * ink-soft sobre la versión sobre ink (los dos pares, en contraste.ts).
+ */
+.a7-vertice[data-estado='hecho'] .a7-forma {
+  fill: var(--materia-texto);
+  stroke: var(--materia-texto);
+}
+
+.a7-vertice[data-estado='hecho'] text {
+  font-weight: 700;
+  fill: var(--color-surface);
+}
+
+/* La distancia de Dijkstra, sobre el vértice. */
+.a7-distancia rect {
+  fill: var(--color-surface);
+  stroke: var(--color-muted-paper);
+  stroke-width: 1;
+}
+
+.a7-distancia text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+/* --- Matriz y lista de adyacencia (G2, G3) ------------------------------- */
+
+/* Las tablas de la teoría son bloques con desplazamiento propio; estas, no: caben. */
+.a7-bloque .a7-escena table:is(.a7-matriz, .a7-estado-tabla, .a7-mano) {
+  display: table;
+  overflow: visible;
+}
+
+.a7-bloque .a7-escena .a7-matriz,
+.a7-bloque .a7-escena .a7-estado-tabla,
+.a7-bloque .a7-escena .a7-mano {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+}
+
+.a7-bloque .a7-escena .a7-matriz caption,
+.a7-bloque .a7-escena .a7-estado-tabla caption,
+.a7-bloque .a7-escena .a7-mano caption {
+  margin-block-end: var(--espacio-2);
+  font-family: var(--fuente-texto);
+  font-size: 0.8125rem;
+  text-align: start;
+  color: var(--color-muted-paper);
+}
+
+.a7-bloque .a7-escena .a7-matriz :is(th, td),
+.a7-bloque .a7-escena .a7-mano :is(th, td) {
+  padding: 0.3rem 0;
+  border: 1px solid var(--color-paper-line);
+  text-align: center;
+}
+
+.a7-bloque .a7-escena .a7-matriz th,
+.a7-bloque .a7-escena .a7-mano th {
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-matriz td {
+  background: var(--color-surface);
+}
+
+.a7-bloque .a7-escena .a7-matriz td[data-cero] {
+  color: var(--color-muted-paper);
+}
+
+.a7-bloque .a7-escena .a7-matriz td[data-elegida] {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-matriz,
+.a7-bloque .a7-escena .a7-mano {
+  max-inline-size: 22rem;
+  margin-inline: auto;
+}
+
+.a7-lista {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.a7-lista-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+}
+
+.a7-lista-vertice {
+  flex: 0 0 2.25rem;
+  padding-block: 0.2rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.a7-lista-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  min-inline-size: 0;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.a7-ady {
+  display: inline-flex;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.a7-ady > * {
+  padding: 0.1rem 0.3rem;
+  font-style: normal;
+}
+
+.a7-ady > i {
+  border-inline-start: 1px solid var(--color-paper-line);
+  color: var(--color-muted-paper);
+}
+
+.a7-ady[data-elegida] {
+  border: 2px solid var(--materia-texto);
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.a7-ady[data-elegida] > i {
+  color: var(--color-text-dark);
+}
+
+.a7-flechita,
+.a7-null {
+  color: var(--color-muted-paper);
+}
+
+/* --- Cola y pila (G5): la tira de celdas con su marca debajo ------------- */
+
+.a7-tira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a7-celda {
+  display: grid;
+  /* La pista mide lo que la celda: la marca larga («↑ frente») no la ensancha. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  inline-size: 2.75rem;
+}
+
+.a7-celda b {
+  display: block;
+  inline-size: 100%;
+  padding-block: 0.3rem;
+  border: 1px solid var(--color-text-dark);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.a7-celda + .a7-celda b {
+  border-inline-start: 0;
+}
+
+.a7-celda[data-estado='nuevo'] b {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+}
+
+/* La marca arranca en el borde de su celda y, si es larga, sigue hacia fuera. */
+.a7-celda i {
+  justify-self: start;
+  min-block-size: 1lh;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Dijkstra (G6) ------------------------------------------------------- */
+
+.a7-bloque .a7-escena .a7-estado-tabla :is(th, td) {
+  padding: 0.3rem 0.25rem;
+  border-block-end: 1px solid var(--color-paper-line);
+  text-align: start;
+}
+
+.a7-bloque .a7-escena .a7-estado-tabla thead th {
+  font-family: var(--fuente-texto);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.a7-bloque .a7-escena .a7-estado-tabla tr[data-actual] > * {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-estado-tabla tr[data-actual] > :first-child {
+  box-shadow: inset 3px 0 var(--materia-texto);
+}
+
+.a7-bloque .a7-escena .a7-estado-tabla tr[data-cambio] td:nth-child(2),
+.a7-bloque .a7-escena .a7-estado-tabla tr[data-cambio] td:nth-child(3) {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-mano {
+  max-inline-size: 30rem;
+}
+
+.a7-bloque .a7-escena .a7-mano thead th:first-child,
+.a7-bloque .a7-escena .a7-mano tbody th {
+  inline-size: 3.25rem;
+  font-family: var(--fuente-texto);
+}
+
+.a7-bloque .a7-escena .a7-mano td {
+  background: var(--color-surface);
+  line-height: 1.2;
+}
+
+.a7-bloque .a7-escena .a7-mano .a7-d,
+.a7-bloque .a7-escena .a7-mano .a7-pi {
+  display: block;
+  white-space: nowrap;
+}
+
+.a7-bloque .a7-escena .a7-mano .a7-pi {
+  min-block-size: 1lh;
+  font-size: 0.6875rem;
+  color: var(--color-muted-paper);
+}
+
+.a7-bloque .a7-escena .a7-mano td[data-tipo='cambio'] {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-mano td[data-tipo='cambio'] .a7-pi {
+  color: var(--color-text-dark);
+}
+
+.a7-bloque .a7-escena .a7-mano td[data-tipo='fija'] {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.a7-bloque .a7-escena .a7-mano td[data-tipo='cerrada'] {
+  background: transparent;
+  color: var(--color-muted-paper);
+}
+
+/* --- Editor (G7) --------------------------------------------------------- */
+
+.a7-editor {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.a7-editor-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+.a7-editor-grupo {
+  display: grid;
+  gap: var(--espacio-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio);
+}
+
+.a7-editor-grupo legend {
+  padding-inline: var(--espacio-1);
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.a7-tope {
+  font-size: 0.875rem;
+  color: var(--color-muted-paper);
+}
+
+.a7-campo {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.a7-selector {
+  inline-size: 5rem;
+}
+
+.a7-entrada-etiqueta {
+  inline-size: 5rem;
+  text-transform: uppercase;
+}
+
+.a7-fichas,
+.a7-aristas-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a7-ficha,
+.a7-aristas-lista li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding-inline-start: var(--espacio-3);
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: var(--radio-total);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+}
+
+.a7-quitar {
+  inline-size: var(--zona-tactil);
+  block-size: var(--zona-tactil);
+  border: 0;
+  border-radius: var(--radio-total);
+  background: transparent;
+  color: var(--color-muted-paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.a7-quitar:hover {
+  color: var(--color-error);
+}
+
+/* El interruptor «Dirigido»: la pastilla y la marca de «Resaltar claves». */
+.a7-interruptor {
+  display: inline-flex;
+  gap: var(--espacio-2);
+  align-items: center;
+  min-block-size: var(--zona-tactil);
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio-total);
+  background: transparent;
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.a7-interruptor:hover,
+.a7-interruptor[aria-pressed='true'] {
+  border-color: var(--materia-texto);
+}
+
+.a7-interruptor-marca {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 1px solid var(--color-text-dark);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.a7-interruptor[aria-pressed='true'] .a7-interruptor-marca {
+  background: var(--color-highlight);
+}
+
+.a7-interruptor[aria-pressed='true'] .a7-interruptor-marca::after {
+  content: '✓';
+}
+
+.a7-pastilla {
+  min-block-size: var(--zona-tactil);
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio-total);
+  background: var(--color-panel);
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.a7-pastilla[aria-pressed='true'] {
+  border-color: var(--materia-oscuro);
+  background: var(--materia-oscuro);
+  color: var(--color-text-light);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+@media (max-width: 30rem) {
+  .a7-escena {
+    padding: var(--espacio-2);
+  }
+
+  .a7-celda {
+    inline-size: 2.5rem;
+  }
+}
+
+/* El hueco del nodo nuevo tapa la rama con el color de la escena: se ve vacío. */
+.a7-nodo[data-estado='hueco'] .a7-fondo {
+  fill: var(--color-panel);
+}
+
+/* Los dibujos van centrados en su escena (gana a la regla que anula márgenes). */
+.a7-bloque .a7-escena .a7-lienzo > svg,
+.a7-bloque .a7-escena--grafo > svg,
+.a7-bloque .a7-escena > :is(.a7-matriz, .a7-mano) {
+  margin-inline: auto;
+}
+
+/*
+ * La tabla a mano: cada columna mide al menos 2 rem (3 letras y 3 cifras con
+ * aire). Si no cabe (7–8 vértices de 3 letras a 320 px), se desplaza dentro de
+ * su caja, enfocable, como las tablas de la teoría; la columna «elige» queda fija.
+ */
+.a7-bloque .a7-escena .a7-mano-caja {
+  overflow-x: auto;
+}
+
+.a7-bloque .a7-escena table.a7-mano {
+  inline-size: auto;
+  min-inline-size: 100%;
+  max-inline-size: none;
+  table-layout: auto;
+}
+
+.a7-bloque .a7-escena .a7-mano td,
+.a7-bloque .a7-escena .a7-mano thead th:not(:first-child) {
+  min-inline-size: 2rem;
+  padding-inline: 0.15rem;
+}
+
+.a7-bloque .a7-escena .a7-mano tbody th,
+.a7-bloque .a7-escena .a7-mano thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: auto;
+  padding-inline: 0.25rem;
+}
+
+.a7-bloque .a7-escena .a7-mano-caja {
+  margin-block-start: var(--espacio-2);
+}

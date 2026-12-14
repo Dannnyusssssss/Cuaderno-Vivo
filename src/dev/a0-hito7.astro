@@ -1,0 +1,2109 @@
+---
+// Maqueta A0 del Hito 7 (solo para desarrollo: la inyecta
+// src/integraciones/pagina-estilos.ts con `astro dev`; no existe en el build).
+// Escenas fijas de los bloques vivos nuevos de 2.4 (árbol binario, ABB, AVL,
+// árbol B y B+) y 2.5 (grafo, matriz y lista sincronizadas, cola y pila de
+// BFS/DFS, tabla de Dijkstra y editor), dentro de la página de unidad real,
+// para decidir su diseño antes de programar los motores (sub-pasos A y C0).
+// Los árboles se construyen aquí con los algoritmos del HTML «Ordenamientos a
+// lápiz y papel» y sus ejemplos; el grafo de clase y sus posiciones salen de
+// «Grafos a lápiz y papel». Los contadores de pasos son ilustrativos.
+// Se queda como referencia durante B, C y D, y se borra en E.
+import { getCollection } from 'astro:content';
+import PaginaUnidad from '../components/PaginaUnidad.astro';
+import { construirTemarios, crearEsquemaUnidad } from '../lib/esquemas-contenido.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import { frontmatter } from '../../tests/fixtures/contenido/unidad-completa.mdx';
+import '../styles/recursion.css';
+import './a0-hito7.css';
+
+const esquema = crearEsquemaUnidad(
+  construirTemarios(
+    import.meta.glob<unknown>('../content/materias/*.json', { eager: true, import: 'default' }),
+  ),
+);
+const unidad = esquema.parse(frontmatter);
+const materia = listaDeMaterias(await getCollection('materias')).find(
+  (m) => m.slug === unidad.materia,
+);
+if (materia === undefined) throw new Error('Maqueta A0 del Hito 7: materia no encontrada.');
+
+function en<T>(lista: readonly T[], i: number): T {
+  const x = lista[i];
+  if (x === undefined) throw new Error(`Maqueta A0 del Hito 7: índice ${String(i)} fuera.`);
+  return x;
+}
+const n = (x: number): string => String(Math.round(x * 10) / 10);
+const conSigno = (x: number): string => (x > 0 ? `+${String(x)}` : x < 0 ? `−${String(-x)}` : '0');
+
+// ---------------------------------------------------------------------------
+// Árbol binario, ABB y AVL (como el HTML: altura de una hoja = 1, FE = izq − der)
+// ---------------------------------------------------------------------------
+interface NodoA {
+  k: number;
+  izq: NodoA | null;
+  der: NodoA | null;
+  alt: number;
+}
+const hoja = (k: number): NodoA => ({ k, izq: null, der: null, alt: 1 });
+const altura = (x: NodoA | null): number => (x === null ? 0 : x.alt);
+const actualizar = (x: NodoA): void => {
+  x.alt = 1 + Math.max(altura(x.izq), altura(x.der));
+};
+const factor = (x: NodoA): number => altura(x.izq) - altura(x.der);
+
+function insertarAbb(r: NodoA | null, k: number): NodoA {
+  if (r === null) return hoja(k);
+  if (k < r.k) r.izq = insertarAbb(r.izq, k);
+  else if (k > r.k) r.der = insertarAbb(r.der, k);
+  actualizar(r);
+  return r;
+}
+function rotarDerecha(z: NodoA): NodoA {
+  const y = z.izq;
+  if (y === null) return z;
+  z.izq = y.der;
+  y.der = z;
+  actualizar(z);
+  actualizar(y);
+  return y;
+}
+function rotarIzquierda(z: NodoA): NodoA {
+  const y = z.der;
+  if (y === null) return z;
+  z.der = y.izq;
+  y.izq = z;
+  actualizar(z);
+  actualizar(y);
+  return y;
+}
+function insertarAvl(r: NodoA | null, k: number): NodoA {
+  if (r === null) return hoja(k);
+  if (k < r.k) r.izq = insertarAvl(r.izq, k);
+  else if (k > r.k) r.der = insertarAvl(r.der, k);
+  else return r;
+  actualizar(r);
+  const fe = factor(r);
+  if (fe > 1 && r.izq !== null) {
+    if (factor(r.izq) < 0) r.izq = rotarIzquierda(r.izq);
+    return rotarDerecha(r);
+  }
+  if (fe < -1 && r.der !== null) {
+    if (factor(r.der) > 0) r.der = rotarDerecha(r.der);
+    return rotarIzquierda(r);
+  }
+  return r;
+}
+const abb = (claves: number[]): NodoA | null =>
+  claves.reduce<NodoA | null>((r, k) => insertarAbb(r, k), null);
+const avl = (claves: number[]): NodoA | null =>
+  claves.reduce<NodoA | null>((r, k) => insertarAvl(r, k), null);
+
+type EstadoNodo = 'camino' | 'actual' | 'encontrado' | 'problema' | 'hueco';
+type EstadoRama = 'camino' | 'nueva';
+
+interface EscenaArbol {
+  id: string;
+  rotulo: string;
+  decision: string;
+  cuenta: string;
+  mensaje: string;
+  vars: string;
+  raiz: NodoA | null;
+  avl: boolean;
+  estados?: Record<number, EstadoNodo>;
+  insignias?: Record<number, string>;
+  /** Estado de la rama que llega a cada clave (desde su padre). */
+  ramas?: Record<number, EstadoRama>;
+}
+
+/** Medidas de un dibujo: columna por nodo en inorden, fila por nivel. */
+interface Medidas {
+  col: number;
+  fila: number;
+  ancho: number;
+  alto: number;
+  lado: number;
+  arriba: number;
+}
+const ARBOL_ANCHO: Medidas = { col: 40, fila: 58, ancho: 34, alto: 26, lado: 10, arriba: 12 };
+const ARBOL_ESTRECHO: Medidas = { col: 19, fila: 44, ancho: 28, alto: 24, lado: 10, arriba: 10 };
+
+interface NodoDibujo {
+  k: number;
+  x: number;
+  y: number;
+  fe: number;
+  estado: EstadoNodo | undefined;
+  insignia: string | undefined;
+}
+interface RamaDibujo {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  estado: EstadoRama | undefined;
+}
+interface DibujoArbol {
+  ancho: number;
+  alto: number;
+  altoNodo: number;
+  anchoNodo: number;
+  nodos: NodoDibujo[];
+  ramas: RamaDibujo[];
+}
+
+/**
+ * Inorden → columna, profundidad → fila. Dos claves vecinas en inorden nunca
+ * están en el mismo nivel (una es antecesora de la otra), así que entre dos
+ * nodos de una fila hay al menos dos columnas: el nodo puede ser más ancho que
+ * su columna sin pisar a nadie.
+ */
+function dibujarArbol(e: EscenaArbol, m: Medidas): DibujoArbol {
+  const lista: { k: number; col: number; fila: number; padre: number | null; fe: number }[] = [];
+  const recorrer = (x: NodoA | null, fila: number, padre: number | null): void => {
+    if (x === null) return;
+    recorrer(x.izq, fila + 1, x.k);
+    lista.push({ k: x.k, col: lista.length, fila, padre, fe: factor(x) });
+    recorrer(x.der, fila + 1, x.k);
+  };
+  recorrer(e.raiz, 0, null);
+  const altoNodo = e.avl ? m.alto + 12 : m.alto;
+  // Con el FE el nodo crece 12 px; la fila también, para que la rama se siga viendo.
+  const fila = e.avl ? m.fila + 12 : m.fila;
+  const filas = Math.max(...lista.map((p) => p.fila)) + 1;
+  const pos = new Map<number, NodoDibujo>();
+  for (const p of lista) {
+    pos.set(p.k, {
+      k: p.k,
+      x: m.lado + p.col * m.col + m.col / 2 + (m.ancho - m.col) / 2,
+      y: m.arriba + p.fila * fila + altoNodo / 2,
+      fe: p.fe,
+      estado: e.estados?.[p.k],
+      insignia: e.insignias?.[p.k],
+    });
+  }
+  const ramas: RamaDibujo[] = [];
+  for (const p of lista) {
+    if (p.padre === null) continue;
+    const a = pos.get(p.padre);
+    const b = pos.get(p.k);
+    if (a === undefined || b === undefined) continue;
+    ramas.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, estado: e.ramas?.[p.k] });
+  }
+  return {
+    ancho: 2 * m.lado + lista.length * m.col + (m.ancho - m.col),
+    alto: m.arriba + (filas - 1) * fila + altoNodo + 6,
+    altoNodo,
+    anchoNodo: m.ancho,
+    nodos: [...pos.values()],
+    ramas,
+  };
+}
+
+/** Texto para lectores de pantalla: 50 (30 (20, 40), 70). */
+function aTexto(x: NodoA | null): string {
+  if (x === null) return '·';
+  if (x.izq === null && x.der === null) return String(x.k);
+  return `${String(x.k)} (${aTexto(x.izq)}, ${aTexto(x.der)})`;
+}
+
+const ejemplo8 = [50, 30, 70, 20, 40, 60, 80, 35];
+const ejemplo9 = [50, 30, 70, 20, 40, 60, 80, 35, 65];
+const avlAntes = avl([50, 30, 70, 20, 40]);
+insertarAbb(avlAntes, 35); // sin equilibrar: el estado justo antes de rotar
+
+const escenasArbol: EscenaArbol[] = [
+  {
+    id: 'buscar',
+    rotulo: 'ABB · buscar 60 en el árbol de clase (8 nodos)',
+    decision: 'T1 · T2',
+    cuenta: 'Paso 3 de 5',
+    mensaje: '¿60 < 70? Sí: bajo por la izquierda de 70.',
+    vars: 'x = 60 · nodo = 70 · comparaciones = 2',
+    raiz: abb(ejemplo8),
+    avl: false,
+    estados: { 50: 'camino', 70: 'actual' },
+    ramas: { 70: 'camino' },
+  },
+  {
+    id: 'encontrado',
+    rotulo: 'ABB · encontrado (contorno de acierto, ✓ en la insignia y escrito)',
+    decision: 'T2',
+    cuenta: 'Paso 5 de 5',
+    mensaje: '¿60 == 60? Sí: está. ✓ encontrado con 3 comparaciones.',
+    vars: 'x = 60 · comparaciones = 3 · ✓ encontrado',
+    raiz: abb(ejemplo8),
+    avl: false,
+    estados: { 50: 'camino', 70: 'camino', 60: 'encontrado' },
+    insignias: { 60: '✓' },
+    ramas: { 70: 'camino', 60: 'camino' },
+  },
+  {
+    id: 'insertar',
+    rotulo: 'ABB · insertar 65: el hueco ya ocupa su sitio desde el paso 0',
+    decision: 'T2',
+    cuenta: 'Paso 4 de 5',
+    mensaje: '65 > 60 y la derecha de 60 es NULL: aquí va el nodo nuevo.',
+    vars: 'x = 65 · nodo = 60 · nodo->getDer() == NULL',
+    raiz: abb(ejemplo9),
+    avl: false,
+    estados: { 50: 'camino', 70: 'camino', 60: 'actual', 65: 'hueco' },
+    ramas: { 70: 'camino', 60: 'camino', 65: 'nueva' },
+  },
+  {
+    id: 'eliminar',
+    rotulo: 'ABB · eliminar 70 (dos hijos): lo reemplaza su sucesor',
+    decision: 'T2',
+    cuenta: 'Paso 4 de 7',
+    mensaje: '70 tiene dos hijos: lo reemplaza su sucesor, el menor de su derecha (80).',
+    vars: 'x = 70 · sucesor = 80',
+    raiz: abb(ejemplo9),
+    avl: false,
+    estados: { 50: 'camino', 70: 'problema', 80: 'actual' },
+    ramas: { 70: 'camino', 80: 'camino' },
+  },
+  {
+    id: 'avl-antes',
+    rotulo: 'AVL · insertar 35 en 50 30 70 20 40: FE(50) = +2 (caso izquierda-derecha)',
+    decision: 'T3',
+    cuenta: 'Paso 6 de 9',
+    mensaje:
+      'FE(50) = +2 y FE(30) = −1: caso izquierda-derecha. Rotación doble: a la izquierda sobre 30 y a la derecha sobre 50.',
+    vars: 'z = 50 · y = 30 · x = 40 · FE(z) = +2',
+    raiz: avlAntes,
+    avl: true,
+    estados: { 50: 'problema', 30: 'actual', 40: 'actual' },
+    insignias: { 50: 'z', 30: 'y', 40: 'x' },
+  },
+  {
+    id: 'avl-despues',
+    rotulo: 'AVL · después de la rotación doble: x = 40 sube; enlaces nuevos discontinuos',
+    decision: 'T3',
+    cuenta: 'Paso 9 de 9',
+    mensaje:
+      '40 sube a la raíz del subárbol: 30 queda a su izquierda y 50 a su derecha. Todo FE entre −1 y +1.',
+    vars: 'raíz = 40 · FE(40) = 0',
+    raiz: avl([50, 30, 70, 20, 40, 35]),
+    avl: true,
+    estados: { 40: 'actual', 30: 'actual', 50: 'actual' },
+    insignias: { 50: 'z', 30: 'y', 40: 'x' },
+    ramas: { 30: 'nueva', 50: 'nueva', 35: 'nueva' },
+  },
+];
+
+const escenasLimite: EscenaArbol[] = [
+  {
+    id: 'limite-abb',
+    rotulo: 'Al límite · ABB de 12 nodos (12 columnas) buscando 45',
+    decision: 'T1',
+    cuenta: 'Paso 7 de 7',
+    mensaje: '¿45 == 45? Sí: está. ✓ encontrado con 4 comparaciones.',
+    vars: 'x = 45 · comparaciones = 4',
+    raiz: abb([50, 30, 70, 20, 40, 60, 80, 10, 25, 35, 45, 65]),
+    avl: false,
+    estados: { 50: 'camino', 30: 'camino', 40: 'camino', 45: 'encontrado' },
+    insignias: { 45: '✓' },
+    ramas: { 30: 'camino', 40: 'camino', 45: 'camino' },
+  },
+  {
+    id: 'limite-avl',
+    rotulo: 'Al límite · AVL de 12 nodos con su FE (insertados 10 20 … 90 15 25 35)',
+    decision: 'T1 · T3',
+    cuenta: 'Paso 61 de 61',
+    mensaje: 'Inserción terminada: ningún FE pasa de ±1.',
+    vars: 'n = 12 · altura = 4',
+    raiz: avl([10, 20, 30, 40, 50, 60, 70, 80, 90, 15, 25, 35]),
+    avl: true,
+  },
+  {
+    id: 'limite-torcido',
+    rotulo: 'Al límite · ABB torcido de 12 (insertados en orden: 12 niveles)',
+    decision: 'T1',
+    cuenta: 'Paso 12 de 12',
+    mensaje: 'Insertados en orden, cada uno va a la derecha del anterior: es una lista.',
+    vars: 'n = 12 · altura = 12',
+    raiz: abb([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]),
+    avl: false,
+  },
+];
+
+const arboles = [...escenasArbol, ...escenasLimite].map((e) => ({
+  e,
+  ancho: dibujarArbol(e, ARBOL_ANCHO),
+  estrecho: dibujarArbol(e, ARBOL_ESTRECHO),
+}));
+
+// ---------------------------------------------------------------------------
+// Árbol B y B+ (como el HTML: dividir al llegar a m claves; la del medio sube;
+// en una hoja de B+ se copia la primera de la derecha)
+// ---------------------------------------------------------------------------
+interface NodoM {
+  id: string;
+  k: number[];
+  c: NodoM[];
+}
+let contador = 0;
+const nm = (k: number[], c: NodoM[] = []): NodoM => {
+  contador += 1;
+  return { id: `m${String(contador)}`, k, c };
+};
+const esHoja = (x: NodoM): boolean => x.c.length === 0;
+
+function insertarBMas(raiz: NodoM, x: number, m: number): NodoM {
+  let r = raiz;
+  let cur = r;
+  const pila: [NodoM, number][] = [];
+  while (!esHoja(cur)) {
+    let i = 0;
+    while (i < cur.k.length && x >= en(cur.k, i)) i++;
+    pila.push([cur, i]);
+    cur = en(cur.c, i);
+  }
+  if (cur.k.includes(x)) return r;
+  cur.k = [...cur.k, x].sort((a, b) => a - b);
+  let enHoja = true;
+  while (cur.k.length > m - 1) {
+    const mid = Math.floor(cur.k.length / 2);
+    let sube: number;
+    let derecha: NodoM;
+    if (enHoja) {
+      derecha = nm(cur.k.slice(mid));
+      cur.k = cur.k.slice(0, mid);
+      sube = en(derecha.k, 0);
+    } else {
+      sube = en(cur.k, mid);
+      derecha = nm(cur.k.slice(mid + 1), cur.c.slice(mid + 1));
+      cur.k = cur.k.slice(0, mid);
+      cur.c = cur.c.slice(0, mid + 1);
+    }
+    const arriba = pila.pop();
+    if (arriba === undefined) {
+      r = nm([sube], [cur, derecha]);
+      cur = r;
+    } else {
+      const [padre, i] = arriba;
+      padre.k.splice(i, 0, sube);
+      padre.c.splice(i + 1, 0, derecha);
+      cur = padre;
+    }
+    enHoja = false;
+  }
+  return r;
+}
+const bMas = (claves: number[], m: number): NodoM =>
+  claves.reduce((r, x) => insertarBMas(r, x, m), nm([]));
+
+type EstadoM = 'camino' | 'actual' | 'encontrado' | 'problema' | 'hueco';
+interface EscenaM {
+  id: string;
+  rotulo: string;
+  decision: string;
+  cuenta: string;
+  mensaje: string;
+  vars: string;
+  raiz: NodoM;
+  bMas: boolean;
+  estados?: Record<string, EstadoM>;
+  /** Claves marcadas con resaltador: «idNodo:posición». */
+  marcadas?: string[];
+  alternativa?: boolean;
+}
+
+interface CajaM {
+  x: number;
+  y: number;
+  w: number;
+  nodo: NodoM;
+  estado: EstadoM | undefined;
+  guia: boolean;
+}
+interface DibujoM {
+  ancho: number;
+  alto: number;
+  celda: number;
+  altoCaja: number;
+  cajas: CajaM[];
+  ramas: { x1: number; y1: number; x2: number; y2: number }[];
+  enlaces: { d: string }[];
+}
+
+const CELDA_M = 26;
+const ALTO_M = 28;
+
+/** Arriba abajo (≥ 48rem): como drawMulti del HTML; las ramas salen de los bordes entre claves. */
+function bArribaAbajo(e: EscenaM, celda = CELDA_M, alto = ALTO_M): DibujoM {
+  const hueco = 14;
+  const nivel = 58;
+  const borde = 12;
+  const medida = new Map<string, { nw: number; sw: number }>();
+  const medir = (x: NodoM): number => {
+    const nw = Math.max(1, x.k.length) * celda;
+    let sw = nw;
+    if (!esHoja(x)) {
+      const s = x.c.reduce((t, h) => t + medir(h), 0) + hueco * (x.c.length - 1);
+      sw = Math.max(nw, s);
+    }
+    medida.set(x.id, { nw, sw });
+    return sw;
+  };
+  medir(e.raiz);
+  const cajas: CajaM[] = [];
+  const ramas: DibujoM['ramas'] = [];
+  const hojas: CajaM[] = [];
+  let maxNivel = 0;
+  const colocar = (x: NodoM, izq: number, d: number): CajaM => {
+    const md = medida.get(x.id) ?? { nw: celda, sw: celda };
+    const cx = izq + md.sw / 2;
+    const caja: CajaM = {
+      x: cx - md.nw / 2,
+      y: borde + d * nivel,
+      w: md.nw,
+      nodo: x,
+      estado: e.estados?.[x.id],
+      guia: e.bMas && !esHoja(x),
+    };
+    cajas.push(caja);
+    maxNivel = Math.max(maxNivel, d);
+    if (esHoja(x)) hojas.push(caja);
+    else {
+      const total =
+        x.c.reduce((t, h) => t + (medida.get(h.id)?.sw ?? 0), 0) + hueco * (x.c.length - 1);
+      let xi = izq + (md.sw - total) / 2;
+      x.c.forEach((h, i) => {
+        const hc = colocar(h, xi, d + 1);
+        ramas.push({ x1: caja.x + i * celda, y1: caja.y + alto, x2: hc.x + hc.w / 2, y2: hc.y });
+        xi += medida.get(h.id)?.sw ?? 0;
+        xi += hueco;
+      });
+    }
+    return caja;
+  };
+  colocar(e.raiz, borde, 0);
+  const enlaces: DibujoM['enlaces'] = [];
+  if (e.bMas) {
+    for (let i = 0; i + 1 < hojas.length; i++) {
+      const a = en(hojas, i);
+      const b = en(hojas, i + 1);
+      const y = a.y + alto / 2;
+      enlaces.push({ d: `M${n(a.x + a.w + 1)},${n(y)} L${n(b.x - 1)},${n(y)}` });
+    }
+  }
+  return {
+    ancho: (medida.get(e.raiz.id)?.sw ?? 0) + 2 * borde,
+    alto: 2 * borde + maxNivel * nivel + alto,
+    celda,
+    altoCaja: alto,
+    cajas,
+    ramas,
+    enlaces,
+  };
+}
+
+/** De lado (< 48rem): un nivel por columna, las hojas apiladas; en B+, «↓» entre hojas. */
+function bDeLado(e: EscenaM): DibujoM {
+  const celda = 24;
+  const alto = 26;
+  const borde = 10;
+  const entreCols = 20;
+  const entreHojas = e.bMas ? 16 : 8;
+  const anchoNivel: number[] = [];
+  const medir = (x: NodoM, d: number): void => {
+    anchoNivel[d] = Math.max(anchoNivel[d] ?? 0, Math.max(1, x.k.length) * celda);
+    x.c.forEach((h) => {
+      medir(h, d + 1);
+    });
+  };
+  medir(e.raiz, 0);
+  const xNivel: number[] = [];
+  let acum = borde;
+  anchoNivel.forEach((w, d) => {
+    xNivel[d] = acum;
+    acum += w + entreCols;
+  });
+  const cajas: CajaM[] = [];
+  const ramas: DibujoM['ramas'] = [];
+  const hojas: CajaM[] = [];
+  let fila = 0;
+  const colocar = (x: NodoM, d: number): CajaM => {
+    const w = Math.max(1, x.k.length) * celda;
+    const xs = xNivel[d] ?? borde;
+    if (esHoja(x)) {
+      const caja: CajaM = {
+        x: xs,
+        y: borde + fila * (alto + entreHojas),
+        w,
+        nodo: x,
+        estado: e.estados?.[x.id],
+        guia: false,
+      };
+      fila += 1;
+      cajas.push(caja);
+      hojas.push(caja);
+      return caja;
+    }
+    const hijos = x.c.map((h) => colocar(h, d + 1));
+    const primero = en(hijos, 0);
+    const ultimo = en(hijos, hijos.length - 1);
+    const caja: CajaM = {
+      x: xs,
+      y: (primero.y + ultimo.y) / 2,
+      w,
+      nodo: x,
+      estado: e.estados?.[x.id],
+      guia: e.bMas,
+    };
+    cajas.push(caja);
+    for (const h of hijos) {
+      ramas.push({ x1: caja.x + caja.w, y1: caja.y + alto / 2, x2: h.x, y2: h.y + alto / 2 });
+    }
+    return caja;
+  };
+  colocar(e.raiz, 0);
+  const enlaces: DibujoM['enlaces'] = [];
+  if (e.bMas) {
+    for (let i = 0; i + 1 < hojas.length; i++) {
+      const a = en(hojas, i);
+      const b = en(hojas, i + 1);
+      enlaces.push({ d: `M${n(a.x + 10)},${n(a.y + alto + 1)} L${n(b.x + 10)},${n(b.y - 1)}` });
+    }
+  }
+  return {
+    ancho: acum - entreCols + borde,
+    alto: borde * 2 + fila * (alto + entreHojas) - entreHojas,
+    celda,
+    altoCaja: alto,
+    cajas,
+    ramas,
+    enlaces,
+  };
+}
+
+const aTextoM = (x: NodoM): string =>
+  esHoja(x) ? `[${x.k.join(', ')}]` : `[${x.k.join(', ')}] (${x.c.map(aTextoM).join(', ')})`;
+
+// Orden 3 con la secuencia del documento: 10 20 5 6 12 30 7 17 3 25.
+const hojaDesborde = nm([5, 6, 7]);
+const bDivision = nm([10, 20], [hojaDesborde, nm([12]), nm([30])]);
+const hojaVacia = nm([]);
+const padreFusion = nm([5], [hojaVacia, nm([7])]);
+const bFusion = nm([12], [padreFusion, nm([20], [nm([17]), nm([30])])]);
+const bMasDoc = bMas([10, 20, 5, 6, 12, 30, 7, 17, 3, 25], 3);
+const bMasDocTexto = aTextoM(bMasDoc);
+const caminoDoc: Record<string, EstadoM> = {};
+let hojaDe17: NodoM | undefined;
+{
+  let x = bMasDoc;
+  while (!esHoja(x)) {
+    caminoDoc[x.id] = 'camino';
+    let i = 0;
+    while (i < x.k.length && 17 >= en(x.k, i)) i++;
+    x = en(x.c, i);
+  }
+  caminoDoc[x.id] = 'encontrado';
+  hojaDe17 = x;
+}
+const bMasLimite = bMas([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 3);
+const bMasOrden4 = bMas([5, 15, 25, 35, 45, 55, 20, 30, 40], 4);
+
+const escenasM: EscenaM[] = [
+  {
+    id: 'b-division',
+    rotulo: 'Árbol B de orden 3 · insertar 7: la hoja se desborda (3 claves, máx. 2)',
+    decision: 'T4 · T5',
+    cuenta: 'Paso 18 de 31',
+    mensaje:
+      '[5, 6, 7] tiene 3 claves y el máximo es 2: se divide. La del medio, 6, sube al padre.',
+    vars: 'm = 3 · máx. 2 claves · mín. 1 · sube = 6',
+    raiz: bDivision,
+    bMas: false,
+    estados: { [bDivision.id]: 'camino', [hojaDesborde.id]: 'problema' },
+    marcadas: [`${hojaDesborde.id}:1`],
+  },
+  {
+    id: 'b-fusion',
+    rotulo: 'Árbol B de orden 3 · eliminar 3: la hoja queda vacía y su hermana no puede prestar',
+    decision: 'T4 · T5',
+    cuenta: 'Paso 9 de 12',
+    mensaje:
+      'La hermana [7] tiene el mínimo (1): no presta. Fusión: 5 baja del padre y se une con [7].',
+    vars: 'm = 3 · mín. 1 · baja = 5',
+    raiz: bFusion,
+    bMas: false,
+    estados: { [bFusion.id]: 'camino', [padreFusion.id]: 'actual', [hojaVacia.id]: 'hueco' },
+    marcadas: [`${padreFusion.id}:0`],
+  },
+  {
+    id: 'bmas-buscar',
+    rotulo: 'B+ de orden 3 con la misma secuencia · buscar 17 (termina en una hoja)',
+    decision: 'T4 · T5 · T6',
+    cuenta: 'Paso 4 de 4',
+    mensaje:
+      'Toda búsqueda termina en una hoja: 17 está en [12, 17]. El 12 de arriba es una copia que solo guía.',
+    vars: 'x = 17 · nodos leídos = 3 · ✓ encontrado',
+    raiz: bMasDoc,
+    bMas: true,
+    estados: caminoDoc,
+    marcadas: [`${hojaDe17.id}:${String(hojaDe17.k.indexOf(17))}`],
+  },
+  {
+    id: 'bmas-orden4',
+    rotulo: 'B+ de orden 4 (máx. 3 claves) · 5 15 25 35 45 55 20 30 40',
+    decision: 'T5 · T6',
+    cuenta: 'Paso 40 de 40',
+    mensaje: 'Inserción terminada. Las hojas, leídas por sus enlaces, dan todo ordenado.',
+    vars: 'm = 4 · máx. 3 claves · hojas enlazadas',
+    raiz: bMasOrden4,
+    bMas: true,
+  },
+  {
+    id: 'bmas-limite',
+    rotulo: 'Al límite · B+ de orden 3 con 1 … 12 en orden: 11 hojas, 4 niveles',
+    decision: 'T5',
+    cuenta: 'Paso 85 de 85',
+    mensaje: 'Inserción terminada: 12 claves en 11 hojas enlazadas.',
+    vars: 'm = 3 · n = 12 · niveles = 4',
+    raiz: bMasLimite,
+    bMas: true,
+    alternativa: true,
+  },
+];
+
+const multis = escenasM.map((e) => ({
+  e,
+  arriba: bArribaAbajo(e),
+  lado: bDeLado(e),
+  marcadas: new Set(e.marcadas ?? []),
+}));
+
+// ---------------------------------------------------------------------------
+// Grafos: posiciones fijas, aristas rectas (curvas solo si van y vienen)
+// ---------------------------------------------------------------------------
+interface Arista {
+  u: number;
+  v: number;
+  w: number;
+}
+interface Grafo {
+  nombres: string[];
+  aristas: Arista[];
+  dirigido: boolean;
+  pos: [number, number][];
+}
+type EstadoVertice = 'frontera' | 'actual' | 'hecho';
+type EstadoArista = 'arbol' | 'examina' | 'descartada' | 'elegida';
+interface EscenaGrafo {
+  id: string;
+  g: Grafo;
+  vertices?: Record<number, EstadoVertice>;
+  aristas?: Record<number, EstadoArista>;
+  /** Insignia sobre el vértice (Dijkstra: la distancia). */
+  insignias?: Record<number, string>;
+}
+
+const GW = 272;
+const GH = 220;
+const GR = 16;
+const GLADO = 22;
+const GARRIBA = 38;
+const GABAJO = 22;
+
+const circulo = (cuantos: number): [number, number][] =>
+  Array.from({ length: cuantos }, (_, i) => {
+    const a = (2 * Math.PI * i) / cuantos - Math.PI / 2;
+    return [0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)];
+  });
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const pisa = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.w + 1 && b.x < a.x + a.w + 1 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
+
+interface DibujoGrafo {
+  vertices: { x: number; y: number; nombre: string; estado: EstadoVertice | undefined }[];
+  aristas: {
+    d: string;
+    estado: EstadoArista | undefined;
+    peso: Rect & { cx: number; cy: number; texto: string };
+  }[];
+  insignias: (Rect & { cx: number; cy: number; texto: string })[];
+  choques: number;
+  etiqueta: string;
+}
+
+function dibujarGrafo(e: EscenaGrafo): DibujoGrafo {
+  const { g } = e;
+  const P = (i: number): [number, number] => {
+    const [fx, fy] = en(g.pos, i);
+    return [GLADO + fx * (GW - 2 * GLADO), GARRIBA + fy * (GH - GARRIBA - GABAJO)];
+  };
+  const ocupado: Rect[] = g.nombres.map((_, i) => {
+    const [x, y] = P(i);
+    return { x: x - GR - 2, y: y - GR - 2, w: 2 * GR + 4, h: 2 * GR + 4 };
+  });
+  const insignias = Object.entries(e.insignias ?? {}).map(([i, texto]) => {
+    const [x, y] = P(Number(i));
+    const w = texto.length * 7.2 + 10;
+    const r = { x: x - w / 2, y: y - GR - 20, w, h: 17, cx: x, cy: y - GR - 11.5, texto };
+    ocupado.push(r);
+    return r;
+  });
+  const grupos = new Map<string, number[]>();
+  g.aristas.forEach((a, k) => {
+    const clave = `${String(Math.min(a.u, a.v))}-${String(Math.max(a.u, a.v))}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), k]);
+  });
+  let choques = 0;
+  const aristas = g.aristas.map((a, k) => {
+    const pa = P(a.u);
+    const pb = P(a.v);
+    const lo = P(Math.min(a.u, a.v));
+    const hi = P(Math.max(a.u, a.v));
+    const grupo = grupos.get(`${String(Math.min(a.u, a.v))}-${String(Math.max(a.u, a.v))}`) ?? [k];
+    const desvio = grupo.length > 1 ? (grupo.indexOf(k) === 0 ? -1 : 1) * 16 : 0;
+    const dx = hi[0] - lo[0];
+    const dy = hi[1] - lo[1];
+    const L = Math.hypot(dx, dy) || 1;
+    const c: [number, number] = [
+      (pa[0] + pb[0]) / 2 + (-dy / L) * desvio * 2,
+      (pa[1] + pb[1]) / 2 + (dx / L) * desvio * 2,
+    ];
+    const t0 = [c[0] - pa[0], c[1] - pa[1]];
+    const l0 = Math.hypot(t0[0] ?? 0, t0[1] ?? 0) || 1;
+    const t1 = [pb[0] - c[0], pb[1] - c[1]];
+    const l1 = Math.hypot(t1[0] ?? 0, t1[1] ?? 0) || 1;
+    const fin = GR + (g.dirigido ? 1 : 0);
+    const s0: [number, number] = [
+      pa[0] + ((t0[0] ?? 0) / l0) * GR,
+      pa[1] + ((t0[1] ?? 0) / l0) * GR,
+    ];
+    const s1: [number, number] = [
+      pb[0] - ((t1[0] ?? 0) / l1) * fin,
+      pb[1] - ((t1[1] ?? 0) / l1) * fin,
+    ];
+    const en_t = (t: number): [number, number] => [
+      (1 - t) ** 2 * s0[0] + 2 * (1 - t) * t * c[0] + t ** 2 * s1[0],
+      (1 - t) ** 2 * s0[1] + 2 * (1 - t) * t * c[1] + t ** 2 * s1[1],
+    ];
+    const texto = String(a.w);
+    const w = texto.length * 7.2 + 8;
+    const h = 16;
+    let elegido: (Rect & { cx: number; cy: number; texto: string }) | undefined;
+    // Primero a lo largo de la arista; si no hay sitio, apartado a un lado (perpendicular).
+    buscar: for (const lado of [0, 10, -10, 17, -17]) {
+      for (const t of [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75, 0.18, 0.82]) {
+        const [px, py] = en_t(t);
+        const tx = 2 * (1 - t) * (c[0] - s0[0]) + 2 * t * (s1[0] - c[0]);
+        const ty = 2 * (1 - t) * (c[1] - s0[1]) + 2 * t * (s1[1] - c[1]);
+        const lt = Math.hypot(tx, ty) || 1;
+        const x = px + (-ty / lt) * lado;
+        const y = py + (tx / lt) * lado;
+        const r = { x: x - w / 2, y: y - h / 2, w, h, cx: x, cy: y, texto };
+        const dentro = r.x >= 0 && r.y >= 0 && r.x + w <= GW && r.y + h <= GH;
+        if (dentro && !ocupado.some((o) => pisa(r, o))) {
+          elegido = r;
+          break buscar;
+        }
+      }
+    }
+    if (elegido === undefined) {
+      choques += 1;
+      const [x, y] = en_t(0.5);
+      elegido = { x: x - w / 2, y: y - h / 2, w, h, cx: x, cy: y, texto };
+    }
+    ocupado.push(elegido);
+    return {
+      d:
+        desvio === 0
+          ? `M${n(s0[0])},${n(s0[1])} L${n(s1[0])},${n(s1[1])}`
+          : `M${n(s0[0])},${n(s0[1])} Q${n(c[0])},${n(c[1])} ${n(s1[0])},${n(s1[1])}`,
+      estado: e.aristas?.[k],
+      peso: elegido,
+    };
+  });
+  const flecha = g.dirigido ? '→' : '–';
+  return {
+    vertices: g.nombres.map((nombre, i) => {
+      const [x, y] = P(i);
+      return { x, y, nombre, estado: e.vertices?.[i] };
+    }),
+    aristas,
+    insignias,
+    choques,
+    etiqueta: `Grafo ${g.dirigido ? 'dirigido' : 'no dirigido'} con ${String(g.nombres.length)} vértices: ${g.aristas
+      .map((a) => `${en(g.nombres, a.u)}${flecha}${en(g.nombres, a.v)} (${String(a.w)})`)
+      .join(', ')}.`,
+  };
+}
+
+// El grafo de clase de «Grafos a lápiz y papel» (EX_UND y POS6).
+const NOMBRES6 = ['A', 'B', 'C', 'D', 'E', 'F'];
+const POS6: [number, number][] = [
+  [0.05, 0.52],
+  [0.3, 0.08],
+  [0.4, 0.55],
+  [0.7, 0.15],
+  [0.92, 0.66],
+  [0.3, 0.94],
+];
+const ARISTAS6: Arista[] = (
+  [
+    [0, 1, 7],
+    [0, 2, 9],
+    [0, 5, 14],
+    [1, 2, 10],
+    [1, 3, 15],
+    [2, 3, 11],
+    [2, 5, 2],
+    [3, 4, 6],
+    [4, 5, 9],
+  ] as const
+).map(([u, v, w]) => ({ u, v, w }));
+const clase: Grafo = { nombres: NOMBRES6, aristas: ARISTAS6, dirigido: false, pos: POS6 };
+const claseDirigido: Grafo = {
+  nombres: NOMBRES6,
+  aristas: ARISTAS6.map((a) => (a.u === 2 && a.v === 5 ? { u: 5, v: 2, w: 2 } : a)),
+  dirigido: true,
+  pos: POS6,
+};
+
+// Al límite: 8 vértices de 3 letras en círculo, 20 aristas, pesos de 2 cifras,
+// las 4 diagonales que cruzan el centro y dos pares que van y vienen.
+const NOMBRES8 = ['UIO', 'GYE', 'CUE', 'LOJ', 'AMB', 'ESM', 'MAN', 'TUL'];
+const ARISTAS8: Arista[] = (
+  [
+    [0, 4, 99],
+    [1, 5, 87],
+    [2, 6, 45],
+    [3, 7, 12],
+    [0, 1, 63],
+    [1, 2, 7],
+    [2, 3, 58],
+    [3, 4, 31],
+    [4, 5, 76],
+    [5, 6, 24],
+    [6, 7, 90],
+    [7, 0, 15],
+    [0, 2, 42],
+    [2, 4, 68],
+    [4, 6, 9],
+    [6, 0, 55],
+    [0, 3, 81],
+    [1, 4, 37],
+    [1, 0, 26],
+    [5, 4, 73],
+  ] as const
+).map(([u, v, w]) => ({ u, v, w }));
+const limiteDirigido: Grafo = {
+  nombres: NOMBRES8,
+  aristas: ARISTAS8,
+  dirigido: true,
+  pos: circulo(8),
+};
+const limiteNoDirigido: Grafo = {
+  nombres: NOMBRES8,
+  aristas: ARISTAS8.slice(0, 18),
+  dirigido: false,
+  pos: circulo(8),
+};
+
+/** Vecinos de cada vértice (salientes si es dirigido), en orden de índice. */
+function vecinos(g: Grafo): { v: number; w: number }[][] {
+  const ady: { v: number; w: number }[][] = g.nombres.map(() => []);
+  for (const a of g.aristas) {
+    en(ady, a.u).push({ v: a.v, w: a.w });
+    if (!g.dirigido) en(ady, a.v).push({ v: a.u, w: a.w });
+  }
+  return ady.map((l) => l.sort((p, q) => p.v - q.v));
+}
+function matriz(g: Grafo): number[][] {
+  const m = g.nombres.map(() => g.nombres.map(() => 0));
+  vecinos(g).forEach((l, u) => {
+    for (const { v, w } of l) en(m, u)[v] = w;
+  });
+  return m;
+}
+
+interface FilaDijkstra {
+  elige: number;
+  d: number[];
+  pi: number[];
+  S: boolean[];
+  cambio: boolean[];
+}
+function dijkstra(g: Grafo, s: number, rondas: number): FilaDijkstra[] {
+  const cuantos = g.nombres.length;
+  const d = Array.from({ length: cuantos }, () => Infinity);
+  const pi = Array.from({ length: cuantos }, () => -1);
+  const S = Array.from({ length: cuantos }, () => false);
+  d[s] = 0;
+  const ady = vecinos(g);
+  const filas: FilaDijkstra[] = [];
+  for (let r = 0; r < rondas; r++) {
+    let u = -1;
+    for (let i = 0; i < cuantos; i++) {
+      if (!en(S, i) && en(d, i) < Infinity && (u < 0 || en(d, i) < en(d, u))) u = i;
+    }
+    if (u < 0) break;
+    S[u] = true;
+    const cambio = Array.from({ length: cuantos }, () => false);
+    for (const { v, w } of en(ady, u)) {
+      if (!en(S, v) && en(d, u) + w < en(d, v)) {
+        d[v] = en(d, u) + w;
+        pi[v] = u;
+        cambio[v] = true;
+      }
+    }
+    filas.push({ elige: u, d: [...d], pi: [...pi], S: [...S], cambio });
+  }
+  return filas;
+}
+const inf = (x: number): string => (x === Infinity ? '∞' : String(x));
+
+interface CeldaMano {
+  d: string;
+  pi: string;
+  tipo: 'normal' | 'cambio' | 'fija' | 'cerrada';
+}
+function tablaMano(
+  g: Grafo,
+  s: number,
+  filas: FilaDijkstra[],
+): { rotulo: string; celdas: CeldaMano[] }[] {
+  const inicio = {
+    rotulo: 'inicio',
+    celdas: g.nombres.map((_, v): CeldaMano => ({
+      d: v === s ? '0' : '∞',
+      pi: '',
+      tipo: 'normal',
+    })),
+  };
+  return [
+    inicio,
+    ...filas.map((f, t) => {
+      const antes = t === 0 ? g.nombres.map(() => false) : en(filas, t - 1).S;
+      return {
+        rotulo: en(g.nombres, f.elige),
+        celdas: g.nombres.map((_, v): CeldaMano => {
+          if (en(antes, v)) return { d: '—', pi: '', tipo: 'cerrada' };
+          const pv = en(f.pi, v);
+          const texto = { d: inf(en(f.d, v)), pi: pv >= 0 ? en(g.nombres, pv) : '' };
+          if (v === f.elige) return { ...texto, tipo: 'fija' };
+          return { ...texto, tipo: en(f.cambio, v) ? 'cambio' : 'normal' };
+        }),
+      };
+    }),
+  ];
+}
+
+// Dijkstra desde A en el grafo de clase, tras elegir C y relajar sus aristas.
+const filasClase = dijkstra(clase, 0, 3);
+const ultimaClase = en(filasClase, filasClase.length - 1);
+const manoClase = tablaMano(clase, 0, filasClase);
+const filasLimite = dijkstra(limiteNoDirigido, 0, 8);
+const ultimaLimite = en(filasLimite, filasLimite.length - 1);
+const manoLimite = tablaMano(limiteNoDirigido, 0, filasLimite);
+
+const indiceArista = (g: Grafo, u: number, v: number): number =>
+  g.aristas.findIndex((a) => (a.u === u && a.v === v) || (!g.dirigido && a.u === v && a.v === u));
+
+const escenaSincronizada: EscenaGrafo = {
+  id: 'sinc',
+  g: clase,
+  vertices: { 2: 'actual', 5: 'actual' },
+  aristas: { [indiceArista(clase, 2, 5)]: 'elegida' },
+};
+const escenaDirigido: EscenaGrafo = {
+  id: 'dir',
+  g: claseDirigido,
+  vertices: { 5: 'actual', 2: 'actual' },
+  aristas: { [indiceArista(claseDirigido, 5, 2)]: 'elegida' },
+};
+const escenaBfs: EscenaGrafo = {
+  id: 'bfs',
+  g: clase,
+  vertices: { 0: 'hecho', 1: 'actual', 2: 'frontera', 5: 'frontera', 3: 'frontera' },
+  aristas: {
+    [indiceArista(clase, 0, 1)]: 'arbol',
+    [indiceArista(clase, 0, 2)]: 'arbol',
+    [indiceArista(clase, 0, 5)]: 'arbol',
+    [indiceArista(clase, 1, 3)]: 'examina',
+    [indiceArista(clase, 1, 2)]: 'descartada',
+  },
+};
+const escenaDfs: EscenaGrafo = {
+  id: 'dfs',
+  g: clase,
+  vertices: { 0: 'frontera', 1: 'frontera', 2: 'frontera', 3: 'actual' },
+  aristas: {
+    [indiceArista(clase, 0, 1)]: 'arbol',
+    [indiceArista(clase, 1, 2)]: 'arbol',
+    [indiceArista(clase, 2, 3)]: 'examina',
+  },
+};
+const verticesDijkstra = (g: Grafo, f: FilaDijkstra): Record<number, EstadoVertice> => {
+  const r: Record<number, EstadoVertice> = {};
+  g.nombres.forEach((_, v) => {
+    if (en(f.S, v)) r[v] = 'hecho';
+    else if (en(f.d, v) < Infinity) r[v] = 'frontera';
+  });
+  r[f.elige] = 'actual';
+  return r;
+};
+const aristasDijkstra = (
+  g: Grafo,
+  f: FilaDijkstra,
+  examina?: [number, number],
+): Record<number, EstadoArista> => {
+  const r: Record<number, EstadoArista> = {};
+  f.pi.forEach((p, v) => {
+    if (p >= 0) r[indiceArista(g, p, v)] = 'arbol';
+  });
+  if (examina !== undefined) r[indiceArista(g, examina[0], examina[1])] = 'examina';
+  return r;
+};
+const insigniasDijkstra = (f: FilaDijkstra): Record<number, string> =>
+  Object.fromEntries(f.d.map((x, v) => [v, inf(x)]));
+
+const escenaDijkstra: EscenaGrafo = {
+  id: 'dijk',
+  g: clase,
+  vertices: verticesDijkstra(clase, ultimaClase),
+  aristas: aristasDijkstra(clase, ultimaClase, [2, 5]),
+  insignias: insigniasDijkstra(ultimaClase),
+};
+const escenaLimiteDir: EscenaGrafo = { id: 'lim-dir', g: limiteDirigido };
+const escenaLimiteDijkstra: EscenaGrafo = {
+  id: 'lim-dijk',
+  g: limiteNoDirigido,
+  vertices: Object.fromEntries(limiteNoDirigido.nombres.map((_, v) => [v, 'hecho' as const])),
+  aristas: aristasDijkstra(limiteNoDirigido, ultimaLimite),
+  insignias: insigniasDijkstra(ultimaLimite),
+};
+
+const grafos = Object.fromEntries(
+  [
+    escenaSincronizada,
+    escenaDirigido,
+    escenaBfs,
+    escenaDfs,
+    escenaDijkstra,
+    escenaLimiteDir,
+    escenaLimiteDijkstra,
+  ].map((e) => [e.id, { e, dib: dibujarGrafo(e) }]),
+);
+const choquesTotales = Object.values(grafos).reduce((t, x) => t + x.dib.choques, 0);
+const dibujo = (id: string): { e: EscenaGrafo; dib: DibujoGrafo } => {
+  const x = grafos[id];
+  if (x === undefined) throw new Error(`Maqueta A0 del Hito 7: grafo ${id} no existe.`);
+  return x;
+};
+
+/** Celdas resaltadas en matriz y lista: «u,v». */
+const resaltadasSinc = new Set(['2,5', '5,2']);
+const resaltadasDir = new Set(['5,2']);
+---
+
+<PaginaUnidad materia={materia} unidad={unidad} publicadas={[unidad.unidad]}>
+  <div class="a7-aviso" data-a7-maqueta>
+    <p>
+      <strong>Maqueta A0 del Hito 7</strong> · solo con <code>astro dev</code>.
+    </p>
+    <p>
+      Escenas fijas de los bloques nuevos de 2.4 y 2.5 para decidir su diseño. Las marcas «T1»…«T6»
+      (árboles) y «G1»…«G7» (grafos) remiten a las decisiones que hay que aprobar. Los contadores de
+      pasos son ilustrativos. Para ver el papel de noche: modo oscuro del sistema o, en Chrome,
+      DevTools → Rendering → prefers-color-scheme: dark.
+    </p>
+    <p data-a7-choques={String(choquesTotales)}>
+      Pesos que no encontraron sitio libre en sus grafos: {choquesTotales}.
+    </p>
+  </div>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.4 Árbol binario, ABB y AVL</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-arbol-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Árbol binario de búsqueda</p>
+      <h3 class="a7-titulo" id="a7-arbol-titulo">
+        Buscar, insertar, eliminar y equilibrar
+      </h3>
+    </header>
+    {arboles.map(({ e, ancho, estrecho }) => (
+      <div class="a7-estado" data-a7-escena={e.id}>
+        <p class="a7-rotulo">
+          {e.rotulo} <span class="a7-decision">{e.decision}</span>
+        </p>
+        <p class="rec__cuenta">{e.cuenta}</p>
+        <p class="rec__mensaje">{e.mensaje}</p>
+        <div class="a7-escena">
+          {[
+            { d: ancho, clase: 'a7-lienzo--ancho' },
+            { d: estrecho, clase: 'a7-lienzo--estrecho' },
+          ].map(({ d, clase }) => (
+            <div class={`a7-lienzo ${clase}`}>
+              <svg
+                class="a7-arbol"
+                viewBox={`0 0 ${n(d.ancho)} ${n(d.alto)}`}
+                width={n(d.ancho)}
+                height={n(d.alto)}
+                role="img"
+                aria-label={`Árbol: ${aTexto(e.raiz)}`}
+              >
+                {d.ramas.map((r) => (
+                  <line
+                    class="a7-rama"
+                    data-estado={r.estado}
+                    x1={n(r.x1)}
+                    y1={n(r.y1)}
+                    x2={n(r.x2)}
+                    y2={n(r.y2)}
+                  />
+                ))}
+                {d.nodos.map((x) => (
+                  <g class="a7-nodo" data-estado={x.estado}>
+                    <rect
+                      class="a7-fondo"
+                      x={n(x.x - d.anchoNodo / 2)}
+                      y={n(x.y - d.altoNodo / 2)}
+                      width={n(d.anchoNodo)}
+                      height={n(d.altoNodo)}
+                      rx="6"
+                    />
+                    <rect
+                      class="a7-forma"
+                      x={n(x.x - d.anchoNodo / 2)}
+                      y={n(x.y - d.altoNodo / 2)}
+                      width={n(d.anchoNodo)}
+                      height={n(d.altoNodo)}
+                      rx="6"
+                    />
+                    <text
+                      class="a7-clave"
+                      x={n(x.x)}
+                      y={n(e.avl ? x.y - 6 : x.y)}
+                      dominant-baseline="central"
+                    >
+                      {x.k}
+                    </text>
+                    {e.avl && (
+                      <text
+                        class="a7-fe"
+                        data-desequilibrado={Math.abs(x.fe) > 1 ? '' : undefined}
+                        x={n(x.x)}
+                        y={n(x.y + 9)}
+                        dominant-baseline="central"
+                      >
+                        {conSigno(x.fe)}
+                      </text>
+                    )}
+                    {x.insignia !== undefined && (
+                      <g class="a7-insignia" data-insignia={x.insignia === '✓' ? 'acierto' : 'rol'}>
+                        <circle
+                          cx={n(x.x + d.anchoNodo / 2 - 1)}
+                          cy={n(x.y - d.altoNodo / 2 + 1)}
+                          r="8"
+                        />
+                        <text
+                          x={n(x.x + d.anchoNodo / 2 - 1)}
+                          y={n(x.y - d.altoNodo / 2 + 1)}
+                          dominant-baseline="central"
+                        >
+                          {x.insignia}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                ))}
+              </svg>
+            </div>
+          ))}
+        </div>
+        <p class="a7-vars">{e.vars}</p>
+      </div>
+    ))}
+    <ul class="a7-leyenda">
+      <li>
+        <span class="a7-muestra" aria-hidden="true"></span> nodo
+      </li>
+      <li>borde de 2 px de color: camino recorrido</li>
+      <li>resaltador y borde de 3 px: el nodo de este paso</li>
+      <li>borde de acierto y ✓: encontrado</li>
+      <li>borde discontinuo rojo: a eliminar o desequilibrado</li>
+      <li>punteado gris: dónde irá el nuevo</li>
+      <li>rama discontinua: enlace nuevo</li>
+      <li>número de abajo (AVL): factor de equilibrio = altura izq. − altura der.</li>
+    </ul>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.4 Árbol B y B+</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-b-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Árbol B y B+</p>
+      <h3 class="a7-titulo" id="a7-b-titulo">
+        Dividir, fusionar y recorrer las hojas
+      </h3>
+    </header>
+    {multis.map(({ e, arriba, lado, marcadas }) => (
+      <div class="a7-estado" data-a7-escena={e.id}>
+        <p class="a7-rotulo">
+          {e.rotulo} <span class="a7-decision">{e.decision}</span>
+        </p>
+        <p class="rec__cuenta">{e.cuenta}</p>
+        <p class="rec__mensaje">{e.mensaje}</p>
+        <div class="a7-escena">
+          {[
+            { d: arriba, clase: 'a7-lienzo--ancho', modo: 'arriba' },
+            { d: lado, clase: 'a7-lienzo--estrecho', modo: 'lado' },
+            ...(e.alternativa === true
+              ? [{ d: arriba, clase: 'a7-lienzo--alternativa', modo: 'arriba' }]
+              : []),
+          ].map(({ d, clase, modo }) => (
+            <div class={`a7-lienzo ${clase}`}>
+              {clase === 'a7-lienzo--alternativa' && (
+                <p class="a7-alternativa">
+                  Alternativa descartada (solo para comparar): arriba abajo achicado para que quepa.
+                </p>
+              )}
+              <svg
+                class="a7-multi"
+                data-modo={modo}
+                viewBox={`0 0 ${n(d.ancho)} ${n(d.alto)}`}
+                width={n(d.ancho)}
+                height={n(d.alto)}
+                role="img"
+                aria-label={`Árbol ${e.bMas ? 'B+' : 'B'}: ${aTextoM(e.raiz)}`}
+              >
+                <defs>
+                  <marker
+                    id={`a7-${e.id}-${clase}-enlace`}
+                    class="a7-marcador"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    markerUnits="userSpaceOnUse"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" />
+                  </marker>
+                </defs>
+                {d.ramas.map((r) => (
+                  <line class="a7-rama" x1={n(r.x1)} y1={n(r.y1)} x2={n(r.x2)} y2={n(r.y2)} />
+                ))}
+                {d.enlaces.map((l) => (
+                  <path class="a7-enlace" d={l.d} marker-end={`url(#a7-${e.id}-${clase}-enlace)`} />
+                ))}
+                {d.cajas.map((c) => (
+                  <g class="a7-caja" data-estado={c.estado} data-guia={c.guia ? '' : undefined}>
+                    {c.nodo.k.map((_, i) =>
+                      marcadas.has(`${c.nodo.id}:${String(i)}`) ? (
+                        <rect
+                          class="a7-caja-marca"
+                          x={n(c.x + i * d.celda)}
+                          y={n(c.y)}
+                          width={n(d.celda)}
+                          height={n(d.altoCaja)}
+                        />
+                      ) : null,
+                    )}
+                    <rect
+                      class="a7-caja-borde"
+                      x={n(c.x)}
+                      y={n(c.y)}
+                      width={n(c.w)}
+                      height={n(d.altoCaja)}
+                      rx="6"
+                    />
+                    {c.nodo.k.map((k, i) => (
+                      <>
+                        {i > 0 && (
+                          <line
+                            class="a7-caja-sep"
+                            x1={n(c.x + i * d.celda)}
+                            y1={n(c.y + 4)}
+                            x2={n(c.x + i * d.celda)}
+                            y2={n(c.y + d.altoCaja - 4)}
+                          />
+                        )}
+                        <text
+                          class="a7-clave"
+                          data-marcada={marcadas.has(`${c.nodo.id}:${String(i)}`) ? '' : undefined}
+                          x={n(c.x + i * d.celda + d.celda / 2)}
+                          y={n(c.y + d.altoCaja / 2)}
+                          dominant-baseline="central"
+                        >
+                          {k}
+                        </text>
+                      </>
+                    ))}
+                  </g>
+                ))}
+              </svg>
+            </div>
+          ))}
+        </div>
+        <p class="a7-vars">{e.vars}</p>
+      </div>
+    ))}
+    <ul class="a7-leyenda">
+      <li>caja con divisiones: un nodo y sus claves</li>
+      <li>borde discontinuo rojo: desborde (m claves)</li>
+      <li>borde discontinuo de color, vacío: el hueco de la fusión</li>
+      <li>resaltador: la clave que sube o baja</li>
+      <li>B+: claves grises arriba = copias que solo guían; flechas = hojas enlazadas</li>
+    </ul>
+    <p class="a7-nota">Texto del B+ de la secuencia del documento: {bMasDocTexto}</p>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.5 Grafo y su representación sincronizada</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-rep-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Representación de un grafo</p>
+      <h3 class="a7-titulo" id="a7-rep-titulo">
+        El mismo grafo, tres vistas
+      </h3>
+    </header>
+    {[
+      {
+        id: 'sinc',
+        rotulo:
+          'No dirigido · la arista C–F (2) elegida: se marca en el dibujo, la matriz y la lista',
+        decision: 'G1 · G2 · G3',
+        mensaje:
+          'C–F pesa 2: en la matriz, M[C][F] = M[F][C] = 2; en la lista, F está en la de C y C en la de F.',
+        resaltadas: resaltadasSinc,
+      },
+      {
+        id: 'dir',
+        rotulo: 'Dirigido (el mismo dibujo con F → C) · la matriz deja de ser simétrica',
+        decision: 'G1 · G2 · G3',
+        mensaje:
+          'F → C pesa 2: solo M[F][C] = 2; M[C][F] = 0. En la lista, C está en la de F y no al revés.',
+        resaltadas: resaltadasDir,
+      },
+    ].map(({ id, rotulo, decision, mensaje, resaltadas }) => {
+      const { e, dib } = dibujo(id);
+      const m = matriz(e.g);
+      const ady = vecinos(e.g);
+      return (
+        <div class="a7-estado" data-a7-escena={id}>
+          <p class="a7-rotulo">
+            {rotulo} <span class="a7-decision">{decision}</span>
+          </p>
+          <p class="rec__mensaje">{mensaje}</p>
+          <div class="a7-rep">
+            <div class="a7-escena a7-escena--grafo">
+              <svg
+                class="a7-grafo"
+                viewBox={`0 0 ${String(GW)} ${String(GH)}`}
+                width={GW}
+                height={GH}
+                role="img"
+                aria-label={dib.etiqueta}
+              >
+                <defs>
+                  {['normal', 'materia'].map((t) => (
+                    <marker
+                      id={`a7-${id}-flecha-${t}`}
+                      class={`a7-marcador a7-marcador--${t}`}
+                      viewBox="0 0 10 10"
+                      refX="9"
+                      refY="5"
+                      markerWidth="9"
+                      markerHeight="9"
+                      markerUnits="userSpaceOnUse"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L10,5 L0,10 z" />
+                    </marker>
+                  ))}
+                </defs>
+                {dib.aristas.map((a) => (
+                  <path
+                    class="a7-arista"
+                    data-estado={a.estado}
+                    d={a.d}
+                    marker-end={
+                      e.g.dirigido
+                        ? `url(#a7-${id}-flecha-${a.estado === undefined || a.estado === 'descartada' ? 'normal' : 'materia'})`
+                        : undefined
+                    }
+                  />
+                ))}
+                {dib.aristas.map((a) => (
+                  <g class="a7-peso" data-estado={a.estado}>
+                    <rect
+                      class="a7-fondo"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <rect
+                      class="a7-forma"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <text x={n(a.peso.cx)} y={n(a.peso.cy)} dominant-baseline="central">
+                      {a.peso.texto}
+                    </text>
+                  </g>
+                ))}
+                {dib.vertices.map((v) => (
+                  <g class="a7-vertice" data-estado={v.estado}>
+                    <circle class="a7-fondo" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <circle class="a7-forma" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <text x={n(v.x)} y={n(v.y)} dominant-baseline="central">
+                      {v.nombre}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div class="a7-escena">
+              <table class="a7-matriz">
+                <caption>Matriz de adyacencia (0 = sin arista)</caption>
+                <thead>
+                  <tr>
+                    <td />
+                    {e.g.nombres.map((x) => (
+                      <th scope="col">{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {m.map((fila, u) => (
+                    <tr>
+                      <th scope="row">{en(e.g.nombres, u)}</th>
+                      {fila.map((w, v) => (
+                        <td
+                          data-cero={w === 0 ? '' : undefined}
+                          data-elegida={
+                            resaltadas.has(`${String(u)},${String(v)}`) ? '' : undefined
+                          }
+                        >
+                          {w}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div class="a7-escena a7-escena--lista">
+              <p class="a7-subrotulo">Lista de adyacencia (vecino y peso)</p>
+              <ol class="a7-lista">
+                {ady.map((l, u) => (
+                  <li class="a7-lista-fila">
+                    <span class="a7-lista-vertice">{en(e.g.nombres, u)}</span>
+                    <span class="a7-lista-cadena">
+                      {l.map(({ v, w }) => (
+                        <>
+                          <span
+                            class="a7-ady"
+                            data-elegida={
+                              resaltadas.has(`${String(u)},${String(v)}`) ? '' : undefined
+                            }
+                          >
+                            <b>{en(e.g.nombres, v)}</b>
+                            <i>{w}</i>
+                          </span>
+                          <span class="a7-flechita" aria-hidden="true">
+                            →
+                          </span>
+                        </>
+                      ))}
+                      <span class="a7-null">NULL</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+    <ul class="a7-leyenda">
+      <li>resaltador y borde de color: la arista elegida, en las tres vistas a la vez</li>
+      <li>0 en gris: no hay arista</li>
+      <li>la lista sigue el orden de los vértices: así la recorren BFS y DFS</li>
+    </ul>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.5 BFS y DFS</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-rec-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Recorridos</p>
+      <h3 class="a7-titulo" id="a7-rec-titulo">
+        BFS con cola y DFS con pila
+      </h3>
+    </header>
+    {[
+      {
+        id: 'bfs',
+        rotulo: 'BFS desde A · saco B de la cola; su vecino D entra al final',
+        decision: 'G4 · G5',
+        cuenta: 'Paso 6 de 15',
+        mensaje:
+          'Saco B de la cola. Sus vecinos: A ya está visitado, C ya está en la cola, D no: lo marco y lo encolo.',
+        estructura: 'cola' as const,
+        celdas: ['C', 'F', 'D'],
+        nuevo: 2,
+        vars: 'actual = B · orden de visita: A B',
+      },
+      {
+        id: 'dfs',
+        rotulo: 'DFS desde A · la pila guarda el camino (ilustrativo: la variante la fija C0)',
+        decision: 'G4 · G5',
+        cuenta: 'Paso 7 de 16',
+        mensaje: 'Desde C, el primer vecino sin visitar es D: lo apilo y sigo por él.',
+        estructura: 'pila' as const,
+        celdas: ['A', 'B', 'C', 'D'],
+        nuevo: 3,
+        vars: 'actual = D · orden de visita: A B C D',
+      },
+    ].map(({ id, rotulo, decision, cuenta, mensaje, estructura, celdas, nuevo, vars }) => {
+      const { dib } = dibujo(id);
+      return (
+        <div class="a7-estado" data-a7-escena={id}>
+          <p class="a7-rotulo">
+            {rotulo} <span class="a7-decision">{decision}</span>
+          </p>
+          <p class="rec__cuenta">{cuenta}</p>
+          <p class="rec__mensaje">{mensaje}</p>
+          <div class="a7-rep">
+            <div class="a7-escena a7-escena--grafo">
+              <svg
+                class="a7-grafo"
+                viewBox={`0 0 ${String(GW)} ${String(GH)}`}
+                width={GW}
+                height={GH}
+                role="img"
+                aria-label={dib.etiqueta}
+              >
+                {dib.aristas.map((a) => (
+                  <path class="a7-arista" data-estado={a.estado} d={a.d} />
+                ))}
+                {dib.aristas.map((a) => (
+                  <g class="a7-peso" data-estado={a.estado}>
+                    <rect
+                      class="a7-fondo"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <rect
+                      class="a7-forma"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <text x={n(a.peso.cx)} y={n(a.peso.cy)} dominant-baseline="central">
+                      {a.peso.texto}
+                    </text>
+                  </g>
+                ))}
+                {dib.vertices.map((v) => (
+                  <g class="a7-vertice" data-estado={v.estado}>
+                    <circle class="a7-fondo" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <circle class="a7-forma" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <text x={n(v.x)} y={n(v.y)} dominant-baseline="central">
+                      {v.nombre}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div class="a7-escena">
+              <p class="a7-subrotulo">
+                {estructura === 'cola'
+                  ? 'Cola (sale por el frente, entra por el fin)'
+                  : 'Pila (sale y entra por la cima)'}
+              </p>
+              <ol class="a7-tira" aria-label={estructura === 'cola' ? 'Cola' : 'Pila'}>
+                {celdas.map((x, i) => (
+                  <li class="a7-celda" data-estado={i === nuevo ? 'nuevo' : undefined}>
+                    <b>{x}</b>
+                    <i>
+                      {estructura === 'cola'
+                        ? i === 0
+                          ? '↑ frente'
+                          : i === celdas.length - 1
+                            ? '↑ fin'
+                            : ''
+                        : i === celdas.length - 1
+                          ? '↑ cima'
+                          : ''}
+                    </i>
+                  </li>
+                ))}
+              </ol>
+              <p class="a7-subrotulo">Visitados: en orden</p>
+              <p class="a7-orden">{vars.split('orden de visita: ')[1]}</p>
+            </div>
+          </div>
+          <p class="a7-vars">{vars}</p>
+        </div>
+      );
+    })}
+    <ul class="a7-leyenda">
+      <li>relleno de color: ya salió (terminado)</li>
+      <li>borde discontinuo de color: descubierto, espera en la cola o en la pila</li>
+      <li>resaltador y borde de 3 px: el de este paso</li>
+      <li>arista gruesa de color: del árbol del recorrido</li>
+      <li>arista discontinua de color: la que se mira ahora</li>
+      <li>arista punteada gris: lleva a uno ya descubierto</li>
+    </ul>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.5 Dijkstra</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-dij-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Dijkstra</p>
+      <h3 class="a7-titulo" id="a7-dij-titulo">
+        Distancias más cortas desde A
+      </h3>
+    </header>
+    {[
+      {
+        id: 'dijk',
+        rotulo: 'El grafo de clase · elijo C (9) y relajo C–F: F baja de 14 a 11',
+        decision: 'G4 · G6',
+        cuenta: 'Ronda 3 de 6 · paso 11 de 22',
+        mensaje: 'Relajo C–F: d[C] + 2 = 9 + 2 = 11 < d[F] = 14 → d[F] = 11, π[F] = C.',
+        fila: ultimaClase,
+        mano: manoClase,
+        vars: 'S = {A, B, C} · d[F] = 11 · π[F] = C',
+      },
+      {
+        id: 'lim-dijk',
+        rotulo: 'Al límite · 8 vértices de 3 letras, pesos de 2 cifras, la tabla terminada',
+        decision: 'G6',
+        cuenta: 'Ronda 8 de 8',
+        mensaje: 'Terminado: todas las distancias son definitivas.',
+        fila: ultimaLimite,
+        mano: manoLimite,
+        vars: 'S = todos',
+      },
+    ].map(({ id, rotulo, decision, cuenta, mensaje, fila, mano, vars }) => {
+      const { e, dib } = dibujo(id);
+      return (
+        <div class="a7-estado" data-a7-escena={id}>
+          <p class="a7-rotulo">
+            {rotulo} <span class="a7-decision">{decision}</span>
+          </p>
+          <p class="rec__cuenta">{cuenta}</p>
+          <p class="rec__mensaje">{mensaje}</p>
+          <div class="a7-rep">
+            <div class="a7-escena a7-escena--grafo">
+              <svg
+                class="a7-grafo"
+                viewBox={`0 0 ${String(GW)} ${String(GH)}`}
+                width={GW}
+                height={GH}
+                role="img"
+                aria-label={dib.etiqueta}
+              >
+                {dib.aristas.map((a) => (
+                  <path class="a7-arista" data-estado={a.estado} d={a.d} />
+                ))}
+                {dib.aristas.map((a) => (
+                  <g class="a7-peso" data-estado={a.estado}>
+                    <rect
+                      class="a7-fondo"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <rect
+                      class="a7-forma"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <text x={n(a.peso.cx)} y={n(a.peso.cy)} dominant-baseline="central">
+                      {a.peso.texto}
+                    </text>
+                  </g>
+                ))}
+                {dib.vertices.map((v) => (
+                  <g class="a7-vertice" data-estado={v.estado}>
+                    <circle class="a7-fondo" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <circle class="a7-forma" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <text x={n(v.x)} y={n(v.y)} dominant-baseline="central">
+                      {v.nombre}
+                    </text>
+                  </g>
+                ))}
+                {dib.insignias.map((b) => (
+                  <g class="a7-distancia">
+                    <rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} rx="5" />
+                    <text x={n(b.cx)} y={n(b.cy)} dominant-baseline="central">
+                      {b.texto}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div class="a7-escena">
+              <table class="a7-estado-tabla">
+                <caption>Estado (d = distancia, π = viene de)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Vértice</th>
+                    <th scope="col">d</th>
+                    <th scope="col">π</th>
+                    <th scope="col">Definitiva</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {e.g.nombres.map((x, v) => (
+                    <tr
+                      data-actual={v === fila.elige ? '' : undefined}
+                      data-cambio={en(fila.cambio, v) ? '' : undefined}
+                    >
+                      <th scope="row">{x}</th>
+                      <td>{inf(en(fila.d, v))}</td>
+                      <td>{en(fila.pi, v) >= 0 ? en(e.g.nombres, en(fila.pi, v)) : '—'}</td>
+                      <td>{en(fila.S, v) ? '✓ sí' : 'no'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="a7-escena">
+            <p class="a7-subrotulo" id={`a7-${id}-mano`}>
+              A mano: una fila por cada vértice elegido (d arriba, π debajo)
+            </p>
+            <div class="a7-mano-caja" tabindex="0" role="region" aria-labelledby={`a7-${id}-mano`}>
+              <table class="a7-mano">
+                <thead>
+                  <tr>
+                    <th scope="col">elige</th>
+                    {e.g.nombres.map((x) => (
+                      <th scope="col">{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {mano.map((f) => (
+                    <tr>
+                      <th scope="row">{f.rotulo}</th>
+                      {f.celdas.map((c) => (
+                        <td data-tipo={c.tipo}>
+                          <span class="a7-d">{c.d}</span>
+                          <span class="a7-pi">{c.pi}</span>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="a7-vars">{vars}</p>
+        </div>
+      );
+    })}
+    <ul class="a7-leyenda">
+      <li>número sobre el vértice: su distancia d ahora</li>
+      <li>relleno de color: definitiva (en S)</li>
+      <li>borde discontinuo de color: tiene distancia, aún no definitiva</li>
+      <li>aristas gruesas: de dónde viene cada uno (π)</li>
+      <li>
+        en la tabla a mano: resaltador = bajó en esta ronda; recuadro y negrita = se volvió
+        definitiva en esa fila; — = ya era definitiva
+      </li>
+    </ul>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  <h2>2.5 Editor de grafos y grafo al límite</h2>
+  <section class="a7-bloque vivo" aria-labelledby="a7-ed-titulo">
+    <header class="vivo__cabecera">
+      <p class="a7-etiqueta vivo__etiqueta">Experimenta · Tu grafo</p>
+      <h3 class="a7-titulo" id="a7-ed-titulo">
+        Arma un grafo pequeño
+      </h3>
+    </header>
+    <div class="a7-estado" data-a7-escena="editor">
+      <p class="a7-rotulo">
+        El editor (sin caja de texto libre; nada se guarda) · con un error de arista repetida{' '}
+        <span class="a7-decision">G7</span>
+      </p>
+      <div class="a7-editor">
+        <div class="a7-editor-fila">
+          <button class="a7-interruptor" type="button" aria-pressed="false">
+            <span class="a7-interruptor-marca" aria-hidden="true"></span>
+            Dirigido
+          </button>
+          <span class="a7-tope">6 de 8 vértices · 9 de 20 aristas</span>
+        </div>
+
+        <fieldset class="a7-editor-grupo">
+          <legend>Vértices</legend>
+          <ul class="a7-fichas">
+            {NOMBRES6.map((x) => (
+              <li class="a7-ficha">
+                <span>{x}</span>
+                <button class="a7-quitar" type="button" aria-label={`Quitar el vértice ${x}`}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div class="a7-editor-fila">
+            <label class="rec__datos-rotulo" for="a7-etiqueta-nueva">
+              Etiqueta <span class="rec__tope">(A–Z, 1 a 3 letras)</span>
+            </label>
+            <input
+              class="rec__entrada a7-entrada-etiqueta"
+              id="a7-etiqueta-nueva"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="3"
+              pattern="[A-Z]{1,3}"
+              value="G"
+            />
+            <button class="rec__boton" type="button">
+              Agregar vértice
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="a7-editor-grupo">
+          <legend>Aristas</legend>
+          <div class="a7-editor-fila">
+            <label class="a7-campo">
+              <span class="rec__datos-rotulo">Desde</span>
+              <select class="rec__entrada a7-selector">
+                {NOMBRES6.map((x) => (
+                  <option selected={x === 'A'}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label class="a7-campo">
+              <span class="rec__datos-rotulo">Hacia</span>
+              <select class="rec__entrada a7-selector">
+                {NOMBRES6.map((x) => (
+                  <option selected={x === 'B'}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label class="a7-campo">
+              <span class="rec__datos-rotulo">
+                Peso <span class="rec__tope">(1–99)</span>
+              </span>
+              <input
+                class="rec__entrada"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="99"
+                step="1"
+                value="4"
+                aria-describedby="a7-error-arista"
+              />
+            </label>
+            <button class="rec__boton" type="button">
+              Agregar arista
+            </button>
+            <p class="rec__error" id="a7-error-arista">
+              ✗ La arista A–B ya está (pesa 7). Quítala primero si quieres cambiar su peso.
+            </p>
+          </div>
+          <ul class="a7-aristas-lista">
+            {ARISTAS6.map((a) => (
+              <li>
+                <span>{`${en(NOMBRES6, a.u)}–${en(NOMBRES6, a.v)} · ${String(a.w)}`}</span>
+                <button
+                  class="a7-quitar"
+                  type="button"
+                  aria-label={`Quitar la arista ${en(NOMBRES6, a.u)}–${en(NOMBRES6, a.v)}`}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+
+        <div class="a7-editor-fila">
+          <span class="orden__rotulo">Ejemplos:</span>
+          <button class="a7-pastilla" type="button" aria-pressed="true">
+            El de clase
+          </button>
+          <button class="a7-pastilla" type="button" aria-pressed="false">
+            Dirigido
+          </button>
+          <button class="a7-pastilla" type="button" aria-pressed="false">
+            Bipartito
+          </button>
+        </div>
+        <div class="a7-editor-fila">
+          <label class="rec__datos-rotulo" for="a7-origen">
+            Origen
+          </label>
+          <select class="rec__entrada a7-selector" id="a7-origen">
+            {NOMBRES6.map((x) => (
+              <option selected={x === 'A'}>{x}</option>
+            ))}
+          </select>
+          <button class="rec__boton rec__boton--principal" type="button">
+            Usar este grafo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="a7-estado" data-a7-escena="lim-dir">
+      <p class="a7-rotulo">
+        Al límite · dirigido, 8 vértices de 3 letras, 20 aristas (4 diagonales por el centro y 2 que
+        van y vienen) <span class="a7-decision">G1 · G2 · G3</span>
+      </p>
+      {(() => {
+        const { e, dib } = dibujo('lim-dir');
+        const m = matriz(e.g);
+        const ady = vecinos(e.g);
+        return (
+          <div class="a7-rep">
+            <div class="a7-escena a7-escena--grafo">
+              <svg
+                class="a7-grafo"
+                viewBox={`0 0 ${String(GW)} ${String(GH)}`}
+                width={GW}
+                height={GH}
+                role="img"
+                aria-label={dib.etiqueta}
+              >
+                <defs>
+                  <marker
+                    id="a7-lim-flecha-normal"
+                    class="a7-marcador a7-marcador--normal"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="9"
+                    markerHeight="9"
+                    markerUnits="userSpaceOnUse"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" />
+                  </marker>
+                </defs>
+                {dib.aristas.map((a) => (
+                  <path class="a7-arista" d={a.d} marker-end="url(#a7-lim-flecha-normal)" />
+                ))}
+                {dib.aristas.map((a) => (
+                  <g class="a7-peso">
+                    <rect
+                      class="a7-fondo"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <rect
+                      class="a7-forma"
+                      x={n(a.peso.x)}
+                      y={n(a.peso.y)}
+                      width={n(a.peso.w)}
+                      height={n(a.peso.h)}
+                      rx="5"
+                    />
+                    <text x={n(a.peso.cx)} y={n(a.peso.cy)} dominant-baseline="central">
+                      {a.peso.texto}
+                    </text>
+                  </g>
+                ))}
+                {dib.vertices.map((v) => (
+                  <g class="a7-vertice">
+                    <circle class="a7-fondo" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <circle class="a7-forma" cx={n(v.x)} cy={n(v.y)} r={GR} />
+                    <text x={n(v.x)} y={n(v.y)} dominant-baseline="central">
+                      {v.nombre}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div class="a7-escena">
+              <table class="a7-matriz">
+                <caption>Matriz de adyacencia (fila = desde, columna = hacia)</caption>
+                <thead>
+                  <tr>
+                    <td />
+                    {e.g.nombres.map((x) => (
+                      <th scope="col">{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {m.map((fila, u) => (
+                    <tr>
+                      <th scope="row">{en(e.g.nombres, u)}</th>
+                      {fila.map((w) => (
+                        <td data-cero={w === 0 ? '' : undefined}>{w}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div class="a7-escena a7-escena--lista">
+              <p class="a7-subrotulo">Lista de adyacencia (salientes)</p>
+              <ol class="a7-lista">
+                {ady.map((l, u) => (
+                  <li class="a7-lista-fila">
+                    <span class="a7-lista-vertice">{en(e.g.nombres, u)}</span>
+                    <span class="a7-lista-cadena">
+                      {l.map(({ v, w }) => (
+                        <>
+                          <span class="a7-ady">
+                            <b>{en(e.g.nombres, v)}</b>
+                            <i>{w}</i>
+                          </span>
+                          <span class="a7-flechita" aria-hidden="true">
+                            →
+                          </span>
+                        </>
+                      ))}
+                      <span class="a7-null">NULL</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  </section>
+</PaginaUnidad>
