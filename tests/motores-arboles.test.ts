@@ -1081,6 +1081,35 @@ describe('árbol B+: cada rama del subdesborde', () => {
     expect(Object.values(p.estados)).toContain('resultado');
     expect(final(pasos)).toBe(fin);
   });
+
+  it('fusión de nodos guía con m = 4: dos hojas se funden, la guía vacía se funde y la raíz se va', () => {
+    // 5…50 en orden parten la raíz: altura 3. Quitar 5 funde dos hojas a la
+    // izquierda (la guía izquierda queda con una sola guía, el mínimo); quitar 50
+    // funde las dos hojas de la derecha, su guía queda vacía y su hermano no
+    // puede prestar: se funden las dos guías bajando el 35 de la raíz.
+    const claves = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+    expect(final(pasosArbolBMas(4, claves))).toBe(
+      '[35]{[15,25]{[5,10] [15,20] [25,30]} [45]{[35,40] [45,50]}}',
+    );
+    const pasos = pasosArbolBMas(4, claves, [
+      { tipo: 'eliminar', clave: 5 },
+      { tipo: 'eliminar', clave: 50 },
+    ]);
+    const guias = pasos.filter((p) => p.mensaje.startsWith('Fusión de nodos guía'));
+    expect(guias).toHaveLength(1);
+    const p = op(pasos, 'Fusión de nodos guía');
+    expect(p.operacion).toBe(claves.length + 1);
+    expect(p.destacadas).toEqual([35]);
+    expect(Object.values(p.estados).sort()).toEqual(['mueve', 'resultado']);
+    expect(formaM(p.arbol)).toBe('[]{[25,35]{[10,15,20] [25,30] [35,40,45]}}');
+    expect(p.mensaje).toContain('bajando del padre la guía 35');
+    expect(p.mensaje).toContain('El padre es la raíz');
+    const k = pasos.findIndex((q) => q.mensaje.startsWith('Fusión de nodos guía'));
+    expect(pasos[k - 1]?.mensaje).toContain('el mínimo de un nodo guía es ⌈m/2⌉ − 1 = 1');
+    expect(pasos[k + 1]?.mensaje).toContain('La raíz quedó sin guías');
+    expect(final(pasos)).toBe('[25,35]{[10,15,20] [25,30] [35,40,45]}');
+    expect(pasos).toHaveLength(52);
+  });
 });
 
 describe('AVL: rotaciones con padre y con subárbol que pasa de lado', () => {
@@ -1129,5 +1158,45 @@ describe('AVL: rotaciones con padre y con subárbol que pasa de lado', () => {
     ]);
     expect(fe[2]?.mensaje).toContain('x = 30 es el hijo más alto de y');
     expect(fe[2]?.camino).toEqual([3]);
+  });
+
+  it('una eliminación que desequilibra dos nodos: rota abajo y luego otra vez en la raíz', () => {
+    // Árbol de Fibonacci de 12 claves (insertadas por niveles, sin rotar): el lado
+    // derecho es el más bajo posible. Quitar 88 (dos hijos: lo reemplaza 96) acorta
+    // ese lado: primero se desequilibra el 96 y, rotado, el 64 de la raíz.
+    const claves = [64, 40, 88, 24, 56, 80, 96, 16, 32, 48, 72, 8];
+    const pasos = pasosAvl(claves, [{ tipo: 'eliminar', clave: 88 }]);
+    const antes = pasos.findLast((p) => p.operacion === claves.length - 1);
+    expect(forma(antes?.arbol ?? null)).toBe(
+      '(64 (40 (24 (16 (8 . .) .) (32 . .)) (56 (48 . .) .)) (88 (80 (72 . .) .) (96 . .)))',
+    );
+    expect(pasos.some((p) => p.roles)).toBe(true);
+    expect(pasos.filter((p) => p.operacion < claves.length && p.roles)).toEqual([]);
+    const op = pasos.filter((p) => p.operacion === claves.length);
+    expect(op.map((p) => p.linea)).toEqual([
+      'eliminar.mayor',
+      'eliminar.minimo',
+      'eliminar.copia',
+      'balancear.revisa',
+      'balancear.fe',
+      'balancear.rotDer',
+      'balancear.fe',
+      'balancear.rotDer',
+      null,
+    ]);
+    const fe = op.filter((p) => p.linea === 'balancear.fe');
+    expect(fe.map((p) => p.variables)).toEqual([
+      { x: 88, z: 96, y: 80, 'fe(z)': '+2', 'fe(y)': '+1', caso: 'LL' },
+      { x: 88, z: 64, y: 40, 'fe(z)': '+2', 'fe(y)': '+1', caso: 'LL' },
+    ]);
+    expect(fe[0]?.mensaje).toContain('z = 96 es el primero');
+    expect(fe[1]?.mensaje).toContain('fe(64) = 4 − 2 = +2');
+    expect(fe[1]?.mensaje).toContain('z = 64 es el siguiente');
+    expect(op[3]?.mensaje).toContain('puede hacer falta más de una rotación');
+    expect(op.at(-1)?.mensaje).toContain('equilibrado otra vez');
+    expect(forma(pasos.at(-1)?.arbol ?? null)).toBe(
+      '(40 (24 (16 (8 . .) .) (32 . .)) (64 (56 (48 . .) .) (80 (72 . .) (96 . .))))',
+    );
+    expect(pasos).toHaveLength(59);
   });
 });
