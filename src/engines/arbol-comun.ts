@@ -90,7 +90,7 @@ export function comprobarClave(entrada: unknown): number {
   return comprobarEntero(entrada, TOPES_ARBOL.min, TOPES_ARBOL.max, error);
 }
 
-function esObjetoPlano(v: unknown): v is Record<string, unknown> {
+export function esObjetoPlano(v: unknown): v is Record<string, unknown> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const proto: unknown = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
@@ -100,7 +100,7 @@ function esObjetoPlano(v: unknown): v is Record<string, unknown> {
  * Lee una propiedad propia y de datos: nunca la heredada de un prototipo
  * manipulado ni un getter (que ejecutaría código ajeno al leerla).
  */
-function propia(o: Record<string, unknown>, nombre: string): unknown {
+export function propia(o: Record<string, unknown>, nombre: string): unknown {
   const d = Object.getOwnPropertyDescriptor(o, nombre);
   return d && 'value' in d ? (d.value as unknown) : undefined;
 }

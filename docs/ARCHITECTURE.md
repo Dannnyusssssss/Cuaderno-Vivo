@@ -295,6 +295,26 @@ flowchart LR
   comprueba que cada árbol que dibujan sus casos (en el AVL, con el factor de equilibrio de cada
   nodo) es el del motor con la misma historia de inserciones y eliminaciones, igual que sus
   búsquedas y recorridos.
+- **Grafos.** `src/engines/grafo-comun.ts` normaliza el grafo (de 1 a 8 vértices con etiquetas de
+  1 a 3 letras A–Z, en orden alfabético; hasta 20 aristas; pesos enteros de 1 a 99 o sin pesos;
+  sin lazos ni aristas repetidas; dirigido o no), lee solo propiedades propias de datos y da los
+  vecinos de cada vértice en orden alfabético, el que siguen todos los algoritmos y la tabla a
+  mano. Cuatro motores puros, con el estado entero en cada paso y sin compartir nada entre pasos
+  ni con la entrada: `src/engines/representacion-grafo.ts` (matriz y lista de adyacencia
+  sincronizadas, construidas arista por arista: en un no dirigido, ida y vuelta; 0 = no hay
+  arista), `src/engines/recorridos-grafo.ts` (BFS con su cola, que marca al encolar, con nivel y
+  padre; DFS recursivo con su pila de llamadas, tiempos d/f y el tipo de cada arista, que empieza
+  otro árbol si quedan vértices sin descubrir), `src/engines/dijkstra.ts` (la versión con
+  arreglos: elige el no definitivo de menor distancia, empates en orden alfabético, y relaja sus
+  aristas; con d, π y S, lo que bajó en cada ronda y la tabla a mano, una fila por vértice
+  elegido) y `src/engines/bipartito.ts` (coloreo en dos grupos por anchura; si una arista une
+  dos del mismo grupo, se detiene y da el ciclo impar que lo impide). Cada paso trae el mensaje,
+  que explica el porqué de cada decisión, y la línea del programa por su nombre («bfs.desencola»,
+  «dijkstra.relaja»). Los tests fijan los pasos y resultados de cada ejemplo, comparan las tablas
+  de Dijkstra con las hechas a mano fila por fila, comprueban invariantes en todos los pasos con
+  grafos al azar contra referencias independientes (distancias por relajación repetida, ciclos
+  por componentes y por eliminación de fuentes, bipartito por fuerza bruta) y rechazan las
+  entradas fuera de los topes.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un
