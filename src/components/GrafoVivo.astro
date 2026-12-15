@@ -1,0 +1,168 @@
+---
+// Bloques vivos de grafos de la 2.5 (DESIGN.md §5, filas «Grafo»,
+// «Representación de un grafo», «Recorridos (BFS y DFS)», «Dijkstra» y «Tu
+// grafo (editor)»), con los motores de C0: `tipo` elige la representación
+// (matriz y lista sincronizadas), BFS (con su cola), DFS (con su pila de
+// llamadas), Dijkstra (con su tabla de estado y la tabla a mano) o el
+// bipartito (coloreo en dos grupos o el ciclo impar). «Tus datos» es el editor
+// «Tu grafo» (src/lib/editor-grafo.ts): nada se guarda.
+// Dos caras, como los árboles: la viva (con JS desde el principio, con el
+// primer ejemplo en el paso 0 y los controles inactivos) y la estática (sin JS,
+// si la isla no carga y al imprimir: el resultado final). La escena de cada
+// paso se arma como datos (src/lib/vista-grafo.ts) y la pintan igual el build
+// (Html.astro) y la isla (src/islands/grafo-vivo.ts), que se descarga al acercarse.
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { editorDesdeEjemplo } from '../lib/editor-grafo.ts';
+import { lineasDeGrafo } from '../lib/lineas-grafos.ts';
+import {
+  CON_ORIGEN,
+  EJEMPLOS_GRAFO,
+  ETIQUETA_GRAFO,
+  LEYENDA_GRAFO,
+  TIPOS_GRAFO,
+  correrEjemplo,
+  rotuloFinal,
+  type TipoGrafo,
+} from '../lib/vista-grafo.ts';
+import { textoCuenta } from '../lib/vista-ordenacion.ts';
+import ControlesGrafo from './ControlesGrafo.astro';
+import Html from './Html.astro';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/ordenacion.css';
+import '../styles/grafos.css';
+
+interface Props {
+  titulo: string;
+  tipo: TipoGrafo;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['titulo', 'tipo', 'esencial'], 'GrafoVivo');
+const titulo = textoDeProp(Astro.props.titulo, 120, 'GrafoVivo (titulo)');
+const valor: unknown = Astro.props.tipo;
+if (!(TIPOS_GRAFO as readonly unknown[]).includes(valor)) {
+  throw new Error(
+    `GrafoVivo: «tipo» debe ser ${TIPOS_GRAFO.join(', ')} (recibido ${JSON.stringify(valor)}).`,
+  );
+}
+const tipo = valor as TipoGrafo;
+const esencial = marcaEsencial(Astro.props.esencial, 'GrafoVivo');
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('GrafoVivo: el título necesita letras o números.');
+// Prefijo propio y el tipo: ids únicos entre bloques (y las puntas de flecha de cada cara).
+const id = `grafo-${tipo}-${slug}`;
+
+const ejemplos = EJEMPLOS_GRAFO[tipo];
+const ejemplo = ejemplos[0];
+if (ejemplo === undefined) throw new Error(`GrafoVivo: ${tipo} no tiene ejemplos.`);
+const corrida = correrEjemplo(tipo, ejemplo);
+if (corrida.trazado.choques > 0) {
+  throw new Error(
+    `GrafoVivo: ${String(corrida.trazado.choques)} pesos sin sitio libre en «${ejemplo.nombre}».`,
+  );
+}
+const primero = corrida.paso(0);
+const ultimo = corrida.paso(corrida.total);
+const estado = editorDesdeEjemplo(ejemplo);
+const lineas = lineasDeGrafo(tipo);
+---
+
+<section
+  class="orden vivo grafos"
+  data-orden="grafo"
+  data-tipo-grafo={tipo}
+  data-grafo-id={id}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="orden__etiqueta vivo__etiqueta">Experimenta · {ETIQUETA_GRAFO[tipo]}</p>
+    <h3 class="orden__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+
+  <div class="orden__cara orden__vivo" data-orden-cara="vivo">
+    <ControlesGrafo
+      id={id}
+      estado={estado}
+      ejemplos={ejemplos.map((e) => e.nombre)}
+      origen={CON_ORIGEN[tipo] ? ejemplo.origen : null}
+      cuenta={textoCuenta(0, corrida.total)}
+      mensaje={primero.mensaje}
+      linea={primero.linea}
+      lineas={lineas}
+    />
+    <div class="grafos__contenedor" data-grafo-escena>
+      <Html el={corrida.escena(0, `${id}-vivo`)} />
+    </div>
+    <p class="orden__variables" data-orden-variables>
+      {primero.variables}
+    </p>
+    <ul class="orden__leyenda">
+      {LEYENDA_GRAFO[tipo].map((texto) => (
+        <li>{texto}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="orden__cara orden__estatico" data-orden-cara="estatico">
+    <figure class="orden__momento">
+      <figcaption class="orden__momento-rotulo">
+        {rotuloFinal(tipo, ejemplo, corrida.total)}
+      </figcaption>
+      <div class="grafos__contenedor">
+        <Html el={corrida.escena(corrida.total, `${id}-final`)} />
+      </div>
+    </figure>
+    <p class="orden__variables">{ultimo.variables}</p>
+    <p>{ultimo.mensaje}</p>
+  </div>
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-orden="grafo"]');
+  // Hasta que la isla se monte, Enter en un campo no envía ningún formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelectorAll('form').forEach((f) => {
+      f.addEventListener('submit', (evento) => {
+        if (!('montado' in b.dataset)) evento.preventDefault();
+      });
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/grafo-vivo.ts'),
+      (m) => {
+        m.montarGrafoVivo(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

@@ -18,6 +18,11 @@ export interface OpcionesControles<T> {
   readonly pintar: (paso: number) => void;
   readonly datos: {
     readonly validar: (texto: string) => Resultado<T>;
+    /**
+     * El texto que se valida, si el formulario no tiene campo de datos
+     * ([data-rec-entrada]): el editor de grafos lee su propio estado.
+     */
+    readonly leer?: () => string;
     /** Cambia los datos (ya validados); después se pinta el paso 0. */
     readonly usar: (valor: T) => void;
     /** Cómo queda escrito en el campo lo aceptado (por defecto, el valor como texto). */
@@ -65,7 +70,7 @@ export function prepararControles<T>(
     siguiente === null ||
     reproducir === null ||
     form === null ||
-    entrada === null ||
+    (entrada === null && opciones.datos.leer === undefined) ||
     errorDatos === null
   ) {
     console.error('Controles: falta una pieza del build; queda la versión estática.');
@@ -161,15 +166,18 @@ export function prepararControles<T>(
   };
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
-    const r = opciones.datos.validar(entrada.value);
+    const texto = opciones.datos.leer?.() ?? entrada?.value ?? '';
+    const r = opciones.datos.validar(texto);
     if (!r.ok) {
       errorDatos.textContent = `✗ ${r.error}`;
-      marcar(opciones.datos.campoConError?.() ?? entrada);
+      marcar(opciones.datos.campoConError?.() ?? entrada ?? undefined);
       return;
     }
     errorDatos.textContent = '';
     marcar(undefined);
-    entrada.value = opciones.datos.mostrar?.(r.valor, entrada.value) ?? String(r.valor);
+    if (entrada !== null) {
+      entrada.value = opciones.datos.mostrar?.(r.valor, entrada.value) ?? String(r.valor);
+    }
     pararReproducir();
     try {
       opciones.datos.usar(r.valor);
@@ -177,7 +185,7 @@ export function prepararControles<T>(
       // El borde ya validó: si el motor aun así falla, se dice en vez de quedar en la consola.
       console.error('Controles: el motor no aceptó los datos validados.', e);
       errorDatos.textContent = '✗ No se pudieron usar estos datos. Prueba con otros.';
-      marcar(entrada);
+      marcar(entrada ?? undefined);
       return;
     }
     irA(0);

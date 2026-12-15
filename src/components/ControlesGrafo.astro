@@ -1,0 +1,325 @@
+---
+// Controles de los bloques de grafos de la 2.5 (DESIGN.md §5, filas
+// «Recorridos (BFS y DFS)» y «Tu grafo (editor)»): «← Anterior | Siguiente →»,
+// «Reproducir», el editor «Tu grafo» en «Tus datos», «Paso k de N», el mensaje
+// y, bajo el mensaje, la línea del .cpp (cuando exista: D0).
+//
+// El editor no tiene caja de texto libre: arriba el interruptor «Dirigido» y el
+// contador; los vértices como fichas con «✕» y el campo «Etiqueta (A–Z, 1 a 3
+// letras)»; las aristas con «Desde» y «Hacia» (dos selectores), «Peso (1–99)»
+// (solo si el grafo tiene pesos) y sus fichas con «✕»; cada error, con ✗ y el
+// porqué, bajo su fila. Debajo, «Ejemplos:», «Origen» (si el bloque lo usa) y
+// «Usar este grafo». Nada se guarda. Todo nace inactivo (aria-disabled, fuera
+// del orden de Tab) hasta que se monta la isla (src/islands/grafo-vivo.ts),
+// que vuelve a pintar el editor desde su estado.
+import {
+  contador,
+  fichaArista,
+  nombreAristaEditor,
+  type EstadoEditor,
+} from '../lib/editor-grafo.ts';
+import type { LineasBloqueGrafo } from '../lib/lineas-grafos.ts';
+import type { LineaOrdenamiento } from '../lib/lineas-ordenamiento.ts';
+
+interface Props {
+  id: string;
+  estado: EstadoEditor;
+  ejemplos: readonly string[];
+  /** El origen del primer ejemplo; null si el bloque no usa origen. */
+  origen: string | null;
+  cuenta: string;
+  mensaje: string;
+  /** La línea del paso 0 (null: resumen o sin programa). */
+  linea: string | null;
+  lineas: LineasBloqueGrafo;
+}
+
+const { id, estado, ejemplos, origen, cuenta, mensaje, linea, lineas } = Astro.props;
+if (origen !== null && !estado.vertices.includes(origen)) {
+  throw new Error(`ControlesGrafo: el origen ${origen} no es un vértice del ejemplo.`);
+}
+const conCodigo = lineas.lineas.length > 0;
+const lineaInicial: LineaOrdenamiento | null =
+  linea === null ? null : (lineas.lineas.find((l) => l.nombre === linea) ?? null);
+if (conCodigo && linea !== null && lineaInicial === null) {
+  throw new Error(`ControlesGrafo: falta la línea «${linea}».`);
+}
+const donde = (l: LineaOrdenamiento) => `${lineas.archivo} · línea ${String(l.numero)}`;
+const resumen = `${lineas.archivo} · paso de resumen, sin línea nueva`;
+const [primero, segundo] = estado.vertices;
+---
+
+<div class="rec__controles">
+  <div class="rec__pasos" role="group" aria-label="Paso a paso">
+    <button
+      class="rec__boton"
+      type="button"
+      data-rec-accion="anterior"
+      aria-disabled="true"
+      tabindex="-1"
+    >
+      <span aria-hidden="true">←</span> Anterior
+    </button>
+    <button
+      class="rec__boton rec__boton--principal"
+      type="button"
+      data-rec-accion="siguiente"
+      aria-disabled="true"
+      tabindex="-1"
+    >
+      Siguiente <span aria-hidden="true">→</span>
+    </button>
+  </div>
+  <button
+    class="rec__boton rec__boton--reproducir"
+    type="button"
+    data-rec-accion="reproducir"
+    aria-disabled="true"
+    tabindex="-1"
+  >
+    Reproducir
+  </button>
+
+  <div class="grafos__editor" role="group" aria-labelledby={`${id}-tus-datos`}>
+    <p class="orden__rotulo-entrada" id={`${id}-tus-datos`}>
+      Tus datos <span class="rec__tope">(tu grafo: nada se guarda)</span>
+    </p>
+    <div class="grafos__fila">
+      <button
+        class="grafos__interruptor"
+        type="button"
+        aria-pressed={estado.dirigido ? 'true' : 'false'}
+        aria-describedby={`${id}-error-dirigido`}
+        aria-disabled="true"
+        tabindex="-1"
+        data-grafo-dirigido
+      >
+        <span class="grafos__marca" aria-hidden="true"></span>
+        Dirigido
+      </button>
+      <span class="grafos__contador" data-grafo-contador>
+        {contador(estado)}
+      </span>
+    </div>
+    <p
+      class="rec__error"
+      id={`${id}-error-dirigido`}
+      data-grafo-error="dirigido"
+      aria-live="polite"
+    ></p>
+
+    <fieldset class="grafos__grupo">
+      <legend>Vértices</legend>
+      <ul class="grafos__fichas" data-grafo-vertices>
+        {estado.vertices.map((v) => (
+          <li class="grafos__ficha">
+            <span>{v}</span>
+            <button
+              class="grafos__quitar"
+              type="button"
+              aria-label={`Quitar el vértice ${v}`}
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form class="grafos__fila" data-grafo-form-vertice novalidate>
+        <label class="grafos__campo">
+          <span class="orden__rotulo-entrada">
+            Etiqueta <span class="rec__tope">(A–Z, 1 a 3 letras)</span>
+          </span>
+          <input
+            class="rec__entrada grafos__etiqueta"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="3"
+            aria-describedby={`${id}-error-vertice`}
+            aria-disabled="true"
+            tabindex="-1"
+            id={`${id}-etiqueta`}
+            data-grafo-etiqueta
+          />
+        </label>
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Agregar vértice
+        </button>
+      </form>
+      <p
+        class="rec__error"
+        id={`${id}-error-vertice`}
+        data-grafo-error="vertice"
+        aria-live="polite"
+      ></p>
+    </fieldset>
+
+    <fieldset class="grafos__grupo">
+      <legend>Aristas</legend>
+      <form class="grafos__fila" data-grafo-form-arista novalidate>
+        <label class="grafos__campo">
+          <span class="orden__rotulo-entrada">Desde</span>
+          <select
+            class="rec__entrada grafos__selector"
+            aria-describedby={`${id}-error-arista`}
+            aria-disabled="true"
+            tabindex="-1"
+            id={`${id}-desde`}
+            data-grafo-desde
+          >
+            {estado.vertices.map((v) => (
+              <option value={v} selected={v === primero}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="grafos__campo">
+          <span class="orden__rotulo-entrada">Hacia</span>
+          <select
+            class="rec__entrada grafos__selector"
+            aria-describedby={`${id}-error-arista`}
+            aria-disabled="true"
+            tabindex="-1"
+            id={`${id}-hacia`}
+            data-grafo-hacia
+          >
+            {estado.vertices.map((v) => (
+              <option value={v} selected={v === (segundo ?? primero)}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="grafos__campo" hidden={!estado.ponderado} data-grafo-campo-peso>
+          <span class="orden__rotulo-entrada">
+            Peso <span class="rec__tope">(1–99)</span>
+          </span>
+          <input
+            class="rec__entrada grafos__peso-campo"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="3"
+            aria-describedby={`${id}-error-arista`}
+            aria-disabled="true"
+            tabindex="-1"
+            id={`${id}-peso`}
+            data-grafo-peso
+          />
+        </label>
+        <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+          Agregar arista
+        </button>
+      </form>
+      <p
+        class="rec__error"
+        id={`${id}-error-arista`}
+        data-grafo-error="arista"
+        aria-live="polite"
+      ></p>
+      <ul class="grafos__fichas" data-grafo-aristas>
+        {estado.aristas.map((a) => (
+          <li class="grafos__ficha">
+            <span>{fichaArista(a, estado.dirigido)}</span>
+            <button
+              class="grafos__quitar"
+              type="button"
+              aria-label={`Quitar la arista ${nombreAristaEditor(a, estado.dirigido)}`}
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+    <p class="orden__aviso" data-grafo-aviso aria-live="polite"></p>
+
+    <form class="orden__datos rec__datos" data-rec-datos novalidate>
+      <div class="orden__pastillas" role="group" aria-label="Ejemplos">
+        <span class="orden__rotulo">Ejemplos:</span>
+        {ejemplos.map((nombre, k) => (
+          <button
+            class="orden__pastilla"
+            type="button"
+            data-orden-ejemplo={String(k)}
+            aria-disabled="true"
+            tabindex="-1"
+          >
+            {nombre}
+          </button>
+        ))}
+      </div>
+      <div class="grafos__fila">
+        {origen !== null && (
+          <label class="grafos__campo">
+            <span class="orden__rotulo-entrada">Origen</span>
+            <select
+              class="rec__entrada grafos__selector"
+              aria-describedby={`${id}-error`}
+              aria-disabled="true"
+              tabindex="-1"
+              id={`${id}-origen`}
+              data-grafo-origen
+            >
+              {estado.vertices.map((v) => (
+                <option value={v} selected={v === origen}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          class="rec__boton rec__boton--principal"
+          type="submit"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          Usar este grafo
+        </button>
+      </div>
+      <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+<p class="rec__cuenta" data-rec-cuenta>
+  {cuenta}
+</p>
+<p class="rec__mensaje" data-rec-mensaje aria-live="polite">
+  {mensaje}
+</p>
+{conCodigo && (
+  <p class="orden__codigo" data-orden-codigo>
+    {lineaInicial === null ? (
+      <span class="orden__donde">{resumen}</span>
+    ) : (
+      <>
+        <span class="orden__donde">{donde(lineaInicial)}</span>
+        <code data-vista="punteros">{lineaInicial.punteros}</code>
+        <code data-vista="corchetes">{lineaInicial.corchetes}</code>
+      </>
+    )}
+  </p>
+)}
+{conCodigo && (
+  <template data-orden-lineas>
+    {lineas.lineas.map((l) => (
+      <p data-linea={l.nombre}>
+        <span class="orden__donde">{donde(l)}</span>
+        <code data-vista="punteros">{l.punteros}</code>
+        <code data-vista="corchetes">{l.corchetes}</code>
+      </p>
+    ))}
+    <p data-linea="resumen">
+      <span class="orden__donde">{resumen}</span>
+    </p>
+  </template>
+)}

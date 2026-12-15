@@ -1,0 +1,23 @@
+---
+// Pinta un trozo de HTML descrito como datos (src/lib/html-datos.ts): la
+// etiqueta y los atributos se vuelven a comprobar contra sus listas blancas
+// (comprobarHtml lanza y detiene el build si algo no está, aunque el objeto no
+// se haya armado con html()), y el texto va como texto. Un hijo SVG lo pinta
+// Svg.astro. La isla pinta los mismos datos con createElement y la misma
+// comprobación (src/islands/html.ts).
+import { comprobarHtml, esSvg, type ElementoHtml } from '../lib/html-datos.ts';
+import Svg from './Svg.astro';
+
+interface Props {
+  el: ElementoHtml;
+}
+
+const { el } = Astro.props;
+comprobarHtml(el.etiqueta, el.atributos);
+const Etiqueta = el.etiqueta;
+---
+
+<Etiqueta {...el.atributos}>
+  {el.texto}
+  {el.hijos?.map((h) => (esSvg(h) ? <Svg el={h.svg} /> : <Astro.self el={h} />))}
+</Etiqueta>

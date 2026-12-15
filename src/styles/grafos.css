@@ -1,0 +1,663 @@
+/*
+ * Grafos de la 2.5 (DESIGN.md §5, filas «Grafo», «Representación de un grafo»,
+ * «Recorridos (BFS y DFS)», «Dijkstra» y «Tu grafo (editor)»; el bipartito,
+ * con la propuesta de A0 para C2): GrafoVivo.astro, ControlesGrafo.astro y su
+ * isla. Los controles, el mensaje, la línea de código, las variables y la
+ * leyenda son los de ordenacion.css y recursion.css. Global (con prefijo de
+ * clase) porque la isla crea elementos sin el ámbito del componente. Solo tokens.
+ *
+ * Nada depende solo del color: cada estado cambia el grosor o el trazo (el del
+ * paso 3 px con resaltador, descubierto discontinuo, terminado relleno; arista
+ * del árbol gruesa, la que se mira discontinua, sin efecto punteada) y el
+ * mensaje y la leyenda lo dicen.
+ */
+
+/* --- Escena: el dibujo y los paneles ------------------------------------- */
+
+.grafos__escena {
+  display: grid;
+  gap: var(--espacio-3);
+  min-inline-size: 0;
+}
+
+/* Desde 48rem, el dibujo y su panel lado a lado; la lista o la tabla a mano, debajo a todo el ancho. */
+@media (min-width: 48rem) {
+  .grafos__escena {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .grafos__panel--ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.grafos__panel {
+  display: grid;
+  gap: var(--espacio-2);
+  align-content: start;
+  min-inline-size: 0;
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+}
+
+.grafos__subrotulo {
+  font-size: 0.8125rem;
+  color: var(--color-muted-paper);
+}
+
+.grafos__orden,
+.grafos__vacia {
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.grafos__vacia {
+  /* El alto de la tira (celda y marca): al vaciarse, lo de abajo no sube. */
+  min-block-size: 2lh;
+  color: var(--color-muted-paper);
+}
+
+/* --- El dibujo (fila «Grafo») -------------------------------------------- */
+
+.grafos__dibujo {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  block-size: auto;
+  margin-inline: auto;
+  font-family: var(--fuente-codigo);
+  overflow: visible;
+}
+
+/* Fondo opaco bajo cada forma: el resaltador es translúcido y dejaría ver las aristas. */
+.grafos__fondo {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
+.grafos__arista {
+  fill: none;
+  stroke: var(--color-muted-paper);
+  stroke-width: 1.5;
+}
+
+.grafos__arista:is([data-estado='arbol'], [data-estado='elegida']) {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.grafos__arista[data-estado='mira'] {
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+/* Hacia uno ya descubierto (sin efecto, o de retroceso, avance o cruce en DFS): punteada. */
+.grafos__arista:is(
+  [data-estado='descartada'],
+  [data-estado='retroceso'],
+  [data-estado='avance'],
+  [data-estado='cruce']
+) {
+  stroke-dasharray: 2 3;
+}
+
+/* Bipartito: la que une dos del mismo grupo, discontinua de error; el resto del ciclo, raya y punto. */
+.grafos__arista[data-estado='choque'] {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.grafos__arista[data-estado='ciclo'] {
+  stroke: var(--color-error);
+  stroke-width: 3;
+  stroke-dasharray: 10 3 2 3;
+}
+
+.grafos__punta path {
+  fill: var(--color-muted-paper);
+}
+
+.grafos__punta--materia path {
+  fill: var(--materia-texto);
+}
+
+.grafos__punta--error path {
+  fill: var(--color-error);
+}
+
+.grafos__peso .grafos__fondo {
+  fill: var(--color-panel);
+}
+
+.grafos__peso .grafos__forma {
+  fill: none;
+}
+
+.grafos__peso text {
+  font-size: 12px;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+/* El peso de la arista que se mira o se agrega: con resaltador, filete y negrita. */
+.grafos__peso[data-marcada] .grafos__forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 1.5;
+}
+
+.grafos__peso[data-marcada] text {
+  font-weight: 700;
+}
+
+.grafos__vertice .grafos__forma {
+  fill: var(--color-surface);
+  stroke: var(--color-text-dark);
+  stroke-width: 1.5;
+}
+
+.grafos__vertice text {
+  font-size: 13px;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+/* Descubierto, en espera (o con d sin ser definitiva): discontinuo de 2 px. */
+.grafos__vertice[data-estado='frontera'] .grafos__forma {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+/* El del paso: resaltador y filete de 3 px. */
+.grafos__vertice[data-estado='actual'] .grafos__forma {
+  fill: var(--color-highlight);
+  stroke: var(--materia-texto);
+  stroke-width: 3;
+}
+
+.grafos__vertice[data-estado='actual'] text {
+  font-weight: 700;
+}
+
+/*
+ * Terminado (y grupo 1 del bipartito): relleno de la materia, como «ya en su
+ * sitio» de las barras. El nombre va en surface (los dos pares en contraste.ts).
+ */
+.grafos__vertice:is([data-estado='terminado'], [data-estado='grupo1']) .grafos__forma {
+  fill: var(--materia-texto);
+  stroke: var(--materia-texto);
+}
+
+.grafos__vertice:is([data-estado='terminado'], [data-estado='grupo1']) text {
+  font-weight: 700;
+  fill: var(--color-surface);
+}
+
+/* Grupo 2 del bipartito: en surface, con filete continuo de 2 px (y su número escrito encima). */
+.grafos__vertice[data-estado='grupo2'] .grafos__forma {
+  stroke: var(--materia-texto);
+  stroke-width: 2;
+}
+
+.grafos__vertice[data-estado='grupo2'] text {
+  font-weight: 700;
+}
+
+/* La insignia sobre el vértice: la distancia d (Dijkstra) o el grupo (bipartito). */
+.grafos__insignia rect {
+  fill: var(--color-surface);
+  stroke: var(--color-muted-paper);
+  stroke-width: 1;
+}
+
+.grafos__insignia text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-text-dark);
+  text-anchor: middle;
+}
+
+/* --- Tablas: matriz, estado de Dijkstra y tabla a mano ------------------- */
+
+/* Las tablas de la teoría son bloques con desplazamiento propio; estas no: caben. */
+.orden.orden table.grafos__tabla {
+  display: table;
+  inline-size: 100%;
+  max-inline-size: 22rem;
+  margin-inline: auto;
+  overflow: visible;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+}
+
+.orden.orden .grafos__tabla caption {
+  margin-block-end: var(--espacio-2);
+  font-family: var(--fuente-texto);
+  font-size: 0.8125rem;
+  text-align: start;
+  color: var(--color-muted-paper);
+}
+
+.orden.orden .grafos__tabla :is(th, td) {
+  padding: 0.3rem 0;
+  border: 1px solid var(--color-paper-line);
+  text-align: center;
+}
+
+.orden.orden .grafos__tabla th {
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.orden.orden .grafos__matriz td {
+  background: var(--color-surface);
+}
+
+.orden.orden .grafos__matriz td[data-cero] {
+  color: var(--color-muted-paper);
+}
+
+/* La celda que se escribe en este paso: resaltador, borde de 2 px y negrita. */
+.orden.orden .grafos__matriz td[data-elegida] {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.orden.orden .grafos__estado :is(th, td) {
+  padding: 0.3rem 0.25rem;
+  border-inline: 0;
+  border-block-start: 0;
+  text-align: start;
+}
+
+.orden.orden .grafos__estado th {
+  background: none;
+}
+
+.orden.orden .grafos__estado thead th {
+  font-family: var(--fuente-texto);
+  font-weight: var(--peso-texto-fuerte);
+}
+
+/* El elegido: resaltador, negrita y filete izquierdo de 3 px. */
+.orden.orden .grafos__estado tr[data-actual] > * {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.orden.orden .grafos__estado tr[data-actual] > :first-child {
+  box-shadow: inset 3px 0 var(--materia-texto);
+}
+
+/* d y π que bajaron en esta ronda. */
+.orden.orden .grafos__estado tr[data-cambio] td:is(:nth-child(2), :nth-child(3)) {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+/*
+ * La tabla a mano: cada columna mide al menos 2 rem. Si no cabe (7–8 vértices
+ * de 3 letras en un celular estrecho), se desplaza dentro de su caja,
+ * enfocable y con nombre; la columna «elige» queda fija.
+ */
+.grafos__mano-bloque {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.grafos__mano-caja {
+  overflow-x: auto;
+}
+
+.orden.orden table.grafos__mano {
+  inline-size: auto;
+  min-inline-size: 100%;
+  max-inline-size: none;
+  table-layout: auto;
+}
+
+.orden.orden .grafos__mano :is(td, thead th:not(:first-child)) {
+  min-inline-size: 2rem;
+  padding-inline: 0.15rem;
+}
+
+.orden.orden .grafos__mano :is(tbody th, thead th:first-child) {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding-inline: 0.25rem;
+  font-family: var(--fuente-texto);
+}
+
+.orden.orden .grafos__mano td {
+  background: var(--color-surface);
+  line-height: 1.2;
+}
+
+.grafos__d,
+.grafos__pi {
+  display: block;
+  white-space: nowrap;
+}
+
+.grafos__pi {
+  min-block-size: 1lh;
+  font-size: 0.6875rem;
+  color: var(--color-muted-paper);
+}
+
+/* Bajó en esta ronda: resaltador y negrita. */
+.orden.orden .grafos__mano td[data-marca='bajo'] {
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+  font-weight: 700;
+}
+
+.orden.orden .grafos__mano td[data-marca='bajo'] .grafos__pi {
+  color: var(--color-text-dark);
+}
+
+/* Se volvió definitiva en esta fila: recuadro de 2 px y negrita. */
+.orden.orden .grafos__mano td[data-marca='definitiva'] {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+/* Ya era definitiva: «—» en gris. */
+.orden.orden .grafos__mano td[data-marca='ya'] {
+  background: transparent;
+  color: var(--color-muted-paper);
+}
+
+/* --- Lista de adyacencia ------------------------------------------------- */
+
+.grafos__lista {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.grafos__lista-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+}
+
+.grafos__lista-vertice {
+  flex: 0 0 2.25rem;
+  padding-block: 0.2rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Las pastillas se parten en renglones. */
+.grafos__lista-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  min-inline-size: 0;
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+}
+
+.grafos__ady {
+  display: inline-flex;
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.grafos__ady > * {
+  padding: 0.1rem 0.3rem;
+  font-style: normal;
+}
+
+.grafos__ady > i {
+  border-inline-start: 1px solid var(--color-paper-line);
+  color: var(--color-muted-paper);
+}
+
+/* El nodo que entra en este paso: resaltador, borde de 2 px y negrita. */
+.grafos__ady[data-elegida] {
+  border: 2px solid var(--materia-texto);
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+.grafos__ady[data-elegida] > i {
+  color: var(--color-text-dark);
+}
+
+.grafos__flechita,
+.grafos__null {
+  color: var(--color-muted-paper);
+}
+
+/* --- Cola y pila: la tira de celdas con su marca debajo ----------------- */
+
+.grafos__tira {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+
+.grafos__celda {
+  display: grid;
+  /* La pista mide lo que la celda: la marca larga («↑ frente») no la ensancha. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  /* 2,75 rem (DESIGN.md §5): el mismo valor que la zona táctil. */
+  inline-size: var(--zona-tactil);
+}
+
+.grafos__celda b {
+  display: block;
+  padding-block: 0.3rem;
+  border: 1px solid var(--color-text-dark);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.grafos__celda + .grafos__celda b {
+  border-inline-start: 0;
+}
+
+/* La que acaba de entrar: resaltador y contorno de 2 px. */
+.grafos__celda[data-estado='nuevo'] b {
+  outline: 2px solid var(--materia-texto);
+  outline-offset: -2px;
+  background: var(--color-highlight);
+  color: var(--color-text-dark);
+}
+
+/* La marca arranca en el borde de su celda y, si es larga, sigue hacia fuera. */
+.grafos__celda i {
+  justify-self: start;
+  min-block-size: 1lh;
+  font-family: var(--fuente-codigo);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Editor «Tu grafo» --------------------------------------------------- */
+
+.grafos__editor {
+  display: grid;
+  gap: var(--espacio-3);
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+
+.grafos__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+.grafos__grupo {
+  display: grid;
+  gap: var(--espacio-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: 14px;
+}
+
+.grafos__grupo legend {
+  padding-inline: var(--espacio-1);
+  font-size: 0.875rem;
+  font-weight: var(--peso-texto-fuerte);
+}
+
+.grafos__contador {
+  font-size: 0.875rem;
+  color: var(--color-muted-paper);
+}
+
+.grafos__campo {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+/* El atributo hidden gana a display: grid (sin pesos, «Peso» no se muestra). */
+.grafos__campo[hidden] {
+  display: none;
+}
+
+.rec__entrada.grafos__selector {
+  inline-size: 5rem;
+}
+
+.rec__entrada.grafos__etiqueta {
+  inline-size: 5rem;
+  text-transform: uppercase;
+}
+
+.rec__entrada.grafos__peso-campo {
+  inline-size: 4rem;
+}
+
+.grafos__fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  padding: 0;
+  list-style: none;
+}
+
+.grafos__ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding-inline-start: var(--espacio-3);
+  border: 1.5px solid var(--color-text-dark);
+  border-radius: var(--radio-total);
+  background: var(--color-surface);
+  font-family: var(--fuente-codigo);
+  font-size: 0.875rem;
+}
+
+.grafos__quitar {
+  inline-size: var(--zona-tactil);
+  block-size: var(--zona-tactil);
+  border: 0;
+  border-radius: var(--radio-total);
+  background: transparent;
+  color: var(--color-muted-paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.grafos__quitar:hover {
+  color: var(--color-error);
+}
+
+/* El interruptor «Dirigido»: la pastilla y la marca de «Resaltar claves». */
+.grafos__interruptor {
+  display: inline-flex;
+  gap: var(--espacio-2);
+  align-items: center;
+  min-block-size: var(--zona-tactil);
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radio-total);
+  background: transparent;
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.grafos__interruptor:hover,
+.grafos__interruptor[aria-pressed='true'] {
+  border-color: var(--materia-texto);
+}
+
+.grafos__marca {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 1px solid var(--color-text-dark);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.grafos__interruptor[aria-pressed='true'] .grafos__marca {
+  background: var(--color-highlight);
+}
+
+.grafos__interruptor[aria-pressed='true'] .grafos__marca::after {
+  content: '✓';
+}
+
+/* Antes de montarse, todo inactivo (como los controles de ordenacion.css). */
+.orden:not([data-montado]) :is(.grafos__interruptor, .grafos__quitar) {
+  border-color: var(--color-paper-line);
+  background: var(--color-paper-line);
+  color: var(--color-muted-paper);
+  pointer-events: none;
+}
+
+@media (max-width: 30rem) {
+  .grafos__panel {
+    padding: var(--espacio-2);
+  }
+
+  .grafos__celda {
+    inline-size: 2.5rem;
+  }
+}
+
+@media print {
+  .grafos__panel {
+    background: none;
+  }
+}

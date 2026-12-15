@@ -1,6 +1,7 @@
 // Piezas comunes de las islas de ordenación (islands/ordenacion.ts: barras y
 // cubetas), de mezcla (islands/mezcla.ts: cintas), de búsqueda, de la tabla
-// hash y de los árboles (islands/arbol-binario.ts, arbol-multivia.ts): buscar en el build los
+// hash, de los árboles (islands/arbol-binario.ts, arbol-multivia.ts) y de los
+// grafos (islands/grafo-vivo.ts, solo la línea de código): buscar en el build los
 // enganches de ControlesOrdenacion.astro, copiar la línea de código del paso
 // desde el <template> (nunca se arma HTML con texto) y los ejemplos.
 
@@ -50,6 +51,20 @@ export function piezas(raiz: HTMLElement, nombres: readonly string[]): Piezas | 
   ) {
     return undefined;
   }
+  const plantillas = leerPlantillas(plantilla, nombres);
+  if (plantillas === undefined) return undefined;
+  const ejemplos = [...vivo.querySelectorAll<HTMLElement>('[data-orden-ejemplo]')];
+  return { vivo, cuenta, mensaje, codigo, plantillas, variables, entrada, form, ejemplos };
+}
+
+/**
+ * Las líneas de los nombres del motor en la plantilla del build (y la de
+ * resumen, si la hay); undefined si falta alguna o un nombre no es seguro.
+ */
+export function leerPlantillas(
+  plantilla: HTMLTemplateElement | null,
+  nombres: readonly string[],
+): ReadonlyMap<string, HTMLElement> | undefined {
   const plantillas = new Map<string, HTMLElement>();
   for (const nombre of nombres) {
     if (!NOMBRE_LINEA.test(nombre)) return undefined;
@@ -59,8 +74,7 @@ export function piezas(raiz: HTMLElement, nombres: readonly string[]): Piezas | 
   }
   const resumen = plantilla?.content.querySelector<HTMLElement>(`[data-linea="${RESUMEN}"]`);
   if (resumen) plantillas.set(RESUMEN, resumen);
-  const ejemplos = [...vivo.querySelectorAll<HTMLElement>('[data-orden-ejemplo]')];
-  return { vivo, cuenta, mensaje, codigo, plantillas, variables, entrada, form, ejemplos };
+  return plantillas;
 }
 
 export function elemento<K extends keyof HTMLElementTagNameMap>(
@@ -78,7 +92,10 @@ export function elemento<K extends keyof HTMLElementTagNameMap>(
  * Copia en el párrafo del código la línea del paso (del <template> del build);
  * null es un paso de resumen. En un bloque sin programa no hace nada.
  */
-export function pintarCodigo(p: Piezas, nombre: string | null): void {
+export function pintarCodigo(
+  p: Pick<Piezas, 'codigo' | 'plantillas'>,
+  nombre: string | null,
+): void {
   if (p.codigo === null) return;
   const plantilla = p.plantillas.get(nombre ?? RESUMEN);
   if (plantilla === undefined) {

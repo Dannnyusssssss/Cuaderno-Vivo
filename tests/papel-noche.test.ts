@@ -109,17 +109,48 @@ describe('color de la materia: texto frente a fondo', () => {
   // En el papel de noche, el oscuro de la tapa casi no se distingue del papel:
   // solo vale como fondo (con text-light); texto, bordes y trazos van en materia-texto.
   //
-  // Única excepción: el relleno de la barra «ya en su sitio» de las barras de
-  // ordenación (Hito 6, DESIGN.md §5, D2). Es un gráfico sin texto dentro (el
-  // valor va encima, sobre el panel) y su contraste frente a la escena, en claro
-  // y en noche, lo mide src/config/contraste.ts («relleno «ya en su sitio»»).
-  const EXCEPCION_RELLENO = {
-    archivo: 'src/styles/ordenacion.css',
-    selector: ".orden__barra[data-estado='fijo'] .orden__relleno {",
-  };
+  // Excepciones, cada una en un solo selector y una sola propiedad:
+  // - El relleno de la barra «ya en su sitio» de las barras de ordenación (Hito
+  //   6, DESIGN.md §5, D2). Es un gráfico sin texto dentro (el valor va encima,
+  //   sobre el panel) y su contraste frente a la escena, en claro y en noche, lo
+  //   mide src/config/contraste.ts («relleno «ya en su sitio»»).
+  // - El vértice terminado de los grafos y el del grupo 1 del bipartito (Hito 7,
+  //   DESIGN.md §5, fila «Grafo»): relleno de la materia con el nombre en
+  //   surface; ese par lo mide src/config/contraste.ts en las 12 tapas, en claro
+  //   y en noche («nombre del vértice terminado sobre su relleno»), y el test de
+  //   abajo ata la regla del nombre a surface.
+  // - La punta de flecha de una arista de la materia (la misma fila): un gráfico
+  //   sin texto, del color del trazo de su arista; frente a la escena es el mismo
+  //   par que el relleno «ya en su sitio».
+  const EXCEPCIONES_RELLENO = [
+    {
+      archivo: 'src/styles/ordenacion.css',
+      selector: ".orden__barra[data-estado='fijo'] .orden__relleno {",
+      propiedad: 'background',
+    },
+    {
+      archivo: 'src/styles/grafos.css',
+      selector:
+        ".grafos__vertice:is([data-estado='terminado'], [data-estado='grupo1']) .grafos__forma {",
+      propiedad: 'fill',
+    },
+    {
+      archivo: 'src/styles/grafos.css',
+      selector: '.grafos__punta--materia path {',
+      propiedad: 'fill',
+    },
+  ];
+  it('el nombre del vértice relleno va en surface (el par medido en contraste.ts)', () => {
+    const css = leer('src/styles/grafos.css');
+    const regla =
+      /\.grafos__vertice:is\(\[data-estado='terminado'\], \[data-estado='grupo1'\]\) text \{([^}]*)\}/.exec(
+        css,
+      );
+    expect(regla?.[1]).toMatch(/fill: var\(--color-surface\);/);
+  });
   it('--materia-oscuro solo pinta fondos; --materia-texto nunca', () => {
     const malos: string[] = [];
-    let excepciones = 0;
+    const excepciones: number[] = EXCEPCIONES_RELLENO.map(() => 0);
     for (const archivo of fuentes.filter((a) => !a.endsWith('materias.css'))) {
       let propiedad = '';
       let selector = '';
@@ -145,19 +176,18 @@ describe('color de la materia: texto frente a fondo', () => {
             malos.push(`${archivo}:${String(i + 1)} fill con materia-oscuro fuera del diagrama`);
           }
           if (linea.includes('var(--materia-texto') && fondo) {
-            const esExcepcion =
-              archivo === EXCEPCION_RELLENO.archivo &&
-              selector === EXCEPCION_RELLENO.selector &&
-              propiedad === 'background';
-            if (esExcepcion) excepciones += 1;
+            const k = EXCEPCIONES_RELLENO.findIndex(
+              (x) => archivo === x.archivo && selector === x.selector && propiedad === x.propiedad,
+            );
+            if (k >= 0) excepciones[k] = (excepciones[k] ?? 0) + 1;
             else malos.push(`${archivo}:${String(i + 1)} ${propiedad} usa materia-texto`);
           }
           if (linea.includes(';')) propiedad = '';
         });
     }
     expect(malos).toEqual([]);
-    // La excepción se usa una sola vez: si desaparece o se copia, hay que revisarla.
-    expect(excepciones).toBe(1);
+    // Cada excepción se usa una sola vez: si desaparece o se copia, hay que revisarla.
+    expect(excepciones).toEqual(EXCEPCIONES_RELLENO.map(() => 1));
   });
 
   it('el único fill con materia-oscuro es el encabezado de clase, con su nombre en text-light', () => {
