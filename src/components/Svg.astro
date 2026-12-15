@@ -1,19 +1,22 @@
 ---
 // Pinta un dibujo SVG descrito como datos (src/lib/svg-datos.ts): la etiqueta y
-// los atributos ya pasaron por sus listas blancas al armarlo, y el texto va como
-// texto. La isla pinta los mismos datos con createElementNS (src/islands/svg.ts).
-import type { ElementoSvg } from '../lib/svg-datos.ts';
+// los atributos se vuelven a comprobar contra sus listas blancas (svg() lanza y
+// detiene el build si algo no está, aunque el objeto no se haya armado con
+// svg()), y el texto va como texto. La isla pinta los mismos datos con
+// createElementNS y la misma comprobación (src/islands/svg.ts).
+import { svg, type ElementoSvg } from '../lib/svg-datos.ts';
 
 interface Props {
   el: ElementoSvg;
 }
 
 const { el } = Astro.props;
-const Etiqueta = el.etiqueta;
+const limpio = svg(el.etiqueta, el.atributos, [], el.texto);
+const Etiqueta = limpio.etiqueta;
 ---
 
-<Etiqueta {...el.atributos}>
-  {el.texto}
+<Etiqueta {...limpio.atributos}>
+  {limpio.texto}
   {el.hijos?.map((h) => (
     <Astro.self el={h} />
   ))}

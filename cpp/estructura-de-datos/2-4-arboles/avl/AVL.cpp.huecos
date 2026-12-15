@@ -110,8 +110,8 @@ NodoAVL* AVL::eliminar(NodoAVL* r, int x) {
         r->setDato(suc->getDato());
         r->setDer(eliminar(r->getDer(), suc->getDato()));
     }
-    // Se devuelve la raiz de este subarbol: el padre la vuelve a enganchar con
-    // setIzq o setDer (y la publica, arriba de todo, la guarda en raiz).
+    // Devuelve la raiz de este subarbol: el padre la engancha con setIzq o
+    // setDer y, arriba de todo, eliminar(int x) la guarda en raiz.
     return balancear(r);
 }
 

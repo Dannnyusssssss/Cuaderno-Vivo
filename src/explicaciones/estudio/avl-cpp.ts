@@ -305,9 +305,9 @@ export const ESTUDIO_AVL_CPP: DefinicionEstudioCodigo = {
     {
       lineas: [{ n: 72, texto: '    return balancear(r); // lo unico distinto del ABB' }],
       tipo: 'sentencia',
-      corta: 'Lo único distinto del ABB: en vez de `return r`, devuelve `r` equilibrado.',
+      corta: 'Lo único distinto del ABB: antes de devolver el subárbol, lo equilibra.',
       mas: {
-        como: 'Como cada llamada termina con `balancear`, al deshacerse la recursión se revisan uno por uno los nodos del camino, desde el padre de la hoja nueva hasta la raíz.',
+        como: 'Como casi toda llamada termina con `balancear` (la que encuentra la clave repetida sale antes, sin cambiar nada), al deshacerse la recursión se revisan uno por uno los nodos del camino, desde el padre de la hoja nueva hasta la raíz.',
       },
     },
     {
@@ -377,7 +377,7 @@ export const ESTUDIO_AVL_CPP: DefinicionEstudioCodigo = {
       corta: 'Elimina como en el ABB (tres casos) y, al volver, equilibra cada nodo del camino.',
       mas: {
         porque:
-          'En la inserción, una rotación devuelve al subárbol la altura que tenía antes y nada más arriba cambia. Al eliminar no pasa eso: la rama ya era más corta y la rotación puede acortarla otro nivel, así que un nodo de más arriba también puede necesitar la suya.',
+          'En la inserción, una rotación devuelve al subárbol la altura que tenía antes y nada más arriba cambia. Al eliminar no pasa eso: el subárbol rotado puede quedar un nivel más bajo que antes de eliminar, y ese nivel menos puede desequilibrar a un nodo de más arriba, que también necesita su rotación.',
       },
     },
     {

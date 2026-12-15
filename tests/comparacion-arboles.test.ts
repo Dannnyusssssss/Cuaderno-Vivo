@@ -637,8 +637,13 @@ describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', ()
 
   it('ningún texto describe la línea cambiada ni su síntoma', () => {
     expect(todo).not.toMatch(/eliminar\(r->getDer\(\), x\)/);
-    expect(todo).not.toMatch(/arreglar\(p, i\);/);
+    // arreglar(p, i) es correcto en la línea 100 (bajar al hijo i); el error es usarlo
+    // tras copiar el sucesor, que vive en el hijo i + 1.
+    expect(todo).not.toMatch(/arreglar\(p, i\)[^.]*sucesor|sucesor[^.]*arreglar\(p, i\)/i);
     expect(todo).not.toMatch(/al eliminar[^.]*sin balancear|sin balancear[^.]*al eliminar/i);
+    expect(todo).not.toMatch(
+      /no (?:re)?balancea[^.]*elimin|elimin[^.]*no (?:re)?balancea|elimin[^.]*sin (?:rotar|equilibrar)|sin (?:rotar|equilibrar)[^.]*elimin/i,
+    );
     expect(todo).not.toMatch(/x ya no está en el subárbol derecho/i);
     // Describir el código correcto está bien (la teoría dice que eliminar termina con
     // return balancear(r);); lo que no puede haber es un aviso de qué pasa sin eso.

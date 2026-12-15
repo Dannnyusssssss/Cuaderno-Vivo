@@ -32,28 +32,57 @@ interface Consulta {
 const numeros = (texto: string | undefined): number[] =>
   (texto ?? '').trim() === '' ? [] : (texto ?? '').trim().split(' ').map(Number);
 
-/** Cada consulta de la salida, con las claves insertadas hasta ese momento. */
+/**
+ * Cada consulta de la salida, con las claves insertadas hasta ese momento. De
+ * paso comprueba cada inserción: «listo» solo con una clave nueva y antes del
+ * tope, seguido de las claves en orden; «ya esta» solo con una repetida; «Ya
+ * hay N» solo con el árbol lleno. Ningún «Entre» queda sin leer.
+ */
 function consultas(caso: string): Consulta[] {
   const salida = leer(`casos/${caso}.salida.txt`);
   const evento =
-    /Insertar (\d+): listo\.|Entre (\d+) y (\d+): ((?:\d+ )*)\nClaves en el rango: (\d+)\nNodos mirados: (\d+) de (\d+)\n/g;
+    /Insertar (\d+): listo\.\nClaves: ((?:\d+ )*)\n|Insertar (\d+): ya esta en el arbol; no se repiten claves\.\n|Ya hay (\d+) claves: es el tope\.\n|Entre (\d+) y (\d+): ((?:\d+ )*)\nClaves en el rango: (\d+)\nNodos mirados: (\d+) de (\d+)\n/g;
   const claves: number[] = [];
   const lista: Consulta[] = [];
   for (const m of salida.matchAll(evento)) {
     if (m[1] !== undefined) {
-      claves.push(Number(m[1]));
+      const x = Number(m[1]);
+      expect(claves, `caso ${caso}: ${String(x)} ya estaba`).not.toContain(x);
+      expect(claves.length, `caso ${caso}: insertó pasado el tope`).toBeLessThan(
+        TOPES_ARBOL.maxCantidad,
+      );
+      claves.push(x);
+      expect(numeros(m[2]), `caso ${caso}: claves tras insertar ${String(x)}`).toEqual(
+        [...claves].sort((p, q) => p - q),
+      );
+      continue;
+    }
+    if (m[3] !== undefined) {
+      expect(claves, `caso ${caso}: «ya esta» con una clave nueva`).toContain(Number(m[3]));
+      continue;
+    }
+    if (m[4] !== undefined) {
+      expect(Number(m[4])).toBe(TOPES_ARBOL.maxCantidad);
+      expect(claves.length, `caso ${caso}: tope con el árbol sin llenar`).toBe(
+        TOPES_ARBOL.maxCantidad,
+      );
       continue;
     }
     lista.push({
       claves: [...claves],
-      a: Number(m[2]),
-      b: Number(m[3]),
-      mostradas: numeros(m[4]),
-      cantidad: Number(m[5]),
-      mirados: Number(m[6]),
-      total: Number(m[7]),
+      a: Number(m[5]),
+      b: Number(m[6]),
+      mostradas: numeros(m[7]),
+      cantidad: Number(m[8]),
+      mirados: Number(m[9]),
+      total: Number(m[10]),
     });
   }
+  // Ningún «Entre» ni «Insertar … listo» se queda fuera del patrón.
+  expect(lista.length, `caso ${caso}: consultas sin leer`).toBe(salida.split('Entre ').length - 1);
+  expect(claves.length, `caso ${caso}: inserciones sin leer`).toBe(
+    salida.split(': listo.').length - 1,
+  );
   return lista;
 }
 
@@ -112,6 +141,14 @@ describe('contar-rango: los casos contra una referencia', () => {
     const torcida = consultas('2').find((c) => c.a === 90);
     expect(torcida?.mirados).toBe(12);
     expect(torcida?.total).toBe(12);
+  });
+
+  it('el caso 2 prueba el repetido y el tope: el 45 no entra dos veces y el 50 no entra', () => {
+    const salida = leer('casos/2.salida.txt');
+    expect(salida).toContain('Insertar 45: ya esta en el arbol; no se repiten claves.');
+    expect(salida).toContain(`Ya hay ${String(TOPES_ARBOL.maxCantidad)} claves: es el tope.`);
+    expect(salida).not.toContain('Insertar 50');
+    expect(consultas('2').every((c) => !c.claves.includes(50))).toBe(true);
   });
 
   it('los topes del main son los del simulador de árboles', () => {

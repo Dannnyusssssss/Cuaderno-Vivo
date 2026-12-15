@@ -157,9 +157,13 @@ function prepararPreguntas(
 ): PreguntaOrdenacionPreparada[] {
   const archivo = ARCHIVO_ARBOL[def.arbol];
   const esB = def.arbol === 'arbol-b';
+  const vistas = new Set<string>();
   return def.preguntas.map((p, k): PreguntaOrdenacionPreparada => {
     const en = `traza «${id}», pregunta ${String(k + 1)}`;
     if (p.pista.trim() === '') throw new Error(`${en}: no tiene pista.`);
+    const clave = JSON.stringify([p.despuesDeLinea, p.vez ?? 1, p.consulta]);
+    if (vistas.has(clave)) throw new Error(`${en}: repite una pregunta anterior.`);
+    vistas.add(clave);
     if (p.vez !== undefined && !(Number.isSafeInteger(p.vez) && p.vez >= 1)) {
       throw new Error(`${en}: «vez» debe ser un entero desde 1.`);
     }

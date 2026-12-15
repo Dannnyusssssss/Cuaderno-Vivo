@@ -214,7 +214,7 @@ export const ESTUDIO_ARBOL_B_CPP: DefinicionEstudioCodigo = {
         'Si `p` no es hoja, sus hijos de la derecha también se mudan a `der`, y `p` deja de apuntarlos.',
       mas: {
         memoria:
-          'Poner `NULL` donde estaban importa: el destructor de `NodoB` libera los hijos que apunta, y un hijo apuntado por dos nodos se liberaría dos veces.',
+          'Poner `NULL` donde estaban importa: el destructor de `NodoB` libera los hijos que apunta, y así ningún hijo queda apuntado por dos nodos. Aquí es defensivo (el destructor solo mira los hijos hasta `n`), pero en `fusionar` sí es necesario.',
       },
     },
     {
@@ -329,7 +329,7 @@ export const ESTUDIO_ARBOL_B_CPP: DefinicionEstudioCodigo = {
         'En un nodo interno, busca el sucesor: un paso al hijo derecho de `x` y, desde ahí, siempre al primer hijo hasta una hoja.',
       mas: {
         porque:
-          'No se puede quitar una clave de un nodo interno sin dejar dos hijos con un solo separador. El sucesor, la menor clave del subárbol derecho, separa igual de bien, y vive en una hoja, donde quitarla es fácil.',
+          'Si se quita una clave de un nodo interno, quedan dos hijos sin una clave entre ellos que los separe. El sucesor, la menor clave del subárbol derecho, separa igual de bien, y vive en una hoja, donde quitarla es fácil.',
       },
     },
     {
