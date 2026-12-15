@@ -315,6 +315,21 @@ flowchart LR
   grafos al azar contra referencias independientes (distancias por relajación repetida, ciclos
   por componentes y por eliminación de fuentes, bipartito por fuerza bruta) y rechazan las
   entradas fuera de los topes.
+- **Editor de grafos.** `src/lib/editor-grafo.ts` guarda el grafo que arma el lector (vértices en
+  orden alfabético, aristas en el orden y el sentido en que se agregaron, dirigido o no, con o
+  sin pesos) y lo cambia con operaciones puras: agregar o quitar un vértice (con sus aristas),
+  agregar o quitar una arista, cambiar entre dirigido y no dirigido, cargar un ejemplo y usar el
+  grafo con un origen. Cada operación devuelve un estado nuevo y congelado y un aviso de lo que
+  pasó, o un error que explica el porqué (repetida, lazo, vértice que no está, peso fuera de
+  rango, tope de 8 vértices o 20 aristas; al quitar las flechas, los pares A→B y B→A que se
+  volverían la misma arista). No hay texto libre: solo se escriben la etiqueta de un vértice y
+  el peso, que valida `src/lib/validation.ts` carácter por carácter, sin expresiones regulares
+  sobre la entrada; los extremos y el origen se comprueban contra la lista de vértices y el
+  interruptor debe ser un booleano. Antes de llegar a un motor, el grafo pasa además por la
+  comprobación de `grafo-comun.ts`. Nada se guarda. Los tests cubren cada regla, entradas
+  hostiles (prototipos contaminados, getters, iteradores, `Proxy`, Unicode invisible o de otros
+  alfabetos, textos enormes) y secuencias de operaciones al azar comparadas con un modelo de
+  referencia escrito aparte.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

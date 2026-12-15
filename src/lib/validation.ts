@@ -353,6 +353,147 @@ export function validarExpresion(entrada: unknown, modo: ModoExpresion): Resulta
 }
 
 // ---------------------------------------------------------------------------
+// Grafos (Hito 7): el editor «Tu grafo» no tiene caja de texto libre. Lo único
+// que se escribe es la etiqueta de un vértice (hasta 3 letras) y el peso de una
+// arista (un entero); los extremos salen de dos selectores y «Dirigido» de un
+// interruptor, y aun así se comprueban contra su lista blanca. Las reglas del
+// grafo entero (topes, lazos, repetidas) viven en src/lib/editor-grafo.ts.
+
+/** Letras de una etiqueta de vértice (la del motor: `^[A-Z]{1,3}$`). */
+export const MAX_LETRAS_ETIQUETA = 3;
+/** Tope de caracteres antes de recorrer (letras más algún espacio alrededor). */
+export const MAX_CARACTERES_ETIQUETA = 12;
+
+const esEspacioAscii = (c: number): boolean => c === 0x20 || c === 0x09;
+const esMayuscula = (c: number): boolean => c >= 0x41 && c <= 0x5a;
+const esMinuscula = (c: number): boolean => c >= 0x61 && c <= 0x7a;
+
+/**
+ * Valida la etiqueta escrita para un vértice y la devuelve en mayúsculas: de 1 a
+ * 3 letras de la A a la Z, con espacios o tabuladores ASCII alrededor si los
+ * hay. Las minúsculas ASCII pasan a mayúsculas a mano (no con toUpperCase, que
+ * convertiría «ß» en «SS» o «ı» en «I»); tildes, ñ, otros alfabetos y lo
+ * invisible se rechazan nombrándolos, sin regex sobre la entrada.
+ */
+export function validarEtiquetaVertice(entrada: unknown): Resultado<string> {
+  const ayuda = 'de 1 a 3 letras de la A a la Z';
+  if (typeof entrada !== 'string') return error(`Escribe una etiqueta ${ayuda}.`);
+  if (entrada.length > MAX_CARACTERES_ETIQUETA) {
+    return error(`La etiqueta es demasiado larga: ${ayuda}.`);
+  }
+  let inicio = 0;
+  let fin = entrada.length;
+  while (inicio < fin && esEspacioAscii(entrada.charCodeAt(inicio))) inicio += 1;
+  while (fin > inicio && esEspacioAscii(entrada.charCodeAt(fin - 1))) fin -= 1;
+  if (inicio === fin) return error(`Escribe una etiqueta ${ayuda}.`);
+
+  let etiqueta = '';
+  // La posición se cuenta en el campo, con los espacios del principio.
+  let posicion = inicio;
+  for (let i = inicio; i < fin; i += 1) {
+    posicion += 1;
+    const c = entrada.codePointAt(i) ?? 0;
+    if (c > 0xffff) i += 1;
+    const donde = `(posición ${String(posicion)})`;
+    if (esMayuscula(c)) {
+      etiqueta += String.fromCharCode(c);
+    } else if (esMinuscula(c)) {
+      etiqueta += String.fromCharCode(c - 0x20);
+    } else if (esEspacioAscii(c)) {
+      return error(`La etiqueta va sin espacios en medio: ${ayuda}.`);
+    } else if (c >= 0xc0 && c <= 0xff && c !== 0xd7 && c !== 0xf7) {
+      return error(`${nombrarCaracter(c)} ${donde} no se admite: usa letras sin tilde ni ñ.`);
+    } else {
+      return error(`${nombrarCaracter(c)} ${donde} no se admite: ${ayuda}.`);
+    }
+    if (etiqueta.length > MAX_LETRAS_ETIQUETA) {
+      return error(`La etiqueta tiene más de ${String(MAX_LETRAS_ETIQUETA)} letras: ${ayuda}.`);
+    }
+  }
+  return ok(etiqueta);
+}
+
+/** Tope de caracteres de un peso escrito (con espacios alrededor). */
+export const MAX_CARACTERES_PESO = 8;
+
+/**
+ * Valida el peso escrito de una arista: un entero de `min` a `max` (los topes
+ * del motor, 1 a 99), con espacios o tabuladores ASCII alrededor si los hay.
+ * Sin signos, decimales, exponentes ni otros dígitos que los ASCII; como
+ * mucho 3 cifras, ceros de delante incluidos («007» sí, «0007» no).
+ */
+export function validarPesoArista(entrada: unknown, min: number, max: number): Resultado<number> {
+  if (
+    !Number.isSafeInteger(min) ||
+    !Number.isSafeInteger(max) ||
+    min < 1 ||
+    min > max ||
+    max > 999
+  ) {
+    throw new Error('Opciones de validación inválidas');
+  }
+  const rango = `de ${String(min)} a ${String(max)}`;
+  if (typeof entrada !== 'string') return error(`Escribe el peso: un entero ${rango}.`);
+  if (entrada.length > MAX_CARACTERES_PESO) return error(`Escribe solo un peso ${rango}.`);
+  let valor = 0;
+  let cifras = 0;
+  let tras = false;
+  for (let i = 0; i < entrada.length; i += 1) {
+    const c = entrada.charCodeAt(i);
+    if (esEspacioAscii(c)) {
+      if (cifras > 0) tras = true;
+      continue;
+    }
+    if (tras && esDigito(c)) return error(`El peso va sin espacios en medio: un entero ${rango}.`);
+    if (!esDigito(c) || tras) {
+      // «-5»: el signo es lo primero escrito y le siguen cifras.
+      if (c === 0x2d && cifras === 0 && esDigito(entrada.charCodeAt(i + 1))) {
+        return error(
+          `El peso va ${rango}, sin negativos: con un peso negativo, Dijkstra puede dar distancias equivocadas.`,
+        );
+      }
+      return error(`El peso es un entero ${rango}, sin signos, decimales ni letras.`);
+    }
+    cifras += 1;
+    if (cifras > 3)
+      return error(`El peso tiene demasiadas cifras: va ${rango}, con 3 cifras como máximo.`);
+    valor = valor * 10 + (c - 0x30);
+  }
+  if (cifras === 0) return error(`Escribe el peso: un entero ${rango}.`);
+  if (valor < min || valor > max) {
+    return error(
+      valor === 0
+        ? `El peso va ${rango}: 0 no se admite (en este cuaderno cada arista cuesta al menos 1).`
+        : `${String(valor)} está fuera del rango: el peso va ${rango}.`,
+    );
+  }
+  return ok(valor);
+}
+
+/**
+ * Valida un vértice elegido en un selector («Desde», «Hacia», «Origen» o la «✕»
+ * de una ficha) contra la lista blanca de los vértices del grafo: solo un texto
+ * idéntico a uno de ellos; nada se convierte ni se recorta.
+ */
+export function validarVerticeElegido(
+  entrada: unknown,
+  vertices: readonly string[],
+  que: string,
+): Resultado<string> {
+  const mensaje = `Elige ${que} de la lista de vértices.`;
+  if (typeof entrada !== 'string') return error(mensaje);
+  const elegido = vertices.find((v) => v === entrada);
+  return elegido === undefined ? error(mensaje) : ok(elegido);
+}
+
+/** Valida el estado de un interruptor («Dirigido»): solo `true` o `false`. */
+export function validarInterruptor(entrada: unknown): Resultado<boolean> {
+  return typeof entrada === 'boolean'
+    ? ok(entrada)
+    : error('El interruptor está encendido o apagado.');
+}
+
+// ---------------------------------------------------------------------------
 // Texto de la práctica (huecos, código de memoria, trazas). No se interpreta:
 // solo se compara (src/lib/practica.ts), se muestra con textContent y no se
 // guarda. Aquí solo se ponen topes, sin regex.
