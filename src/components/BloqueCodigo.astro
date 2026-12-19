@@ -26,6 +26,7 @@ import {
 } from '../lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../lib/notacion-cpp.ts';
 import { NOMBRE_NOTACION, NOTACIONES, rutaDescarga } from '../lib/notacion.ts';
+import { tramoDeAlto } from '../lib/reserva-alto.ts';
 import { ruta } from '../lib/url.ts';
 
 interface Props {
@@ -64,6 +65,7 @@ const archivos = meta.archivos.map((archivo, i) => {
   const texto = leerArchivo(ejercicio, archivo);
   return {
     archivo,
+    lineas: texto.replace(/\n$/, '').split('\n').length,
     nucleo: esNucleo(archivo),
     cambia: aCorchetes(texto) !== texto,
     pestana: `${base}-pestana-${String(i)}`,
@@ -78,6 +80,7 @@ const titulo = `${base}-titulo`;
   class:list={['bloque-codigo', { 'bloque-codigo--pestanas': archivos.length > 1 }]}
   data-bloque-codigo
   data-esencial={esencial}
+  data-tramo-alto={String(tramoDeAlto(archivos[0]?.lineas ?? 1))}
   aria-labelledby={titulo}
 >
   <div class="bloque-codigo__cabecera">

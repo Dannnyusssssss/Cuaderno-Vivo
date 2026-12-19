@@ -19,6 +19,7 @@ import { leerArchivo, leerHuecosDe } from '../lib/ejercicios-cpp.ts';
 import { lineasConColor } from '../lib/huecos.ts';
 import { sangriaDe } from '../lib/lineas-cpp.ts';
 import { formasAceptadas, lineasEsperadas } from '../lib/practica-build.ts';
+import { tramoDeAlto } from '../lib/reserva-alto.ts';
 import { funcionesParaPracticar } from '../lib/tramos-codigo.ts';
 import { TOPES_PRACTICA } from '../lib/validation.ts';
 
@@ -73,7 +74,12 @@ function lineasDeNivel(nivel: 1 | 2) {
 const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }));
 ---
 
-<section class="huecos" data-huecos aria-labelledby={`${id}-titulo`}>
+<section
+  class="huecos"
+  data-huecos
+  data-tramo-alto={String(tramoDeAlto(lineasReales.length))}
+  aria-labelledby={`${id}-titulo`}
+>
   <h3 class="huecos__titulo" id={`${id}-titulo`}>
     Completa {archivo}
   </h3>

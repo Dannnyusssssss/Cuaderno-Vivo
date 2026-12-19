@@ -19,6 +19,7 @@ import { esSlugMateria } from '../config/site.ts';
 import { marcaEsencial, sinPropsDesconocidas } from '../lib/bloques.ts';
 import { prepararEstudioCodigo } from '../lib/estudio.ts';
 import { prepararEstudioUml } from '../lib/estudio-uml.ts';
+import { tramoDeAlto } from '../lib/reserva-alto.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
 import DiagramaClases from './DiagramaClases.astro';
 import '../styles/codigo.css';
@@ -51,6 +52,7 @@ const enBlanco = (tokens: readonly { texto: string }[]) =>
   data-estudio
   data-estudio-tipo={uml === undefined ? 'codigo' : 'uml'}
   data-esencial={esencial}
+  data-tramo-alto={filas.length > 0 ? String(tramoDeAlto(filas.length)) : undefined}
   aria-labelledby={`${base}-archivo`}
 >
   {uml === undefined ? (

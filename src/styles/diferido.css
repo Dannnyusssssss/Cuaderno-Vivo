@@ -1,0 +1,230 @@
+/*
+ * Bloques grandes antes del primer pintado: el navegador no los maqueta ni los
+ * pinta mientras están lejos de la pantalla (content-visibility). Una unidad
+ * larga tiene más de 20 000 elementos y maquetarla entera retrasaba el título.
+ *
+ * Dura poco a propósito: mientras un bloque se salta, Chrome lo deja fuera del
+ * árbol de accesibilidad. En cuanto la página se ve, la isla de modos los dibuja
+ * de uno en uno (src/lib/bloques-diferidos.ts) y les pone data-dibujado, que los
+ * saca de estas reglas. Sin JavaScript nadie lo haría, así que no se aplican; y
+ * solo en pantalla, para que al imprimir salga todo.
+ *
+ * Mientras no se dibuja, cada bloque ocupa --reserva: su alto típico, medido en
+ * Chrome a 375, 768 y 1280 px.
+ */
+@media screen and (scripting: enabled) {
+  :is(
+    .sim,
+    .orden,
+    .arbol,
+    .hanoi,
+    .pexp,
+    .victoria,
+    .estudio,
+    .bloque-codigo,
+    .huecos,
+    .traza,
+    .bug,
+    .parsons,
+    .propuesto,
+    .quiz
+  ):not([data-dibujado]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--reserva);
+  }
+
+  .sim {
+    --reserva: 132rem;
+  }
+
+  :is(.orden, .arbol) {
+    --reserva: 77rem;
+  }
+
+  .hanoi {
+    --reserva: 55rem;
+  }
+
+  .pexp {
+    --reserva: 82rem;
+  }
+
+  .victoria {
+    --reserva: 71rem;
+  }
+
+  .traza {
+    --reserva: 106rem;
+  }
+
+  .bug {
+    --reserva: 54rem;
+  }
+
+  .parsons {
+    --reserva: 101rem;
+  }
+
+  .propuesto {
+    --reserva: 59rem;
+  }
+
+  .quiz {
+    --reserva: 228rem;
+  }
+
+  /* Los que dependen de las líneas de su archivo (--lineas, más abajo). */
+  .bloque-codigo {
+    --reserva: calc(23rem + var(--lineas, 12) * 1.42rem);
+  }
+
+  .estudio {
+    --reserva: calc(6rem + var(--lineas, 12) * 1.85rem);
+  }
+
+  .huecos {
+    --reserva: calc(44rem + var(--lineas, 12) * 2.7rem);
+  }
+
+  @media (min-width: 48rem) {
+    .sim {
+      --reserva: 88rem;
+    }
+
+    :is(.orden, .arbol) {
+      --reserva: 55rem;
+    }
+
+    .hanoi {
+      --reserva: 45rem;
+    }
+
+    .pexp {
+      --reserva: 63rem;
+    }
+
+    .victoria {
+      --reserva: 63rem;
+    }
+
+    .traza {
+      --reserva: 65rem;
+    }
+
+    .bug {
+      --reserva: 45rem;
+    }
+
+    .parsons {
+      --reserva: 66rem;
+    }
+
+    .propuesto {
+      --reserva: 35rem;
+    }
+
+    .quiz {
+      --reserva: 202rem;
+    }
+
+    .bloque-codigo {
+      --reserva: calc(14.5rem + var(--lineas, 12) * 1.43rem);
+    }
+
+    .estudio {
+      --reserva: calc(8rem + var(--lineas, 12) * 1.43rem);
+    }
+
+    .huecos {
+      --reserva: calc(26rem + var(--lineas, 12) * 2rem);
+    }
+  }
+
+  /* En escritorio el código del Estudio se desplaza por dentro: tiene tope de alto. */
+  @media (min-width: 64rem) {
+    .estudio {
+      --reserva: min(calc(8rem + var(--lineas, 12) * 1.43rem), 50rem);
+    }
+  }
+}
+
+/* Tramos de 20 líneas (src/lib/reserva-alto.ts): cada uno cuenta las de su mitad. */
+[data-tramo-alto='1'] {
+  --lineas: 10;
+}
+
+[data-tramo-alto='2'] {
+  --lineas: 30;
+}
+
+[data-tramo-alto='3'] {
+  --lineas: 50;
+}
+
+[data-tramo-alto='4'] {
+  --lineas: 70;
+}
+
+[data-tramo-alto='5'] {
+  --lineas: 90;
+}
+
+[data-tramo-alto='6'] {
+  --lineas: 110;
+}
+
+[data-tramo-alto='7'] {
+  --lineas: 130;
+}
+
+[data-tramo-alto='8'] {
+  --lineas: 150;
+}
+
+[data-tramo-alto='9'] {
+  --lineas: 170;
+}
+
+[data-tramo-alto='10'] {
+  --lineas: 190;
+}
+
+[data-tramo-alto='11'] {
+  --lineas: 210;
+}
+
+[data-tramo-alto='12'] {
+  --lineas: 230;
+}
+
+[data-tramo-alto='13'] {
+  --lineas: 250;
+}
+
+[data-tramo-alto='14'] {
+  --lineas: 270;
+}
+
+[data-tramo-alto='15'] {
+  --lineas: 290;
+}
+
+[data-tramo-alto='16'] {
+  --lineas: 310;
+}
+
+[data-tramo-alto='17'] {
+  --lineas: 330;
+}
+
+[data-tramo-alto='18'] {
+  --lineas: 350;
+}
+
+[data-tramo-alto='19'] {
+  --lineas: 370;
+}
+
+[data-tramo-alto='20'] {
+  --lineas: 390;
+}

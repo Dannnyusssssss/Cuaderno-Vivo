@@ -25,6 +25,11 @@ import {
   seccionDelLector,
   type Modo,
 } from '../lib/modos.ts';
+import {
+  ESPERA_MAXIMA_MS,
+  SELECTOR_DIFERIDOS,
+  dibujarPorTurnos,
+} from '../lib/bloques-diferidos.ts';
 import { claveCompleta, escribir, leer } from '../lib/storage.ts';
 
 const raiz = document.documentElement;
@@ -88,6 +93,33 @@ function irAlAncla(): void {
   }
   const destino = document.getElementById(id);
   if (esVisible(destino)) destino?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+/** Quita la contención de un bloque: se maqueta y vuelve al árbol de accesibilidad. */
+const dibujar = (bloque: HTMLElement): void => {
+  bloque.dataset['dibujado'] = '';
+};
+
+/** El siguiente rato libre (Safari no tiene requestIdleCallback: un turno corto). */
+const ratoLibre = (continuar: () => void): void => {
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(continuar, { timeout: ESPERA_MAXIMA_MS });
+  } else {
+    setTimeout(continuar, 50);
+  }
+};
+
+const diferidos = [...document.querySelectorAll<HTMLElement>(SELECTOR_DIFERIDOS)];
+// Con un ancla se dibuja todo ya: el salto y las fuentes que espera dependen de
+// los altos reales. Sin ella, primero se pinta la cabecera (dos fotogramas).
+if (location.hash.length > 1) {
+  diferidos.forEach(dibujar);
+} else {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      dibujarPorTurnos(diferidos, dibujar, ratoLibre);
+    });
+  });
 }
 
 if (control !== null) {

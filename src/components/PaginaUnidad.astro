@@ -34,6 +34,8 @@ import type { SlugMateria } from '../config/site.ts';
 // Colores de los bloques ```cpp de la teoría (plugin codigo-cpp): sus clases c-*
 // viven en codigo.css. Explícito, sin depender de que la página use otro bloque de código.
 import '../styles/codigo.css';
+// Los bloques grandes no se maquetan hasta acercarse a la pantalla.
+import '../styles/diferido.css';
 
 interface Props {
   materia: {
