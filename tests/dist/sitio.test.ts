@@ -58,6 +58,40 @@ if (!existsSync(DIST)) {
 
 const paginas = listarArchivos(DIST).filter((a) => a.endsWith('.html'));
 
+/**
+ * ¿El enlace lleva fuera del sitio? Se resuelve como el navegador (quita espacios,
+ * completa «//host» y rutas relativas) desde la página donde está.
+ */
+function esEnlaceDeFuera(href: string, pagina: string): boolean {
+  const desde = new URL(`${SITE.base}${pagina.replaceAll('\\', '/')}`, SITE.origin);
+  let destino: URL;
+  try {
+    destino = new URL(href, desde);
+  } catch {
+    return true;
+  }
+  return destino.origin !== SITE.origin || !destino.pathname.startsWith(SITE.base);
+}
+
+describe('esEnlaceDeFuera', () => {
+  it.each([
+    ['https://es.wikipedia.org/wiki/Pila', true],
+    ['//example.com/x', true],
+    [' http://example.com/y', true],
+    ['HTTP://example.com', true],
+    ['mailto:a@example.com', true],
+    [`${SITE.origin}/otro-proyecto/`, true],
+    ['/otro-proyecto/', true],
+    ['../../../otro-proyecto/', true],
+    ['/Cuaderno-Vivo/creditos/', false],
+    [`${SITE.origin}/Cuaderno-Vivo/`, false],
+    ['#contenido', false],
+    ['../creditos/', false],
+  ])('%s → %s', (href, esperado) => {
+    expect(esEnlaceDeFuera(href, 'privacidad/index.html')).toBe(esperado);
+  });
+});
+
 const DIRECTIVAS_OBLIGATORIAS = [
   "default-src 'self'",
   "img-src 'self' data:",
@@ -317,9 +351,10 @@ describe.each(paginas)('%s', (pagina) => {
   it('los enlaces externos son https y llevan noopener noreferrer', () => {
     for (const e of todas.filter((x) => x.nombre === 'a')) {
       const href = e.atributos.get('href') ?? '';
-      if (/^[a-z]+:/i.test(href)) {
-        expect(href, 'enlace externo').toMatch(/^https:\/\//);
-        expect(e.atributos.get('rel')).toBe('noopener noreferrer');
+      if (esEnlaceDeFuera(href, pagina)) {
+        // Escrito entero y sin espacios: «//host» o « http:» los completa el navegador.
+        expect(href, 'enlace externo').toMatch(/^https:\/\/\S+$/);
+        expect(e.atributos.get('rel'), href).toBe('noopener noreferrer');
       }
     }
   });

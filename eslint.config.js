@@ -70,24 +70,80 @@ const selectoresRedAmplia = [
   { selector: `TemplateElement[value.cooked=/^(${propiedadesProhibidas})$/]`, message: mensajeDom },
 ];
 
+const globalesProhibidos = [
+  { name: 'DOMParser', message: mensajeDom },
+  { name: 'eval', message: mensajeEval },
+];
+const propiedadesProhibidasObjeto = [
+  { object: 'document', property: 'write', message: mensajeDom },
+  { object: 'document', property: 'writeln', message: mensajeDom },
+  { property: 'DOMParser', message: mensajeDom },
+  // window.eval, self.eval: no-eval solo los ve si conoce los globales del navegador.
+  { property: 'eval', message: mensajeEval },
+];
+
+// Solo en el código del sitio (src/). Lo guardado pasa por src/lib/storage.ts
+// (prefijo, validación al leer y botón de borrado). El sitio no envía nada ni
+// abre conexiones (WebRTC tampoco lo frena la CSP), ni saca al lector a otra
+// dirección por programa: los enlaces son <a> que el lector pulsa.
+const mensajeAlmacen =
+  'Prohibido: todo lo que se guarda pasa por src/lib/storage.ts (prefijo, validación y borrado).';
+const mensajeRed =
+  'Prohibido: el sitio no envía datos, no abre conexiones ni navega por programa a otra dirección.';
+const almacenes = ['localStorage', 'sessionStorage', 'indexedDB'];
+const conexiones = [
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'EventSource',
+  'RTCPeerConnection',
+  'webkitRTCPeerConnection',
+];
+const nombresSalida = [...almacenes, ...conexiones, 'sendBeacon'].join('|');
+
+const globalesSitio = [
+  ...conexiones.map((name) => ({ name, message: mensajeRed })),
+  { name: 'Image', message: mensajeRed },
+  { name: 'open', message: mensajeRed },
+];
+const propiedadesSitio = [
+  ...conexiones.map((property) => ({ property, message: mensajeRed })),
+  { property: 'sendBeacon', message: mensajeRed },
+  { object: 'location', property: 'assign', message: mensajeRed },
+  { object: 'location', property: 'replace', message: mensajeRed },
+  ...['window', 'self', 'globalThis', 'document'].map((object) => ({
+    object,
+    property: 'open',
+    message: mensajeRed,
+  })),
+];
+const globalesAlmacen = almacenes.map((name) => ({ name, message: mensajeAlmacen }));
+const propiedadesAlmacen = almacenes.map((property) => ({ property, message: mensajeAlmacen }));
+
+/** @type {{ selector: string, message: string }[]} */
+const selectoresSalida = [
+  // location.href = …, location = …, window.location = …
+  {
+    selector: "AssignmentExpression > MemberExpression.left[property.name='href']",
+    message: mensajeRed,
+  },
+  { selector: "AssignmentExpression[left.name='location']", message: mensajeRed },
+  {
+    selector: "AssignmentExpression > MemberExpression.left[property.name='location']",
+    message: mensajeRed,
+  },
+  // window['fetch'], Reflect.get(window, 'localStorage'), `sendBeacon`.
+  { selector: `Literal[value=/^(${nombresSalida})$/]`, message: mensajeRed },
+  { selector: `TemplateElement[value.cooked=/^(${nombresSalida})$/]`, message: mensajeRed },
+];
+
 /** @type {import('eslint').Linter.RulesRecord} */
 const reglasSeguridad = {
   'no-eval': 'error',
   'no-new-func': 'error',
   'no-script-url': 'error',
-  'no-restricted-globals': [
-    'error',
-    { name: 'DOMParser', message: mensajeDom },
-    { name: 'eval', message: mensajeEval },
-  ],
-  'no-restricted-properties': [
-    'error',
-    { object: 'document', property: 'write', message: mensajeDom },
-    { object: 'document', property: 'writeln', message: mensajeDom },
-    { property: 'DOMParser', message: mensajeDom },
-    // window.eval, self.eval: no-eval solo los ve si conoce los globales del navegador.
-    { property: 'eval', message: mensajeEval },
-  ],
+  'no-restricted-globals': ['error', ...globalesProhibidos],
+  'no-restricted-properties': ['error', ...propiedadesProhibidasObjeto],
   'no-restricted-syntax': ['error', ...selectoresProhibidos],
   'no-restricted-imports': [
     'error',
@@ -105,6 +161,9 @@ const reglasSeguridad = {
 
 export default defineConfig(
   globalIgnores(['dist/', '.astro/', 'coverage/', 'node_modules/']),
+  // Ningún comentario apaga una regla (eslint-disable, /* global */, /* eslint */):
+  // si una regla estorba, se cambia aquí, a la vista de quien revise el cambio.
+  { linterOptions: { noInlineConfig: true } },
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
   {
@@ -149,7 +208,32 @@ export default defineConfig(
   {
     files: ['src/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...selectoresProhibidos, ...selectoresRedAmplia],
+      'no-restricted-globals': [
+        'error',
+        ...globalesProhibidos,
+        ...globalesSitio,
+        ...globalesAlmacen,
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...propiedadesProhibidasObjeto,
+        ...propiedadesSitio,
+        ...propiedadesAlmacen,
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...selectoresProhibidos,
+        ...selectoresRedAmplia,
+        ...selectoresSalida,
+      ],
+    },
+  },
+  {
+    // El único archivo que toca localStorage.
+    files: ['src/lib/storage.ts'],
+    rules: {
+      'no-restricted-globals': ['error', ...globalesProhibidos, ...globalesSitio],
+      'no-restricted-properties': ['error', ...propiedadesProhibidasObjeto, ...propiedadesSitio],
     },
   },
 );

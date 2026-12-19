@@ -175,3 +175,69 @@ describe('ESLint prohíbe lo inseguro en las plantillas Astro', () => {
     expect(await reglasQueFallan(codigo, ASTRO)).toContain('astro/no-set-html-directive');
   });
 });
+
+describe('ningún comentario apaga una regla', () => {
+  it('eslint-disable no quita el error de innerHTML (ni en un .ts ni en un .astro)', async () => {
+    const codigo =
+      '// eslint-disable-next-line no-restricted-syntax\n' +
+      'document.body.innerHTML = decodeURIComponent(location.hash.slice(1));';
+    expect(await reglasQueFallan(codigo)).toContain('no-restricted-syntax');
+    expect(await reglasQueFallan(enScript(codigo), ASTRO)).toContain('no-restricted-syntax');
+    const bloque = `/* eslint-disable */\ndocument.body.innerHTML = 'x';`;
+    expect(await reglasQueFallan(bloque)).toContain('no-restricted-syntax');
+  });
+
+  it('/* eslint */ en el archivo no apaga una regla', async () => {
+    const codigo = "/* eslint no-eval: 'off' */\neval('1');";
+    expect(await reglasQueFallan(codigo)).toContain('no-eval');
+  });
+});
+
+describe('ESLint: lo guardado pasa por storage.ts y el sitio no envía nada', () => {
+  const casos: [string, string, string][] = [
+    ['localStorage', "localStorage.setItem('borrador', 'x');", 'no-restricted-globals'],
+    ['window.localStorage', "window.localStorage.setItem('b', 'x');", 'no-restricted-properties'],
+    ['globalThis.localStorage', 'globalThis.localStorage.clear();', 'no-restricted-properties'],
+    ['sessionStorage', "sessionStorage.setItem('b', 'x');", 'no-restricted-globals'],
+    ['indexedDB', "indexedDB.open('b');", 'no-restricted-globals'],
+    ['localStorage por texto', "Reflect.get(window, 'localStorage');", 'no-restricted-syntax'],
+    ['fetch', "void fetch('/x');", 'no-restricted-globals'],
+    ['window.fetch', "void window.fetch('/x');", 'no-restricted-properties'],
+    ['fetch por texto', "Reflect.get(window, 'fetch');", 'no-restricted-syntax'],
+    ['XMLHttpRequest', 'new XMLHttpRequest();', 'no-restricted-globals'],
+    ['WebSocket', "new WebSocket('wss://x.test');", 'no-restricted-globals'],
+    ['EventSource', "new EventSource('/x');", 'no-restricted-globals'],
+    ['sendBeacon', "navigator.sendBeacon('/x');", 'no-restricted-properties'],
+    ['RTCPeerConnection', 'new RTCPeerConnection();', 'no-restricted-globals'],
+    ['window.RTCPeerConnection', 'new window.RTCPeerConnection();', 'no-restricted-properties'],
+    ['new Image', "new Image().src = 'https://x.test/';", 'no-restricted-globals'],
+    ['open', "open('https://x.test/');", 'no-restricted-globals'],
+    ['window.open', "window.open('https://x.test/');", 'no-restricted-properties'],
+    ['location.assign', "location.assign('https://x.test/');", 'no-restricted-properties'],
+    ['location.replace', "location.replace('https://x.test/');", 'no-restricted-properties'],
+    ['location.href =', "location.href = 'https://x.test/';", 'no-restricted-syntax'],
+    ['window.location =', "window.location = 'https://x.test/';", 'no-restricted-syntax'],
+  ];
+
+  it.each(casos)('rechaza %s en el código del sitio', async (_nombre, codigo, regla) => {
+    expect(await reglasQueFallan(codigo)).toContain(regla);
+  });
+
+  it('storage.ts sí puede usar localStorage, pero tampoco enviar', async () => {
+    const archivo = 'src/lib/storage.ts';
+    expect(await reglasQueFallan('globalThis.localStorage.getItem("a");', archivo)).toEqual([]);
+    expect(await reglasQueFallan("void fetch('/x');", archivo)).toContain('no-restricted-globals');
+  });
+
+  it('leer la dirección o comparar el almacén no es enviar', async () => {
+    const codigo = [
+      'const ancla = location.hash.slice(1);',
+      "const igual = location.href === '/x';",
+      "const d = document.createElement('details');",
+      'd.open = true;',
+      'void ancla;',
+      'void igual;',
+    ].join('\n');
+    expect(await reglasQueFallan(codigo)).toEqual([]);
+  });
+});

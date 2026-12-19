@@ -97,6 +97,23 @@ const TEXTO_CRUDO: Readonly<Record<string, RegExp>> = {
   title: /<\/title[\t\n\f\r />]/gi,
 };
 
+/**
+ * Dónde sigue el HTML tras el comentario que empieza en `inicio`, como lo cierra
+ * el navegador: `<!-->` y `<!--->` ya terminan; si no, el primero de `-->` o
+ * `--!>`. Cerrarlo más tarde que el navegador escondería etiquetas reales.
+ */
+function finDeComentario(html: string, inicio: number): number {
+  if (html.startsWith('<!-->', inicio)) return inicio + 5;
+  if (html.startsWith('<!--->', inicio)) return inicio + 6;
+  const normal = html.indexOf('-->', inicio + 4);
+  const conExclamacion = html.indexOf('--!>', inicio + 4);
+  if (normal === -1 && conExclamacion === -1) return html.length;
+  if (conExclamacion !== -1 && (normal === -1 || conExclamacion < normal)) {
+    return conExclamacion + 4;
+  }
+  return normal + 3;
+}
+
 /** Analiza un HTML en etiquetas de apertura y contenido de <script> y <style>. */
 export function analizarHtml(html: string): DocumentoHtml {
   const etiquetas: Etiqueta[] = [];
@@ -111,8 +128,7 @@ export function analizarHtml(html: string): DocumentoHtml {
       break;
     }
     if (html.startsWith('<!--', inicio)) {
-      const fin = html.indexOf('-->', inicio + 4);
-      i = fin === -1 ? n : fin + 3;
+      i = finDeComentario(html, inicio);
       continue;
     }
     if (!esLetraAscii(html[inicio + 1])) {
@@ -235,8 +251,7 @@ export function hijosDirectos(html: string, padre: Etiqueta): Etiqueta[] {
     const inicio = html.indexOf('<', i);
     if (inicio === -1) break;
     if (html.startsWith('<!--', inicio)) {
-      const fin = html.indexOf('-->', inicio + 4);
-      i = fin === -1 ? n : fin + 3;
+      i = finDeComentario(html, inicio);
       continue;
     }
     const cierre = html[inicio + 1] === '/';
@@ -391,6 +406,11 @@ function cargasDeEtiqueta(etq: Etiqueta): string[] {
   if (estilo !== undefined) {
     motivos.push(...cargasExternasCss(estilo));
   }
+  // <iframe srcdoc>: el valor (ya sin entidades) es otro documento HTML.
+  const documento = valor('srcdoc');
+  if (documento !== undefined) {
+    motivos.push(...cargasExternasHtml(documento).map((m) => `<${etq.nombre} srcdoc> ${m}`));
+  }
   return motivos;
 }
 
@@ -522,6 +542,9 @@ const EXTENSIONES_TEXTO = new Set([
   'xml',
   'md',
   'webmanifest',
+  // Código descargable de los ejercicios.
+  'cpp',
+  'h',
 ]);
 
 export function esArchivoDeTexto(archivo: string): boolean {

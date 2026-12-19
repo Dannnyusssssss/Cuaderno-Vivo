@@ -6,7 +6,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { listarArchivos } from './lib/dist.ts';
-import { buscarSecretos, esArchivoProhibido } from './lib/secretos.ts';
+import {
+  buscarSecretos,
+  decodificarTexto,
+  esArchivoProhibido,
+  esBinarioConocido,
+} from './lib/secretos.ts';
 
 const RAIZ = process.cwd();
 const TAMANO_MAXIMO = 5 * 1024 * 1024;
@@ -23,10 +28,6 @@ function archivosDelRepo(): string[] {
     },
   );
   return salida.split('\0').filter((ruta) => ruta !== '' && existsSync(join(RAIZ, ruta)));
-}
-
-function esBinario(contenido: Buffer): boolean {
-  return contenido.subarray(0, 8000).includes(0);
 }
 
 const archivos = archivosDelRepo();
@@ -47,11 +48,17 @@ for (const ruta of archivos) {
     problemas++;
     continue;
   }
-  const contenido = readFileSync(absoluta);
-  if (esBinario(contenido)) {
+  if (esBinarioConocido(ruta)) {
     continue;
   }
-  for (const { linea, tipo } of buscarSecretos(contenido.toString('utf8'))) {
+  const texto = decodificarTexto(readFileSync(absoluta));
+  if (texto === null) {
+    // Falla cerrado: un binario que no es imagen ni fuente no se publica sin mirarlo.
+    console.error(`${ruta}: archivo binario que no se puede revisar; revísalo a mano o quítalo`);
+    problemas++;
+    continue;
+  }
+  for (const { linea, tipo } of buscarSecretos(texto)) {
     console.error(`${ruta}:${String(linea)}: posible ${tipo}`);
     problemas++;
   }

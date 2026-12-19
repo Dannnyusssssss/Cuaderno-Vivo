@@ -688,7 +688,11 @@ integridad de lo que se publica:
   script y que ninguna página carga nada externo.
 - **Sin construir HTML con texto en el navegador.** ESLint prohíbe las API que interpretan texto
   como HTML o como código. El HTML con datos se genera en el build, con escapado
-  (`src/lib/escape.ts`).
+  (`src/lib/escape.ts`). Ningún comentario puede apagar una regla (`noInlineConfig`).
+- **Sin envíos.** En el código del sitio, ESLint prohíbe `fetch`, `XMLHttpRequest`, `WebSocket`,
+  `EventSource`, `sendBeacon`, WebRTC (que la política de contenido no frena), `new Image`,
+  `window.open` y navegar por programa a otra dirección; un test de `dist/` busca esas mismas
+  formas en los scripts publicados.
 - **Un único borde de validación** (`src/lib/validation.ts`) para toda entrada externa, con listas
   blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria y en
   la práctica (topes de caracteres y líneas).
@@ -698,9 +702,14 @@ integridad de lo que se publica:
   (`src/lib/notacion.ts`), las cajas de las tarjetas (`src/lib/tarjetas.ts`), las unidades
   estudiadas (`src/lib/estudiadas.ts`) de cada materia y el último intento de cada simulacro
   (`src/lib/simulacro.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no
-  se muestra si la página está dentro de un marco.
-- **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
-  `check:publish` impide publicar datos pendientes de completar o cargas externas.
+  se muestra si la página está dentro de un marco. ESLint prohíbe `localStorage`,
+  `sessionStorage` e `indexedDB` fuera de `storage.ts`, y un test de `dist/` exige que solo su
+  módulo nombre `localStorage`.
+- **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`
+  (también en archivos UTF-16; un binario que no sea imagen ni fuente detiene la comprobación), y
+  `check:publish` impide publicar datos pendientes de completar (también en el código
+  descargable) o cargas externas. Un test de `dist/` rechaza SVG con scripts o manejadores, y
+  otro fija las órdenes de `package.json` que hacen estas comprobaciones.
 - **CI de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias
   instaladas desde el lockfile y sin scripts de instalación.
 

@@ -10,7 +10,7 @@ import {
   resumenEstudiadas,
 } from '../lib/estudiadas.ts';
 import { EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
-import { claveCompleta, obtenerAlmacen } from '../lib/storage.ts';
+import { claveCompleta, esDeLocalStorage, obtenerAlmacen } from '../lib/storage.ts';
 
 function pieza(raiz: ParentNode, selector: string): HTMLElement {
   const el = raiz.querySelector<HTMLElement>(selector);
@@ -26,7 +26,7 @@ function mantenerAlDia(materia: string, pintar: () => void): void {
   const clave = claveCompleta(claveProgreso(materia));
   document.addEventListener(EVENTO_DATOS_BORRADOS, pintar);
   window.addEventListener('storage', (evento) => {
-    if (evento.storageArea !== window.localStorage) return;
+    if (!esDeLocalStorage(evento.storageArea)) return;
     if (evento.key === null || evento.key === clave) pintar();
   });
   window.addEventListener('pageshow', (evento) => {

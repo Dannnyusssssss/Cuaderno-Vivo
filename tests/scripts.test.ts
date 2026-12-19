@@ -8,7 +8,12 @@ import {
   etiquetas,
   hijosDirectos,
 } from '../scripts/lib/dist.ts';
-import { buscarSecretos, esArchivoProhibido } from '../scripts/lib/secretos.ts';
+import {
+  buscarSecretos,
+  decodificarTexto,
+  esArchivoProhibido,
+  esBinarioConocido,
+} from '../scripts/lib/secretos.ts';
 
 // Los secretos de prueba se arman en tiempo de ejecución para que este archivo
 // no contenga ninguno literal (check-secrets también lo revisa).
@@ -33,6 +38,13 @@ const FALSOS: [string, string][] = [
   ['asignación de secreto', `GITHUB_TOKEN='${repetir('p', 16)}'`],
   ['clave de API de Google', `AIza${repetir('c', 34)}-`],
   ['clave de API con prefijo sk-', `sk-${repetir('e', 39)}-`],
+  // Sin comillas, como en un archivo de entorno, YAML o INI.
+  ['asignación de secreto', `password: hunter2${repetir('h', 8)}`],
+  ['asignación de secreto', `SECRET_KEY=${repetir('a1', 10)}`],
+  ['asignación de secreto', `DB_PASSWORD = ${repetir('z9', 8)}  `],
+  ['asignación de secreto', `api_key: ${repetir('Qw3', 6)}\r`],
+  ['secreto de cliente OAuth de Google', `GOCSPX-${repetir('q', 28)}`],
+  ['token de GitLab', `glpat-${repetir('r', 20)}`],
 ];
 
 describe('buscarSecretos', () => {
@@ -47,6 +59,11 @@ describe('buscarSecretos', () => {
     '"integrity": "sha512-abc"',
     'https://dannnyusssssss.github.io/Cuaderno-Vivo/',
     'token = obtenerToken()',
+    'readonly token: TokenDeAccesoLargo;',
+    'password: leerClaveDelEntorno(clave1)',
+    'GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}',
+    'token === tokenAnterior2024',
+    'const secreto = 12345678901234;',
   ])('no da falsos positivos con «%s»', (texto) => {
     expect(buscarSecretos(texto)).toEqual([]);
   });
@@ -78,12 +95,48 @@ describe('esArchivoProhibido', () => {
   ])('prohíbe %s', (ruta) => {
     expect(esArchivoProhibido(ruta)).toBe(true);
   });
-  it.each(['.env.example', 'src/lib/storage.ts', 'keyboard.ts', 'package.json'])(
+  it.each(['id_ecdsa', '.ssh/id_dsa', 'id_ed25519_sk', 'ID_RSA'])(
+    'prohíbe la clave SSH %s',
+    (ruta) => {
+      expect(esArchivoProhibido(ruta)).toBe(true);
+    },
+  );
+  it.each(['.env.example', 'src/lib/storage.ts', 'keyboard.ts', 'package.json', 'id_rsa.pub'])(
     'permite %s',
     (ruta) => {
       expect(esArchivoProhibido(ruta)).toBe(false);
     },
   );
+});
+
+describe('lectura de archivos para buscar secretos', () => {
+  const token = `ghp_${repetir('a1', 18)}`;
+  const tipo = 'token de GitHub';
+
+  it.each([
+    ['UTF-16 LE con BOM', Buffer.from(`\uFEFFx = 1\n${token}\n`, 'utf16le')],
+    ['UTF-16 LE sin BOM', Buffer.from(`x = 1\n${token}\n`, 'utf16le')],
+    ['UTF-16 BE con BOM', Buffer.from(`\uFEFFx = 1\n${token}\n`, 'utf16le').swap16()],
+    ['UTF-8', Buffer.from(`x = 1\n${token}\n`, 'utf8')],
+  ])('lee %s y encuentra el secreto', (_nombre, bytes) => {
+    const texto = decodificarTexto(bytes);
+    expect(texto).not.toBeNull();
+    expect(buscarSecretos(texto ?? '')).toContainEqual({ linea: 2, tipo });
+  });
+
+  it('un binario de verdad no se toma por texto', () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49]);
+    expect(decodificarTexto(png)).toBeNull();
+  });
+
+  it('solo imágenes y fuentes se saltan sin leer', () => {
+    for (const ruta of ['a.jpg', 'b.JPEG', 'c.woff2', 'd.avif', 'e.png']) {
+      expect(esBinarioConocido(ruta)).toBe(true);
+    }
+    for (const ruta of ['a.bin', 'b.pdf', 'c.zip', 'claves', 'd.txt']) {
+      expect(esBinarioConocido(ruta)).toBe(false);
+    }
+  });
 });
 
 describe('análisis de dist/', () => {
@@ -103,6 +156,15 @@ describe('análisis de dist/', () => {
     const [c] = etiquetas('<IMG SRC="&#47;&#47;x.com/c.png">');
     expect(c?.nombre).toBe('img');
     expect(c?.atributos.get('src')).toBe('//x.com/c.png');
+  });
+
+  it('cierra los comentarios donde los cierra el navegador', () => {
+    const nombres = (html: string) => etiquetas(html).map((e) => e.nombre);
+    expect(nombres('<!----><p>')).toEqual(['p']);
+    expect(nombres('<!-- <img> --!><p>')).toEqual(['p']);
+    expect(nombres('<!--><p>-->')).toEqual(['p']);
+    expect(nombres('<!-- a -- b --><p>')).toEqual(['p']);
+    expect(nombres('<!-- sin cerrar <img>')).toEqual([]);
   });
 
   it('no mira etiquetas dentro de comentarios ni de <script> o <style>', () => {
@@ -161,6 +223,11 @@ describe('análisis de dist/', () => {
     '<style>a::before{content:"<"}body{background:url(https://x.com/a.png)}</style>',
     '<script type="module">import("https://x.com/m.js")</script>',
     '<img src="&#104;ttps://x.com/a.png">',
+    // Comentarios que el navegador cierra antes de lo que parece.
+    '<!--><img src="https://x.com/a.png">-->',
+    '<!---><img src="https://x.com/a.png">-->',
+    '<!-- a --!><img src="https://x.com/a.png">-->',
+    '<iframe srcdoc="<img src=&quot;https://x.com/a.png&quot;>"></iframe>',
   ])('detecta la carga externa en %s', (html) => {
     expect(cargasExternasHtml(html).length).toBeGreaterThan(0);
   });

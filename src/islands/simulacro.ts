@@ -18,7 +18,7 @@ import {
   segundosQueFaltan,
   type Intento,
 } from '../lib/simulacro.ts';
-import { claveCompleta } from '../lib/storage.ts';
+import { claveCompleta, esDeLocalStorage } from '../lib/storage.ts';
 
 function exigir<E extends HTMLElement>(el: E | null, que: string): E {
   if (el === null) throw new Error(`Simulacro: falta ${que}.`);
@@ -410,7 +410,7 @@ export function montarSimulacro(raiz: HTMLElement): void {
   // Lo guardado puede cambiar fuera de aquí: el borrado del pie, otra pestaña o volver atrás.
   document.addEventListener(EVENTO_DATOS_BORRADOS, pintarUltimo);
   window.addEventListener('storage', (evento) => {
-    if (evento.storageArea !== window.localStorage) return;
+    if (!esDeLocalStorage(evento.storageArea)) return;
     if (evento.key === null || evento.key === claveCompleta(clave)) pintarUltimo();
   });
   window.addEventListener('pageshow', (evento) => {

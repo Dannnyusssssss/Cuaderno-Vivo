@@ -90,6 +90,19 @@ export function obtenerAlmacen(global?: { readonly localStorage?: Almacen }): Al
   return resultado;
 }
 
+/**
+ * ¿El aviso `storage` de otra pestaña es de localStorage? (sessionStorage también
+ * lo dispara). Las islas lo preguntan aquí para no tocar localStorage fuera de
+ * este archivo.
+ */
+export function esDeLocalStorage(area: unknown): boolean {
+  try {
+    return area !== null && area === globalThis.localStorage;
+  } catch {
+    return false;
+  }
+}
+
 type Lectura =
   | { readonly estado: 'ausente' }
   | { readonly estado: 'danado' }

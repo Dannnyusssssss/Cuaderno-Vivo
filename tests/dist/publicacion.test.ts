@@ -24,9 +24,25 @@ const paginas = archivos.filter((a) => a.endsWith('.html'));
 const indexables = paginas.filter((p) => p !== '404.html');
 const LEGALES = ['privacidad/index.html', 'terminos/index.html', 'creditos/index.html'] as const;
 
-/** Formas de guardar o enviar datos que la página de Privacidad descarta. */
-const ENVIOS_Y_ALMACENES =
-  /document\.cookie|cookieStore|sessionStorage|indexedDB|sendBeacon|XMLHttpRequest|WebSocket|EventSource|\bfetch\s*(?:\?\.)?\s*\(|\.fetch\b/;
+/**
+ * Formas de guardar o enviar datos que la página de Privacidad descarta: también
+ * WebRTC (la CSP no lo frena) y salir a otra dirección por programa, que lleva
+ * datos en la URL. Se puede esquivar con texto armado a trozos: es la segunda
+ * barrera; la primera son las reglas de ESLint del código del sitio.
+ */
+const ENVIOS_Y_ALMACENES = new RegExp(
+  [
+    String.raw`document\.cookie|cookieStore|sessionStorage|indexedDB|sendBeacon`,
+    String.raw`XMLHttpRequest|WebSocket|EventSource|\bfetch\s*(?:\?\.)?\s*\(|\.fetch\b`,
+    String.raw`RTCPeerConnection|RTCDataChannel|RTCIceCandidate`,
+    String.raw`location\.(?:assign|replace)\b|location\.href\s*=(?!=)|\blocation\s*=(?!=)`,
+    String.raw`\bopen\s*(?:\?\.)?\s*\(|new\s+Image\b|Reflect\.get\s*\(\s*(?:window|self|globalThis)\b`,
+  ].join('|'),
+);
+
+/** Lo que hace que un SVG ejecute algo o cargue otro documento. */
+const ACTIVO_EN_SVG =
+  /<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b|<iframe\b|<embed\b|<object\b|<(?:set|animate)\b[^>]*attributeName\s*=\s*["']?(?:xlink:)?href/i;
 
 /** Contenido de los <meta> con ese name o property (todos, para ver repetidos). */
 function metas(todas: readonly Etiqueta[], nombre: string): (string | undefined)[] {
@@ -123,6 +139,44 @@ describe('páginas legales', () => {
     for (const a of scripts) expect(leerTexto(DIST, a), a).not.toMatch(ENVIOS_Y_ALMACENES);
   });
 
+  // Un SVG que se abre suelto no lleva la CSP de las páginas: su script correría en
+  // el origen (el de los otros sitios de la cuenta) y leería lo guardado.
+  it('ningún SVG publicado lleva scripts, manejadores ni contenido incrustado', () => {
+    const svgs = archivos.filter((a) => a.endsWith('.svg'));
+    expect(svgs.length).toBeGreaterThan(0);
+    for (const a of svgs) expect(leerTexto(DIST, a), a).not.toMatch(ACTIVO_EN_SVG);
+  });
+
+  it('esa búsqueda reconoce cada forma de ejecutar algo en un SVG', () => {
+    for (const codigo of [
+      '<script>alert(1)</script>',
+      '<SCRIPT href="x.js"/>',
+      '<rect onload="x()"/>',
+      '<rect\nonclick = "x()"/>',
+      '<a href="javascript:x()">',
+      '<a xlink:href=" JavaScript:x()">',
+      '<foreignObject><p>x</p></foreignObject>',
+      '<iframe src="x"/>',
+      '<set attributeName="href" to="x"/>',
+      '<animate attributeName="href" values="x"/>',
+    ]) {
+      expect(codigo).toMatch(ACTIVO_EN_SVG);
+    }
+    expect('<svg viewBox="0 0 9 9"><path d="M0 0h9"/><title>icono</title></svg>').not.toMatch(
+      ACTIVO_EN_SVG,
+    );
+  });
+
+  // Lo guardado pasa por src/lib/storage.ts (prefijo, validación y borrado): un
+  // localStorage en otro módulo guardaría algo que el botón del pie no borra.
+  it('solo el módulo de storage.ts toca localStorage', () => {
+    const conAlmacen = archivos.filter(
+      (a) => /\.(js|html)$/.test(a) && leerTexto(DIST, a).includes('localStorage'),
+    );
+    expect(conAlmacen).toHaveLength(1);
+    expect(conAlmacen[0]).toMatch(/^_astro[\\/]storage\.[\w-]+\.js$/);
+  });
+
   it('esa búsqueda reconoce cada forma de guardar o enviar', () => {
     for (const codigo of [
       'document.cookie="a=1"',
@@ -136,10 +190,31 @@ describe('páginas legales', () => {
       'await fetch (u,{method:"POST"})',
       'globalThis.fetch?.(u)',
       'const f=window.fetch;f(u)',
+      'new RTCPeerConnection({iceServers:[]})',
+      'new webkitRTCPeerConnection(c)',
+      'p.createDataChannel("x");new RTCDataChannel',
+      'location.assign("https://x.test/?"+d)',
+      'location.replace(u)',
+      'location.href=u',
+      'window.location = u',
+      'window.open(u)',
+      'open(u,"_blank")',
+      'new Image().src=u',
+      'new Image',
+      'Reflect.get(window,["fe","tch"].join(""))',
     ]) {
       expect(codigo).toMatch(ENVIOS_Y_ALMACENES);
     }
-    for (const codigo of ['fetchpriority="high"', 'prefetch(u)', 'const fetched=1']) {
+    for (const codigo of [
+      'fetchpriority="high"',
+      'prefetch(u)',
+      'const fetched=1',
+      'location.hash.slice(1)',
+      'location.href===u',
+      'details.open=true',
+      'reopen()',
+      'new ImageData(1,1)',
+    ]) {
       expect(codigo).not.toMatch(ENVIOS_Y_ALMACENES);
     }
   });

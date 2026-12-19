@@ -6,7 +6,7 @@
 // Si falta una pieza, lanza antes de tocar nada y queda la lista (data-sin-isla).
 
 import { EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
-import { claveCompleta } from '../lib/storage.ts';
+import { claveCompleta, esDeLocalStorage } from '../lib/storage.ts';
 import {
   armarRonda,
   avanzar,
@@ -191,7 +191,7 @@ export function montarMazo(raiz: HTMLElement): void {
   };
   document.addEventListener(EVENTO_DATOS_BORRADOS, desdeCero);
   window.addEventListener('storage', (evento) => {
-    if (evento.storageArea !== window.localStorage) return;
+    if (!esDeLocalStorage(evento.storageArea)) return;
     if (evento.key === null || (evento.key === clave && evento.newValue === null)) desdeCero();
     else if (evento.key === clave) pintarCuentas();
   });
