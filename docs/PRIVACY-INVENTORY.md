@@ -13,6 +13,9 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
 | Qué unidades se marcaron como estudiadas (lista de números como «1.1»; sin fechas ni el orden en que se marcaron)                                                    | `localStorage` del navegador, clave `cuaderno:v1:progreso:<materia>` (hoy, `cuaderno:v1:progreso:estructura-de-datos`)                      | Mostrar en el mapa del sílabo lo estudiado y lo que falta                            | Hasta que se borre con «Borrar datos guardados en este navegador» (pie de página) o desde el navegador |
 | Qué preguntas se acertaron y cuáles no en el último intento de un simulacro (dos listas de identificadores de 8 cifras; nunca lo escrito, ni la fecha, ni el tiempo) | `localStorage` del navegador, clave `cuaderno:v1:simulacro:<materia>:<parcial>` (hoy, `cuaderno:v1:simulacro:estructura-de-datos:1` y `:2`) | Decir, al volver al simulacro, cuántas se acertaron y cuáles conviene repasar        | Hasta que se borre con «Borrar datos guardados en este navegador» (pie de página) o desde el navegador |
 
+- **Dónde se explica:** la página «Privacidad» del sitio, enlazada en todos los pies, dice lo mismo en
+  palabras sencillas. Un test exige que las claves de esta tabla, las del código y las de esa página
+  coincidan.
 - **Recolección:** ninguna. El sitio es estático: no tiene servidor propio, cuentas, formularios,
   cookies ni analítica. Nada de lo guardado sale del dispositivo.
 - **Almacenamiento en el navegador:** solo las claves de la tabla, y solo si se usa el botón
@@ -29,9 +32,13 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   personales ni lo que se escriba en los simuladores. Toda clave nueva se anotará en esta tabla
   antes de publicarse.
 - **Recursos de terceros:** ninguno. Fuentes, estilos e imágenes se sirven desde el propio sitio. El
-  pie enlaza al perfil de GitHub del autor; solo se visita si se pulsa el enlace. Los
+  pie enlaza al perfil de GitHub del autor, y las páginas legales, a GitHub, a la licencia de las
+  fuentes y a un trámite de la Superintendencia de Protección de Datos Personales; solo se visitan si
+  se pulsa el enlace. Los
   trabajos pueden enlazar a otros sitios (solo `https`); hoy no hay ninguno publicado.
-- **Alojamiento:** cuando el sitio se publique en GitHub Pages, ese servicio puede registrar datos
-  técnicos de las visitas (como la dirección IP) según su propia política. Otros sitios publicados
+- **Contacto:** por el perfil de GitHub del autor y los mensajes («Issues») del repositorio. Son
+  públicos y los guarda GitHub; el sitio pide no escribir datos personales en ellos.
+- **Alojamiento:** GitHub Pages registra la dirección IP de cada visita por seguridad, según su propia
+  política; el autor no recibe esos registros. Otros sitios publicados
   en el mismo dominio de GitHub Pages pueden leer el almacenamiento del navegador; por eso no se
   guarda nada personal.

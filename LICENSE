@@ -3,7 +3,11 @@ Copyright (c) 2026 Danny Sivinta
 Todos los derechos reservados. Titular: Danny Sivinta.
 
 Que este repositorio sea visible públicamente no concede ninguna licencia para usar, copiar,
-modificar ni distribuir su código o su contenido.
+modificar ni distribuir su código o su contenido, con una sola excepción:
+
+El código C++ de los ejercicios (los archivos .h y .cpp de la carpeta cpp/, que el sitio ofrece para
+descargar) se puede descargar, compilar, usar y modificar para estudio personal y sin fines
+comerciales. No se puede redistribuir ni volver a publicar, ni tal cual ni modificado.
 
 Los componentes de terceros (dependencias y fuentes tipográficas) conservan sus propias licencias,
 listadas en docs/LICENSES.md.

@@ -1,0 +1,102 @@
+---
+// Política de privacidad: describe solo lo que el sitio hace. La lista de lo que
+// se guarda sale de src/config/claves-guardadas.ts (un test la compara con el código).
+import ContactoLegal from '../../components/ContactoLegal.astro';
+import PaginaLegal from '../../components/PaginaLegal.astro';
+import { CLAVES_GUARDADAS } from '../../config/claves-guardadas.ts';
+import { SITE } from '../../config/site.ts';
+
+const dominio = new URL(SITE.origin).hostname;
+---
+
+<PaginaLegal
+  titulo="Privacidad"
+  descripcion="Qué guarda Cuaderno Vivo en tu navegador, qué registra GitHub al visitarlo, cómo borrarlo todo y qué derechos tienes."
+  resumen="No recolecto datos tuyos: no hay cuentas, formularios, cookies ni analítica. Lo que el sitio recuerda se queda en tu navegador y lo borras cuando quieras."
+>
+  <h2>Quién responde</h2>
+  <p>
+    Soy {SITE.responsable.nombre}, de {SITE.responsable.ciudad}, Ecuador. {SITE.name} es un proyecto
+    personal de estudio y yo respondo por lo que hace.
+  </p>
+  <ContactoLegal />
+
+  <h2>Qué se guarda en tu navegador</h2>
+  <p>
+    Solo esto, y solo si usas la función. No me llega a mí ni a ningún servidor, y nunca incluye tu
+    nombre, fechas ni lo que escribes en los ejercicios o simuladores.
+  </p>
+  <ul data-claves-guardadas>
+    {CLAVES_GUARDADAS.map((c) => (
+      <li>
+        <strong>{c.que}.</strong> Se guarda {c.cuando}; sirve para {c.para}. <code>{c.clave}</code>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Cuánto dura y cómo se borra</h2>
+  <p>
+    Dura hasta que lo borres. Al final de cada página está el botón «Borrar datos guardados en este
+    navegador», que quita todo lo de la lista y nada más. Necesita JavaScript; también puedes borrar
+    los datos del sitio desde los ajustes de tu navegador.
+  </p>
+  <p>
+    El sitio comparte dominio ({dominio}) con otros proyectos míos. Por cómo funcionan los
+    navegadores, esas páginas podrían leer lo guardado aquí; por eso no guardo nada personal. Si
+    borras los datos desde los ajustes del navegador, se borran también los de esos proyectos.
+  </p>
+
+  <h2>Qué registra GitHub</h2>
+  <p>
+    El sitio está alojado en GitHub Pages. Al visitarlo, GitHub registra tu dirección IP por
+    seguridad, tengas o no cuenta con ellos. Yo no recibo esos registros ni puedo verlos. GitHub es
+    una empresa de Estados Unidos, así que los trata fuera de Ecuador y según su{' '}
+    <a
+      href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+      rel="noopener noreferrer"
+    >
+      declaración de privacidad (en inglés)
+    </a>
+    .
+  </p>
+  <p>
+    Si me escribes en el repositorio, GitHub guarda tu mensaje junto a tu nombre de usuario. Lo uso
+    solo para responderte, porque tú me escribiste, y puedes pedirme que lo borre.
+  </p>
+  <p>
+    No cargo nada de otros sitios: fuentes, imágenes y código salen de este. Los enlaces que llevan
+    fuera tienen sus propias reglas.
+  </p>
+
+  <h2>Tus derechos</h2>
+  <p>
+    La Ley Orgánica de Protección de Datos Personales de Ecuador te da derecho a acceder a tus
+    datos, rectificarlos y actualizarlos, eliminarlos, oponerte a que se usen, llevártelos
+    (portabilidad), suspender su uso y no quedar sujeto a decisiones automatizadas. Aquí no se toma
+    ninguna decisión automatizada sobre ti ni se hacen perfiles.
+  </p>
+  <p>
+    Para ejercerlos, escríbeme como digo arriba; respondo gratis y en el plazo que fija esa ley. Lo
+    normal será que te diga que no tengo datos tuyos. Si no te respondo o no estás de acuerdo,
+    puedes reclamar ante la{' '}
+    <a
+      href="https://www.gob.ec/spdp/tramites/atencion-solicitudes-titulares-datos-personales"
+      rel="noopener noreferrer"
+    >
+      Superintendencia de Protección de Datos Personales
+    </a>
+    .
+  </p>
+
+  <h2>Si eres menor de edad</h2>
+  <p>
+    Puedes usar todo el sitio sin dar ningún dato: no te pido ni la edad. Si tienes menos de 15 años
+    y quieres ejercer tus derechos, la ley pide que lo haga tu representante legal.
+  </p>
+
+  <h2>Si algo cambia</h2>
+  <p>
+    Si el sitio empieza a guardar o usar algo más, lo diré aquí antes de hacerlo y cambiaré la fecha
+    de arriba.
+  </p>
+</PaginaLegal>

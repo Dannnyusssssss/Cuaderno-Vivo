@@ -1,0 +1,67 @@
+---
+// Términos de uso. La excepción del código C++ descargable también está en LICENSE.
+import ContactoLegal from '../../components/ContactoLegal.astro';
+import PaginaLegal from '../../components/PaginaLegal.astro';
+import { SITE } from '../../config/site.ts';
+import { ruta } from '../../lib/url.ts';
+---
+
+<PaginaLegal
+  titulo="Términos"
+  descripcion="Qué puedes hacer con los apuntes y el código de Cuaderno Vivo, qué no, y hasta dónde llega lo que ofrezco."
+  resumen="Úsalo gratis para estudiar. El código C++ lo puedes descargar y modificar para ti; no lo vuelvas a publicar."
+>
+  <h2>Qué es este sitio</h2>
+  <p>
+    {SITE.name} son mis apuntes de la universidad, hechos por mí, {SITE.responsable.nombre}. Es
+    gratis y no pide cuenta. Es un proyecto personal: no habla en nombre de ninguna universidad ni
+    de ningún docente.
+  </p>
+
+  <h2>Qué puedes hacer</h2>
+  <ul>
+    <li>
+      Leer, practicar e imprimir las hojas de repaso para tu estudio personal, sin fines
+      comerciales.
+    </li>
+    <li>
+      Descargar el código C++ de los ejercicios, compilarlo, usarlo y modificarlo para tu estudio
+      personal.
+    </li>
+    <li>Compartir el enlace a cualquier página.</li>
+  </ul>
+
+  <h2>Qué no</h2>
+  <ul>
+    <li>Volver a publicar o repartir el código descargado, tal cual o modificado.</li>
+    <li>
+      Copiar los textos, los diagramas, las ilustraciones o el diseño en otro sitio o material.
+    </li>
+    <li>Vender cualquier parte del sitio o usarla con fines comerciales.</li>
+  </ul>
+  <p>
+    {SITE.license} Lo que la ley permite sin pedir permiso, como citar un fragmento nombrando la
+    fuente, sigue valiendo. Las fuentes tipográficas tienen su propia licencia: está en{' '}
+    <a href={ruta('creditos/')}>Créditos</a>.
+  </p>
+
+  <h2>Hasta dónde llega</h2>
+  <p>
+    Compilo y pruebo el código, y reviso la teoría, pero puede quedar algún error. Para un examen o
+    una entrega, manda lo que diga tu docente y tu bibliografía. Ofrezco el sitio tal como está y no
+    garantizo que siempre esté disponible. Nada de esto te quita derechos que la ley te reconozca.
+  </p>
+  <p>Si encuentras un error, avísame y lo corrijo.</p>
+  <ContactoLegal />
+
+  <h2>Tus datos</h2>
+  <p>
+    El sitio no recolecta datos tuyos. El detalle está en{' '}
+    <a href={ruta('privacidad/')}>Privacidad</a>.
+  </p>
+
+  <h2>Ley y cambios</h2>
+  <p>
+    Se aplica la ley de Ecuador. Si cambio estos términos, lo verás aquí, con la fecha nueva arriba.
+  </p>
+</PaginaLegal>

@@ -1,0 +1,27 @@
+---
+// Cómo escribirme, igual en Privacidad y en Términos: el perfil y los mensajes
+// públicos del repositorio, con el aviso de no poner datos personales.
+import { SITE } from '../config/site.ts';
+import { URL_MENSAJES } from '../lib/legales.ts';
+---
+
+<p>
+  Puedes escribirme en los{' '}
+  <a href={URL_MENSAJES} rel="noopener noreferrer">
+    mensajes del repositorio en GitHub («Issues»)
+  </a>
+  {SITE.contacto !== undefined && (
+    <>
+      {' '}
+      o buscarme en{' '}
+      <a href={SITE.contacto} rel="noopener noreferrer">
+        mi perfil
+      </a>
+    </>
+  )}
+  . Hace falta una cuenta de GitHub.{' '}
+  <strong>
+    Esos mensajes son públicos: cualquiera puede leerlos, así que no escribas datos personales
+  </strong>
+  , ni tuyos ni de otra persona.
+</p>

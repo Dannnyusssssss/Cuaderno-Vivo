@@ -1,0 +1,55 @@
+---
+// Créditos: lo propio, las fuentes que se sirven con el sitio y las herramientas
+// con las que se construye. Los datos están en src/config/creditos.ts.
+import PaginaLegal from '../../components/PaginaLegal.astro';
+import { FUENTES, HERRAMIENTAS, URL_OFL } from '../../config/creditos.ts';
+import { SITE } from '../../config/site.ts';
+import { ruta } from '../../lib/url.ts';
+---
+
+<PaginaLegal
+  titulo="Créditos"
+  descripcion="Quién hizo Cuaderno Vivo, las fuentes tipográficas que usa y las herramientas con las que se construye, con sus licencias."
+  resumen="Lo que es mío, lo que hicieron otras personas y con qué licencia lo uso."
+  conVigencia={false}
+>
+  <h2>Lo propio</h2>
+  <p>
+    Los textos, el código, los simuladores, el diseño y las portadas ilustradas son de{' '}
+    {SITE.responsable.nombre}. Qué puedes hacer con ellos está en{' '}
+    <a href={ruta('terminos/')}>Términos</a>.
+  </p>
+
+  <h2>Fuentes tipográficas</h2>
+  <p>
+    Se sirven desde este sitio, en versiones recortadas al alfabeto latino, con la{' '}
+    <a href={URL_OFL} rel="noopener noreferrer">
+      SIL Open Font License 1.1 (en inglés)
+    </a>
+    .
+  </p>
+  <ul data-creditos-fuentes>
+    {FUENTES.map((f) => (
+      <li>
+        <strong>{f.nombre}</strong>, para {f.uso}. {f.derechos}
+      </li>
+    ))}
+  </ul>
+
+  <h2>Herramientas</h2>
+  <p>Con ellas construyo y pruebo el sitio. Gracias a quienes las mantienen.</p>
+  <ul data-creditos-herramientas>
+    {HERRAMIENTAS.map((h) => (
+      <li>
+        <code>{h.paquete}</code>, licencia {h.licencia}
+      </li>
+    ))}
+  </ul>
+  <p>
+    La lista completa, con versiones, está en el{' '}
+    <a href={`${SITE.repositorio}/blob/main/docs/LICENSES.md`} rel="noopener noreferrer">
+      documento de licencias del repositorio
+    </a>
+    .
+  </p>
+</PaginaLegal>

@@ -4,7 +4,7 @@ Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), Type
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
 existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad, repaso, trabajos,
-navegación, simulador de memoria, bloque de código y práctica); se amplía a medida que llegan las unidades.
+páginas legales, navegación, simulador de memoria, bloque de código y práctica); se amplía a medida que llegan las unidades.
 
 ## Mapa de carpetas
 
@@ -12,13 +12,13 @@ navegación, simulador de memoria, bloque de código y práctica); se amplía a 
 cpp/                  Ejercicios de C++: un .h y un .cpp por clase (o por grupo de funciones), main.cpp, casos y meta.json por ejercicio (y, si se
                       practica con huecos o con «Encuentra el bug», <archivo>.huecos y <archivo>.bug o .bug2, que no se compilan ni se publican)
 docs/                 Documentos públicos del proyecto
-public/               Archivos que se copian tal cual al sitio (favicon)
+public/               Archivos que se copian tal cual al sitio (favicon e imagen de vista previa al compartir)
 scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
   components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, PaginaUnidad, bloques del MDX…
-  config/             Configuración pública del sitio, tapas, movimiento, registro MDX y contraste
+  config/             Configuración pública del sitio, tapas, movimiento, registro MDX, contraste, claves guardadas, créditos e imagen para compartir
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
@@ -28,7 +28,7 @@ src/
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso, trabajos y descargas de los ejercicios
+  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso, trabajos, páginas legales, 404 y descargas de los ejercicios
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI

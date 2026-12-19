@@ -1,7 +1,7 @@
 # Licencias de terceros
 
-El código y el contenido propios de Cuaderno Vivo tienen todos los derechos reservados (ver
-[LICENSE](../LICENSE)). Este documento lista lo que viene de terceros y su licencia. Las versiones
+El código y el contenido propios de Cuaderno Vivo tienen todos los derechos reservados, con un
+permiso de estudio personal para el C++ de los ejercicios (ver [LICENSE](../LICENSE)). Este documento lista lo que viene de terceros y su licencia. Las versiones
 son exactas y están fijadas en `package-lock.json`.
 
 ## Se distribuye con el sitio
@@ -27,6 +27,9 @@ en el archivo `LICENSE` de su paquete.
 Las portadas ilustradas de las materias (`src/assets/portadas/`) son obra propia del responsable,
 con todos los derechos reservados. No son de terceros ni tienen licencia libre. El build las
 convierte a WebP con las herramientas de imagen que trae Astro, y quedan sin metadatos.
+
+La imagen de vista previa al compartir un enlace (`public/portada-compartir.jpg`, 1200 × 630) es una
+captura de la propia portada del sitio, sin su barra ni sus filtros.
 
 ## Herramientas de desarrollo (no se distribuyen)
 

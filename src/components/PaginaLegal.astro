@@ -1,0 +1,146 @@
+---
+// Marco de las páginas legales (Privacidad, Términos y Créditos): una columna de
+// lectura sobre papel, con el título, desde cuándo valen y los enlaces entre ellas.
+import Abierto from '../layouts/Abierto.astro';
+import { vigencia } from '../lib/legales.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  /** Una o dos frases que resumen la página. */
+  resumen: string;
+  /** ¿Dice desde cuándo vale? Créditos no: no fija ninguna regla. */
+  conVigencia?: boolean;
+}
+
+const { titulo, descripcion, resumen, conVigencia = true } = Astro.props;
+const PAGINAS = [
+  { titulo: 'Privacidad', destino: 'privacidad/' },
+  { titulo: 'Términos', destino: 'terminos/' },
+  { titulo: 'Créditos', destino: 'creditos/' },
+] as const;
+const otras = PAGINAS.filter((p) => p.titulo !== titulo);
+---
+
+<Abierto titulo={titulo} descripcion={descripcion}>
+  <article class="legal">
+    <header class="legal__cabecera">
+      <h1 class="legal__titulo">{titulo}</h1>
+      <p class="legal__resumen">{resumen}</p>
+      {conVigencia && <p class="legal__vigencia">{vigencia()}</p>}
+    </header>
+    <slot />
+    <nav class="legal__otras" aria-label="Otras páginas legales">
+      <ul>
+        {otras.map((p) => (
+          <li>
+            <a href={ruta(p.destino)}>{p.titulo}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </article>
+</Abierto>
+
+<style>
+  .legal {
+    max-inline-size: 44rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+
+  .legal__cabecera {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .legal__cabecera > * {
+    margin: 0;
+  }
+
+  .legal__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: clamp(var(--texto-unidad), 8vw, var(--texto-materia));
+    line-height: 1;
+  }
+
+  .legal__resumen {
+    font-family: var(--fuente-display);
+    font-size: 1.25rem;
+    line-height: 1.35;
+  }
+
+  .legal__vigencia {
+    color: var(--color-muted-paper);
+  }
+
+  /* El contenido llega por el slot: se alcanza desde la raíz de la página. */
+  .legal :global(h2) {
+    margin: var(--espacio-7) 0 var(--espacio-3);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .legal :global(a) {
+    /* Zona táctil: el relleno de un enlace en línea no mueve el renglón. */
+    padding-block: 0.7rem;
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .legal :global(ul) {
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .legal :global(code) {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+  }
+
+  .legal__otras {
+    margin-block-start: var(--espacio-7);
+    border-block-start: 1px solid var(--color-paper-line);
+    padding-block-start: var(--espacio-4);
+  }
+
+  .legal .legal__otras ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .legal .legal__otras a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+  }
+
+  @media (max-width: 48rem) {
+    .legal {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  @media print {
+    .legal {
+      max-inline-size: none;
+      padding: 0;
+    }
+
+    .legal__otras {
+      display: none;
+    }
+  }
+</style>
