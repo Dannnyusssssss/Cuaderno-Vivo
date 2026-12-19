@@ -124,6 +124,16 @@ describe('Isla del estante: análisis estático', () => {
   });
 });
 
+describe('Estante: controles de la fila', () => {
+  it('«Anterior» y «Siguiente» van por encima de la fila, que se monta en ellos', () => {
+    // Sin position, la fila (posicionada) tapaba medio botón y el toque caía en un libro.
+    const regla = /\.estante :global\(\.estante__flecha\) \{([^}]*)\}/.exec(
+      leer('src', 'components', 'Estante.astro'),
+    )?.[1];
+    expect(regla).toMatch(/position: relative;/);
+  });
+});
+
 describe('Portada', () => {
   const pagina = leer('src', 'pages', 'index.astro');
 

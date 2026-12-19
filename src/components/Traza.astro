@@ -75,6 +75,7 @@ const archivo = codigo.tipo === 'archivo' ? codigo.archivo : 'el código';
     <pre
       class="traza__pre"
       tabindex="0"
+      role="group"
       aria-label={`${archivo}, líneas ${String(desde)} a ${String(hasta)}`}
     ><code>{lineas.map((l) => <span class="traza__linea"><span class="traza__numero" aria-hidden="true">{l.numero}</span>{l.fragmentos.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>))}</span>)}</code></pre>
   </details>

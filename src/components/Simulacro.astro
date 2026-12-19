@@ -140,6 +140,7 @@ const ancho = (respuesta: string) => Math.min(40, Math.max(6, respuesta.length +
               <pre
                 class="item__pre item__pre--traza"
                 tabindex="0"
+                role="group"
                 aria-label={`${p.archivo}, líneas ${String(p.desde)} a ${String(p.hasta)}`}
               >{p.lineas.map((linea, i) => (
                 <span class="item__linea"><span class="item__numero" aria-hidden="true">{p.desde + i}</span><code>{linea.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>))}</code></span>

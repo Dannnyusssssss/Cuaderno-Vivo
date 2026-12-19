@@ -179,6 +179,8 @@ const nombreArea = (slug: string): string => {
 
   .estante :global(.estante__opcion),
   .estante :global(.estante__flecha) {
+    /* Sube sobre la fila, que se monta en los controles: sin esto tapaba medio botón. */
+    position: relative;
     min-block-size: var(--zona-tactil);
     min-inline-size: var(--zona-tactil);
     padding: 0 var(--espacio-3);

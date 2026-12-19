@@ -7,6 +7,7 @@ import { paginaDeEstilos } from './src/integraciones/pagina-estilos.ts';
 import { mdxCerrado } from './src/integraciones/mdx-cerrado.ts';
 import { anclasSubtema } from './src/integraciones/anclas-subtema.ts';
 import { clavesSubtema } from './src/integraciones/claves-subtema.ts';
+import { cajasTeclado } from './src/integraciones/cajas-teclado.ts';
 import { codigoCpp } from './src/integraciones/codigo-cpp.ts';
 import { precargaModos } from './src/integraciones/precarga-modos.ts';
 
@@ -41,7 +42,7 @@ export default defineConfig({
     // toman color con el tokenizador propio (solo se admiten cpp y text).
     processor: satteri({
       mdastPlugins: [mdxCerrado, clavesSubtema],
-      hastPlugins: [anclasSubtema, codigoCpp],
+      hastPlugins: [anclasSubtema, codigoCpp, cajasTeclado],
     }),
     // El resaltado de código lo hace un tokenizador propio con clases (también
     // el de los bloques del Markdown, plugin codigo-cpp): los resaltadores

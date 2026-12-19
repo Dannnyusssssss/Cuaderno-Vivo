@@ -45,6 +45,50 @@ function bloquesMarkdown(): BloqueMarkdown[] {
 const bloques = bloquesMarkdown();
 const cpp = bloques.filter((b) => b.lenguaje === 'cpp');
 
+/** Las tablas del Markdown: las de los componentes llevan clase. */
+const tablas = listarArchivos(DIST)
+  .filter((a) => a.endsWith('.html'))
+  .flatMap((pagina) =>
+    etiquetas(leerTexto(DIST, pagina))
+      .filter((e) => e.nombre === 'table' && !e.atributos.has('class'))
+      .map((e) => ({ pagina, tabindex: e.atributos.get('tabindex') })),
+  );
+
+describe('cajas del Markdown que se desplazan por dentro', () => {
+  it('las tablas reciben el foco del teclado', () => {
+    expect(tablas.length).toBeGreaterThanOrEqual(40);
+    expect(tablas.filter((t) => t.tabindex !== '0')).toEqual([]);
+  });
+
+  it('los bloques de código también, con papel y nombre', () => {
+    const pres = new Set(bloques.map((b) => b.pagina)).values().flatMap((pagina) => {
+      const todas = etiquetas(leerTexto(DIST, pagina));
+      return todas.filter((e, i) => {
+        const hijo = todas[i + 1];
+        return (
+          e.nombre === 'pre' &&
+          hijo?.nombre === 'code' &&
+          lenguajeDeClase(hijo.atributos.get('class') ?? '') !== null
+        );
+      });
+    });
+    const atributos = [...pres].map((e) =>
+      ['tabindex', 'role', 'aria-label'].map((a) => e.atributos.get(a)),
+    );
+    expect(atributos).toEqual(bloques.map(() => ['0', 'group', 'Código']));
+  });
+
+  it('ningún <pre> lleva nombre sin un papel que lo admita', () => {
+    const sinPapel = listarArchivos(DIST)
+      .filter((a) => a.endsWith('.html'))
+      .flatMap((pagina) => etiquetas(leerTexto(DIST, pagina)))
+      .filter(
+        (e) => e.nombre === 'pre' && e.atributos.has('aria-label') && !e.atributos.has('role'),
+      );
+    expect(sinPapel.map((e) => e.atributos.get('aria-label'))).toEqual([]);
+  });
+});
+
 describe('bloques de código del Markdown', () => {
   it('hay bloques cpp en las unidades (el test no corre en vacío)', () => {
     expect(cpp.length).toBeGreaterThanOrEqual(8);

@@ -660,8 +660,10 @@ const chips = (unidad.chips ?? []).map((c) => {
     font-weight: var(--peso-texto-fuerte);
   }
 
-  .unidad__progreso-cuenta {
+  /* Cabe de sobra en una línea: solo se parte si el lector agranda el espaciado del texto. */
+  .unidad__progreso .unidad__progreso-cuenta {
     color: var(--color-muted-paper);
+    white-space: normal;
   }
 
   .unidad__progreso-barra {

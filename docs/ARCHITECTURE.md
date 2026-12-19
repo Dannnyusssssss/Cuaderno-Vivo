@@ -593,7 +593,9 @@ flowchart LR
    página de unidad. Los bloques escritos en el propio Markdown o MDX (` ```cpp `) toman las
    mismas clases con un plugin del procesador (`src/integraciones/codigo-cpp.ts`), porque el
    resaltado incluido en Astro pone estilos en línea que la CSP bloquea; un bloque solo puede ser
-   `cpp` o `text`, y cualquier otro lenguaje (o ninguno) detiene el build.
+   `cpp` o `text`, y cualquier otro lenguaje (o ninguno) detiene el build. Otro plugin
+   (`src/integraciones/cajas-teclado.ts`) pone en el orden del Tab esos bloques y las tablas del
+   Markdown, que se desplazan por dentro cuando no caben.
    Lo que se muestra es exactamente lo que se compila y se prueba. La vista con corchetes la
    genera `src/lib/notacion-cpp.ts` desde los tokens (`*(a + i)` → `a[i]`, sin tocar cadenas ni
    comentarios); `src/pages/descargas/` publica cada archivo, y su vista con corchetes si cambia,
