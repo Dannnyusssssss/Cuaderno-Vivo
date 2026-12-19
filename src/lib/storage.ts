@@ -33,7 +33,8 @@ const PREFIJO = `${SITE.storagePrefix}:`;
 /** Tope de tamaño por valor guardado (caracteres del JSON). */
 export const MAX_CARACTERES_VALOR = 16_384;
 const NOMBRE_VALIDO = /^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
-const CLAVE_PRUEBA = `${PREFIJO}prueba`;
+/** Se escribe y se borra al instante para saber si se puede guardar; Privacidad la nombra. */
+export const CLAVE_PRUEBA = `${PREFIJO}prueba`;
 
 function comprobarDefinicion<T>(def: DefinicionClave<T>): void {
   if (!NOMBRE_VALIDO.test(def.nombre) || !Number.isSafeInteger(def.version) || def.version < 1) {

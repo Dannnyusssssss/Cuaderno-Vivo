@@ -11,7 +11,7 @@ import { CLAVE_MODO } from '../src/lib/modos.ts';
 import { CLAVE_NOTACION } from '../src/lib/notacion.ts';
 import { CLAVE_MOVIMIENTO } from '../src/lib/preferencias.ts';
 import { claveSimulacro } from '../src/lib/simulacro.ts';
-import { claveCompleta } from '../src/lib/storage.ts';
+import { CLAVE_PRUEBA, claveCompleta } from '../src/lib/storage.ts';
 import { claveTarjetas } from '../src/lib/tarjetas.ts';
 
 const MATERIA = 'estructura-de-datos';
@@ -73,5 +73,12 @@ describe('lo que el sitio guarda en el navegador', () => {
 
   it.each(['docs/PRIVACY-INVENTORY.md', 'README.md'])('%s nombra las mismas claves', (doc) => {
     expect(clavesDelDocumento(leer(doc))).toEqual(clavesDelCodigo);
+  });
+
+  it('el inventario explica la marca de prueba, que se borra al instante', () => {
+    const inventario = leer('docs/PRIVACY-INVENTORY.md').replace(/\s+/g, ' ');
+    expect(inventario).toContain(
+      `cada página escribe \`${CLAVE_PRUEBA}\` con el valor \`1\` y la borra al instante`,
+    );
   });
 });

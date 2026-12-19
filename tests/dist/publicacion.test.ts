@@ -16,12 +16,17 @@ import { FUENTES, HERRAMIENTAS } from '../../src/config/creditos.ts';
 import { IMAGEN_COMPARTIR } from '../../src/config/imagen-compartir.ts';
 import { SITE } from '../../src/config/site.ts';
 import { URL_MENSAJES, vigencia } from '../../src/lib/legales.ts';
+import { CLAVE_PRUEBA } from '../../src/lib/storage.ts';
 
 const DIST = join(process.cwd(), 'dist');
 const archivos = listarArchivos(DIST);
 const paginas = archivos.filter((a) => a.endsWith('.html'));
 const indexables = paginas.filter((p) => p !== '404.html');
 const LEGALES = ['privacidad/index.html', 'terminos/index.html', 'creditos/index.html'] as const;
+
+/** Formas de guardar o enviar datos que la página de Privacidad descarta. */
+const ENVIOS_Y_ALMACENES =
+  /document\.cookie|cookieStore|sessionStorage|indexedDB|sendBeacon|XMLHttpRequest|WebSocket|EventSource|\bfetch\s*(?:\?\.)?\s*\(|\.fetch\b/;
 
 /** Contenido de los <meta> con ese name o property (todos, para ver repetidos). */
 function metas(todas: readonly Etiqueta[], nombre: string): (string | undefined)[] {
@@ -72,6 +77,14 @@ describe('páginas legales', () => {
     expect(claves).toEqual(CLAVES_GUARDADAS.map((c) => c.clave));
   });
 
+  it('Privacidad explica la marca de prueba que cada página escribe y borra', () => {
+    const texto = textoDe(leerTexto(DIST, 'privacidad/index.html'));
+    expect(texto).toContain('Queda guardado solo esto, y solo si usas la función');
+    expect(texto).toMatch(
+      new RegExp(`cada página escribe una marca de prueba.*${CLAVE_PRUEBA}.*la borra al instante`),
+    );
+  });
+
   it('Privacidad nombra al responsable, a GitHub y su registro de la IP, y a la Superintendencia', () => {
     const texto = textoDe(leerTexto(DIST, 'privacidad/index.html'));
     for (const dato of [
@@ -107,10 +120,27 @@ describe('páginas legales', () => {
   it('ningún script usa cookies, otros almacenes ni envía datos', () => {
     const scripts = archivos.filter((a) => /\.(js|html)$/.test(a));
     expect(scripts.some((a) => a.endsWith('.js'))).toBe(true);
-    for (const a of scripts) {
-      expect(leerTexto(DIST, a), a).not.toMatch(
-        /document\.cookie|cookieStore|sessionStorage|indexedDB|sendBeacon|XMLHttpRequest|WebSocket|EventSource/,
-      );
+    for (const a of scripts) expect(leerTexto(DIST, a), a).not.toMatch(ENVIOS_Y_ALMACENES);
+  });
+
+  it('esa búsqueda reconoce cada forma de guardar o enviar', () => {
+    for (const codigo of [
+      'document.cookie="a=1"',
+      'sessionStorage.setItem("a","1")',
+      'indexedDB.open("a")',
+      'navigator.sendBeacon("/a")',
+      'new XMLHttpRequest',
+      'new WebSocket(u)',
+      'new EventSource(u)',
+      'fetch(u)',
+      'await fetch (u,{method:"POST"})',
+      'globalThis.fetch?.(u)',
+      'const f=window.fetch;f(u)',
+    ]) {
+      expect(codigo).toMatch(ENVIOS_Y_ALMACENES);
+    }
+    for (const codigo of ['fetchpriority="high"', 'prefetch(u)', 'const fetched=1']) {
+      expect(codigo).not.toMatch(ENVIOS_Y_ALMACENES);
     }
   });
 });

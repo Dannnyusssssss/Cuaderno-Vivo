@@ -18,8 +18,8 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   coincidan.
 - **Recolección:** ninguna. El sitio es estático: no tiene servidor propio, cuentas, formularios,
   cookies ni analítica. Nada de lo guardado sale del dispositivo.
-- **Almacenamiento en el navegador:** solo las claves de la tabla, y solo si se usa el botón
-  «Reducir movimiento», se cambia el modo de lectura de una unidad, se cambia la notación de un
+- **Almacenamiento en el navegador:** solo quedan guardadas las claves de la tabla, y solo si se usa
+  el botón «Reducir movimiento», se cambia el modo de lectura de una unidad, se cambia la notación de un
   bloque de código, se responde «Lo sé» o «Repasar» en una tarjeta, se pulsa «Estudiado» en una
   unidad o se corrige un simulacro. Se validan al leerlas: un
   valor extraño se descarta y se usa el valor por defecto («auto», «completo», «punteros», las
@@ -31,6 +31,9 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   trabajos tampoco se guardan. Nunca se guardan datos
   personales ni lo que se escriba en los simuladores. Toda clave nueva se anotará en esta tabla
   antes de publicarse.
+- **Marca de prueba:** para saber si el navegador permite guardar, cada página escribe
+  `cuaderno:prueba` con el valor `1` y la borra al instante. No lleva ningún dato de la persona y no
+  queda guardada.
 - **Recursos de terceros:** ninguno. Fuentes, estilos e imágenes se sirven desde el propio sitio. El
   pie enlaza al perfil de GitHub del autor, y las páginas legales, a GitHub, a la licencia de las
   fuentes y a un trámite de la Superintendencia de Protección de Datos Personales; solo se visitan si

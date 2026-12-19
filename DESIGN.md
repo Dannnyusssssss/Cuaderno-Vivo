@@ -158,6 +158,10 @@ Con `prefers-color-scheme: dark`, las páginas de papel (cuaderno abierto y unid
 /materias/[materia]/repaso/simulacro-[n] Simulacro de un parcial
 /trabajos                 Galería de trabajos y proyectos
 /trabajos/[trabajo]       Ficha de un trabajo
+/privacidad               Qué se guarda, cómo se borra y qué derechos hay
+/terminos                 Términos de uso
+/creditos                 Fuentes y herramientas, con su licencia
+/404                      Página no encontrada
 ```
 
 ## 4. Páginas
@@ -214,7 +218,7 @@ Con `prefers-color-scheme: dark`, las páginas de papel (cuaderno abierto y unid
 
 ### 4.7 Navegación y pie
 - **Barra superior** mínima y transparente sobre la portada. "Materias" despliega un panel con las materias agrupadas por semestre; cada una es una fila compacta con su mini tapa, nombre, área y estado. El panel tiene alto máximo y desplazamiento propio.
-- **Pie de página:** un cajón de escritorio que se abre al llegar al final y muestra enlaces, contacto y el archivo de semestres anteriores.
+- **Pie de página:** un cajón de escritorio que se abre al llegar al final y muestra enlaces (estante, trabajos y las páginas legales: Privacidad, Términos y Créditos), contacto y el archivo de semestres anteriores.
 - **Carga entre vistas:** una espiral de cuaderno que se dibuja trazo a trazo (máx. 1 s; si carga antes, no se muestra).
 
 ## 5. Componentes base

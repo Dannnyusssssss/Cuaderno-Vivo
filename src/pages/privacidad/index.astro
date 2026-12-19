@@ -5,6 +5,7 @@ import ContactoLegal from '../../components/ContactoLegal.astro';
 import PaginaLegal from '../../components/PaginaLegal.astro';
 import { CLAVES_GUARDADAS } from '../../config/claves-guardadas.ts';
 import { SITE } from '../../config/site.ts';
+import { CLAVE_PRUEBA } from '../../lib/storage.ts';
 
 const dominio = new URL(SITE.origin).hostname;
 ---
@@ -23,8 +24,8 @@ const dominio = new URL(SITE.origin).hostname;
 
   <h2>Qué se guarda en tu navegador</h2>
   <p>
-    Solo esto, y solo si usas la función. No me llega a mí ni a ningún servidor, y nunca incluye tu
-    nombre, fechas ni lo que escribes en los ejercicios o simuladores.
+    Queda guardado solo esto, y solo si usas la función. No me llega a mí ni a ningún servidor, y
+    nunca incluye tu nombre, fechas ni lo que escribes en los ejercicios o simuladores.
   </p>
   <ul data-claves-guardadas>
     {CLAVES_GUARDADAS.map((c) => (
@@ -33,6 +34,10 @@ const dominio = new URL(SITE.origin).hostname;
       </li>
     ))}
   </ul>
+  <p data-clave-prueba>
+    Además, para saber si tu navegador permite guardar, cada página escribe una marca de prueba sin
+    ningún dato tuyo (<code>{CLAVE_PRUEBA}</code>) y la borra al instante.
+  </p>
 
   <h2>Cuánto dura y cómo se borra</h2>
   <p>
