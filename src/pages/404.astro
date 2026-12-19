@@ -1,0 +1,72 @@
+---
+// Página no encontrada: GitHub Pages la sirve (404.html) en cualquier dirección
+// del sitio que no exista. Sin canónica ni vista previa, y fuera de los buscadores.
+import Cerrado from '../layouts/Cerrado.astro';
+import { ruta } from '../lib/url.ts';
+---
+
+<Cerrado
+  titulo="Página no encontrada"
+  descripcion="Esta dirección no existe en Cuaderno Vivo."
+  indexable={false}
+>
+  <div class="perdida">
+    <h1 class="perdida__titulo">Esta página no existe</h1>
+    <p class="perdida__guia">
+      Puede que la dirección esté mal escrita o que la página haya cambiado de lugar. Desde aquí
+      puedes seguir:
+    </p>
+    <ul class="perdida__enlaces">
+      <li>
+        <a href={ruta('')}>Estante de materias</a>
+      </li>
+      <li>
+        <a href={ruta('trabajos/')}>Trabajos</a>
+      </li>
+    </ul>
+  </div>
+</Cerrado>
+
+<style>
+  .perdida {
+    display: grid;
+    align-content: center;
+    gap: var(--espacio-4);
+    max-inline-size: 68rem;
+    min-block-size: 80svh;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+  }
+
+  .perdida > * {
+    margin: 0;
+  }
+
+  .perdida__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: clamp(var(--texto-unidad), 8vw, var(--texto-materia));
+    line-height: 1;
+  }
+
+  .perdida__guia {
+    max-inline-size: 46ch;
+  }
+
+  .perdida__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .perdida__enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+</style>

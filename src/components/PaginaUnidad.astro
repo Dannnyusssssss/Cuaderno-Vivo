@@ -88,7 +88,10 @@ const chips = (unidad.chips ?? []).map((c) => {
 });
 ---
 
-<Abierto titulo={`${unidad.unidad} ${unidad.titulo} · ${materia.nombre}`}>
+<Abierto
+  titulo={`${unidad.unidad} ${unidad.titulo} · ${materia.nombre}`}
+  descripcion={unidad.frase}
+>
   <article class="unidad" data-tapa={tapaDe(materia.slug)}>
     <header class="unidad__encabezado" data-modos="completo esencial repaso">
       <p class="unidad__materia">

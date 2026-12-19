@@ -38,7 +38,10 @@ const abierta = materia.estado === 'abierta';
 <Cerrado
   titulo={materia.nombre}
   materiaActual={materia.slug}
-  {...(materia.descripcion !== undefined ? { descripcion: materia.descripcion } : {})}
+  descripcion={
+    materia.descripcion ??
+    `${materia.nombre}, materia de ${area.nombre} (${ordinalSemestre(materia.semestre)}): su cuaderno todavía está en preparación.`
+  }
 >
   <div class="ficha">
     <div class="ficha__libro" data-ficha-libro>

@@ -12,7 +12,8 @@ import Navegacion from '../components/Navegacion.astro';
 import Pie from '../components/Pie.astro';
 import { SITE, type SlugMateria } from '../config/site.ts';
 import { variablesCss } from '../lib/tokens-css.ts';
-import { ruta } from '../lib/url.ts';
+import { IMAGEN_COMPARTIR } from '../config/imagen-compartir.ts';
+import { ruta, urlAbsoluta } from '../lib/url.ts';
 
 interface Props {
   ambiente: 'ink' | 'papel';
@@ -21,14 +22,26 @@ interface Props {
   descripcion?: string;
   /** Materia de la página (la marca el menú «Materias»). */
   materiaActual?: SlugMateria | undefined;
+  /** Falso en las páginas que los buscadores no deben guardar (la 404). */
+  indexable?: boolean;
 }
 
-const { ambiente, titulo, descripcion = SITE.description, materiaActual } = Astro.props;
+const {
+  ambiente,
+  titulo,
+  descripcion = SITE.description,
+  materiaActual,
+  indexable = true,
+} = Astro.props;
 const tituloCompleto = titulo === SITE.name ? SITE.name : `${titulo} · ${SITE.name}`;
 const tokens = variablesCss(tokensCss);
 const colorTema = tokens.get(ambiente === 'ink' ? '--color-ink' : '--color-paper');
 // Papel de noche (DESIGN.md §2): el papel oscuro es paper-noche.
 const colorTemaNoche = tokens.get('--color-paper-noche');
+// Dirección única de la página y vista previa al compartirla. Son datos en el
+// HTML: el navegador no carga nada por ellos.
+const canonica = urlAbsoluta(Astro.url.pathname);
+const imagen = urlAbsoluta(ruta(IMAGEN_COMPARTIR.archivo));
 ---
 
 <!doctype html>
@@ -39,6 +52,25 @@ const colorTemaNoche = tokens.get('--color-paper-noche');
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{tituloCompleto}</title>
     {descripcion !== undefined && <meta name="description" content={descripcion} />}
+    {indexable ? (
+      <>
+        <link rel="canonical" href={canonica} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={SITE.name} />
+        <meta property="og:locale" content="es_EC" />
+        <meta property="og:title" content={titulo} />
+        {descripcion !== undefined && <meta property="og:description" content={descripcion} />}
+        <meta property="og:url" content={canonica} />
+        <meta property="og:image" content={imagen} />
+        <meta property="og:image:type" content={IMAGEN_COMPARTIR.tipo} />
+        <meta property="og:image:width" content={String(IMAGEN_COMPARTIR.ancho)} />
+        <meta property="og:image:height" content={String(IMAGEN_COMPARTIR.alto)} />
+        <meta property="og:image:alt" content={IMAGEN_COMPARTIR.alternativo} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    ) : (
+      <meta name="robots" content="noindex" />
+    )}
     {ambiente === 'ink' ? (
       <meta name="theme-color" content={colorTema} />
     ) : (

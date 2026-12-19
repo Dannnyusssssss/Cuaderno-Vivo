@@ -7,6 +7,8 @@ interface Props {
   titulo: string;
   descripcion?: string;
   materiaActual?: SlugMateria | undefined;
+  /** Falso en las páginas que los buscadores no deben guardar (la 404). */
+  indexable?: boolean;
 }
 ---
 
