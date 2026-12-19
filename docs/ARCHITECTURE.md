@@ -10,7 +10,7 @@ navegación, simulador de memoria, bloque de código y práctica); se amplía a 
 
 ```text
 cpp/                  Ejercicios de C++: un .h y un .cpp por clase (o por grupo de funciones), main.cpp, casos y meta.json por ejercicio (y, si se
-                      practica con huecos o con «Encuentra el bug», <archivo>.huecos y <archivo>.bug, que no se compilan ni se publican)
+                      practica con huecos o con «Encuentra el bug», <archivo>.huecos y <archivo>.bug o .bug2, que no se compilan ni se publican)
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon)
 scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
@@ -405,12 +405,17 @@ flowchart LR
     de árboles (`src/engines/trazas/arboles.ts`) preguntan por la raíz, el preorden, el factor de
     equilibrio de un nodo o las claves de un nodo del árbol B después de una línea de `ABB.cpp`,
     `AVL.cpp` o `ArbolB.cpp`; «la vez k» cuenta ejecuciones (pasos seguidos en la misma línea de la
-    misma llamada), y el build se detiene si una de ellas junta dos llamadas de la recursión. Cada
-    traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
+    misma llamada), y el build se detiene si una de ellas junta dos llamadas de la recursión. Las
+    de grafos (`src/engines/trazas/grafos.ts`) preguntan por la cola, el orden, el nivel o el padre
+    en el BFS, por la pila de llamadas y los tiempos d y f en el DFS, y por d, pi y S en Dijkstra,
+    después de una línea de `GrafoLista.cpp` o `GrafoMatriz.cpp`; solo se pregunta después de las
+    líneas en que el motor da un paso cada vez que el programa las ejecuta, así «la vez k» es la
+    k-ésima ejecución. Cada traza trae una guía para trazar en papel, una pista por pregunta (tapada con «Lápiz / Sin
     pista» hasta comprobar) y la explicación de los errores típicos.
   - **Encuentra el bug** (`EncuentraBug.astro`, campo `practica.bugs`, después de las trazas): un
     tramo de 6 a 10 líneas de `<archivo>.bug`, una copia del archivo real con una sola línea
-    cambiada y marcada al final con `⟦culpable⟧`. `src/lib/encuentra-bug.ts` (en el build) y
+    cambiada y marcada al final con `⟦culpable⟧`. Un archivo puede tener un segundo fallo,
+    `<archivo>.bug2`, validado igual, que la unidad nombra con `fallo: 2`. `src/lib/encuentra-bug.ts` (en el build) y
     `check:cpp` exigen que, sin la marca, todo lo demás sea idéntico al real; el build exige además
     que la culpable caiga en el tramo y que la unidad explique justo las líneas elegibles (las que
     no son llaves, comentarios ni líneas en blanco). Dos caras como Parsons; su isla,
@@ -478,9 +483,7 @@ flowchart LR
   definición (en una plantilla, las que van debajo de la clase en el `.h`).
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página, y `/unidad-2-5-previa`, la teoría de una unidad que todavía no se publica
-  (`src/dev/unidad-2-5.mdx`, con el quiz, la práctica, los propuestos, el repaso y las tarjetas de
-  relleno de la unidad de los tests); ninguna existe en el build.
+  esta misma página; no existe en el build.
 
 ## Flujo del build
 
@@ -622,7 +625,7 @@ comprueban además la política de seguridad, la ausencia de estilos en línea, 
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
 cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
-ni `.bug` se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
+ni `.bug` (o `.bug2`) se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende

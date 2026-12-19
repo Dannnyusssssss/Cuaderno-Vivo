@@ -9,9 +9,9 @@ frase: 'Marca al descubrir: la cola recorre por niveles (BFS), la pila baja hast
 idea:
   - 'Idea central: un grafo son vértices unidos por aristas. No hay raíz, ni orden, ni un solo camino entre dos vértices: puede haber ciclos, y por eso todo recorrido marca lo que ya vio.'
   - 'Cómo lo guarda la computadora: en una matriz de n × n (¿hay arista entre estos dos? se contesta con una casilla) o en n listas de vecinos (solo ocupan lo que existe).'
-  - 'BFS usa una cola: visita por niveles y encuentra el camino con menos aristas. DFS usa la pila de llamadas: sigue un camino hasta el fondo, vuelve atrás y descubre los ciclos.'
-  - 'Dijkstra encuentra el camino de menor costo con pesos no negativos: en cada vuelta, el no definitivo de menor distancia ya no puede mejorar.'
-  - 'Un grafo es bipartito si se reparte en dos grupos sin aristas dentro de un grupo. Se puede si y solo si no tiene ciclos de largo impar.'
+  - 'Los dos recorridos: BFS usa una cola, visita por niveles y encuentra el camino con menos aristas. DFS usa la pila de llamadas: sigue un camino hasta el fondo, vuelve atrás y descubre los ciclos.'
+  - 'Dijkstra: encuentra el camino de menor costo con pesos no negativos, porque en cada vuelta el no definitivo de menor distancia ya no puede mejorar.'
+  - 'Bipartito: un grafo lo es si se reparte en dos grupos sin aristas dentro de un grupo. Se puede si y solo si no tiene ciclos de largo impar.'
 sinChips: 'El costo depende de cómo se guarda el grafo y de cuántas aristas tiene: BFS y DFS son O(n + a) con listas y O(n²) con matriz; el Dijkstra de este cuaderno es O(n²). La tabla de 2.5.4 los compara.'
 trampas:
   - error: 'En un grafo sin flechas, guardar la arista en un solo sentido.'
@@ -46,6 +46,217 @@ papel:
   - 'Dijkstra: una columna por vértice y una fila por elegido. En cada celda va distancia,predecesor. Copia la celda de arriba si no mejora y pon un asterisco en el elegido; debajo de él, rayas.'
   - 'Dijkstra: para el camino, empieza en el destino y lee los predecesores hacia atrás: E viene de F, F de C, C de A. Escríbelo al revés y suma los pesos: tiene que dar la distancia.'
   - 'Bipartito: escribe 1 en el primer vértice y 2 en todos sus vecinos, y sigue alternando en orden de cola. Si dos vecinos tienen el mismo número, busca el ciclo que los une y cuenta sus aristas.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/2-5-grafos/grafo-lista
+      archivo: GrafoLista.cpp
+      funcion: 'void GrafoLista::insertarOrdenado(int u, int v, int peso) {'
+      titulo: 'Un vecino nuevo, en orden alfabético'
+      consigna: 'Ordena el cuerpo de insertarOrdenado: crea el nodo, toma la cabeza de la lista de u y engancha el nuevo antes del primero o detrás del último vecino menor que v. Dos líneas no van: márcalas con «No va».'
+      ordenDelCurso:
+        - antes: 'NodoAdy* nuevo = new NodoAdy(v, peso);'
+          despues: 'NodoAdy* p = *(cabeza + u);                       // cabeza[u]'
+      distractores:
+        - codigo: 'nuevo->setSig(NULL);'
+          porque: 'El nuevo puede quedar en medio de la lista: tiene que apuntar al vecino que seguía a p. Con NULL, los vecinos que iban detrás se pierden.'
+        - codigo: 'p = nuevo;'
+          porque: 'Solo cambia la variable local p: la lista no se entera. Lo que engancha el nuevo detrás de p es p->setSig(nuevo).'
+      explicacion: 'Primero se crea el nodo y se toma la cabeza de la lista de u; esas dos podrían ir al revés, y el curso crea primero el nodo. Si la lista está vacía o v va antes que el primero, el nuevo pasa a ser la cabeza y return termina. Si no, el while avanza mientras el siguiente sea menor que v, y p queda en el último vecino menor. Al final, el nuevo apunta al que seguía a p y después p apunta al nuevo: al revés, p->getSig() ya sería el nuevo, que quedaría apuntándose a sí mismo, y el resto de la lista se perdería. Que cada lista quede en orden alfabético es lo que hace que BFS y DFS miren los vecinos de la A a la Z.'
+  huecos:
+    - { ejercicio: estructura-de-datos/2-5-grafos/grafo-matriz, archivo: GrafoMatriz.cpp }
+    - { ejercicio: estructura-de-datos/2-5-grafos/grafo-lista, archivo: GrafoLista.cpp }
+  trazas: [bfs-quien-descubre, dfs-tiempos, dijkstra-siete]
+  bugs:
+    - ejercicio: estructura-de-datos/2-5-grafos/grafo-matriz
+      archivo: GrafoMatriz.cpp
+      desde: 180
+      hasta: 189
+      titulo: 'Más cerca de lo posible'
+      pregunta: 'Relajación de GrafoMatriz::dijkstra. Con el «Ejemplo de clase» desde A, la fila de A sale bien (B 7, C 9, F 14), pero el resultado dice F a costo 2, E a 9 y D a 15. ¿Qué línea falla?'
+      causa: 'La línea 188 guarda en d[v] solo el peso de la arista, como si u fuera el origen. En la fila de A no se nota, porque d[A] = 0; después todo queda corto: desde C, F recibe 2 y no 9 + 2 = 11, y por eso pasa a ser el más cercano. El if de la 187 compara con la suma, pero se guarda otra cosa. Tiene que ser *(d + v) = *(d + u) + peso;.'
+      lineas:
+        - linea: 180
+          que: 'Lee de la matriz el peso de la arista de u a v; un 0 significa que no hay arista. Es correcta.'
+        - linea: 181
+          que: 'Si no hay arista entre u y v… Es correcta.'
+        - linea: 182
+          que: '…pasa al siguiente v sin tocar nada. Es correcta.'
+        - linea: 184
+          que: 'Si v ya es definitivo… Es correcta.'
+        - linea: 185
+          que: '…no se toca: su distancia ya no puede bajar. Es correcta.'
+        - linea: 187
+          que: 'Pregunta si llegar a v pasando por u cuesta menos que lo que ya tiene d[v]. Es correcta.'
+        - linea: 189
+          que: 'Anota que el mejor camino conocido hasta v llega desde u. Es correcta.'
+    - ejercicio: estructura-de-datos/2-5-grafos/grafo-lista
+      archivo: GrafoLista.cpp
+      desde: 157
+      hasta: 166
+      titulo: 'Ciclos por todas partes'
+      pregunta: 'Bucle de dfsVisitar. Con el «Ejemplo de clase» sin flechas, el DFS desde A escribe 9 retrocesos: además de C-A, D-B, F-A y F-C, salen B-A, C-B, D-C, E-D y F-E, que son aristas del árbol. ¿Qué línea falla?'
+      causa: 'Sin flechas, cada arista está en las dos listas. Cuando C mira a B, que lo descubrió y sigue gris, la línea 163 la escribe como retroceso: es la arista B-C del árbol vista desde el otro lado, y anuncia un ciclo que no existe. Falta excluir al padre: } else if (dirigido || (*(estado + v) == 1 && v != *(padre + u))) {.'
+      lineas:
+        - linea: 157
+          que: 'Si v está blanco, nadie lo descubrió todavía. Es correcta.'
+        - linea: 158
+          que: 'Empieza a escribir la arista… Es correcta.'
+        - linea: 159
+          que: '…con sus dos extremos… Es correcta.'
+        - linea: 160
+          que: '…y su tipo: de árbol, porque por ella se descubre v. Es correcta.'
+        - linea: 161
+          que: 'Anota que a v se llegó desde u. Es correcta.'
+        - linea: 162
+          que: 'Baja por v antes de mirar los demás vecinos de u. Es correcta.'
+        - linea: 165
+          que: 'Si la condición de la línea 163 se cumplió, empieza a escribir la arista… Es correcta.'
+        - linea: 166
+          que: '…con sus dos extremos; la línea 167 le agrega el tipo. Es correcta.'
+    - ejercicio: estructura-de-datos/2-5-grafos/grafo-lista
+      archivo: GrafoLista.cpp
+      fallo: 2
+      desde: 142
+      hasta: 150
+      titulo: 'Avances que no avanzan'
+      pregunta: 'tipoArista clasifica una arista hacia un vértice ya descubierto. Con flechas A->B, A->C, A->D, B->D, C->B y D->A, el DFS desde A da bien el retroceso D->A, pero C->B sale «avance» y A->D «cruce». ¿Qué línea falla?'
+      causa: 'Si v ya es negro, la línea 146 elige entre avance y cruce por la hora de descubrimiento: un descendiente de u se descubrió después que u, así que d[u] < d[v]. Con > queda al revés: A->D (d[A] = 1, d[D] = 3) sale cruce y C->B (d[C] = 6, d[B] = 2) sale avance. Tiene que ser if (*(d + u) < *(d + v)) {.'
+      lineas:
+        - linea: 142
+          que: 'Recibe la arista u → v, con v ya descubierto, y devuelve el nombre de su tipo. Es correcta.'
+        - linea: 143
+          que: 'Si v está gris, su llamada sigue abierta: es un antepasado de u. Es correcta.'
+        - linea: 144
+          que: 'Entonces la arista vuelve hacia arriba: retroceso. Es correcta.'
+        - linea: 147
+          que: 'Devuelve «avance». Es correcta.'
+        - linea: 149
+          que: 'Si no se cumplió ninguno de los dos if, devuelve «cruce». Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/2-5-grafos/camino-corto
+    pistas:
+      papel: 'Antes de escribir, dibuja el «Ejemplo de clase» sin pesos y haz a mano el BFS desde A, anotando junto a cada vértice quién lo encoló. ¿Cómo lees el camino hasta E con solo esas anotaciones? ¿Por qué no sale A → C → F → E?'
+      memoria: 'Además de las listas, la función usa visto y padre, dos arreglos dinámicos de n, y una Cola. Para dar vuelta el camino, otro arreglo de n enteros: un camino nunca pasa dos veces por el mismo vértice. Libéralos todos antes de volver.'
+      estructura: 'Un BFS como el de GrafoLista: marca s, encólalo y, mientras haya cola (y t siga sin marcar), saca u y encola cada vecino sin marcar con padre[v] = u. Si t no quedó marcado, no hay camino; si quedó, guarda t, padre[t]… hasta -1 y escribe ese arreglo de atrás hacia adelante.'
+quiz:
+  - pregunta: 'Un grafo sin flechas tiene 5 vértices y 4 aristas. ¿Cuántos nodos NodoAdy hay en total en sus listas de adyacencia?'
+    opciones: ['4', '8', '5', '25']
+    correcta: 1
+    explicacion: 'Sin flechas, cada arista se guarda en las dos listas: la de u tiene a v y la de v tiene a u. Con 4 aristas son 2 · 4 = 8 nodos. Con flechas serían 4; 25 son las casillas de la matriz, n², que no son nodos.'
+  - pregunta: 'En la matriz de adyacencia de un grafo sin flechas, ¿qué tienen en común m[2][5] y m[5][2]?'
+    opciones:
+      [
+        'Nada: son casillas distintas',
+        'Una es la fila y la otra la columna del vértice 2',
+        'Suman el grado del vértice 2',
+        'Valen lo mismo: la matriz es simétrica',
+      ]
+    correcta: 3
+    explicacion: 'Sin flechas, la arista entre 2 y 5 se escribe en las dos casillas, m[2][5] y m[5][2]: la matriz queda simétrica respecto de la diagonal. Con flechas pueden ser distintas, porque cada casilla dice de dónde sale y adónde llega.'
+  - pregunta: '¿Qué pregunta contesta la matriz de adyacencia en O(1) y la lista de adyacencia no?'
+    opciones:
+      [
+        '¿Hay arista entre u y v?',
+        '¿Cuáles son los vecinos de u?',
+        '¿Cuántos vértices tiene el grafo?',
+        '¿Cuál es el camino más corto de u a v?',
+      ]
+    correcta: 0
+    explicacion: 'Con la matriz basta mirar una casilla, m[u][v]. Con listas hay que recorrer la de u, que puede tener hasta n − 1 vecinos. Para listar los vecinos, en cambio, gana la lista: recorre solo los que hay, y la matriz siempre mira las n casillas de la fila.'
+  - pregunta: 'Un BFS desde A sobre el grafo sin flechas A–B, A–D, B–C, C–E, D–E. ¿En qué orden se visitan los vértices?'
+    opciones: ['A B C E D', 'A B C D E', 'A B D C E', 'A D B E C']
+    correcta: 2
+    explicacion: 'Primero A; después sus vecinos B y D, el nivel 1, en orden alfabético; después C, que lo encoló B, y E, que lo encoló D: el nivel 2. A B C E D es el DFS, que baja por B hasta C y E antes de volver a D.'
+  - pregunta: '¿Por qué el BFS marca un vértice al encolarlo y no al sacarlo de la cola?'
+    opciones:
+      [
+        'Porque la cola no admite valores repetidos',
+        'Porque así el recorrido sale en orden alfabético',
+        'Da lo mismo: solo cambia cuánto tarda',
+        'Para que ningún vértice entre dos veces a la cola',
+      ]
+    correcta: 3
+    explicacion: 'Mientras un vértice espera en la cola, otro vecino suyo puede salir y mirarlo. Si todavía no estuviera marcado, entraría otra vez y se visitaría dos veces. La Cola sí admite repetidos: la marca es lo que lo impide.'
+  - pregunta: 'En un DFS, d[u] = 3 y f[u] = 10. ¿Qué se puede decir de un vértice v con d[v] = 5 y f[v] = 6?'
+    opciones:
+      [
+        'Está en otra rama, que ya terminó',
+        'Cuelga de u en el árbol DFS',
+        'Es un antepasado de u',
+        'Nada: los tiempos no dicen eso',
+      ]
+    correcta: 1
+    explicacion: 'El intervalo de v, de 5 a 6, cabe dentro del de u, de 3 a 10: v se descubrió y terminó mientras la llamada de u seguía abierta, así que v es descendiente de u. Un antepasado tendría un intervalo que contiene al de u, y otra rama, uno que no se cruza con él.'
+  - pregunta: '¿Qué usa el DFS recursivo de GrafoLista para volver atrás cuando un vértice no tiene más vecinos blancos?'
+    opciones:
+      [
+        'La pila de llamadas: la llamada que esperaba sigue desde su vecino',
+        'Una cola, como el BFS',
+        'El arreglo padre, recorrido hacia atrás',
+        'Nada: vuelve a empezar desde el origen',
+      ]
+    correcta: 0
+    explicacion: 'Cada dfsVisitar que baja por un vecino deja su marco esperando en la pila de llamadas, con el vecino en que iba. Cuando la llamada de abajo termina, la de arriba sigue desde ahí: eso es volver atrás. padre se anota, pero no se usa para volver.'
+  - pregunta: 'En Dijkstra, ¿por qué el no definitivo de menor distancia ya no puede mejorar?'
+    opciones:
+      [
+        'Porque fue el primero en descubrirse',
+        'Porque las aristas se revisan en orden alfabético',
+        'Porque otro camino saldría de S por uno con d mayor o igual, y los pesos no restan',
+        'Porque la tabla ya tiene todas sus filas',
+      ]
+    correcta: 2
+    explicacion: 'Cualquier otro camino hasta él tiene que dejar S por algún vértice no definitivo, y ese ya cuesta al menos lo mismo. Como ningún peso es negativo, seguir sumando aristas no puede bajar ese costo. Por eso Dijkstra falla con pesos negativos.'
+  - pregunta: 'Dijkstra desde A con las aristas sin flechas A–B 4, A–C 1 y C–B 2. ¿Con qué distancia termina B?'
+    opciones: ['4', '3', '5', '1']
+    correcta: 1
+    explicacion: 'Primero se elige A: B queda en 4 y C en 1. Después se elige C, el menor de los que faltan: pasando por C, B cuesta 1 + 2 = 3, menos que 4, así que d[B] baja a 3 y su predecesor pasa a ser C.'
+  - pregunta: '¿Cuál de estos grafos sin flechas no es bipartito?'
+    opciones:
+      [
+        'Un ciclo de 4 vértices',
+        'Un árbol de 7 vértices',
+        'Dos aristas sueltas, A–B y C–D',
+        'Un ciclo de 5 vértices',
+      ]
+    correcta: 3
+    explicacion: 'Un grafo es bipartito si y solo si no tiene ciclos de largo impar. Al alternar grupos en el ciclo de 5, el quinto vértice queda en el mismo grupo que el primero, y son vecinos. Un árbol no tiene ciclos y el ciclo de 4 es par.'
+recordar:
+  - 'Un grafo son vértices y aristas, sin raíz ni orden: puede haber ciclos y varios caminos entre dos vértices. Por eso todo recorrido marca lo que ya vio.'
+  - 'Matriz: n × n casillas; saber si hay arista es O(1) y listar los vecinos de u, O(n). Listas: un nodo por arista guardada (dos por arista sin flechas); listar los vecinos cuesta lo que hay.'
+  - 'Sin flechas, la matriz es simétrica y la suma de los grados es el doble de las aristas. Con flechas se cuentan aparte el grado de salida y el de entrada.'
+  - 'BFS: una cola y visto. Se marca al encolar, así nadie entra dos veces. Visita por niveles, y nivel[v] es el menor número de aristas de s a v.'
+  - 'DFS: la pila de llamadas. Gris al descubrir (d[v]) y negro al terminar (f[v]); con n vértices, el reloj llega a 2n. Un retroceso, hacia un antepasado que sigue gris, revela un ciclo.'
+  - 'Si al terminar quedan vértices sin descubrir, el recorrido sigue desde cada uno. Sin flechas, cada comienzo nuevo es otra componente.'
+  - 'BFS da el camino con menos aristas, no el más barato: con pesos distintos hace falta Dijkstra.'
+  - 'Dijkstra: d en ∞ salvo el origen. En cada vuelta elige el no definitivo de menor d, lo pasa a S y relaja sus aristas. Solo sirve con pesos no negativos.'
+  - 'El camino de Dijkstra se lee con pi, desde el destino hacia atrás. Un empate no cambia pi: solo se relaja si el camino nuevo cuesta estrictamente menos.'
+  - 'Bipartito: se reparte alternando grupos, como en un BFS. Es posible si y solo si no hay ciclos de largo impar; dos vecinos en el mismo grupo cierran uno.'
+tarjetas:
+  - pregunta: '¿Cuándo conviene la matriz de adyacencia y cuándo las listas?'
+    respuesta: 'La matriz, si el grafo es denso o se pregunta mucho «¿hay arista entre u y v?», que contesta en O(1). Las listas, si es disperso: ocupan lo que existe y recorrer los vecinos cuesta solo los que hay.'
+  - pregunta: '¿Cuántas casillas ocupa la matriz de un grafo de n vértices?'
+    respuesta: 'n², haya las aristas que haya. El «Ejemplo de clase» tiene 6 vértices: 36 casillas, aunque solo 18 tengan una arista.'
+  - pregunta: '¿Por qué el BFS usa una cola?'
+    respuesta: 'Porque saca primero al que entró primero: todos los de un nivel salen antes que cualquiera del siguiente. Eso es visitar por niveles.'
+  - pregunta: '¿Por qué el BFS da el camino con menos aristas?'
+    respuesta: 'Porque visita por niveles: la primera vez que descubre un vértice es desde uno del nivel anterior, así que ningún camino con menos aristas pudo llegar antes.'
+  - pregunta: '¿Qué guardan d[v] y f[v] en el DFS?'
+    respuesta: 'La hora del reloj en que v se descubrió (pasó a gris) y en que terminó (pasó a negro). Si el intervalo de v cabe en el de u, v cuelga de u en el árbol.'
+  - pregunta: '¿Por qué el DFS no da el camino más corto?'
+    respuesta: 'Porque baja por el primer vecino hasta el fondo antes de probar los demás: puede llegar a un vértice por un camino largo antes de ver uno corto.'
+  - pregunta: '¿Qué es una arista de retroceso y qué revela?'
+    respuesta: 'Una arista hacia un antepasado que sigue gris, con su llamada todavía en la pila. Revela un ciclo.'
+  - pregunta: '¿Qué significa relajar una arista u → v en Dijkstra?'
+    respuesta: 'Preguntar si llegar a v pasando por u cuesta menos que lo que ya tiene d[v]. Si es así, d[v] y pi[v] se actualizan; si no, nada cambia.'
+  - pregunta: '¿Por qué Dijkstra falla con pesos negativos?'
+    respuesta: 'Porque da por definitivo al más cercano suponiendo que ningún camino posterior puede bajarlo, y una arista negativa sí podría restarle después.'
+  - pregunta: '¿Cómo se lee el camino mínimo al terminar Dijkstra?'
+    respuesta: 'Desde el destino, siguiendo pi hacia atrás hasta el origen, y dándolo vuelta. Sumando los pesos de sus aristas tiene que dar la distancia del destino.'
+  - pregunta: '¿Cuándo un grafo es bipartito?'
+    respuesta: 'Cuando sus vértices se reparten en dos grupos sin aristas dentro de un mismo grupo. Pasa si y solo si no tiene ciclos de largo impar.'
+  - pregunta: '¿Cuánto cuestan BFS y DFS con listas y con matriz?'
+    respuesta: 'Con listas, O(n + a): cada vértice una vez y cada lista una vez. Con matriz, O(n²): para cada vértice se mira su fila entera.'
 ---
 
 ## 2.5.1 Representación de grafos

@@ -1,11 +1,12 @@
-// Teoría de la Unidad 2.5 (borrador de D1, src/dev/unidad-2-5.mdx; se publica en
-// D2): las tablas («Las palabras del grafo», las dos representaciones, la
-// densidad, la cola del BFS, BFS frente a DFS, los tipos de arista, la tabla de
-// Dijkstra, el resultado con el costo del BFS y los ejemplos de bipartito), las
-// cifras del texto y los enlaces de las recetas al Estudio. El MDX es estático,
+// Unidad 2.5 publicada (src/content/unidades/estructura-de-datos/2-5-grafos.mdx):
+// las tablas («Las palabras del grafo», las dos representaciones, la densidad, la
+// cola del BFS, BFS frente a DFS, los tipos de arista, la tabla de Dijkstra, el
+// resultado con el costo del BFS y los ejemplos de bipartito), las cifras del
+// texto y del quiz, y los enlaces de las recetas al Estudio. El MDX es estático,
 // así que todo se recalcula aquí con los motores de grafos: si cambia un motor o
 // alguien toca un número a mano, este test falla. Al final, las guardas de los
-// bugs propuestos para D2: nada de la teoría ni de los Estudios los adelanta.
+// tres «Encuentra el bug»: nada fuera de su bloque (teoría, Estudios, trazas,
+// huecos, Parsons, quiz, recordar ni tarjetas) los adelanta.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -23,17 +24,18 @@ import { pasosBfs, pasosDfs } from '../src/engines/recorridos-grafo.ts';
 import { caminoMinimo, pasosDijkstra } from '../src/engines/dijkstra.ts';
 import { pasosBipartito } from '../src/engines/bipartito.ts';
 import type { DefinicionEstudioCodigo } from '../src/lib/estudio.ts';
+import { bugDe } from '../src/lib/encuentra-bug.ts';
+import { TRAZAS, prepararTraza } from '../src/engines/trazas/index.ts';
 import { ESTUDIO_GRAFO_LISTA_CPP } from '../src/explicaciones/estudio/grafo-lista-cpp.ts';
 import { ESTUDIO_GRAFO_MATRIZ_CPP } from '../src/explicaciones/estudio/grafo-matriz-cpp.ts';
 
-const ARCHIVO = 'src/dev/unidad-2-5.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/2-5-grafos.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 const [, FRENTE_MDX = '', ...RESTO] = MDX.split(/^---\s*$/m);
 /** Cada grupo de espacios y saltos como un espacio: reajustar líneas no rompe nada. */
 const plano = (t: string) => t.replace(/\s+/g, ' ');
 const FRENTE = plano(FRENTE_MDX);
 const CUERPO = plano(RESTO.join('---'));
-const TODO = `${FRENTE} ${CUERPO}`;
 
 const ultimo = <T>(pasos: readonly T[]): T => {
   const p = pasos.at(-1);
@@ -472,47 +474,118 @@ describe('los enlaces de las recetas de la 2.5', () => {
   });
 });
 
-describe('nada de la teoría ni de los Estudios adelanta los bugs propuestos para D2', () => {
-  // Candidatos (los confirma el usuario en D2): en dijkstra, guardar solo el peso
+describe('las cifras del quiz y de las tarjetas salen de los motores', () => {
+  const grafo = (txt: string) => {
+    const aristas = txt.split(' ').map((s) => {
+      const [desde = '', hacia = '', w] = s.split('-');
+      return w === undefined ? { desde, hacia } : { desde, hacia, peso: Number(w) };
+    });
+    const vertices = [...new Set(aristas.flatMap((a) => [a.desde, a.hacia]))].sort();
+    return { vertices, aristas, dirigido: false, ponderado: aristas.some((a) => 'peso' in a) };
+  };
+
+  it('BFS desde A en A–B, A–D, B–C, C–E, D–E: A B D C E; el DFS da A B C E D', () => {
+    const g = grafo('A-B A-D B-C C-E D-E');
+    const nombres = (ids: readonly number[]) => ids.map((i) => g.vertices[i]).join(' ');
+    expect(nombres(ultimo(pasosBfs(g, 'A')).orden)).toBe('A B D C E');
+    expect(nombres(ultimo(pasosDfs(g, 'A')).orden)).toBe('A B C E D');
+    expect(FRENTE).toContain(
+      "Un BFS desde A sobre el grafo sin flechas A–B, A–D, B–C, C–E, D–E. ¿En qué orden se visitan los vértices?' opciones: ['A B C E D', 'A B C D E', 'A B D C E', 'A D B E C'] correcta: 2",
+    );
+  });
+
+  it('Dijkstra con A–B 4, A–C 1 y C–B 2: B termina en 3, por C', () => {
+    const g = grafo('A-B-4 A-C-1 C-B-2');
+    const fin = ultimo(pasosDijkstra(g, 'A'));
+    expect(fin.d[1]).toBe(3);
+    expect(fin.pi[1]).toBe(2);
+    expect(FRENTE).toContain("opciones: ['4', '3', '5', '1'] correcta: 1");
+  });
+
+  it('el «Ejemplo de clase»: 36 casillas, 18 con arista y 18 nodos en las listas', () => {
+    const r = representar(EJEMPLO_CLASE.grafo);
+    expect(r.matriz.flat()).toHaveLength(36);
+    expect(r.matriz.flat().filter((x) => x !== 0)).toHaveLength(18);
+    expect(r.listas.flat()).toHaveLength(18);
+    expect(FRENTE).toContain('36 casillas, aunque solo 18 tengan una arista');
+  });
+
+  it('las respuestas del quiz se reparten entre las cuatro opciones', () => {
+    const correctas = [...FRENTE.matchAll(/correcta: (\d)/g)].map((m) => Number(m[1]));
+    expect(correctas).toHaveLength(10);
+    for (const k of [0, 1, 2, 3]) {
+      expect(correctas.filter((c) => c === k).length, `opción ${String(k)}`).toBeGreaterThanOrEqual(
+        2,
+      );
+    }
+  });
+});
+
+describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', () => {
+  // Los tres bugs de la 2.5 (aprobados en D2): en dijkstra, guardar solo el peso
   // de la arista en vez de sumarlo (GrafoMatriz.cpp, línea 188); en dfsVisitar,
-  // sin flechas, olvidar que la arista al padre no cuenta (GrafoLista.cpp, línea
-  // 163); y en tipoArista, avance y cruce con la comparación de tiempos al revés
-  // (GrafoLista.cpp, línea 146). Describir el código correcto está bien; lo que
-  // no puede haber es un aviso de qué pasa con el error.
+  // sin flechas, no excluir al padre (GrafoLista.cpp, línea 163, en el .bug); y
+  // en tipoArista, avance y cruce con la comparación de tiempos al revés
+  // (GrafoLista.cpp, línea 146, en el .bug2). Describir el código correcto está
+  // bien; lo que no puede haber, fuera del bloque de los bugs, es un aviso de qué
+  // pasa con el error, ni un hueco, una pregunta de traza o un Parsons sobre esas
+  // líneas.
   const DIR = 'cpp/estructura-de-datos/2-5-grafos/';
   const CULPABLES = [
     {
-      archivo: `${DIR}grafo-matriz/GrafoMatriz.cpp`,
+      archivo: 'grafo-matriz/GrafoMatriz.cpp',
+      bug: '.bug',
       linea: 188,
       codigo: '*(d + v) = *(d + u) + peso;',
+      error: '*(d + v) = peso;',
     },
     {
-      archivo: `${DIR}grafo-lista/GrafoLista.cpp`,
+      archivo: 'grafo-lista/GrafoLista.cpp',
+      bug: '.bug',
       linea: 163,
       codigo: '} else if (dirigido || (*(estado + v) == 1 && v != *(padre + u))) {',
+      error: '} else if (dirigido || *(estado + v) == 1) {',
     },
     {
-      archivo: `${DIR}grafo-lista/GrafoLista.cpp`,
+      archivo: 'grafo-lista/GrafoLista.cpp',
+      bug: '.bug2',
       linea: 146,
       codigo: 'if (*(d + u) < *(d + v)) {',
+      error: 'if (*(d + u) > *(d + v)) {',
     },
   ] as const;
+  const sinComentario = (l: string) => l.replace(/\s*\/\/.*$/, '').trim();
   const estudios = [ESTUDIO_GRAFO_MATRIZ_CPP, ESTUDIO_GRAFO_LISTA_CPP]
     .flatMap((d) => d.tramos)
     .map((t) => [t.corta, ...Object.values(t.mas ?? {})].join(' '))
     .join(' ');
-  const todo = `${TODO} ${plano(estudios)}`;
+  // El frontmatter sin el bloque de los bugs, que sí los explica (al acertar).
+  const sinBugs = plano(FRENTE_MDX.replace(/^ {2}bugs:\n(?: {4}.*\n|\n)*/m, ''));
+  const IDS_TRAZAS = ['bfs-quien-descubre', 'dfs-tiempos', 'dijkstra-siete'] as const;
+  const trazas = IDS_TRAZAS.map((id) => JSON.stringify(TRAZAS[id])).join(' ');
+  const todo = `${sinBugs} ${CUERPO} ${plano(estudios)} ${trazas}`;
 
-  it('el pie que vigila tests/dist/sitio.test.ts sigue en el borrador', () => {
-    expect(MDX).toContain('<Figura pie="Las palabras del grafo, con el «Ejemplo de clase».');
+  it('el bloque de los bugs se quitó entero y nada más', () => {
+    expect(FRENTE).toContain('bugs: - ejercicio:');
+    expect(sinBugs).not.toContain('bugs:');
+    expect(sinBugs).not.toContain('Ciclos por todas partes');
+    expect(sinBugs).toContain('propuestos:');
+    expect(sinBugs).toContain('trazas: [bfs-quien-descubre');
   });
 
-  it('las líneas culpables siguen donde se reservaron', () => {
+  it('las líneas culpables siguen donde se aprobaron', () => {
     for (const c of CULPABLES) {
-      const linea = readFileSync(c.archivo, 'utf8').split(/\r?\n/)[c.linea - 1] ?? '';
-      expect(linea.replace(/\s*\/\/.*$/, '').trim(), `${c.archivo}:${String(c.linea)}`).toBe(
-        c.codigo,
-      );
+      const linea = readFileSync(`${DIR}${c.archivo}`, 'utf8').split(/\r?\n/)[c.linea - 1] ?? '';
+      expect(sinComentario(linea), `${c.archivo}:${String(c.linea)}`).toBe(c.codigo);
+    }
+  });
+
+  it('cada archivo de fallo cambia justo la línea aprobada, por el error aprobado', () => {
+    for (const c of CULPABLES) {
+      const real = readFileSync(`${DIR}${c.archivo}`, 'utf8');
+      const bug = bugDe(readFileSync(`${DIR}${c.archivo}${c.bug}`, 'utf8'), real);
+      expect(bug.linea, c.archivo + c.bug).toBe(c.linea);
+      expect(sinComentario(bug.conFallo), c.archivo + c.bug).toBe(c.error);
     }
   });
 
@@ -521,12 +594,30 @@ describe('nada de la teoría ni de los Estudios adelanta los bugs propuestos par
     expect(todo).not.toMatch(
       /sin sumar|olvid\w*[^.]{0,30}sum|solo el peso de la (?:última )?arista/i,
     );
-    expect(todo).not.toMatch(/arista al padre[^.]*retroceso|retroceso[^.]*arista al padre/i);
+    expect(todo).not.toMatch(
+      /arista al padre|excluir al padre|no es el padre|salvo (?:al|el) padre/i,
+    );
+    expect(todo).not.toMatch(/v != \*\(padre \+ u\)|v != padre\[u\]/);
     expect(todo).not.toMatch(/(?:ciclo|retroceso)[^.]*(?:en un|del) árbol de 7|falso ciclo/i);
     expect(todo).not.toMatch(/avance[^.]*cruce[^.]*al revés|invert\w*[^.]*(?:avance|cruce)/i);
+    expect(todo).not.toMatch(/d\[u\] > d\[v\]|\(d \+ u\)\) > \*\(d \+ v\)/);
   });
 
-  it('los tramos de esas líneas no traen «Error que evita»', () => {
+  it('el comentario que sigue a la línea 163 no describe la condición', () => {
+    const lineas = readFileSync(`${DIR}grafo-lista/GrafoLista.cpp`, 'utf8').split(/\r?\n/);
+    expect(lineas[163]?.trim()).toBe(
+      '// v ya estaba descubierto: aqui se decide si la arista se escribe y con que tipo.',
+    );
+    // Las líneas que son solo comentario, alrededor de la culpable (las demás llevan
+    // la versión con corchetes del código, como «// padre[v] = u»).
+    for (let n = 155; n <= 170; n += 1) {
+      const linea = (lineas[n - 1] ?? '').trim();
+      if (!linea.startsWith('//')) continue;
+      expect(linea, `línea ${String(n)}`).not.toMatch(/padre|otro lado|no se repiten/i);
+    }
+  });
+
+  it('los tramos de esas líneas en los Estudios no traen «Error que evita»', () => {
     const tramo = (d: DefinicionEstudioCodigo, n: number) =>
       d.tramos.find((t) => t.lineas.some((l) => l.n === n));
     for (const [d, n] of [
@@ -538,6 +629,8 @@ describe('nada de la teoría ni de los Estudios adelanta los bugs propuestos par
       expect(t, `${d.archivo}:${String(n)}`).toBeDefined();
       expect(t?.mas?.error, `${d.archivo}:${String(n)}`).toBeUndefined();
     }
+    // La frase corta de la 163 ya no dice qué casos se escriben (decisión del usuario, D2).
+    expect(tramo(ESTUDIO_GRAFO_LISTA_CPP, 163)?.corta).not.toMatch(/padre|gris/);
   });
 
   it('ninguna trampa trata de esas líneas', () => {
@@ -547,5 +640,44 @@ describe('nada de la teoría ni de los Estudios adelanta los bugs propuestos par
     expect(hasta).toBeGreaterThan(desde + 1000);
     const trampas = FRENTE.slice(desde, hasta);
     expect(trampas).not.toMatch(/predecesor|padre|avance|cruce/i);
+  });
+
+  it('los huecos no tocan las culpables ni las líneas que las señalan', () => {
+    // Vecinas que, con un hueco, dirían dónde mirar: el if y el pi de la
+    // relajación; tipoArista entera; y el if del vecino blanco hasta el final
+    // del else de dfsVisitar.
+    const vedadas: Record<string, readonly number[]> = {
+      'grafo-matriz/GrafoMatriz.cpp': [184, 185, 186, 187, 188, 189, 190],
+      'grafo-lista/GrafoLista.cpp': [
+        142, 143, 144, 145, 146, 147, 148, 149, 150, 160, 161, 162, 163, 164, 165, 166, 167, 168,
+      ],
+    };
+    for (const [archivo, lineasVedadas] of Object.entries(vedadas)) {
+      const lineas = readFileSync(`${DIR}${archivo}.huecos`, 'utf8').split(/\r?\n/);
+      for (const n of lineasVedadas) {
+        expect(lineas[n - 1], `${archivo}:${String(n)}`).not.toMatch(/[⟦⟪]/);
+      }
+    }
+  });
+
+  it('las trazas no preguntan por una culpable y el Parsons no la contiene', () => {
+    const culpables: Record<string, readonly number[]> = {
+      'GrafoMatriz.cpp': [188],
+      'GrafoLista.cpp': [146, 163],
+    };
+    for (const id of IDS_TRAZAS) {
+      const traza = prepararTraza(id);
+      if (traza.codigo.tipo !== 'archivo') throw new Error(`${id}: sin archivo`);
+      for (const p of traza.preguntas) {
+        expect(culpables[traza.codigo.archivo], id).not.toContain(p.linea);
+      }
+    }
+    // El Parsons es de insertarOrdenado (líneas 31 a 46 de GrafoLista.cpp), lejos de las dos.
+    expect(FRENTE).toContain(
+      "funcion: 'void GrafoLista::insertarOrdenado(int u, int v, int peso) {'",
+    );
+    const lista = readFileSync(`${DIR}grafo-lista/GrafoLista.cpp`, 'utf8').split(/\r?\n/);
+    expect(lista[30]).toBe('void GrafoLista::insertarOrdenado(int u, int v, int peso) {');
+    expect(lista[45]).toBe('}');
   });
 });

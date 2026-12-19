@@ -1,0 +1,54 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Grafo no dirigido sin pesos, vertices de A a F.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista A-B: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista A-C: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista A-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista B-C: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista B-D: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista C-D: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista C-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista D-E: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Arista E-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: A -> B C F
+B -> A C D
+C -> A B D F
+D -> B C E
+E -> D F
+F -> A C E
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hasta (A a F): Camino de A a E: A -> F -> E (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hasta (A a F): Camino de A a D: A -> B -> D (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hasta (A a F): Camino de E a B: E -> D -> B (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hasta (A a F): Camino de F a D: F -> C -> D (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a F): Hasta (A a F): Camino de A a A: A (0 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Fin.

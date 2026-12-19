@@ -1,0 +1,22 @@
+Vertices (1 a 8): Entrada invalida: escribe un numero entero.
+Vertices (1 a 8): Fuera de rango.
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Responde 1 o 0.
+Dirigido (1 = si, 0 = no): Grafo no dirigido sin pesos, vertices de A a C.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2 o 3.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2 o 3.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): Vertice invalido: escribe una letra de A a C.
+Hacia (A a C): Arista A-B: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a C): Hasta (A a C): No hay camino de C a A.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a C): Hasta (A a C): Vertice invalido: escribe una letra de A a C.
+Hasta (A a C): 
+No hay mas datos.

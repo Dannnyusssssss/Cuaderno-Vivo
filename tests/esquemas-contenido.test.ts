@@ -438,6 +438,44 @@ describe('unidades', () => {
     ]);
   });
 
+  it('practica: dos «Encuentra el bug» del mismo archivo solo si el segundo es «fallo: 2»', () => {
+    const conPractica = (practica: unknown) => problemas(esquema, con({ practica }));
+    const bug = {
+      ejercicio: 'estructura-de-datos/00-bases/nodo-cadena',
+      archivo: 'Clase.cpp',
+      desde: 1,
+      hasta: 6,
+      titulo: 'Un bug',
+      pregunta: '¿Qué línea falla?',
+      causa: 'La causa.',
+      lineas: [{ linea: 1, que: 'Es correcta.' }],
+    };
+    const huecos = [{ ejercicio: bug.ejercicio, archivo: 'Clase.cpp' }];
+    const base = { huecos, trazas: ['nodo-cadena'] };
+    expect(conPractica({ ...base, bugs: [bug, { ...bug, fallo: 2 }] })).toEqual([]);
+    // El aviso va en el segundo, el que repite.
+    const repetido = {
+      campo: 'practica.bugs.1',
+      mensaje: '«Encuentra el bug» repetido (va uno por archivo de fallo: .bug o .bug2).',
+    };
+    expect(conPractica({ ...base, bugs: [bug, bug] })).toEqual([repetido]);
+    expect(
+      conPractica({
+        ...base,
+        bugs: [
+          { ...bug, fallo: 2 },
+          { ...bug, fallo: 2 },
+        ],
+      }),
+    ).toEqual([repetido]);
+    expect(conPractica({ ...base, bugs: [{ ...bug, fallo: 1 }] })[0]?.campo).toBe(
+      'practica.bugs.0.fallo',
+    );
+    expect(conPractica({ ...base, bugs: [{ ...bug, fallo: 3 }] })[0]?.mensaje).toBe(
+      'El segundo fallo de un archivo se marca con «fallo: 2».',
+    );
+  });
+
   it('falta la frase → campo «frase»', () => {
     const lista = problemas(esquema, sin('frase'));
     expect(lista).toHaveLength(1);

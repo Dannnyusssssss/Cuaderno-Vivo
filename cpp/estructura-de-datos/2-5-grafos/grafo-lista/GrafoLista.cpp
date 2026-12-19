@@ -161,7 +161,7 @@ void GrafoLista::dfsVisitar(int u, int* estado, int* d, int* f, int* padre) {
             *(padre + v) = u;                         // padre[v] = u
             dfsVisitar(v, estado, d, f, padre);
         } else if (dirigido || (*(estado + v) == 1 && v != *(padre + u))) {  // dirigido || (estado[v] == 1 && v != padre[u])
-            // Sin flechas, la arista al padre y la que ya se miro desde el otro lado no se repiten.
+            // v ya estaba descubierto: aqui se decide si la arista se escribe y con que tipo.
             cout << "  ";
             escribirArista(u, v);
             cout << ": " << tipoArista(u, v, estado, d) << endl;

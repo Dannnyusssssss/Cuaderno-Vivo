@@ -21,10 +21,10 @@ import {
 import {
   archivoBug,
   carpetaEjercicio,
+  fallosDe,
   leerArchivo,
   leerMeta,
   listarEjercicios,
-  tieneBug,
 } from '../src/lib/ejercicios-cpp.ts';
 import { lexemas } from '../src/lib/uml.ts';
 
@@ -300,7 +300,7 @@ describe('guardia de archivos (SECURITY.md §20.1)', () => {
     const locales = new Set(meta.archivos.filter((a) => a.endsWith('.h')));
     const archivos = [
       ...meta.archivos,
-      ...meta.archivos.filter((a) => tieneBug(ruta, a)).map((a) => archivoBug(a)),
+      ...meta.archivos.flatMap((a) => fallosDe(ruta, a).map((f) => archivoBug(a, f))),
     ];
     return archivos.map((archivo) => ({
       archivo: `${ruta}/${archivo}`,

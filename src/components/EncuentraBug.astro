@@ -1,6 +1,6 @@
 ---
 // «Encuentra el bug» (DESIGN.md §5): un tramo de 6 a 10 líneas de
-// `<archivo>.bug`, el archivo real de cpp/ con una sola línea cambiada (lo
+// `<archivo>.bug` (o `<archivo>.bug2`, el segundo fallo del archivo), el archivo real de cpp/ con una sola línea cambiada (lo
 // valida src/lib/encuentra-bug.ts en el build). Dos caras en el HTML, como el
 // simulador y Parsons: la estática (sin JS, si la isla no carga y al imprimir:
 // el tramo y la respuesta plegada) y la viva, que el CSS muestra con JS desde el
@@ -19,9 +19,9 @@ interface Props {
 
 const { datos } = Astro.props;
 // Valida la ruta, el archivo y el .bug contra el real; un error detiene el build.
-const bug = leerBugDe(datos.ejercicio, datos.archivo);
+const bug = leerBugDe(datos.ejercicio, datos.archivo, undefined, datos.fallo ?? 1);
 const tramo = construirBug(datos, bug);
-const id = `bug-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}`;
+const id = `bug-${datos.ejercicio.replaceAll('/', '-')}-${datos.archivo.replace('.', '-').toLowerCase()}${datos.fallo === 2 ? '-2' : ''}`;
 
 /** Sin la sangría común del tramo: el fragmento empieza a la izquierda. */
 const comun = Math.min(

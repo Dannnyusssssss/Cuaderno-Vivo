@@ -236,7 +236,7 @@ describe('los huecos no adelantan un «Encuentra el bug»', () => {
   // Si la línea culpable de un .bug es hueco en el .huecos del mismo archivo, quien
   // completa el código ve la corrección exacta antes de buscar el fallo.
   const conBug = readdirSync('cpp', { recursive: true, encoding: 'utf8' })
-    .filter((f) => f.endsWith('.bug'))
+    .filter((f) => f.endsWith('.bug') || f.endsWith('.bug2'))
     .map((f) => f.replaceAll('\\', '/'));
 
   it('hay .bug que revisar', () => {
@@ -245,10 +245,11 @@ describe('los huecos no adelantan un «Encuentra el bug»', () => {
 
   it.each(conBug)('%s: su línea culpable no es hueco', (bug) => {
     const ruta = bug.slice(0, bug.lastIndexOf('/'));
-    const archivo = bug.slice(bug.lastIndexOf('/') + 1, -'.bug'.length);
+    const fallo = bug.endsWith('.bug2') ? 2 : 1;
+    const archivo = bug.slice(bug.lastIndexOf('/') + 1, bug.lastIndexOf('.bug'));
     const huecos = `cpp/${ruta}/${archivo}.huecos`;
     if (!existsSync(huecos)) return;
-    const { linea } = leerBugDe(ruta, archivo);
+    const { linea } = leerBugDe(ruta, archivo, undefined, fallo);
     const segmentos = leerHuecos(readFileSync(huecos, 'utf8')).lineas[linea - 1] ?? [];
     expect(segmentos.some((s) => s.tipo === 'hueco')).toBe(false);
   });

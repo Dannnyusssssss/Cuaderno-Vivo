@@ -30,10 +30,11 @@ import {
   archivoHuecos,
   carpetaEjercicio,
   comprobarDeclaraciones,
+  FALLOS,
+  fallosDe,
   leerBugDe,
   leerHuecosDe,
   leerMeta,
-  tieneBug,
   tieneHuecos,
 } from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes, ErrorNotacion } from '../../src/lib/notacion-cpp.ts';
@@ -328,12 +329,13 @@ function revisarArchivos(
   casos: readonly string[],
 ): string[] {
   const errores: string[] = [];
-  // Cada archivo puede tener su archivo de huecos (<archivo>.huecos) y su versión con
-  // un fallo para «Encuentra el bug» (<archivo>.bug); ninguno de los dos se compila.
+  // Cada archivo puede tener su archivo de huecos (<archivo>.huecos) y hasta dos
+  // versiones con un fallo para «Encuentra el bug» (<archivo>.bug y <archivo>.bug2);
+  // ninguno se compila.
   const esperados = new Set([
     ...archivos,
     ...archivos.map(archivoHuecos),
-    ...archivos.map(archivoBug),
+    ...archivos.flatMap((a) => FALLOS.map((f) => archivoBug(a, f))),
     'meta.json',
     'casos',
   ]);
@@ -449,12 +451,14 @@ export function verificarEjercicio(
           errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
         }
       }
-      // El .bug es el archivo real con una sola línea cambiada y marcada.
-      for (const archivo of meta.archivos.filter((a) => tieneBug(ruta, a, raiz))) {
-        try {
-          leerBugDe(ruta, archivo, raiz);
-        } catch (error) {
-          errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
+      // Cada .bug (y .bug2) es el archivo real con una sola línea cambiada y marcada.
+      for (const archivo of meta.archivos) {
+        for (const fallo of fallosDe(ruta, archivo, raiz)) {
+          try {
+            leerBugDe(ruta, archivo, raiz, fallo);
+          } catch (error) {
+            errores.push(textoDeError(error).replace(`cpp/${ruta}/`, ''));
+          }
         }
       }
     }

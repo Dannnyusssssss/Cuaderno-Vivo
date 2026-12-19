@@ -102,6 +102,8 @@ export function bugDe(texto: string, real: string): ArchivoBug {
 export interface DatosBug {
   readonly ejercicio: string;
   readonly archivo: string;
+  /** El segundo fallo del mismo archivo (`<archivo>.bug2`); sin él, el `.bug`. */
+  readonly fallo?: 2 | undefined;
   readonly desde: number;
   readonly hasta: number;
   readonly titulo: string;
@@ -123,7 +125,7 @@ export interface LineaBug {
 
 /** El tramo que se muestra, con lo que explica cada línea. */
 export function construirBug(datos: DatosBug, bug: ArchivoBug): LineaBug[] {
-  const clave = `${datos.ejercicio}/${datos.archivo}`;
+  const clave = `${datos.ejercicio}/${datos.archivo}${datos.fallo === 2 ? ' (fallo 2)' : ''}`;
   const falla = (motivo: string): never => {
     throw new ErrorBug(`«Encuentra el bug» de ${clave}: ${motivo}.`);
   };

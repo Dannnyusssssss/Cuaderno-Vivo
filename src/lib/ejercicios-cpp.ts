@@ -161,40 +161,65 @@ export function leerHuecosDe(ruta: string, archivo: string, raiz?: string): Arch
   }
 }
 
-/** Nombre del archivo con el fallo de «Encuentra el bug» de un archivo del ejercicio. */
-export const archivoBug = (archivo: string): string => `${archivo}.bug`;
+/**
+ * Un archivo puede tener hasta dos fallos de «Encuentra el bug», cada uno en su
+ * propio archivo: `<archivo>.bug` (el 1) y `<archivo>.bug2` (el 2). Los dos se
+ * validan igual contra el real.
+ */
+export const FALLOS = [1, 2] as const;
+export type NumeroFallo = (typeof FALLOS)[number];
 
-/** ¿El ejercicio tiene archivo `.bug` para ese archivo (listado en meta.json)? */
-export function tieneBug(ruta: string, archivo: string, raiz?: string): boolean {
+/** Nombre del archivo con el fallo de «Encuentra el bug» de un archivo del ejercicio. */
+export const archivoBug = (archivo: string, fallo: NumeroFallo = 1): string =>
+  fallo === 1 ? `${archivo}.bug` : `${archivo}.bug${String(fallo)}`;
+
+/** ¿El ejercicio tiene ese archivo de fallo para ese archivo (listado en meta.json)? */
+export function tieneBug(
+  ruta: string,
+  archivo: string,
+  raiz?: string,
+  fallo: NumeroFallo = 1,
+): boolean {
   if (!leerMeta(ruta, raiz).archivos.includes(archivo)) return false;
-  return existsSync(join(carpetaEjercicio(ruta, raiz), archivoBug(archivo)));
+  return existsSync(join(carpetaEjercicio(ruta, raiz), archivoBug(archivo, fallo)));
 }
 
+/** Los fallos que tiene un archivo del ejercicio (ninguno, el 1, el 2 o los dos). */
+export const fallosDe = (ruta: string, archivo: string, raiz?: string): NumeroFallo[] =>
+  FALLOS.filter((f) => tieneBug(ruta, archivo, raiz, f));
+
 /**
- * El fallo de un archivo del ejercicio (`<archivo>.bug`), comprobado contra el
- * archivo real: solo cambia la línea marcada. Lanza si el archivo no está en
- * meta.json, si falta el `.bug` o si no coincide (detiene el build con el motivo).
+ * El fallo de un archivo del ejercicio (`<archivo>.bug` o `<archivo>.bug2`),
+ * comprobado contra el archivo real: solo cambia la línea marcada. Lanza si el
+ * archivo no está en meta.json, si falta el archivo de fallo o si no coincide
+ * (detiene el build con el motivo).
  */
-export function leerBugDe(ruta: string, archivo: string, raiz?: string): ArchivoBug {
+export function leerBugDe(
+  ruta: string,
+  archivo: string,
+  raiz?: string,
+  fallo: NumeroFallo = 1,
+): ArchivoBug {
   const real = leerArchivo(ruta, archivo, raiz);
-  const ubicacion = join(carpetaEjercicio(ruta, raiz), archivoBug(archivo));
+  const nombreBug = archivoBug(archivo, fallo);
+  const ubicacion = join(carpetaEjercicio(ruta, raiz), nombreBug);
   if (!existsSync(ubicacion)) {
-    throw new Error(`cpp/${ruta}: falta «${archivoBug(archivo)}».`);
+    throw new Error(`cpp/${ruta}: falta «${nombreBug}».`);
   }
   const info = lstatSync(ubicacion);
   if (info.isSymbolicLink()) {
-    throw new Error(`cpp/${ruta}/${archivoBug(archivo)} es un enlace simbólico.`);
+    throw new Error(`cpp/${ruta}/${nombreBug} es un enlace simbólico.`);
   }
   // El tope antes de leer: un archivo enorme no llega a cargarse en memoria.
   if (info.size > TOPE_BUG_BYTES) {
-    throw new Error(`cpp/${ruta}/${archivoBug(archivo)}: el archivo es demasiado grande.`);
+    throw new Error(`cpp/${ruta}/${nombreBug}: el archivo es demasiado grande.`);
   }
   const texto = readFileSync(ubicacion, 'utf8').replace(/\r\n?/g, '\n');
   try {
     return bugDe(texto, real);
   } catch (e) {
     const motivo = e instanceof ErrorBug ? e.message : String(e);
-    throw new Error(`cpp/${ruta}/${archivoBug(archivo)}: ${motivo}`);
+    throw new Error(`cpp/${ruta}/${nombreBug}: ${motivo}`);
   }
 }
 

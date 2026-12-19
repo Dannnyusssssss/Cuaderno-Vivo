@@ -33,6 +33,7 @@ import {
   type DefinicionTrazaHash,
 } from './busqueda.ts';
 import { prepararDefinicionArbol, type DefinicionTrazaArbol } from './arboles.ts';
+import { prepararDefinicionGrafo, type DefinicionTrazaGrafo } from './grafos.ts';
 
 // Donde se nombra una variable vale también la ruta «objeto.campo» (un campo de un
 // objeto de la pila); una referencia se sigue hasta la variable original.
@@ -76,7 +77,7 @@ export interface DefinicionTraza {
   readonly preguntas: readonly PreguntaTraza[];
 }
 
-/** Cualquier definición del registro: de memoria, de expresión, de ordenación, de mezcla, de búsqueda, de hash o de árbol. */
+/** Cualquier definición del registro: de memoria, de expresión, de ordenación, de mezcla, de búsqueda, de hash, de árbol o de grafo. */
 export type DefinicionCualquiera =
   | DefinicionTraza
   | DefinicionTrazaExpresion
@@ -84,7 +85,8 @@ export type DefinicionCualquiera =
   | DefinicionTrazaMezcla
   | DefinicionTrazaBusqueda
   | DefinicionTrazaHash
-  | DefinicionTrazaArbol;
+  | DefinicionTrazaArbol
+  | DefinicionTrazaGrafo;
 
 export const TRAZAS = {
   'nodo-cadena': {
@@ -1632,6 +1634,291 @@ export const TRAZAS = {
       },
     ],
   },
+  'bfs-quien-descubre': {
+    titulo: 'Traza a mano: BFS desde A, ¿quién descubre a F?',
+    grafo: 'bfs',
+    entrada: {
+      vertices: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+      aristas: [
+        { desde: 'A', hacia: 'B' },
+        { desde: 'A', hacia: 'D' },
+        { desde: 'B', hacia: 'C' },
+        { desde: 'B', hacia: 'E' },
+        { desde: 'D', hacia: 'E' },
+        { desde: 'C', hacia: 'F' },
+        { desde: 'E', hacia: 'F' },
+        { desde: 'F', hacia: 'G' },
+      ],
+      dirigido: false,
+      ponderado: false,
+    },
+    origen: 'A',
+    desde: 'void GrafoLista::bfs(int s) const {',
+    hasta: 'void GrafoLista::bfs(int s) const {',
+    guia: {
+      anotar: [
+        'Las listas de vecinos en orden alfabético: A: B D; B: A C E; C: B F; D: A E; E: B D F; F: C E G; G: F.',
+        'La cola en una línea horizontal y, junto a cada vértice que entra, su nivel y su padre.',
+      ],
+      marcar: [
+        'Tacha por la izquierda el que sale y escríbelo en el orden de visita.',
+        'Marca un vértice como visto al encolarlo, no al sacarlo: si ya está marcado, no vuelve a entrar.',
+      ],
+      comprobaciones: [
+        'Cada vértice entra una sola vez a la cola: con 7 vértices hay 7 encolados.',
+        'El nivel de cada uno es el de su padre más 1, y su padre salió de la cola antes que él.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 118,
+        vez: 4,
+        consulta: { tipo: 'cola' },
+        pista:
+          'A encoló a B y a D. Después salió B, que tiene a A (ya visto), a C y a E: los dos nuevos entran por el final, detrás de D. La cuarta vez que se encola es la de E.',
+        errores: [
+          {
+            respuesta: 'C E',
+            significa:
+              'Sacaste también a D. De la cola solo salió B: D sigue esperando en el frente.',
+          },
+          {
+            respuesta: 'C E D',
+            significa:
+              'Pusiste a D al final. Una cola no se reordena: D entró antes que C y E, así que sale antes.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 110,
+        vez: 4,
+        consulta: { tipo: 'orden' },
+        pista:
+          'Salen en el orden en que entraron: A, después B y D (los dos de nivel 1, en el orden en que los encoló A) y luego C, el primero que encoló B.',
+        errores: [
+          {
+            respuesta: 'A B C D',
+            significa:
+              'Ese es el orden alfabético, o el de un recorrido en profundidad. D entró a la cola antes que C (lo encoló A), así que sale antes.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 118,
+        vez: 5,
+        consulta: { tipo: 'padre', vertice: 'F' },
+        pista:
+          'F es vecino de C y de E, los dos de nivel 2. Sale primero C, porque entró antes que E, y encuentra a F sin marcar: lo marca y anota padre[F] = C. Cuando sale E, F ya está visto y no se toca.',
+        errores: [
+          {
+            respuesta: 'E',
+            significa:
+              'E también es vecino de F, pero salió de la cola después de C. Cuando E lo mira, F ya está marcado: su padre no cambia.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 118,
+        vez: 6,
+        consulta: { tipo: 'nivel', vertice: 'G' },
+        pista:
+          'G lo encola F, que tiene nivel 3: nivel[G] = nivel[F] + 1 = 4. Son las aristas del camino más corto A → B → C → F → G.',
+        errores: [
+          {
+            respuesta: '3',
+            significa: 'Ese es el nivel de F, su padre. G está una arista más lejos que F.',
+          },
+          {
+            respuesta: '5',
+            significa:
+              'Contaste los vértices del camino, no las aristas: A → B → C → F → G tiene 5 vértices y 4 aristas.',
+          },
+        ],
+      },
+    ],
+  },
+  'dfs-tiempos': {
+    titulo: 'Traza a mano: DFS desde A con los tiempos d y f',
+    grafo: 'dfs',
+    entrada: {
+      vertices: ['A', 'B', 'C', 'D', 'E'],
+      aristas: [
+        { desde: 'A', hacia: 'B' },
+        { desde: 'A', hacia: 'C' },
+        { desde: 'B', hacia: 'D' },
+        { desde: 'C', hacia: 'D' },
+        { desde: 'D', hacia: 'E' },
+      ],
+      dirigido: false,
+      ponderado: false,
+    },
+    origen: 'A',
+    desde: 'void GrafoLista::dfsVisitar(int u,',
+    hasta: 'void GrafoLista::dfs(int s) {',
+    guia: {
+      anotar: [
+        'Las listas en orden alfabético: A: B C; B: A D; C: A D; D: B C E; E: D.',
+        'La pila de llamadas en una columna y, junto a cada vértice, d/f con un solo reloj que suma 1 al descubrir y al terminar.',
+      ],
+      marcar: [
+        'Pinta de gris al descubrir (su llamada entra a la pila) y de negro al terminar (sale).',
+        'Solo se baja por un vecino blanco: uno gris o negro ya se descubrió.',
+      ],
+      comprobaciones: [
+        'Con 5 vértices el reloj llega a 2 · 5 = 10, y el último en terminar es el origen.',
+        'Si v cuelga de u en el árbol, el intervalo d/f de v queda dentro del de u.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 154,
+        vez: 4,
+        consulta: { tipo: 'pila' },
+        pista:
+          'A baja a B, su primer vecino; B baja a D (A ya está gris) y D, que tiene a B gris, baja a C. Ninguna de esas llamadas terminó: las cuatro siguen abiertas.',
+        errores: [
+          {
+            respuesta: 'A C',
+            significa:
+              'Eso pasaría si A siguiera con su segundo vecino, como en un BFS. En el DFS, A no vuelve a mirar a C hasta que termina toda la rama de B.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 154,
+        vez: 4,
+        consulta: { tipo: 'descubre', vertice: 'C' },
+        pista:
+          'El reloj suma 1 en cada descubrimiento: A 1, B 2, D 3 y C 4. C es vecino de A, pero se llega a él por la rama de B y D.',
+        errores: [
+          {
+            respuesta: '2',
+            significa:
+              'Lo tomaste como el segundo descubierto, como si A pasara a C enseguida. Antes, A baja por B y B baja por D.',
+          },
+          {
+            respuesta: '3',
+            significa: 'Ese es d[D]. C se descubre después, desde D.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 171,
+        consulta: { tipo: 'termina', vertice: 'C' },
+        pista:
+          'C mira a A (gris) y a D (gris, su padre): ningún vecino blanco. Termina: f[C] = ++tiempo = 5, el número que sigue a d[C] = 4.',
+      },
+      {
+        despuesDeLinea: 171,
+        vez: 3,
+        consulta: { tipo: 'termina', vertice: 'D' },
+        pista:
+          'Cuando C termina, D sigue con su siguiente vecino, E: d[E] = 6, y E termina enseguida con f[E] = 7. Entonces a D no le quedan vecinos blancos: f[D] = 8.',
+        errores: [
+          {
+            respuesta: '6',
+            significa:
+              'Olvidaste a E. Cuando C termina, D todavía tiene que bajar a E antes de terminar.',
+          },
+        ],
+      },
+    ],
+  },
+  'dijkstra-siete': {
+    titulo: 'Traza a mano: Dijkstra desde A en un grafo de 7 vértices',
+    grafo: 'dijkstra',
+    entrada: {
+      vertices: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+      aristas: [
+        { desde: 'A', hacia: 'B', peso: 2 },
+        { desde: 'A', hacia: 'C', peso: 5 },
+        { desde: 'B', hacia: 'C', peso: 1 },
+        { desde: 'B', hacia: 'D', peso: 4 },
+        { desde: 'C', hacia: 'D', peso: 2 },
+        { desde: 'C', hacia: 'E', peso: 6 },
+        { desde: 'D', hacia: 'F', peso: 3 },
+        { desde: 'E', hacia: 'F', peso: 1 },
+        { desde: 'E', hacia: 'G', peso: 4 },
+        { desde: 'F', hacia: 'G', peso: 2 },
+      ],
+      dirigido: false,
+      ponderado: true,
+    },
+    origen: 'A',
+    desde: 'void GrafoMatriz::dijkstra(int s) const {',
+    hasta: 'void GrafoMatriz::dijkstra(int s) const {',
+    guia: {
+      anotar: [
+        'Una columna por vértice (A a G) y una fila por elegido; en cada celda, distancia,predecesor.',
+        'Las aristas de cada vértice con su peso, en orden alfabético: así revisas los vecinos en el mismo orden que el programa.',
+      ],
+      marcar: [
+        'Pon un asterisco en el elegido de cada fila y rayas debajo de él: ya es definitivo.',
+        'Si una celda no mejora, copia la de arriba; si baja, escribe la nueva con su predecesor.',
+      ],
+      comprobaciones: [
+        'Las distancias de los elegidos, fila tras fila, nunca bajan.',
+        'La distancia de cada vértice es la de su predecesor más el peso de la arista que los une.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 192,
+        vez: 2,
+        consulta: { tipo: 'distancia', vertice: 'C' },
+        pista:
+          'B se elige con d = 2. Llegar a C pasando por B cuesta 2 + 1 = 3, menos que el 5 que dejó A: d[C] baja a 3 y pi[C] pasa a ser B.',
+        errores: [
+          {
+            respuesta: '5',
+            significa:
+              'Ese es el valor de la fila de A. Al revisar las aristas de B, B–C da 2 + 1 = 3, que es menor: se relaja.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 192,
+        vez: 3,
+        consulta: { tipo: 'distancia', vertice: 'D' },
+        pista:
+          'C se elige con d = 3. C–D da 3 + 2 = 5, menos que el 6 que había dejado B (2 + 4): d[D] baja a 5.',
+        errores: [
+          {
+            respuesta: '6',
+            significa: 'Ese es el camino por B. Pasando por C cuesta 3 + 2 = 5, que es menor.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 177,
+        vez: 5,
+        consulta: { tipo: 'definitivos' },
+        pista:
+          'Antes de la quinta vuelta ya están A (0), B (2), C (3) y D (5). De los que faltan, F tiene 8 (por D) y E tiene 9 (por C): se elige F, el de menor d.',
+        errores: [
+          {
+            respuesta: 'A B C D E',
+            significa:
+              'E tenía 9 y F tenía 8: se elige el de menor distancia. El orden alfabético solo decide los empates.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 192,
+        vez: 5,
+        consulta: { tipo: 'predecesor', vertice: 'E' },
+        pista:
+          'Desde F, E costaría 8 + 1 = 9, lo mismo que ya tenía por C. Relajar pide un camino estrictamente menor: con un empate nada cambia y pi[E] sigue siendo C.',
+        errores: [
+          {
+            respuesta: 'F',
+            significa:
+              'Pasar por F cuesta lo mismo, 9, no menos. Con <, un empate deja el camino que ya estaba.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionCualquiera>;
 
 export type IdTraza = keyof typeof TRAZAS;
@@ -1916,6 +2203,7 @@ export interface TrazaPreparada {
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
   const def: DefinicionCualquiera = TRAZAS[id];
+  if ('grafo' in def) return prepararDefinicionGrafo(def, id);
   if ('arbol' in def) return prepararDefinicionArbol(def, id);
   if ('busqueda' in def) return prepararDefinicionBusqueda(def, id);
   if ('hash' in def) return prepararDefinicionHash(def, id);

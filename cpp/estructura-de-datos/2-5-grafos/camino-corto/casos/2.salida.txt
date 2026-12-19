@@ -1,0 +1,37 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Grafo dirigido sin pesos, vertices de A a D.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Arista A->B: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Arista B->C: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Arista C->A: listo.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): La arista A->B ya esta.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Una arista no puede ir de un vertice a si mismo (seria un lazo).
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: A -> B
+B -> C
+C -> A
+D -> (sin vecinos)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hasta (A a D): Camino de A a C: A -> B -> C (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hasta (A a D): Camino de C a B: C -> A -> B (2 aristas)
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hasta (A a D): No hay camino de A a D.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Desde (A a D): Hasta (A a D): No hay camino de D a A.
+
+1. Agregar arista  2. Mostrar listas  3. Camino mas corto  0. Salir
+Opcion: Fin.

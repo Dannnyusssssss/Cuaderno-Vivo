@@ -555,7 +555,8 @@ const camposUnidad = z.strictObject(
           .superRefine(sinRepetidos((t: string) => t, 'Traza repetida.')),
         /**
          * «Encuentra el bug» (Hito 3.3 C): un tramo de 6 a 10 líneas de
-         * `<archivo>.bug` (el real con una línea cambiada y marcada). Que el
+         * `<archivo>.bug` o `<archivo>.bug2` (el real con una línea cambiada y
+         * marcada; hasta dos fallos por archivo). Que el
          * `.bug` coincida con el real, que la culpable caiga en el tramo y que
          * se expliquen justo las líneas elegibles lo comprueba el build
          * (src/lib/encuentra-bug.ts).
@@ -573,6 +574,10 @@ const camposUnidad = z.strictObject(
                 archivo: z
                   .string(tipo('un texto'))
                   .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
+                /** El segundo fallo del mismo archivo (`<archivo>.bug2`); sin él, el `.bug`. */
+                fallo: z
+                  .literal(2, 'El segundo fallo de un archivo se marca con «fallo: 2».')
+                  .optional(),
                 desde: z.number(tipo('un número')).int().min(1).max(5000),
                 hasta: z.number(tipo('un número')).int().min(1).max(5000),
                 titulo: texto(80),
@@ -599,9 +604,10 @@ const camposUnidad = z.strictObject(
           .max(3, 'Como mucho 3 «Encuentra el bug».')
           .superRefine(
             sinRepetidos(
-              // Uno por archivo: el id del bloque sale del ejercicio y el archivo.
-              (b: { ejercicio: string; archivo: string }) => `${b.ejercicio}/${b.archivo}`,
-              '«Encuentra el bug» repetido (va uno por archivo).',
+              // Uno por archivo de fallo: el id del bloque sale del ejercicio, el archivo y el fallo.
+              (b: { ejercicio: string; archivo: string; fallo?: 2 | undefined }) =>
+                `${b.ejercicio}/${b.archivo}/${String(b.fallo ?? 1)}`,
+              '«Encuentra el bug» repetido (va uno por archivo de fallo: .bug o .bug2).',
             ),
           )
           .optional(),

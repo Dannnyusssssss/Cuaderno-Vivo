@@ -621,7 +621,7 @@ export const ESTUDIO_GRAFO_LISTA_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        '`v` ya se había descubierto. Con flechas se escribe siempre; sin flechas, solo si `v` está gris y no es el padre de `u`.',
+        '`v` ya se había descubierto. Esta condición decide si la arista se escribe, con el tipo que le da `tipoArista`.',
     },
     {
       lineas: [

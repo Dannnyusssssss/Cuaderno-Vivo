@@ -261,6 +261,35 @@ describe.runIf(compilador !== undefined)(
       expect(suelto).toEqual(['«Otro.cpp.bug» no está en la lista de archivos de meta.json.']);
     });
 
+    it('un .bug2 (el segundo fallo del archivo) se valida igual que el .bug', () => {
+      const textoBug = readFileSync(join('cpp', ...RUTA.split('/'), 'main.cpp.bug'), 'utf8');
+      const bug1 = join(carpeta, 'main.cpp.bug');
+      const bug2 = join(carpeta, 'main.cpp.bug2');
+      // Un segundo fallo en otra línea: la del primero vuelve a ser la real.
+      const lineaBug = textoBug.split('\n').findIndex((l) => l.includes('⟦culpable⟧'));
+      const real = original['main'] ?? '';
+      const lineas = real.split('\n');
+      const otra = lineas.findIndex((l, i) => i !== lineaBug && l.trim().startsWith('delete '));
+      expect(otra).toBeGreaterThan(-1);
+      const conFallo = lineas.map((l, i) =>
+        i === otra ? `${l.replace('delete', 'delete ')} ⟦culpable⟧` : l,
+      );
+      writeFileSync(bug1, textoBug);
+      writeFileSync(bug2, conFallo.join('\n'));
+      const bien = verificar().errores;
+      writeFileSync(bug2, conFallo.join('\n').replace(lineas[0] ?? '', `${lineas[0] ?? ''} `));
+      const distinto = verificar().errores;
+      rmSync(bug2);
+      rmSync(bug1);
+      expect(bien).toEqual([]);
+      expect(distinto).toHaveLength(1);
+      expect(distinto[0]).toMatch(/^main\.cpp\.bug2: /);
+      writeFileSync(join(carpeta, 'Otro.cpp.bug2'), 'x\n');
+      const suelto = verificar().errores;
+      rmSync(join(carpeta, 'Otro.cpp.bug2'));
+      expect(suelto).toEqual(['«Otro.cpp.bug2» no está en la lista de archivos de meta.json.']);
+    });
+
     it('un warning lo hace fallar (sin mostrar rutas personales)', () => {
       writeFileSync(
         join(carpeta, 'main.cpp'),
