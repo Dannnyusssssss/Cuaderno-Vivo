@@ -699,7 +699,7 @@ export const ESTUDIO_GRAFO_LISTA_CPP: DefinicionEstudioCodigo = {
         {
           n: 190,
           texto:
-            '            cout << " " << char(\'A\' + i) << " sigue sin descubrir: empieza otro arbol desde el"',
+            '            cout << " " << char(\'A\' + i) << " sigue sin descubrir: empieza otro arbol desde ese vertice"',
         },
         { n: 191, texto: '                 << endl;' },
         { n: 192, texto: '            dfsVisitar(i, estado, d, f, padre);' },

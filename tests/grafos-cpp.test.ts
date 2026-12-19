@@ -261,7 +261,7 @@ function revisarDfs(texto: string, g: EntradaGrafo, visto: Visto) {
       eventos.push(`  ${u}${flecha}${String(p.variables['v'])}: ${tipo}`);
       visto.add(`dfs ${tipo}`);
     } else if (p.linea === 'dfs.reinicia') {
-      eventos.push(`  ${u} sigue sin descubrir: empieza otro arbol desde el`);
+      eventos.push(`  ${u} sigue sin descubrir: empieza otro arbol desde ese vertice`);
       visto.add('dfs reinicia');
     }
   }

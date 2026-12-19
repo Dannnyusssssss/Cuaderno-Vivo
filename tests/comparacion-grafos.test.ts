@@ -18,6 +18,7 @@ import {
   EJEMPLOS_REPRESENTACION,
   comprobarGrafo,
   type EjemploGrafo,
+  type EntradaGrafo,
 } from '../src/engines/grafo-comun.ts';
 import { representar } from '../src/engines/representacion-grafo.ts';
 import { pasosBfs, pasosDfs } from '../src/engines/recorridos-grafo.ts';
@@ -26,6 +27,8 @@ import { pasosBipartito } from '../src/engines/bipartito.ts';
 import type { DefinicionEstudioCodigo } from '../src/lib/estudio.ts';
 import { bugDe } from '../src/lib/encuentra-bug.ts';
 import { TRAZAS, prepararTraza } from '../src/engines/trazas/index.ts';
+import { LINEAS_EXACTAS } from '../src/engines/trazas/grafos.ts';
+import { lineasDeGrafo } from '../src/lib/lineas-grafos.ts';
 import { ESTUDIO_GRAFO_LISTA_CPP } from '../src/explicaciones/estudio/grafo-lista-cpp.ts';
 import { ESTUDIO_GRAFO_MATRIZ_CPP } from '../src/explicaciones/estudio/grafo-matriz-cpp.ts';
 
@@ -606,7 +609,7 @@ describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', ()
   it('el comentario que sigue a la línea 163 no describe la condición', () => {
     const lineas = readFileSync(`${DIR}grafo-lista/GrafoLista.cpp`, 'utf8').split(/\r?\n/);
     expect(lineas[163]?.trim()).toBe(
-      '// v ya estaba descubierto: aqui se decide si la arista se escribe y con que tipo.',
+      '// v ya estaba descubierto: se escribe la arista con el tipo que da tipoArista.',
     );
     // Las líneas que son solo comentario, alrededor de la culpable (las demás llevan
     // la versión con corchetes del código, como «// padre[v] = u»).
@@ -679,5 +682,119 @@ describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', ()
     const lista = readFileSync(`${DIR}grafo-lista/GrafoLista.cpp`, 'utf8').split(/\r?\n/);
     expect(lista[30]).toBe('void GrafoLista::insertarOrdenado(int u, int v, int peso) {');
     expect(lista[45]).toBe('}');
+  });
+});
+
+describe('trazas de grafos: cada pregunta, atada a su línea y a su respuesta', () => {
+  // Las pistas y los errores típicos de las trazas se escribieron con estas
+  // respuestas y tras estas líneas. Si el C++ se mueve (la línea N pasa a ser
+  // otra línea exacta) o cambia un motor, esta tabla falla antes de publicar
+  // una pista desfasada.
+  const ESPERADO: Record<
+    'bfs-quien-descubre' | 'dfs-tiempos' | 'dijkstra-siete',
+    readonly (readonly [string, string])[]
+  > = {
+    'bfs-quien-descubre': [
+      ['bfs.encolaVecino', 'D C E'],
+      ['bfs.desencola', 'A B D C'],
+      ['bfs.encolaVecino', 'C'],
+      ['bfs.encolaVecino', '4'],
+    ],
+    'dfs-tiempos': [
+      ['dfsVisitar.descubre', 'A B D C'],
+      ['dfsVisitar.descubre', '4'],
+      ['dfsVisitar.termina', '5'],
+      ['dfsVisitar.termina', '8'],
+    ],
+    'dijkstra-siete': [
+      ['dijkstra.fila', '3'],
+      ['dijkstra.fila', '5'],
+      ['dijkstra.elige', 'A B C D F'],
+      ['dijkstra.fila', 'C'],
+    ],
+  };
+
+  it('cada pregunta sigue tras la misma línea y con la misma respuesta', () => {
+    for (const [id, esperado] of Object.entries(ESPERADO) as [
+      keyof typeof ESPERADO,
+      readonly (readonly [string, string])[],
+    ][]) {
+      const def = TRAZAS[id];
+      const { lineas } = lineasDeGrafo(def.grafo);
+      const traza = prepararTraza(id);
+      const real = traza.preguntas.map((p) => {
+        const nombre =
+          lineas.find((l) => l.numero === p.linea)?.nombre ?? `línea ${String(p.linea)}`;
+        return [nombre, p.respuesta] as const;
+      });
+      expect(real, id).toEqual(esperado);
+    }
+  });
+
+  /** Los vértices a los que se llega desde el origen, sin los motores. */
+  function alcanzables(e: EntradaGrafo, origen: string): number {
+    const vecinos = new Map<string, string[]>(e.vertices.map((v) => [v, []]));
+    for (const a of e.aristas) {
+      vecinos.get(a.desde)?.push(a.hacia);
+      if (!e.dirigido) vecinos.get(a.hacia)?.push(a.desde);
+    }
+    const vistos = new Set([origen]);
+    const pendientes = [origen];
+    for (let v = pendientes.pop(); v !== undefined; v = pendientes.pop()) {
+      for (const w of vecinos.get(v) ?? []) {
+        if (!vistos.has(w)) {
+          vistos.add(w);
+          pendientes.push(w);
+        }
+      }
+    }
+    return vistos.size;
+  }
+
+  const cuenta = (pasos: readonly { readonly linea: string | null }[], linea: string) =>
+    pasos.filter((p) => p.linea === linea).length;
+
+  it('en las líneas exactas, el motor da un paso por cada vez que el C++ las ejecuta', () => {
+    // Lo que hace el C++ (GrafoLista::bfs, GrafoLista::dfs y GrafoMatriz::dijkstra):
+    // bfs encola el origen una vez, saca cada alcanzable una vez y encola a todos
+    // menos al origen; dfs descubre y termina cada vértice una vez (reinicia en los
+    // que faltan); dijkstra pone d[s] = 0 una vez y, por cada alcanzable, lo mete
+    // en S e imprime su fila (corta al quedar solo d = INF).
+    const trazas = (g: 'bfs' | 'dfs' | 'dijkstra') =>
+      Object.values(TRAZAS).flatMap((t) =>
+        'grafo' in t && t.grafo === g ? [{ grafo: t.entrada, origen: t.origen }] : [],
+      );
+    expect(LINEAS_EXACTAS).toEqual({
+      bfs: ['bfs.encolaOrigen', 'bfs.desencola', 'bfs.encolaVecino'],
+      dfs: ['dfsVisitar.descubre', 'dfsVisitar.termina'],
+      dijkstra: ['dijkstra.inicio', 'dijkstra.elige', 'dijkstra.fila'],
+    });
+    let casos = 0;
+    for (const { grafo, origen } of [...EJEMPLOS_RECORRIDOS, ...trazas('bfs')]) {
+      const pasos = pasosBfs(grafo, origen);
+      const r = alcanzables(grafo, origen);
+      expect(cuenta(pasos, 'bfs.encolaOrigen')).toBe(1);
+      expect(cuenta(pasos, 'bfs.desencola')).toBe(r);
+      expect(cuenta(pasos, 'bfs.encolaVecino')).toBe(r - 1);
+      casos++;
+    }
+    for (const { grafo, origen } of [...EJEMPLOS_RECORRIDOS, ...trazas('dfs')]) {
+      const pasos = pasosDfs(grafo, origen);
+      expect(cuenta(pasos, 'dfsVisitar.descubre')).toBe(grafo.vertices.length);
+      expect(cuenta(pasos, 'dfsVisitar.termina')).toBe(grafo.vertices.length);
+      casos++;
+    }
+    for (const { grafo, origen } of [...EJEMPLOS_DIJKSTRA, ...trazas('dijkstra')]) {
+      const pasos = pasosDijkstra(grafo, origen);
+      const r = alcanzables(grafo, origen);
+      expect(cuenta(pasos, 'dijkstra.inicio')).toBe(1);
+      expect(cuenta(pasos, 'dijkstra.elige')).toBe(r);
+      expect(cuenta(pasos, 'dijkstra.fila')).toBe(r);
+      casos++;
+    }
+    // Los ejemplos de los bloques más una traza de cada algoritmo, como mínimo.
+    expect(casos).toBeGreaterThanOrEqual(
+      EJEMPLOS_RECORRIDOS.length * 2 + EJEMPLOS_DIJKSTRA.length + 3,
+    );
   });
 });

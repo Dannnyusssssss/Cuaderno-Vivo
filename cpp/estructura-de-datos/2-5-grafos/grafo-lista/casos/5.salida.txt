@@ -88,7 +88,7 @@ Opcion: Origen (A a H): Orden BFS desde A: A
 
 1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
 Opcion: Origen (A a H): DFS desde A (cada arista que se mira, con su tipo):
-  B sigue sin descubrir: empieza otro arbol desde el
+  B sigue sin descubrir: empieza otro arbol desde ese vertice
   B-D: arbol
   D-C: arbol
   C-E: arbol
@@ -141,7 +141,7 @@ Opcion: Origen (A a H): DFS desde H (cada arista que se mira, con su tipo):
   E-H: retroceso
   C-H: retroceso
   D-H: retroceso
-  A sigue sin descubrir: empieza otro arbol desde el
+  A sigue sin descubrir: empieza otro arbol desde ese vertice
 Orden DFS: H B D C E F G A
   A: d=15 f=16, padre -
   B: d=2 f=13, padre H

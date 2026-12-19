@@ -161,7 +161,7 @@ void GrafoLista::dfsVisitar(int u, int* estado, int* d, int* f, int* padre) {
             *(padre + v) = u;                         // padre[v] = u
             dfsVisitar(v, estado, d, f, padre);
         } else if (dirigido || (*(estado + v) == 1 && v != *(padre + u))) {  // dirigido || (estado[v] == 1 && v != padre[u])
-            // v ya estaba descubierto: aqui se decide si la arista se escribe y con que tipo.
+            // v ya estaba descubierto: se escribe la arista con el tipo que da tipoArista.
             cout << "  ";
             escribirArista(u, v);
             cout << ": " << tipoArista(u, v, estado, d) << endl;
@@ -187,7 +187,7 @@ void GrafoLista::dfs(int s) {
     dfsVisitar(s, estado, d, f, padre);
     for (int i = 0; i < n; i++) {
         if (*(estado + i) == 0) {                     // estado[i] == 0
-            cout << "  " << char('A' + i) << " sigue sin descubrir: empieza otro arbol desde el"
+            cout << "  " << char('A' + i) << " sigue sin descubrir: empieza otro arbol desde ese vertice"
                  << endl;
             ⟪dfsVisitar(i, estado, d, f, padre)⟫;
         }

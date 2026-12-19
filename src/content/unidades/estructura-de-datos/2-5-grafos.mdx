@@ -25,7 +25,7 @@ trampas:
   - error: 'En el DFS, no marcar el vértice al entrar.'
     explicacion: 'Síntoma: en un grafo con un ciclo la recursión no termina: A llama a B, B a C y C otra vez a A, hasta agotar la pila. Corrección: pintarlo de gris en la primera línea, antes de mirar a los vecinos.'
   - error: 'Recorrer solo desde A y dar por visitado todo el grafo.'
-    explicacion: 'Síntoma: en «Dos componentes», D y E no aparecen. Corrección: después del primer recorrido, revisar si queda algún vértice sin descubrir y empezar otro desde él.'
+    explicacion: 'Síntoma: en «Dos componentes (no conexo)», D y E no aparecen. Corrección: después del primer recorrido, revisar si queda algún vértice sin descubrir y empezar otro desde él.'
   - error: 'Usar BFS para el camino más barato cuando las aristas tienen pesos distintos.'
     explicacion: 'Síntoma: de A a E, el BFS da A → F → E, que tiene 2 aristas y cuesta 23; A → C → F → E tiene 3 y cuesta 20. Corrección: BFS cuenta aristas; para sumar pesos, Dijkstra.'
   - error: 'Usar Dijkstra con pesos negativos.'
@@ -94,7 +94,7 @@ practica:
       desde: 157
       hasta: 166
       titulo: 'Ciclos por todas partes'
-      pregunta: 'Bucle de dfsVisitar. Con el «Ejemplo de clase» sin flechas, el DFS desde A escribe 9 retrocesos: además de C-A, D-B, F-A y F-C, salen B-A, C-B, D-C, E-D y F-E, que son aristas del árbol. ¿Qué línea falla?'
+      pregunta: 'Bucle de dfsVisitar. Con el «Ejemplo de clase» sin flechas, el DFS desde A escribe 9 retrocesos: además de C-A, D-B, F-A y F-C, salen B-A, C-B, D-C, E-D y F-E. ¿Qué línea falla?'
       causa: 'Sin flechas, cada arista está en las dos listas. Cuando C mira a B, que lo descubrió y sigue gris, la línea 163 la escribe como retroceso: es la arista B-C del árbol vista desde el otro lado, y anuncia un ciclo que no existe. Falta excluir al padre: } else if (dirigido || (*(estado + v) == 1 && v != *(padre + u))) {.'
       lineas:
         - linea: 157
@@ -110,7 +110,7 @@ practica:
         - linea: 162
           que: 'Baja por v antes de mirar los demás vecinos de u. Es correcta.'
         - linea: 165
-          que: 'Si la condición de la línea 163 se cumplió, empieza a escribir la arista… Es correcta.'
+          que: 'Si se entró en esta rama, empieza a escribir la arista… Es correcta.'
         - linea: 166
           que: '…con sus dos extremos; la línea 167 le agrega el tipo. Es correcta.'
     - ejercicio: estructura-de-datos/2-5-grafos/grafo-lista
@@ -153,7 +153,7 @@ quiz:
       ]
     correcta: 3
     explicacion: 'Sin flechas, la arista entre 2 y 5 se escribe en las dos casillas, m[2][5] y m[5][2]: la matriz queda simétrica respecto de la diagonal. Con flechas pueden ser distintas, porque cada casilla dice de dónde sale y adónde llega.'
-  - pregunta: '¿Qué pregunta contesta la matriz de adyacencia en O(1) y la lista de adyacencia no?'
+  - pregunta: '¿Qué pregunta contesta la matriz de adyacencia en O(1), mientras que la lista de adyacencia tiene que recorrer una lista?'
     opciones:
       [
         '¿Hay arista entre u y v?',
@@ -282,17 +282,17 @@ con 9 aristas y sus pesos: A–B 7, A–C 9, A–F 14, B–C 10, B–D 15, C–D
 
 <Figura pie="Las palabras del grafo, con el «Ejemplo de clase»." esencial>
 
-| Palabra             | Qué es                                                        | En el ejemplo                      |
-| ------------------- | ------------------------------------------------------------- | ---------------------------------- |
-| Adyacentes          | Dos vértices unidos por una arista: son vecinos               | A y B                              |
-| Grado de un vértice | Cuántas aristas lo tocan                                      | C tiene grado 4                    |
-| Camino              | Vértices seguidos, cada uno vecino del anterior               | A, C, F, E                         |
-| Largo de un camino  | Cuántas aristas tiene                                         | A, C, F, E mide 3                  |
-| Costo de un camino  | La suma de los pesos de sus aristas                           | A, C, F, E cuesta 20               |
-| Ciclo               | Un camino que vuelve a su inicio sin repetir aristas          | A, B, C, A                         |
-| Grafo conexo        | Sin flechas, si hay un camino entre dos vértices cualesquiera | Lo es                              |
-| Componente conexa   | Un grupo de vértices unidos por caminos, con todos los suyos  | Una sola: A, B, C, D, E y F        |
-| Suma de los grados  | El doble de las aristas: cada una toca dos vértices           | 3 + 3 + 4 + 3 + 2 + 3 = 18 = 2 · 9 |
+| Palabra             | Qué es                                                            | En el ejemplo                      |
+| ------------------- | ----------------------------------------------------------------- | ---------------------------------- |
+| Adyacentes          | Dos vértices unidos por una arista: son vecinos                   | A y B                              |
+| Grado de un vértice | Cuántas aristas lo tocan                                          | C tiene grado 4                    |
+| Camino              | Vértices seguidos, cada uno vecino del anterior                   | A, C, F, E                         |
+| Largo de un camino  | Cuántas aristas tiene                                             | A, C, F, E mide 3                  |
+| Costo de un camino  | La suma de los pesos de sus aristas                               | A, C, F, E cuesta 20               |
+| Ciclo               | Camino que vuelve al inicio sin repetir aristas ni otros vértices | A, B, C, A                         |
+| Grafo conexo        | Sin flechas, si hay un camino entre dos vértices cualesquiera     | Lo es                              |
+| Componente conexa   | Un grupo de vértices unidos por caminos, con todos los suyos      | Una sola: A, B, C, D, E y F        |
+| Suma de los grados  | El doble de las aristas: cada una toca dos vértices               | 3 + 3 + 4 + 3 + 2 + 3 = 18 = 2 · 9 |
 
 </Figura>
 
@@ -570,8 +570,12 @@ vértice empezado y en qué vecino iba.
 
 </Esencial>
 
+<Esencial>
+
 El bloque vivo muestra la pila de llamadas en cada paso y, junto a cada vértice, dos números: `d`, la
 hora en que se descubrió, y `f`, la hora en que terminó. El reloj suma 1 en cada uno de esos momentos.
+
+</Esencial>
 
 <GrafoVivo titulo="DFS: el recorrido con su pila de llamadas" tipo="dfs" esencial />
 
@@ -604,7 +608,7 @@ con 5. Compara los dos recorridos del mismo grafo:
 **Para qué sirve entonces.** Como la pila tiene siempre el camino desde el origen hasta el vértice
 actual, el DFS ve la **forma** del grafo. Si una arista lleva a un vértice **gris**, ese vértice está
 en el camino por el que se vino: la arista cierra un **ciclo**. Cada arista recibe un tipo según el
-color del vértice al que llega:
+color del vértice al que llega y, si ese vértice ya es negro, según los tiempos:
 
 </Esencial>
 
@@ -628,7 +632,7 @@ vez, la primera que se mira. La regla que hay que recordar es la misma en los do
 ciclo si y solo si aparece una arista de retroceso**.
 
 **Si el grafo no es conexo**, desde A no se llega a todos. El DFS de este cuaderno busca entonces un
-vértice blanco y empieza otro árbol desde él. En «Dos componentes», el primer árbol tiene a A, B y C,
+vértice blanco y empieza otro árbol desde él. En «Dos componentes (no conexo)», el primer árbol tiene a A, B y C,
 y el segundo, a D y E: sin flechas, **un árbol por componente**.
 
 </Esencial>
@@ -794,8 +798,8 @@ que cada vértice solo necesita saber quién va antes.
 
 <Esencial>
 
-Si un vértice termina en ∞, no hay camino hasta él. En «Hay vértices inalcanzables (dirigido)», D y E
-tienen flechas que salen, pero ninguna llega a ellos desde A, B o C: el algoritmo se detiene cuando el
+Si un vértice termina en ∞, no hay camino hasta él. En «Hay vértices inalcanzables (dirigido)», D
+tiene flechas que salen (a C y a E), pero ninguna llega a D ni a E desde A, B o C: el algoritmo se detiene cuando el
 menor de los que faltan está en ∞.
 
 </Esencial>

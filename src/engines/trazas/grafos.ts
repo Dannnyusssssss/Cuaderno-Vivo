@@ -168,9 +168,16 @@ function prepararPreguntas(
       if (i < 0) throw new Error(`${en}: el grafo no tiene el vértice «${etiqueta}».`);
       return i;
     };
+    // Un índice sin vértice detiene el build: nunca se publica una respuesta inventada.
+    const letra = (i: number): string => {
+      const v = vertices[i];
+      if (v === undefined)
+        throw new Error(`${en}: el motor dio un vértice que no existe (${String(i)}).`);
+      return v;
+    };
     const letras = (ids: readonly number[] | undefined, que: string): string => {
       if (ids === undefined || ids.length === 0) throw new Error(`${en}: ${que} está vacía.`);
-      return ids.map((i) => vertices[i] ?? '?').join(' ');
+      return ids.map(letra).join(' ');
     };
     const valor = (
       arreglo: readonly (number | null)[] | undefined,
@@ -213,7 +220,7 @@ function prepararPreguntas(
         break;
       case 'padre':
         texto = `${momento}: ¿quién es padre[${consulta.vertice}]? Escribe su letra.`;
-        respuesta = vertices[valor(paso.padre, consulta.vertice, 'padre')] ?? '?';
+        respuesta = letra(valor(paso.padre, consulta.vertice, 'padre'));
         break;
       case 'descubre':
         texto = `${momento}: ¿cuánto vale d[${consulta.vertice}]?`;
@@ -229,7 +236,7 @@ function prepararPreguntas(
         break;
       case 'predecesor':
         texto = `${momento}: ¿quién es pi[${consulta.vertice}]? Escribe su letra.`;
-        respuesta = vertices[valor(paso.pi, consulta.vertice, 'pi')] ?? '?';
+        respuesta = letra(valor(paso.pi, consulta.vertice, 'pi'));
         break;
       case 'definitivos': {
         texto = `${momento}: ¿qué vértices están en S (con S[v] en true)? Escríbelos en orden alfabético, separados por espacios.`;

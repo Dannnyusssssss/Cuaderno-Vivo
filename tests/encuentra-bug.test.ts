@@ -4,7 +4,13 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { leerArchivo, leerBugDe, tieneBug } from '../src/lib/ejercicios-cpp.ts';
+import {
+  archivoBug,
+  fallosDe,
+  leerArchivo,
+  leerBugDe,
+  tieneBug,
+} from '../src/lib/ejercicios-cpp.ts';
 import {
   bugDe,
   construirBug,
@@ -252,5 +258,26 @@ describe('los huecos no adelantan un «Encuentra el bug»', () => {
     const { linea } = leerBugDe(ruta, archivo, undefined, fallo);
     const segmentos = leerHuecos(readFileSync(huecos, 'utf8')).lineas[linea - 1] ?? [];
     expect(segmentos.some((s) => s.tipo === 'hueco')).toBe(false);
+  });
+});
+
+describe('segundo fallo por archivo (.bug2)', () => {
+  it('el nombre del archivo de cada fallo', () => {
+    expect(archivoBug('GrafoLista.cpp')).toBe('GrafoLista.cpp.bug');
+    expect(archivoBug('GrafoLista.cpp', 1)).toBe('GrafoLista.cpp.bug');
+    expect(archivoBug('GrafoLista.cpp', 2)).toBe('GrafoLista.cpp.bug2');
+  });
+
+  it('qué fallos tiene cada archivo de la 2.5, y cada uno en su línea', () => {
+    const lista = 'estructura-de-datos/2-5-grafos/grafo-lista';
+    const matriz = 'estructura-de-datos/2-5-grafos/grafo-matriz';
+    expect(fallosDe(lista, 'GrafoLista.cpp')).toEqual([1, 2]);
+    expect(fallosDe(matriz, 'GrafoMatriz.cpp')).toEqual([1]);
+    expect(fallosDe(lista, 'main.cpp')).toEqual([]);
+    expect(tieneBug(lista, 'GrafoLista.cpp', undefined, 2)).toBe(true);
+    expect(tieneBug(matriz, 'GrafoMatriz.cpp', undefined, 2)).toBe(false);
+    // Los dos fallos de GrafoLista.cpp son archivos distintos, en líneas distintas.
+    expect(leerBugDe(lista, 'GrafoLista.cpp').linea).toBe(163);
+    expect(leerBugDe(lista, 'GrafoLista.cpp', undefined, 2).linea).toBe(146);
   });
 });
