@@ -39,6 +39,13 @@ function paresDeTapa(tapa: Tapa): ParContraste[] {
       fondo: { mezcla: [oscuro, '--boton-hover-mezcla', '--color-ink'] },
       minimo: 4.5,
     },
+    // Tarjeta de un trabajo, iluminada con el color de su materia.
+    {
+      uso: `Tapa ${nombre}: tarjeta de trabajo iluminada`,
+      texto: '--color-text-light',
+      fondo: { mezcla: [oscuro, 45, '--color-ink-soft'] },
+      minimo: 4.5,
+    },
     // Título de las preguntas de repaso sobre un punto de la trama de semitono.
     {
       uso: `Tapa ${nombre}: texto sobre la trama de semitono`,

@@ -1,7 +1,8 @@
 ---
 // «Últimas unidades agregadas» (DESIGN.md §4.1, accesos): las tres unidades
 // revisadas más recientemente, cada una enlazada a su página. Mientras no hay
-// ninguna publicada, un estado vacío lo dice (nada se inventa).
+// ninguna publicada, un estado vacío lo dice (nada se inventa). Debajo, el enlace
+// a Trabajos.
 import { getCollection } from 'astro:content';
 import Tarjeta from './Tarjeta.astro';
 import { rutaUnidad } from '../lib/indice.ts';
@@ -50,6 +51,9 @@ const recientes = ultimasUnidades(
       })}
     </ul>
   )}
+  <p class="ultimas__trabajos">
+    <a href={ruta('trabajos/')}>Ver los trabajos y proyectos</a>
+  </p>
 </section>
 
 <style>
@@ -120,6 +124,18 @@ const recientes = ultimasUnidades(
   .ultimas__enlace:focus-visible::after {
     outline: var(--foco-grosor) solid var(--color-foco);
     outline-offset: var(--foco-separacion);
+  }
+
+  .ultimas__trabajos {
+    margin: var(--espacio-5) 0 0;
+  }
+
+  .ultimas__trabajos a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: inherit;
+    text-underline-offset: 0.2em;
   }
 
   .ultimas__meta {

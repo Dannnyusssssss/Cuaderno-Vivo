@@ -1,0 +1,247 @@
+---
+// Galería de trabajos (DESIGN.md §4.6): una tarjeta por trabajo sobre ink; al
+// pasar el cursor o llegar con el teclado se ilumina con el color de su materia.
+// El filtro por materia sale solo si hay trabajos de dos o más y necesita
+// JavaScript; sin él se ven todas. Sin trabajos, lo dice: nada se inventa.
+import Tarjeta from './Tarjeta.astro';
+import type { MateriaConSlug } from '../lib/materias.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { diaDe, materiasParaFiltrar, rutaTrabajo, type TrabajoConSlug } from '../lib/trabajos.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  trabajos: readonly TrabajoConSlug[];
+  /** Todas las visibles, ordenadas como en el estante. */
+  materias: readonly MateriaConSlug[];
+}
+
+const { trabajos, materias } = Astro.props;
+const nombres = new Map<string, string>(materias.map((m) => [m.slug, m.nombre]));
+const nombreDe = (slug: string): string => {
+  const nombre = nombres.get(slug);
+  if (nombre === undefined) throw new Error(`Trabajos: la materia «${slug}» no está visible.`);
+  return nombre;
+};
+const filtros = materiasParaFiltrar(trabajos, materias);
+---
+
+<div class="galeria" data-galeria>
+  {trabajos.length === 0 && (
+    <p class="galeria__vacio">
+      Todavía no hay trabajos publicados. Mientras tanto, los apuntes están en el{' '}
+      <a href={ruta('')}>estante de materias</a>.
+    </p>
+  )}
+  {filtros.length > 0 && (
+    <div class="galeria__filtros" role="group" aria-label="Filtrar por materia">
+      <button class="galeria__filtro" type="button" data-filtro="" aria-pressed="true">
+        Todas
+      </button>
+      {filtros.map((m) => (
+        <button class="galeria__filtro" type="button" data-filtro={m.slug} aria-pressed="false">
+          {m.nombreCorto}
+        </button>
+      ))}
+      <p class="visualmente-oculto" role="status" data-filtro-estado></p>
+    </div>
+  )}
+  {trabajos.length > 0 && (
+    <ul class="galeria__lista">
+      {trabajos.map((t) => {
+        const dia = diaDe(t.fecha);
+        return (
+          <li
+            class="galeria__item"
+            data-trabajo
+            data-materia={t.materia}
+            data-tapa={tapaDe(t.materia)}
+          >
+            <Tarjeta etiqueta="article">
+              <p class="galeria__materia">{nombreDe(t.materia)}</p>
+              <h2 class="galeria__nombre">
+                <a class="galeria__enlace" href={ruta(rutaTrabajo(t.slug))}>
+                  {t.titulo}
+                </a>
+              </h2>
+              <p class="galeria__descripcion">{t.descripcion}</p>
+              <p class="galeria__fecha">
+                <time datetime={dia}>{dia}</time>
+              </p>
+            </Tarjeta>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</div>
+
+<script>
+  import { montarFiltro } from '../islands/trabajos.ts';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-galeria]')) montarFiltro(el);
+</script>
+
+<style>
+  .galeria__vacio {
+    max-inline-size: 46ch;
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .galeria__vacio a {
+    color: var(--color-text-light);
+    text-underline-offset: 0.2em;
+  }
+
+  /* Sin JavaScript no filtran nada: no se ven. */
+  .galeria__filtros {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .galeria__filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--espacio-2);
+      margin-block-end: var(--espacio-5);
+      margin-inline-start: calc(var(--espacio-3) * -1);
+    }
+  }
+
+  /* Como los filtros del estante: el activo, con contraste y un subrayado fino. */
+  .galeria__filtro {
+    min-block-size: var(--zona-tactil);
+    min-inline-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
+    cursor: pointer;
+    transition:
+      color var(--duracion-feedback),
+      text-decoration-color var(--duracion-feedback);
+  }
+
+  .galeria__filtro:hover {
+    color: var(--color-text-light);
+  }
+
+  .galeria__filtro[aria-pressed='true'] {
+    color: var(--color-text-light);
+    text-decoration-color: currentcolor;
+  }
+
+  .galeria__lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    gap: var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .galeria__item {
+    position: relative;
+  }
+
+  .galeria__item[hidden] {
+    display: none;
+  }
+
+  .galeria__item > :global(.tarjeta) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    box-sizing: border-box;
+    block-size: 100%;
+    overflow-wrap: anywhere;
+    transition:
+      background-color var(--duracion-feedback) var(--curva-salida),
+      box-shadow var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .galeria__item p,
+  .galeria__nombre {
+    margin: 0;
+  }
+
+  .galeria__materia {
+    color: var(--materia-sobre-ink);
+    font-size: 0.875rem;
+  }
+
+  .galeria__nombre {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  .galeria__descripcion {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .galeria__fecha {
+    margin-block-start: auto;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  /* Toda la tarjeta lleva a la ficha: el enlace es el título y su zona la cubre. */
+  .galeria__enlace {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .galeria__enlace::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radio);
+  }
+
+  /* El foco rodea la tarjeta entera, que es lo que se puede pulsar. */
+  .galeria__enlace:focus-visible {
+    outline: none;
+  }
+
+  .galeria__enlace:focus-visible::after {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+  }
+
+  /*
+   * Iluminada: el fondo toma el 45 % de la versión oscura de la tapa, con un filete
+   * de su color sobre ink. Todo el texto pasa a text-light, que cumple AA ahí.
+   */
+  .galeria__item:has(:focus-visible) > :global(.tarjeta) {
+    background: color-mix(in srgb, var(--materia-oscuro) 45%, var(--color-ink-soft));
+    box-shadow:
+      inset 0 0 0 1px var(--materia-sobre-ink),
+      var(--sombra-suave-ink);
+  }
+
+  .galeria__item:has(:focus-visible) :is(.galeria__materia, .galeria__fecha) {
+    color: var(--color-text-light);
+  }
+
+  @media (hover: hover) {
+    .galeria__item:hover > :global(.tarjeta) {
+      background: color-mix(in srgb, var(--materia-oscuro) 45%, var(--color-ink-soft));
+      box-shadow:
+        inset 0 0 0 1px var(--materia-sobre-ink),
+        var(--sombra-suave-ink);
+    }
+
+    .galeria__item:hover :is(.galeria__materia, .galeria__fecha) {
+      color: var(--color-text-light);
+    }
+  }
+</style>

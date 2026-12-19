@@ -1,0 +1,54 @@
+---
+// Trabajos y proyectos (DESIGN.md §4.6). Cada uno es un archivo de
+// src/content/trabajos/; mientras no haya ninguno, la página lo dice.
+import { getCollection } from 'astro:content';
+import GaleriaTrabajos from '../../components/GaleriaTrabajos.astro';
+import Cerrado from '../../layouts/Cerrado.astro';
+import { listaDeMaterias } from '../../lib/materias.ts';
+import { listaDeTrabajos } from '../../lib/trabajos.ts';
+
+const trabajos = listaDeTrabajos(await getCollection('trabajos'));
+const materias = listaDeMaterias(await getCollection('materias'));
+---
+
+<Cerrado
+  titulo="Trabajos"
+  descripcion="Trabajos y proyectos de la carrera: qué es cada uno y qué aprendí al hacerlo."
+>
+  <div class="trabajos">
+    <header class="trabajos__cabecera">
+      <h1 class="trabajos__titulo">Trabajos</h1>
+      <p class="trabajos__guia">
+        Trabajos y proyectos de la carrera: qué es cada uno y qué aprendí al hacerlo.
+      </p>
+    </header>
+    <GaleriaTrabajos trabajos={trabajos} materias={materias} />
+  </div>
+</Cerrado>
+
+<style>
+  .trabajos {
+    max-inline-size: 68rem;
+    min-block-size: 70svh;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+  }
+
+  .trabajos__cabecera {
+    margin-block-end: var(--espacio-6);
+  }
+
+  .trabajos__titulo {
+    margin: 0 0 var(--espacio-3);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-materia);
+    line-height: 1;
+  }
+
+  .trabajos__guia {
+    max-inline-size: 46ch;
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,152 @@
+---
+// Ficha de un trabajo (DESIGN.md §4.6): qué es, qué aprendí y sus enlaces, con el
+// color de su materia. Los enlaces externos los valida el esquema; aquí se vuelven
+// a comprobar porque terminan en el HTML publicado.
+import type { MateriaConSlug } from '../lib/materias.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { diaDe, type TrabajoConSlug } from '../lib/trabajos.ts';
+import { esEnlaceExternoSeguro, ruta } from '../lib/url.ts';
+
+interface Props {
+  trabajo: TrabajoConSlug;
+  materia: MateriaConSlug;
+}
+
+const { trabajo, materia } = Astro.props;
+if (trabajo.materia !== materia.slug) {
+  throw new Error(
+    `Trabajos: «${trabajo.slug}» es de «${trabajo.materia}», no de «${materia.slug}».`,
+  );
+}
+const enlaces = trabajo.enlaces ?? [];
+for (const { url } of enlaces) {
+  if (!esEnlaceExternoSeguro(url)) {
+    throw new Error(`Trabajos: un enlace de «${trabajo.slug}» no es https («${url}»).`);
+  }
+}
+const dia = diaDe(trabajo.fecha);
+---
+
+<article class="trabajo" data-tapa={tapaDe(trabajo.materia)}>
+  <header class="trabajo__cabecera">
+    <p class="trabajo__contexto">
+      <a href={ruta(`materias/${materia.slug}/`)}>{materia.nombre}</a>
+      <time datetime={dia}>{dia}</time>
+    </p>
+    <h1 class="trabajo__titulo">{trabajo.titulo}</h1>
+  </header>
+  <section aria-labelledby="trabajo-que-es">
+    <h2 class="trabajo__parte" id="trabajo-que-es">
+      Qué es
+    </h2>
+    <p>{trabajo.descripcion}</p>
+  </section>
+  <section aria-labelledby="trabajo-aprendido">
+    <h2 class="trabajo__parte" id="trabajo-aprendido">
+      Qué aprendí
+    </h2>
+    <p>{trabajo.aprendido}</p>
+  </section>
+  {enlaces.length > 0 && (
+    <section aria-labelledby="trabajo-enlaces">
+      <h2 class="trabajo__parte" id="trabajo-enlaces">
+        Enlaces
+      </h2>
+      <ul class="trabajo__enlaces">
+        {enlaces.map((e) => (
+          <li>
+            <a href={e.url} rel="noopener noreferrer">
+              {e.texto}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+  <p class="trabajo__volver">
+    <a href={ruta('trabajos/')}>Todos los trabajos</a>
+  </p>
+</article>
+
+<style>
+  .trabajo {
+    display: grid;
+    gap: var(--espacio-6);
+    max-inline-size: 44rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+    overflow-wrap: anywhere;
+  }
+
+  .trabajo :is(p, h1, h2, ul) {
+    margin: 0;
+  }
+
+  /* El color de la materia: un filete bajo la cabecera y su nombre. */
+  .trabajo__cabecera {
+    padding-block-end: var(--espacio-5);
+    border-block-end: 2px solid var(--materia-sobre-ink);
+  }
+
+  .trabajo__contexto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--espacio-4);
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .trabajo a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--color-text-light);
+    text-underline-offset: 0.2em;
+  }
+
+  .trabajo__contexto a {
+    color: var(--materia-sobre-ink);
+  }
+
+  .trabajo__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-materia);
+    line-height: 1.05;
+  }
+
+  .trabajo .trabajo__parte {
+    margin-block-end: var(--espacio-2);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  .trabajo__enlaces {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Impresión: en tinta, sin el camino de vuelta. */
+  @media print {
+    .trabajo {
+      max-inline-size: none;
+      padding: 0;
+    }
+
+    .trabajo a {
+      color: var(--color-text-dark);
+    }
+
+    .trabajo__contexto {
+      color: var(--color-text-dark);
+    }
+
+    .trabajo__volver {
+      display: none;
+    }
+  }
+</style>

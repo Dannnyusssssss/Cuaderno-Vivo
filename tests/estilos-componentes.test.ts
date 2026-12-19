@@ -109,7 +109,7 @@ describe('variables CSS', () => {
 });
 
 describe('pares de contraste de la paleta', () => {
-  it('cada tapa tiene sus seis usos de texto, el relleno de las barras, el tramo abierto y el vértice terminado medidos', () => {
+  it('cada tapa tiene sus siete usos de texto, el relleno de las barras, el tramo abierto y el vértice terminado medidos', () => {
     for (const tapa of TAPAS) {
       const oscuro = `--tapa-${tapa}-oscuro`;
       const sobreInk = `--tapa-${tapa}-sobre-ink`;
@@ -130,6 +130,8 @@ describe('pares de contraste de la paleta', () => {
           `${sobreInk} / --color-ink`,
           `${sobreInk} / --color-ink-soft`,
           `--color-text-light / ${oscuro}`,
+          // Botón al pasar el cursor y tarjeta de trabajo iluminada.
+          '--color-text-light / mezcla',
           '--color-text-light / mezcla',
           // Relleno «ya en su sitio» de las barras de ordenación (Hito 6): un gráfico.
           `${oscuro} / --color-panel`,

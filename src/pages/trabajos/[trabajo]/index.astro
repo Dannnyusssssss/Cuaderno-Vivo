@@ -1,0 +1,30 @@
+---
+// Ficha de cada trabajo: una página por archivo de src/content/trabajos/.
+import { getCollection } from 'astro:content';
+import FichaTrabajo from '../../../components/FichaTrabajo.astro';
+import Cerrado from '../../../layouts/Cerrado.astro';
+import { listaDeMaterias, type MateriaConSlug } from '../../../lib/materias.ts';
+import { listaDeTrabajos, type TrabajoConSlug } from '../../../lib/trabajos.ts';
+
+export async function getStaticPaths() {
+  const materias = listaDeMaterias(await getCollection('materias'));
+  return listaDeTrabajos(await getCollection('trabajos')).map((trabajo) => {
+    const materia = materias.find((m) => m.slug === trabajo.materia);
+    if (materia === undefined) {
+      throw new Error(`Trabajos: la materia de «${trabajo.slug}» no está visible.`);
+    }
+    return { params: { trabajo: trabajo.slug }, props: { trabajo, materia } };
+  });
+}
+
+interface Props {
+  trabajo: TrabajoConSlug;
+  materia: MateriaConSlug;
+}
+
+const { trabajo, materia } = Astro.props;
+---
+
+<Cerrado titulo={trabajo.titulo} descripcion={trabajo.descripcion}>
+  <FichaTrabajo trabajo={trabajo} materia={materia} />
+</Cerrado>
