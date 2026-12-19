@@ -2202,7 +2202,11 @@ export interface TrazaPreparada {
 
 /** Prepara una traza en el build: corre el escenario y calcula cada respuesta. */
 export function prepararTraza(id: IdTraza): TrazaPreparada {
-  const def: DefinicionCualquiera = TRAZAS[id];
+  return prepararCualquiera(TRAZAS[id], id);
+}
+
+/** Lo mismo con una definición de cualquier tipo (la usan también las trazas de los simulacros). */
+export function prepararCualquiera(def: DefinicionCualquiera, id: string): TrazaPreparada {
   if ('grafo' in def) return prepararDefinicionGrafo(def, id);
   if ('arbol' in def) return prepararDefinicionArbol(def, id);
   if ('busqueda' in def) return prepararDefinicionBusqueda(def, id);

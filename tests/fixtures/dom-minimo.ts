@@ -52,6 +52,9 @@ export class Elemento extends Nodo {
   readonly atributos = new Map<string, string>();
   hijos: Nodo[] = [];
   value = '';
+  checked = false;
+  disabled = false;
+  readOnly = false;
   private readonly oyentes = new Map<string, ((e: Evento) => void)[]>();
 
   constructor(nombre: string) {

@@ -10,11 +10,13 @@ import { parcialesDe } from '../../../../lib/hoja-parcial.ts';
 import { indiceDeMateria } from '../../../../lib/indice.ts';
 import { listaDeMaterias } from '../../../../lib/materias.ts';
 import { gruposDeRepaso } from '../../../../lib/repaso.ts';
+import { conSimulacro, rutaSimulacro } from '../../../../lib/simulacros-build.ts';
 import { tapaDe } from '../../../../lib/tapas-materias.ts';
 import { ruta } from '../../../../lib/url.ts';
 
 export async function getStaticPaths() {
   const unidades = (await getCollection('unidades')).map((entrada) => entrada.data);
+  const simulacros = (await getCollection('simulacros')).map((entrada) => entrada.data);
   return listaDeMaterias(await getCollection('materias')).flatMap((materia) => {
     const propias = unidades.filter((u) => u.materia === materia.slug);
     if (materia.estado !== 'abierta' || propias.length === 0) return [];
@@ -23,13 +25,15 @@ export async function getStaticPaths() {
       materia.unidades,
       propias.map((u) => u.unidad),
     );
+    const parciales = parcialesDe(materia.slug, indice);
     return [
       {
         params: { materia: materia.slug },
         props: {
           materia,
           grupos: gruposDeRepaso(indice, propias),
-          parciales: parcialesDe(materia.slug, indice),
+          parciales,
+          conExamen: conSimulacro(materia.slug, parciales, simulacros),
         },
       },
     ];
@@ -39,7 +43,7 @@ export async function getStaticPaths() {
 type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
 type Props = Rutas[number]['props'];
 
-const { materia, grupos, parciales } = Astro.props;
+const { materia, grupos, parciales, conExamen } = Astro.props;
 ---
 
 <Cerrado
@@ -60,6 +64,11 @@ const { materia, grupos, parciales } = Astro.props;
         {parciales.map((p) => (
           <li>
             <a href={ruta(p.ruta)}>{`Hoja del ${p.nombre}`}</a>
+          </li>
+        ))}
+        {conExamen.map((p) => (
+          <li>
+            <a href={ruta(rutaSimulacro(materia.slug, p.numero))}>{`Simulacro del ${p.nombre}`}</a>
           </li>
         ))}
         <li>

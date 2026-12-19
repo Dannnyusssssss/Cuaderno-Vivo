@@ -127,10 +127,12 @@ describe('dist/', () => {
     const ruta = normalizarRuta(p);
     // El repaso junta las preguntas y las tarjetas de todas las unidades de su materia.
     // La hoja de un parcial trae el código núcleo de todas las suyas.
+    // Un simulacro trae sus 16 preguntas con el código de las trazas y las respuestas.
     const topes: readonly (readonly [RegExp, number])[] = [
       [PAGINA_UNIDAD, 150],
       [PAGINA_REPASO, 45],
       [PAGINA_PARCIAL, 30],
+      [PAGINA_SIMULACRO, 20],
     ];
     const tope = (topes.find(([patron]) => patron.test(ruta))?.[1] ?? 10) * 1024;
     expect(gzipSync(leerTexto(DIST, p), { level: 9 }).length).toBeLessThanOrEqual(tope);
@@ -579,6 +581,7 @@ describe('cuaderno abierto', () => {
 const PAGINA_UNIDAD = /^materias\/([a-z0-9-]+)\/(0|[1-9][0-9]?-[1-9][0-9]?)\/index\.html$/;
 const PAGINA_REPASO = /^materias\/([a-z0-9-]+)\/repaso\/index\.html$/;
 const PAGINA_PARCIAL = /^materias\/([a-z0-9-]+)\/repaso\/parcial-([1-9][0-9]?)\/index\.html$/;
+const PAGINA_SIMULACRO = /^materias\/([a-z0-9-]+)\/repaso\/simulacro-([1-9])\/index\.html$/;
 const normalizarRuta = (p: string): string => p.split(/[\\/]/).join('/');
 const paginasDeUnidad = paginas.map(normalizarRuta).filter((p) => PAGINA_UNIDAD.test(p));
 
@@ -1851,4 +1854,114 @@ describe('hojas de repaso por parcial', () => {
     expect(impresion).toMatch(/\.parcial__codigo[^{}]*\{[^}]*break-before:\s*page/);
     expect(impresion).toMatch(/\.pie[^{}]*\{\s*display:\s*none/);
   });
+});
+
+// Hito 8 C (DESIGN.md §3): un examen de práctica por parcial, con su corrección.
+describe('simulacros por parcial', () => {
+  const simulacros = paginas.map(normalizarRuta).filter((p) => PAGINA_SIMULACRO.test(p));
+  const enlaces = (pagina: string): (string | undefined)[] =>
+    etiquetas(leerTexto(DIST, pagina))
+      .filter((e) => e.nombre === 'a')
+      .map((e) => e.atributos.get('href'));
+
+  it('Estructura de Datos tiene uno por cada parcial con hoja, y ninguno más', () => {
+    const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
+    expect([...simulacros].sort()).toEqual(
+      hojas.map((p) => p.replace('/parcial-', '/simulacro-')).sort(),
+    );
+    expect(simulacros).toHaveLength(2);
+  });
+
+  it.each(simulacros)(
+    '%s: lo enlazan el repaso y el cuaderno abierto, y sus enlaces existen',
+    (p) => {
+      const [, materia = '', parcial = ''] = PAGINA_SIMULACRO.exec(p) ?? [];
+      const propia = `${SITE.base}${p.replace('index.html', '')}`;
+      expect(enlaces(`materias/${materia}/repaso/index.html`)).toContain(propia);
+      expect(enlaces(`materias/${materia}/abrir/index.html`)).toContain(propia);
+      const propios = enlaces(p);
+      expect(propios).toContain(`${SITE.base}materias/${materia}/repaso/parcial-${parcial}/`);
+      // Cada unidad del parcial tiene preguntas y su enlace; ninguna otra, tampoco la 0.
+      const unidades = paginasDeUnidad
+        .filter((u) => u.startsWith(`materias/${materia}/${parcial}-`))
+        .map((u) => `${SITE.base}${u.replace('index.html', '')}`);
+      const deUnidad = propios.filter((h) => /\/(0|\d+-\d+)\/$/.test(h ?? ''));
+      expect([...new Set(deUnidad)].sort()).toEqual([...unidades].sort());
+    },
+  );
+
+  it.each(simulacros)('%s: 10 de teoría, 4 trazas y 2 códigos, cada una con su respuesta', (p) => {
+    const html = leerTexto(DIST, p);
+    const items = html.split(/<li class="item"/).slice(1);
+    const tipos = items.map((i) => /data-tipo="([a-z]+)"/.exec(i)?.[1]);
+    expect(tipos).toEqual([
+      ...Array<string>(10).fill('teoria'),
+      ...Array<string>(4).fill('traza'),
+      ...Array<string>(2).fill('codigo'),
+    ]);
+    const ids = items.map((i) => /data-item="([0-9a-f]{8})"/.exec(i)?.[1]);
+    expect(new Set(ids).size).toBe(16);
+    expect(ids).not.toContain(undefined);
+    items.forEach((item, i) => {
+      expect(item).toContain(`id="pregunta-${String(i + 1)}"`);
+      const respuesta = /<details class="item__respuesta"([^>]*)>/.exec(item);
+      expect(respuesta, `pregunta ${String(i + 1)}`).not.toBeNull();
+      // Nace cerrada: sin JS, la respuesta no salta a la vista.
+      expect(respuesta?.[1]).not.toMatch(/\sopen/);
+    });
+  });
+
+  it.each(simulacros)('%s: los huecos se ven vacíos y el código de arriba no los regala', (p) => {
+    const codigos = leerTexto(DIST, p)
+      .split(/<li class="item"/)
+      .filter((i) => i.includes('data-tipo="codigo"'));
+    for (const item of codigos) {
+      const visible = item.slice(0, item.indexOf('<details class="item__respuesta"'));
+      const campos = etiquetas(visible).filter((e) => e.nombre === 'input');
+      expect(campos.length).toBeGreaterThanOrEqual(5);
+      for (const c of campos) {
+        expect(c.atributos.has('value')).toBe(false);
+        expect(c.atributos.get('autocomplete')).toBe('off');
+        expect(c.atributos.get('data-aceptadas')).not.toBe('');
+        expect(c.atributos.get('aria-label')).toMatch(/^Hueco \d+ de \d+, línea \d+$/);
+      }
+    }
+  });
+
+  it.each(simulacros)(
+    '%s: sin JS manda lo estático; con él, la respuesta espera a corregir',
+    (p) => {
+      const html = leerTexto(DIST, p);
+      const todas = etiquetas(html);
+      expect(todas.find((e) => e.atributos.has('data-panel'))?.atributos.has('hidden')).toBe(true);
+      for (const boton of ['data-corregir', 'data-reloj-accion']) {
+        expect(todas.find((e) => e.atributos.has(boton))?.atributos.get('aria-disabled')).toBe(
+          'true',
+        );
+      }
+      const css = listarArchivos(DIST)
+        .filter((a) => a.endsWith('.css'))
+        .map((a) => leerTexto(DIST, a))
+        .find((texto) => texto.includes('.simulacro__vivo'));
+      // La hoja, partida en lo que va dentro de `@media (scripting: enabled)` y lo demás.
+      const inicio = css?.search(/@media\s*\(scripting:\s*enabled\)\s*\{/) ?? -1;
+      expect(inicio).toBeGreaterThanOrEqual(0);
+      let fin = css?.indexOf('{', inicio) ?? 0;
+      for (let nivel = 1; nivel > 0 && fin < (css?.length ?? 0);) {
+        fin += 1;
+        nivel += css?.[fin] === '{' ? 1 : css?.[fin] === '}' ? -1 : 0;
+      }
+      const conJs = css?.slice(inicio, fin) ?? '';
+      const impresion = css?.search(/@media\s*print/) ?? -1;
+      const siempre = `${css?.slice(0, inicio) ?? ''}${css?.slice(fin, impresion) ?? ''}`;
+      const oculta = /\.item__respuesta[^{},]*\{[^}]*display:\s*none/;
+      expect(impresion).toBeGreaterThan(fin);
+      expect(siempre).toMatch(/\.simulacro__vivo[^{}]*\{[^}]*display:\s*none/);
+      expect(siempre).not.toMatch(oculta);
+      expect(conJs).toMatch(oculta);
+      expect(conJs).toMatch(/:not\(\[data-sin-isla\],\s*\[data-corregido\]\)/);
+      expect(conJs).toMatch(/\.simulacro__final[^{}]*\{[^}]*display:\s*grid/);
+      expect(conJs).toMatch(/\.reloj[^{}]*\{[^}]*display:\s*flex/);
+    },
+  );
 });

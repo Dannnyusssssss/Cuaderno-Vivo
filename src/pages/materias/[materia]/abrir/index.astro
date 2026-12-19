@@ -20,6 +20,7 @@ import { parcialesDe } from '../../../../lib/hoja-parcial.ts';
 import { indiceDeMateria, textoEstadoUnidad } from '../../../../lib/indice.ts';
 import { listaDeMaterias, type MateriaConSlug } from '../../../../lib/materias.ts';
 import { progresoMateria } from '../../../../lib/progreso.ts';
+import { conSimulacro, rutaSimulacro } from '../../../../lib/simulacros-build.ts';
 import { tapaDe } from '../../../../lib/tapas-materias.ts';
 import { ruta } from '../../../../lib/url.ts';
 
@@ -43,6 +44,11 @@ const publicadas = (await getCollection('unidades'))
   .map((entrada) => entrada.data.unidad);
 const indice = indiceDeMateria(materia.slug, materia.unidades, publicadas);
 const parciales = parcialesDe(materia.slug, indice);
+const conExamen = conSimulacro(
+  materia.slug,
+  parciales,
+  (await getCollection('simulacros')).map((entrada) => entrada.data),
+);
 const progreso = progresoMateria(
   materia,
   publicadas.map((unidad) => ({ unidad })),
@@ -104,6 +110,13 @@ const tapa = tapaDe(materia.slug);
           {parciales.map((p) => (
             <li>
               <a href={ruta(p.ruta)}>{`Hoja del ${p.nombre}`}</a>
+            </li>
+          ))}
+          {conExamen.map((p) => (
+            <li>
+              <a
+                href={ruta(rutaSimulacro(materia.slug, p.numero))}
+              >{`Simulacro del ${p.nombre}`}</a>
             </li>
           ))}
           <li>

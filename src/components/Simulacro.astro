@@ -1,0 +1,843 @@
+---
+// El simulacro de un parcial: teoría, trazas y código a completar, con un reloj
+// opcional. Las respuestas salen del build (src/lib/simulacros-build.ts).
+//
+// Sin JavaScript se lee y se responde igual, y cada pregunta trae «Ver la respuesta».
+// Con JavaScript, esas respuestas no se ven hasta «Corregir el simulacro» (lo decide el
+// CSS con `scripting: enabled`, desde el primer pintado); la isla
+// (src/islands/simulacro.ts) corrige y guarda solo qué preguntas se acertaron. Si la
+// isla no llega (data-sin-isla), la página vuelve a su versión sin JavaScript.
+import { DURACIONES, formatoReloj } from '../lib/simulacro.ts';
+import type { SimulacroPreparado } from '../lib/simulacros-build.ts';
+import { ruta } from '../lib/url.ts';
+import { TOPES_PRACTICA } from '../lib/validation.ts';
+import '../styles/codigo.css';
+
+interface Props {
+  materia: string;
+  parcial: number;
+  simulacro: SimulacroPreparado;
+}
+
+const { materia, parcial, simulacro } = Astro.props;
+const { teoria, trazas, codigo, unidades } = simulacro;
+const todas = [...teoria, ...trazas, ...codigo];
+const MINUTOS = 60;
+
+/** `data-sangria` de una línea (sin atributo si no lleva sangría). */
+const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
+/** Ancho del campo de un hueco: algo más que su respuesta, con tope. */
+const ancho = (respuesta: string) => Math.min(40, Math.max(6, respuesta.length + 2));
+---
+
+<div class="simulacro" data-simulacro data-materia={materia} data-parcial={String(parcial)}>
+  <div class="simulacro__vivo simulacro__inicio">
+    <p class="simulacro__nota">
+      Responde todo y corrige al final. En este navegador solo se guarda qué preguntas acertaste en
+      tu último intento, nunca lo que escribes.
+    </p>
+    <p class="simulacro__intento" data-intento></p>
+  </div>
+  <p class="simulacro__nota simulacro__estatico">
+    Resuélvelo en papel o aquí mismo y, al terminar, abre «Ver la respuesta» en cada pregunta.
+  </p>
+
+  <div class="simulacro__vivo reloj" data-reloj role="group" aria-label="Temporizador opcional">
+    <label class="reloj__duracion" data-reloj-duracion>
+      <span>Temporizador (opcional)</span>
+      <select class="reloj__minutos" id="reloj-minutos" data-reloj-minutos autocomplete="off">
+        {DURACIONES.map((m) => (
+          <option value={String(m)} selected={m === MINUTOS}>{`${String(m)} minutos`}</option>
+        ))}
+      </select>
+    </label>
+    <p class="reloj__tiempo" role="timer" aria-label="Tiempo que queda" data-reloj-tiempo hidden>
+      {formatoReloj(MINUTOS * 60)}
+    </p>
+    <button class="simulacro__boton" type="button" aria-disabled="true" data-reloj-accion>
+      Iniciar
+    </button>
+    <button class="simulacro__boton" type="button" data-reloj-quitar hidden>
+      Quitar
+    </button>
+    <p class="reloj__aviso" role="status" data-reloj-aviso></p>
+  </div>
+
+  <section class="simulacro__parte" aria-labelledby="teoria-titulo">
+    <h2 class="simulacro__titulo" id="teoria-titulo">
+      Teoría
+    </h2>
+    <p class="simulacro__nota">Una sola opción correcta por pregunta.</p>
+    <ol class="simulacro__lista">
+      {teoria.map((p) => (
+        <li
+          class="item"
+          id={`pregunta-${String(p.numero)}`}
+          tabindex="-1"
+          data-item={p.id}
+          data-tipo="teoria"
+          data-unidad={p.unidad.numero}
+          data-correcta={String(p.correcta)}
+        >
+          <fieldset class="item__grupo">
+            <legend class="item__enunciado">{`${String(p.numero)}. ${p.pregunta}`}</legend>
+            {p.opciones.map((opcion, j) => (
+              <label class="item__opcion" data-opcion={String(j)}>
+                <input
+                  class="item__radio"
+                  type="radio"
+                  name={`pregunta-${String(p.numero)}-opcion`}
+                  value={String(j)}
+                  autocomplete="off"
+                />
+                <span>{opcion}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p class="item__resultado" data-resultado />
+          <details class="item__respuesta" data-respuesta>
+            <summary>Ver la respuesta</summary>
+            <p>
+              <strong>Correcta: {p.opciones[p.correcta]}.</strong> {p.explicacion}
+            </p>
+            <p>
+              Repasa <a href={ruta(p.unidad.ruta)}>{`${p.unidad.numero} ${p.unidad.titulo}`}</a>.
+            </p>
+          </details>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="simulacro__parte" aria-labelledby="trazas-titulo">
+    <h2 class="simulacro__titulo" id="trazas-titulo">
+      Trazas a mano
+    </h2>
+    <p class="simulacro__nota">
+      Sigue el código en papel y escribe el resultado. Los espacios, las comas y las flechas entre
+      los datos dan igual.
+    </p>
+    <ol class="simulacro__lista">
+      {trazas.map((p) => {
+        const base = `pregunta-${String(p.numero)}`;
+        const q = p.pregunta;
+        return (
+          <li
+            class="item"
+            id={base}
+            tabindex="-1"
+            data-item={p.id}
+            data-tipo="traza"
+            data-unidad={p.unidad.numero}
+            data-esperada={q.esperada}
+            data-cadena={q.cadena ? 'si' : 'no'}
+            data-expresion={q.expresion ? 'si' : 'no'}
+          >
+            <h3 class="item__enunciado">{`${String(p.numero)}. ${p.titulo}`}</h3>
+            <p class="item__texto">{p.contexto}</p>
+            <details class="item__codigo" open>
+              <summary>{`${p.archivo}, líneas ${String(p.desde)}–${String(p.hasta)}`}</summary>
+              <pre
+                class="item__pre item__pre--traza"
+                tabindex="0"
+                aria-label={`${p.archivo}, líneas ${String(p.desde)} a ${String(p.hasta)}`}
+              >{p.lineas.map((linea, i) => (
+                <span class="item__linea"><span class="item__numero" aria-hidden="true">{p.desde + i}</span><code>{linea.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>))}</code></span>
+              ))}</pre>
+            </details>
+            <label class="item__pregunta" for={`${base}-campo`}>
+              {q.texto}
+            </label>
+            <input
+              class="item__campo"
+              id={`${base}-campo`}
+              type="text"
+              maxlength={TOPES_PRACTICA.hueco.caracteres}
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              data-campo
+            />
+            <p class="item__resultado" data-resultado />
+            <ul data-errores hidden>
+              {Object.entries(q.errores).map(([fichas, significa]) => (
+                <li data-fichas={fichas}>{significa}</li>
+              ))}
+            </ul>
+            <details class="item__respuesta" data-respuesta>
+              <summary>Ver la respuesta</summary>
+              <p>
+                {/* Una respuesta de símbolos va entre comillas: el punto no se pega a un operador. */}
+                <strong>Respuesta: {q.expresion ? `«${q.respuesta}»` : q.respuesta}.</strong>{' '}
+                {q.pista}
+              </p>
+              <p>
+                Repasa <a href={ruta(p.unidad.ruta)}>{`${p.unidad.numero} ${p.unidad.titulo}`}</a>.
+              </p>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+
+  <section class="simulacro__parte" aria-labelledby="codigo-titulo">
+    <h2 class="simulacro__titulo" id="codigo-titulo">
+      Código a completar
+    </h2>
+    <p class="simulacro__nota">
+      Da igual si escribes <code>*(a + i)</code> o <code>a[i]</code>, y los espacios no importan. La
+      pregunta cuenta como acierto con todos sus huecos bien.
+    </p>
+    <ol class="simulacro__lista">
+      {codigo.map((p) => {
+        const base = `pregunta-${String(p.numero)}`;
+        let hueco = 0;
+        return (
+          <li
+            class="item"
+            id={base}
+            tabindex="-1"
+            data-item={p.id}
+            data-tipo="codigo"
+            data-unidad={p.unidad.numero}
+          >
+            <h3 class="item__enunciado">{`${String(p.numero)}. ${p.titulo}`}</h3>
+            <p class="item__texto">{p.consigna}</p>
+            <div
+              class="item__pre item__pre--huecos"
+              role="group"
+              aria-label={`${p.archivo} con huecos`}
+            >
+              {p.lineas.map((linea, n) => (
+                <div class="item__renglon linea-partida" data-sangria={sangriaAttr(linea.sangria)}>
+                  {linea.partes.map((parte) => {
+                    if (parte.tipo === 'texto')
+                      return parte.piezas.map((f) =>
+                        f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>,
+                      );
+                    hueco += 1;
+                    return (
+                      <Fragment>
+                        <input
+                          class="item__hueco"
+                          id={`${base}-h${String(hueco)}`}
+                          type="text"
+                          size={ancho(parte.respuesta)}
+                          maxlength={TOPES_PRACTICA.hueco.caracteres}
+                          autocomplete="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                          aria-label={`Hueco ${String(hueco)} de ${String(p.aceptadas.length)}, línea ${String(n + 1)}`}
+                          data-campo
+                          data-aceptadas={p.aceptadas[hueco - 1]}
+                        />
+                        <span class="item__marca" aria-hidden="true" data-marca />
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <p class="item__resultado" data-resultado />
+            <details class="item__respuesta" data-respuesta>
+              <summary>Ver la respuesta</summary>
+              <pre class="item__pre">{p.lineas.map((linea) => (
+                <code class="item__renglon linea-partida" data-sangria={sangriaAttr(linea.sangria)}>{linea.partes.map((parte) => {
+                  const piezas = parte.piezas.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>));
+                  return parte.tipo === 'texto' ? piezas : <span class="item__solucion">{piezas}</span>;
+                })}</code>
+              ))}</pre>
+              <p>
+                Repasa <a href={ruta(p.unidad.ruta)}>{`${p.unidad.numero} ${p.unidad.titulo}`}</a>.
+              </p>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+
+  <div class="simulacro__vivo simulacro__final">
+    <button class="simulacro__corregir" type="button" aria-disabled="true" data-corregir>
+      Corregir el simulacro
+    </button>
+    <p class="simulacro__aviso" role="status" data-aviso></p>
+    <button class="simulacro__boton" type="button" data-corregir-igual hidden>
+      Corregir igual
+    </button>
+  </div>
+
+  <section class="panel" aria-labelledby="resultado-titulo" data-panel hidden>
+    <h2 class="simulacro__titulo" id="resultado-titulo" tabindex="-1" data-panel-titulo>
+      Resultado
+    </h2>
+    <p class="panel__guardado" data-panel-guardado></p>
+    <h3 class="panel__subtitulo">Pregunta por pregunta</h3>
+    <ol class="panel__preguntas">
+      {todas.map((p) => (
+        <li>
+          <a class="panel__pregunta" href={`#pregunta-${String(p.numero)}`} data-ficha={p.id}>
+            <span class="visualmente-oculto">Pregunta </span>
+            {p.numero}
+            <span aria-hidden="true" data-ficha-marca />
+            <span class="visualmente-oculto" data-ficha-texto />
+          </a>
+        </li>
+      ))}
+    </ol>
+    <h3 class="panel__subtitulo">Por unidad</h3>
+    <ul class="panel__unidades">
+      {unidades.map(({ unidad, total }) => (
+        <li data-cuenta={unidad.numero} data-total={String(total)}>
+          <a href={ruta(unidad.ruta)}>{`${unidad.numero} ${unidad.titulo}`}</a>
+          <span data-cuenta-texto />
+        </li>
+      ))}
+    </ul>
+    <button class="simulacro__boton" type="button" data-otra-vez>
+      Empezar otra vez
+    </button>
+  </section>
+</div>
+
+<style>
+  .simulacro {
+    margin-block-start: var(--espacio-6);
+  }
+
+  .simulacro__nota {
+    max-inline-size: 68ch;
+    margin: 0;
+    color: var(--color-muted-paper);
+  }
+
+  .simulacro__nota code {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+    white-space: nowrap;
+  }
+
+  /*
+   * Qué se ve: sin JS, la guía para resolverlo en papel y las respuestas; con JS,
+   * desde el primer pintado, el reloj y «Corregir», y las respuestas solo después de
+   * corregir. Si la isla no carga (data-sin-isla), como sin JS.
+   */
+  .simulacro__vivo {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .simulacro:not([data-sin-isla]) .simulacro__inicio,
+    .simulacro:not([data-sin-isla]) .simulacro__final {
+      display: grid;
+      gap: var(--espacio-3);
+      justify-items: start;
+    }
+
+    .simulacro:not([data-sin-isla]) .reloj {
+      display: flex;
+    }
+
+    .simulacro:not([data-sin-isla]) .simulacro__estatico,
+    .simulacro:not([data-sin-isla], [data-corregido]) .item__respuesta {
+      display: none;
+    }
+  }
+
+  /* Corregido sin haberlo usado: el reloj ya no hace falta. */
+  .simulacro .reloj[hidden] {
+    display: none;
+  }
+
+  /* El sitio del último intento, reservado: la isla lo llena sin mover lo de abajo. */
+  .simulacro__intento {
+    min-block-size: 1lh;
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .simulacro__parte,
+  .simulacro__final,
+  .panel {
+    margin-block-start: var(--espacio-8);
+  }
+
+  .simulacro__titulo {
+    margin: 0 0 var(--espacio-2);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .simulacro__lista {
+    display: grid;
+    gap: var(--espacio-7);
+    margin: var(--espacio-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Mismo aspecto que las demás acciones sobre papel. */
+  .simulacro__boton {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .simulacro__boton:hover {
+    border-color: var(--materia-texto);
+  }
+
+  .simulacro__boton[hidden],
+  .simulacro__corregir[hidden],
+  .reloj__tiempo[hidden],
+  .reloj__duracion[hidden],
+  .panel[hidden],
+  [data-errores][hidden] {
+    display: none;
+  }
+
+  /* La acción principal: relleno con la tapa, como el nivel elegido de los huecos. */
+  .simulacro__corregir {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-5);
+    border: 1px solid var(--materia-texto);
+    border-radius: var(--radio-total);
+    background: var(--materia-oscuro);
+    color: var(--color-text-light);
+    font: inherit;
+    font-weight: var(--peso-texto-fuerte);
+    cursor: pointer;
+  }
+
+  .simulacro__aviso {
+    max-inline-size: 68ch;
+    min-block-size: 1lh;
+    margin: 0;
+  }
+
+  .reloj {
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-4);
+    align-items: center;
+    margin-block-start: var(--espacio-4);
+    padding-block: var(--espacio-2);
+  }
+
+  /* Solo mientras corre acompaña a la lectura. */
+  .reloj[data-en-marcha] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    border-block-end: 1px solid var(--color-paper-line);
+    background: var(--color-paper);
+  }
+
+  .reloj__duracion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-3);
+    align-items: center;
+  }
+
+  .reloj__minutos {
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+  }
+
+  .reloj__tiempo {
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Vacío no ocupa, pero sigue siendo una región viva. */
+  .reloj__aviso {
+    margin: 0;
+  }
+
+  .item {
+    min-inline-size: 0;
+  }
+
+  .item__grupo {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .item__enunciado {
+    margin: 0 0 var(--espacio-2);
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: var(--peso-texto-fuerte);
+    line-height: inherit;
+  }
+
+  .item__texto {
+    max-inline-size: 68ch;
+    margin: 0 0 var(--espacio-3);
+  }
+
+  .item__opcion {
+    display: flex;
+    gap: var(--espacio-3);
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-2);
+    border: 1px solid transparent;
+    border-radius: var(--radio);
+    cursor: pointer;
+  }
+
+  .item__opcion:hover {
+    border-color: var(--color-paper-line);
+  }
+
+  .item__opcion[data-estado='bien'] {
+    border-color: var(--color-success);
+  }
+
+  .item__opcion[data-estado='mal'] {
+    border-color: var(--color-error);
+  }
+
+  .item__radio {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    accent-color: var(--materia-texto);
+  }
+
+  .item__codigo summary,
+  .item__respuesta summary {
+    min-block-size: var(--zona-tactil);
+    cursor: pointer;
+  }
+
+  .item__pre {
+    --color-foco: var(--color-focus-ink);
+
+    margin: 0;
+    padding: var(--espacio-4);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    /* Filete en el papel de noche; invisible en claro (DESIGN.md §2). */
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    /* «->» y «!=», tal como se escriben (el código con huecos no va en un <pre>). */
+    font-variant-ligatures: none;
+    tab-size: 4;
+    white-space: normal;
+  }
+
+  /*
+   * El código de una traza se lee por su número de línea: no se parte, se desplaza
+   * dentro de su bloque (como en las trazas de las unidades).
+   */
+  .item__pre--traza {
+    overflow-x: auto;
+  }
+
+  .item__pre--huecos {
+    line-height: 2;
+  }
+
+  .item__linea {
+    display: block;
+    white-space: pre;
+  }
+
+  .item__linea code {
+    font: inherit;
+  }
+
+  .item__numero {
+    display: inline-block;
+    min-inline-size: 3ch;
+    margin-inline-end: var(--espacio-3);
+    color: var(--color-code-comment);
+    text-align: end;
+    user-select: none;
+  }
+
+  .item__renglon {
+    display: block;
+    min-block-size: 1lh;
+    font: inherit;
+  }
+
+  .item__solucion {
+    border-block-end: 2px solid var(--color-focus-ink);
+  }
+
+  .item__hueco {
+    /* Un campo largo nunca ensancha el bloque: como mucho, el ancho de la línea. */
+    max-inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0 var(--espacio-1);
+    border: 0;
+    border-block-end: 2px solid var(--color-focus-ink);
+    border-radius: 0;
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    font: inherit;
+    line-height: 1.5;
+    text-indent: 0;
+  }
+
+  .item__hueco[aria-invalid='false'] {
+    border-block-end-color: var(--color-success-ink);
+  }
+
+  .item__hueco[aria-invalid='true'] {
+    border-block-end-color: var(--color-error-ink);
+  }
+
+  .item__marca {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .item__marca[data-estado='bien'] {
+    color: var(--color-success-ink);
+  }
+
+  .item__marca[data-estado='mal'] {
+    color: var(--color-error-ink);
+  }
+
+  .item__pregunta {
+    display: block;
+    max-inline-size: 68ch;
+    margin-block: var(--espacio-4) var(--espacio-2);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .item__campo {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 24rem;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .item__campo[aria-invalid='false'] {
+    border-color: var(--color-success);
+  }
+
+  .item__campo[aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  .item__resultado {
+    max-inline-size: 68ch;
+    margin: 0;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .item__resultado:not(:empty) {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .item__resultado[data-estado='bien'] {
+    color: var(--color-success);
+  }
+
+  .item__resultado[data-estado='mal'] {
+    color: var(--color-error);
+  }
+
+  .item__respuesta {
+    margin-block-start: var(--espacio-2);
+  }
+
+  .item__respuesta p {
+    max-inline-size: 68ch;
+    margin-block: var(--espacio-2) 0;
+  }
+
+  .item__respuesta a,
+  .panel__unidades a {
+    color: var(--materia-texto);
+    text-underline-offset: 0.2em;
+  }
+
+  .panel__subtitulo {
+    margin: var(--espacio-5) 0 var(--espacio-2);
+    font-size: inherit;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .panel__guardado {
+    max-inline-size: 68ch;
+    margin: 0;
+  }
+
+  .panel__preguntas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .panel__pregunta {
+    display: inline-flex;
+    gap: var(--espacio-1);
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 3.5rem;
+    min-block-size: var(--zona-tactil);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    color: var(--color-text-dark);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  .panel__pregunta:hover {
+    border-color: currentcolor;
+  }
+
+  .panel__pregunta[data-estado='bien'] {
+    border-color: var(--color-success);
+    color: var(--color-success);
+  }
+
+  .panel__pregunta[data-estado='mal'] {
+    border-color: var(--color-error);
+    color: var(--color-error);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .panel__unidades {
+    margin: 0 0 var(--espacio-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .panel__unidades a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+  }
+
+  /*
+   * Con el reloj fijo arriba, los saltos a una pregunta y el foco del teclado dejan su
+   * alto libre (WCAG 2.4.11): dos renglones a 320 px.
+   */
+  :global(html:has(.reloj[data-en-marcha])) {
+    scroll-padding-block-start: calc(var(--zona-tactil) * 2 + var(--espacio-5));
+  }
+
+  /* En papel, un examen: preguntas, espacio para responder y nada más. */
+  @media print {
+    .simulacro:not([data-sin-isla]) .simulacro__vivo,
+    .simulacro:not(#simulacro) .simulacro__estatico,
+    .simulacro:not(#simulacro) .item__respuesta,
+    .simulacro .panel {
+      display: none;
+    }
+
+    .simulacro__parte {
+      margin-block-start: 14pt;
+    }
+
+    .simulacro__titulo {
+      font-size: 18pt;
+      break-after: avoid;
+    }
+
+    .simulacro__lista {
+      gap: 12pt;
+    }
+
+    .item__grupo {
+      break-inside: avoid;
+    }
+
+    .item__enunciado {
+      break-after: avoid;
+    }
+
+    .item__opcion {
+      min-block-size: 0;
+    }
+
+    /* El código, en tinta: los colores del bloque oscuro no se leen sobre papel. */
+    .item__pre,
+    .item__pre :is(span, code) {
+      color: var(--color-text-dark);
+    }
+
+    .item__pre {
+      padding: var(--espacio-2) var(--espacio-3);
+      border: 1px solid var(--color-paper-line);
+      background: none;
+      font-size: 8.5pt;
+      line-height: 1.4;
+    }
+
+    .item__pre--huecos {
+      line-height: 2;
+    }
+
+    .item__linea {
+      white-space: pre-wrap;
+    }
+
+    .item__hueco {
+      border-block-end-color: currentcolor;
+      background: none;
+      color: var(--color-text-dark);
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Sin la isla no se puede corregir: la página vuelve a su versión sin JS.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-simulacro]')) {
+    cargarIsla(
+      import('../islands/simulacro.ts'),
+      (m) => {
+        m.montarSimulacro(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  }
+</script>

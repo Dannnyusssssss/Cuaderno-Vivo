@@ -4,6 +4,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import {
   construirTemarios,
+  crearEsquemaSimulacro,
   crearEsquemaUnidad,
   esquemaMateria,
   esquemaTrabajo,
@@ -30,4 +31,9 @@ const trabajos = defineCollection({
   schema: esquemaTrabajo,
 });
 
-export const collections = { materias, unidades, trabajos };
+const simulacros = defineCollection({
+  loader: glob({ base: './src/content/simulacros', pattern: '**/*.yaml' }),
+  schema: crearEsquemaSimulacro(temarios),
+});
+
+export const collections = { materias, unidades, trabajos, simulacros };

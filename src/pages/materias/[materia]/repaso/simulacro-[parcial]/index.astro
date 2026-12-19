@@ -1,0 +1,168 @@
+---
+// Simulacro de un parcial: 16 preguntas nuevas de sus unidades (teoría, trazas y código
+// a completar) con corrección en la misma página. Existe para cada parcial que tenga su
+// archivo en src/content/simulacros/.
+import { getCollection } from 'astro:content';
+import Simulacro from '../../../../../components/Simulacro.astro';
+import Abierto from '../../../../../layouts/Abierto.astro';
+import { parcialesDe } from '../../../../../lib/hoja-parcial.ts';
+import { indiceDeMateria } from '../../../../../lib/indice.ts';
+import { listaDeMaterias } from '../../../../../lib/materias.ts';
+import {
+  conSimulacro,
+  prepararSimulacro,
+  rutaSimulacro,
+} from '../../../../../lib/simulacros-build.ts';
+import { tapaDe } from '../../../../../lib/tapas-materias.ts';
+import { ruta } from '../../../../../lib/url.ts';
+
+export async function getStaticPaths() {
+  const unidades = (await getCollection('unidades')).map((entrada) => entrada.data);
+  const simulacros = (await getCollection('simulacros')).map((entrada) => entrada.data);
+  return listaDeMaterias(await getCollection('materias')).flatMap((materia) => {
+    if (materia.estado !== 'abierta') return [];
+    const indice = indiceDeMateria(
+      materia.slug,
+      materia.unidades,
+      unidades.filter((u) => u.materia === materia.slug).map((u) => u.unidad),
+    );
+    const parciales = conSimulacro(materia.slug, parcialesDe(materia.slug, indice), simulacros);
+    return simulacros
+      .filter((s) => s.materia === materia.slug)
+      .map((contenido) => {
+        const parcial = parciales.find((p) => p.numero === contenido.parcial);
+        if (parcial === undefined) {
+          throw new Error(
+            `simulacro: el parcial ${String(contenido.parcial)} de ${materia.slug} no tiene unidades publicadas.`,
+          );
+        }
+        return {
+          params: { materia: materia.slug, parcial: String(parcial.numero) },
+          props: { materia, parcial, contenido, otros: parciales.filter((p) => p !== parcial) },
+        };
+      });
+  });
+}
+
+type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
+type Props = Rutas[number]['props'];
+
+const { materia, parcial, contenido, otros } = Astro.props;
+const simulacro = prepararSimulacro(contenido, parcial);
+const { teoria, trazas, codigo } = simulacro;
+const primera = parcial.unidades.at(0)?.numero ?? '';
+const ultima = parcial.unidades.at(-1)?.numero ?? '';
+---
+
+<Abierto
+  titulo={`Simulacro del ${parcial.nombre} · ${materia.nombre}`}
+  descripcion={`Examen de práctica del ${parcial.nombre} de ${materia.nombre}: teoría, trazas a mano y código a completar, con sus respuestas.`}
+>
+  <article class="examen" data-tapa={tapaDe(materia.slug)}>
+    <header class="examen__cabecera">
+      <p class="examen__contexto">{`${materia.nombre} · Simulacro`}</p>
+      <h1 class="examen__titulo">{parcial.nombre}</h1>
+      <p class="examen__guia">
+        {`${String(teoria.length)} preguntas de teoría, ${String(trazas.length)} trazas a mano y ${String(codigo.length)} códigos a completar, de las unidades ${primera} a ${ultima}. Cada una vale lo mismo. Es para practicar: no es el examen de tu docente.`}
+      </p>
+      <nav aria-label="Otras páginas de repaso">
+        <ul class="examen__enlaces">
+          {otros.map((p) => (
+            <li>
+              <a
+                href={ruta(rutaSimulacro(materia.slug, p.numero))}
+              >{`Simulacro del ${p.nombre}`}</a>
+            </li>
+          ))}
+          <li>
+            <a href={ruta(parcial.ruta)}>{`Hoja del ${parcial.nombre}`}</a>
+          </li>
+          <li>
+            <a href={ruta(`materias/${materia.slug}/repaso/`)}>Preguntas y tarjetas</a>
+          </li>
+          <li>
+            <a href={ruta(`materias/${materia.slug}/abrir/`)}>Volver al índice del cuaderno</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <Simulacro materia={materia.slug} parcial={parcial.numero} simulacro={simulacro} />
+  </article>
+</Abierto>
+
+<style>
+  .examen {
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+    line-height: 1.6;
+  }
+
+  .examen__cabecera {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .examen__cabecera > * {
+    margin: 0;
+  }
+
+  .examen__contexto {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .examen__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: clamp(var(--texto-unidad), 8vw, var(--texto-materia));
+    line-height: 1;
+  }
+
+  .examen__guia {
+    max-inline-size: 68ch;
+  }
+
+  .examen__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .examen__enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--materia-texto);
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 48rem) {
+    .examen {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  @media print {
+    .examen {
+      max-inline-size: none;
+      padding: 0;
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+
+    .examen__enlaces {
+      display: none;
+    }
+
+    .examen__titulo {
+      font-size: 24pt;
+    }
+  }
+</style>

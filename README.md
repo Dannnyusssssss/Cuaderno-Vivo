@@ -57,9 +57,10 @@ El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las 
 preferencias y tu repaso: «Reducir movimiento» (clave `cuaderno:v1:movimiento`), el modo de lectura de las
 unidades (clave `cuaderno:v1:modo`), la notación del código, `*(a + i)` o `a[i]` (clave
 `cuaderno:v1:notacion`), en qué caja está cada tarjeta de repaso (clave
-`cuaderno:v1:tarjetas:<materia>`) y qué unidades marcaste como estudiadas (clave
-`cuaderno:v1:progreso:<materia>`). Se borran con el botón «Borrar datos guardados en este
-navegador» del pie de página. El detalle está en
+`cuaderno:v1:tarjetas:<materia>`), qué unidades marcaste como estudiadas (clave
+`cuaderno:v1:progreso:<materia>`) y qué preguntas acertaste en tu último intento de cada simulacro
+(clave `cuaderno:v1:simulacro:<materia>:<parcial>`), nunca lo que escribiste. Se borran con el botón
+«Borrar datos guardados en este navegador» del pie de página. El detalle está en
 [docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
 
 ## Más información

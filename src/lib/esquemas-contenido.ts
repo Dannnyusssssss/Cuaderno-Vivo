@@ -12,6 +12,7 @@ import { z } from 'astro/zod';
 import { SITE, esSlugMateria, type SlugArea } from '../config/site.ts';
 import { TAPAS } from '../config/tapas.ts';
 import { esIdTraza } from '../engines/trazas/index.ts';
+import { esIdTrazaSimulacro } from '../engines/trazas/simulacros.ts';
 import { NOMBRE_ARCHIVO_CPP, RUTA_EJERCICIO } from './nombres-cpp.ts';
 
 // Mensajes de Zod en español para lo que no tiene mensaje propio. Es una
@@ -814,3 +815,97 @@ export const esquemaTrabajo = z.strictObject(
 );
 
 export type Trabajo = z.infer<typeof esquemaTrabajo>;
+
+// ---------------------------------------------------------------------------
+// Simulacros (src/content/simulacros/<materia>/parcial-<n>.yaml): uno por parcial.
+
+/** Cuántas preguntas lleva cada simulacro, por tipo. */
+export const FORMATO_SIMULACRO = { teoria: 10, trazas: 4, codigo: 2 } as const;
+
+const cuantas = (n: number, que: string) => `Un simulacro lleva exactamente ${String(n)} ${que}.`;
+
+const codigoSimulacro = z.strictObject(
+  {
+    unidad: numeroUnidad,
+    titulo: texto(80),
+    consigna: texto(300),
+    ejercicio: z
+      .string(tipo('un texto'))
+      .regex(
+        RUTA_EJERCICIO,
+        'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+      ),
+    archivo: z
+      .string(tipo('un texto'))
+      .regex(NOMBRE_ARCHIVO_CPP, 'Nombre de archivo inválido (ej.: «Nodo.cpp»).'),
+    /**
+     * Un tramo del archivo con sus huecos entre ⟦ y ⟧. Que sin las marcas esté tal
+     * cual en el archivo lo comprueba el build (src/lib/simulacros-build.ts).
+     */
+    texto: z.string(tipo('un texto')).min(1, 'No puede estar vacío.').max(2000),
+    /** Otras formas correctas de un hueco (por su número), además de la del archivo. */
+    tambien: z
+      .array(
+        z.strictObject(
+          {
+            hueco: z.int(tipo('un número entero')).min(1).max(20),
+            respuesta: texto(120),
+          },
+          OBJETO,
+        ),
+        LISTA,
+      )
+      .max(20)
+      .optional(),
+  },
+  OBJETO,
+);
+
+const camposSimulacro = z.strictObject(
+  {
+    materia: slugMateria,
+    /** El primer número de sus unidades: «1.3» es del parcial 1. */
+    parcial: z.int(tipo('un número entero')).min(1).max(9),
+    teoria: z
+      .array(preguntaQuiz.extend({ unidad: numeroUnidad }), LISTA)
+      .length(FORMATO_SIMULACRO.teoria, cuantas(FORMATO_SIMULACRO.teoria, 'preguntas de teoría'))
+      .superRefine(sinRepetidos((p) => p.pregunta, 'Pregunta repetida.', 'pregunta')),
+    trazas: z
+      .array(
+        z
+          .string(tipo('un texto'))
+          .refine(esIdTrazaSimulacro, 'Esa traza no está en el registro de los simulacros.'),
+        LISTA,
+      )
+      .length(FORMATO_SIMULACRO.trazas, cuantas(FORMATO_SIMULACRO.trazas, 'trazas'))
+      .superRefine(sinRepetidos((t: string) => t, 'Traza repetida.')),
+    codigo: z
+      .array(codigoSimulacro, LISTA)
+      .length(FORMATO_SIMULACRO.codigo, cuantas(FORMATO_SIMULACRO.codigo, 'códigos a completar'))
+      .superRefine(sinRepetidos((c) => c.titulo, 'Código repetido.', 'titulo')),
+  },
+  OBJETO,
+);
+
+export type Simulacro = z.infer<typeof camposSimulacro>;
+
+/** Esquema de un simulacro: cada pregunta es de una unidad del sílabo y de su parcial. */
+export function crearEsquemaSimulacro(temarios: ReadonlyMap<string, Materia>) {
+  return camposSimulacro.superRefine((simulacro, ctx) => {
+    const materia = temarios.get(simulacro.materia);
+    if (materia === undefined) return;
+    const delSilabo = new Set(
+      materia.unidades.filter((u) => u.fueraDelSilabo !== true).map((u) => u.numero),
+    );
+    for (const campo of ['teoria', 'codigo'] as const) {
+      simulacro[campo].forEach(({ unidad }, i) => {
+        if (delSilabo.has(unidad) && unidad.startsWith(`${String(simulacro.parcial)}.`)) return;
+        ctx.addIssue({
+          code: 'custom',
+          path: [campo, i, 'unidad'],
+          message: `La unidad ${unidad} no es del parcial ${String(simulacro.parcial)}.`,
+        });
+      });
+    }
+  });
+}

@@ -1,0 +1,155 @@
+# Simulacro del 2.º parcial. Mismas reglas que el del 1.er parcial.
+materia: estructura-de-datos
+parcial: 2
+teoria:
+  - unidad: '2.1'
+    pregunta: 'intercambio recibe 6 2 9 1 4. ¿Cómo queda el arreglo cuando termina la vuelta de i = 0?'
+    opciones:
+      - '1 2 9 6 4'
+      - '1 6 9 2 4'
+      - '2 6 1 4 9'
+      - '1 2 4 6 9'
+    correcta: 1
+    explicacion: 'j visita a todos los de la derecha e intercambia cada vez que encuentra uno menor: 6 con 2 (2 6 9 1 4) y después 2 con 1 (1 6 9 2 4). 1 2 9 6 4 saldría si solo se cambiara una vez, con el menor; 2 6 1 4 9 es una pasada de burbuja, que compara vecinos.'
+  - unidad: '2.1'
+    pregunta: 'Hay que ordenar un millón de notas enteras de 0 a 20. ¿Qué método del cuaderno tiene el menor costo asintótico?'
+    opciones:
+      - 'Burbuja con bandera'
+      - 'Quicksort'
+      - 'Shellsort'
+      - 'Distribución'
+    correcta: 3
+    explicacion: 'El rango es conocido y muy chico: 21 cubetas. La distribución cuesta O(n + k), con k = 21: reparte y recoge una sola vez. Los otros tres comparan elementos y con un millón de datos desordenados crecen más rápido que n. Con un rango enorme, la distribución dejaría de convenir.'
+  - unidad: '2.2'
+    pregunta: 'F.txt ya está ordenado y tiene 16 números distintos. ¿Cuántas pasadas hace la mezcla directa y cuántas la natural?'
+    opciones:
+      - '4 la directa y 1 la natural'
+      - '1 la directa y 1 la natural'
+      - '4 la directa y 0 la natural'
+      - '16 la directa y 1 la natural'
+    correcta: 0
+    explicacion: 'La directa no mira si F ya está ordenado: t vale 1, 2, 4 y 8, cuatro pasadas. La natural encuentra un solo tramo y termina, pero solo lo sabe después de repartir y mezclar una vez: por eso es 1 y no 0 (es un do-while).'
+  - unidad: '2.2'
+    pregunta: 'En la mezcla directa, F.txt tiene 3 8 1 5 4 9 7 y se llama a repartirDirecta(2). ¿Qué queda en F1.txt?'
+    opciones:
+      - '3 1 4 7'
+      - '3 8 1 5'
+      - '3 8 4 9'
+      - '1 5 7'
+    correcta: 2
+    explicacion: 'Con t = 2, los tramos son 3 8 | 1 5 | 4 9 | 7, y (i / 2) % 2 los alterna: el primero y el tercero van a F1, y los otros dos, a F2 (1 5 7). 3 1 4 7 sale de repartir de a uno, con i % 2.'
+  - unidad: '2.3'
+    pregunta: 'La búsqueda binaria del cuaderno busca el 4 en 2 4 4 4 9. ¿Qué posición devuelve?'
+    opciones:
+      - '1'
+      - '2'
+      - '3'
+      - '-1, porque el 4 está repetido'
+    correcta: 1
+    explicacion: 'El primer med es (0 + 4) / 2 = 2 y ahí hay un 4: devuelve 2 sin seguir buscando. Con repetidos da una de las apariciones, no necesariamente la primera, que está en la posición 1.'
+  - unidad: '2.3'
+    pregunta: 'Una tabla hash tiene m = 10 casillas, hash(x) = x % m y todas las claves son múltiplos de 5. ¿Cuántas casillas distintas se usan, como mucho, con encadenamiento?'
+    opciones:
+      - '10'
+      - '5'
+      - '1'
+      - '2'
+    correcta: 3
+    explicacion: 'Un múltiplo de 5 termina en 0 o en 5, así que x % 10 solo da 0 o 5: todas las claves caen en dos listas y las otras ocho casillas quedan vacías. Con un m primo, como 11, esas claves podrían repartirse entre todas las casillas.'
+  - unidad: '2.4'
+    pregunta: 'El preorden de un ABB es 50 30 20 40 70. ¿Cuál es su postorden?'
+    opciones:
+      - '20 40 30 70 50'
+      - '20 30 40 50 70'
+      - '70 40 20 30 50'
+      - '20 40 70 30 50'
+    correcta: 0
+    explicacion: 'El preorden de un ABB alcanza para reconstruirlo: 50 es la raíz, los menores (30 20 40) van a la izquierda y el 70 a la derecha; el 30 tiene al 20 y al 40. El postorden escribe izquierdo, derecho y nodo: 20 40 30, después 70 y al final 50. 20 30 40 50 70 es el inorden.'
+  - unidad: '2.4'
+    pregunta: 'Hay que listar, en orden, todas las claves de 20 a 60. ¿Qué ventaja tiene un árbol B+ sobre un árbol B?'
+    opciones:
+      - 'Encuentra el 20 en una guía y no necesita bajar hasta las hojas'
+      - 'Guarda las claves en un arreglo ordenado, así que usa la búsqueda binaria'
+      - 'Baja una vez hasta la hoja del 20 y sigue por las hojas enlazadas, sin volver a subir'
+      - 'Ninguna: en los dos hay que recorrer el árbol completo'
+    correcta: 2
+    explicacion: 'En el B+ todas las claves están en las hojas y cada hoja apunta a la siguiente: se baja una vez y se avanza en fila hasta pasar el 60. En el B las claves están repartidas en todos los niveles, así que hay que subir y bajar. Una guía solo orienta: la búsqueda siempre termina en una hoja.'
+  - unidad: '2.5'
+    pregunta: 'Un grafo con flechas tiene las aristas A→B, A→C, C→A y D→C. ¿Cuál es el grado de entrada de C y dónde se cuenta en la matriz de adyacencia del cuaderno?'
+    opciones:
+      - '1, en la fila de C'
+      - '2, en la columna de C'
+      - '2, en la fila de C'
+      - '3, sumando la fila y la columna de C'
+    correcta: 1
+    explicacion: 'A C llegan dos flechas, desde A y desde D. En la matriz la fila es desde y la columna es hacia: las que llegan a C son las casillas distintas de 0 de su columna. En su fila está la que sale, C→A: grado de salida 1.'
+  - unidad: '2.5'
+    pregunta: 'Un grafo sin flechas tiene los vértices A, B, C, D, E y F y las aristas A–B, B–C y D–E. ¿Cuántos recorridos hace en total, contando el primero, el DFS que revisa todos los vértices?'
+    opciones:
+      - '1'
+      - '2'
+      - '4'
+      - '3'
+    correcta: 3
+    explicacion: 'Una por componente: desde A descubre A, B y C; D sigue blanco y empieza otro, que descubre D y E; F no tiene aristas, pero también es una componente y necesita su comienzo. En total, 3.'
+trazas:
+  - simulacro-shellsort
+  - simulacro-mezcla-natural
+  - simulacro-avl
+  - simulacro-dijkstra
+codigo:
+  - unidad: '2.3'
+    titulo: 'Buscar con sondeo lineal'
+    consigna: 'La tabla guarda -1 en las casillas libres. Completa buscar: devuelve la posición de x, o -1 si no está.'
+    ejercicio: estructura-de-datos/2-3-busqueda/tabla-hash
+    archivo: TablaLineal.cpp
+    texto: |
+      int TablaLineal::buscar(int x) const {
+          int pos = ⟦hash(x)⟧;
+          for (int k = 0; ⟦k < m⟧; k++) {
+              if (*(tabla + pos) == -1)                     // tabla[pos] == -1
+                  return ⟦-1⟧;
+              if (*(tabla + pos) == x)                      // tabla[pos] == x
+                  return ⟦pos⟧;
+              pos = ⟦(pos + 1) % m⟧;
+          }
+          return -1;
+      }
+    tambien:
+      - hueco: 1
+        respuesta: 'x % m'
+      - hueco: 2
+        respuesta: 'm > k'
+      - hueco: 5
+        respuesta: '(1 + pos) % m'
+  - unidad: '2.4'
+    titulo: 'Buscar en un árbol B'
+    consigna: 'Cada nodo tiene getN() claves ordenadas, y además getClave(i), getHijo(i) y esHoja(). Completa buscar: avanza dentro del nodo y, si x no está ahí, baja al hijo que le toca.'
+    ejercicio: estructura-de-datos/2-4-arboles/arbol-b
+    archivo: ArbolB.cpp
+    texto: |
+      bool ArbolB::buscar(NodoB* p, int x) const {
+          int i = 0;
+          while (i < p->getN() && ⟦p->getClave(i) < x⟧)
+              ⟦i++⟧;
+          if (i < p->getN() && ⟦p->getClave(i) == x⟧)
+              return true;
+          if (⟦p->esHoja()⟧)
+              return false;
+          return ⟦buscar(p->getHijo(i), x)⟧;
+      }
+    tambien:
+      - hueco: 1
+        respuesta: 'x > p->getClave(i)'
+      - hueco: 2
+        respuesta: '++i'
+      - hueco: 2
+        respuesta: 'i += 1'
+      - hueco: 2
+        respuesta: 'i = i + 1'
+      - hueco: 3
+        respuesta: 'x == p->getClave(i)'
+      - hueco: 4
+        respuesta: 'p->getHijo(i) == NULL'
+      - hueco: 4
+        respuesta: '!p->getHijo(i)'

@@ -134,6 +134,21 @@ flowchart LR
   cambian junto a su forma con `a[i]`. No usa JavaScript propio. Al imprimir, el código empieza en
   una página aparte y va en dos columnas, en tinta y sin fondos. El repaso y el cuaderno abierto
   las enlazan.
+- **Simulacros.** `src/pages/materias/[materia]/repaso/simulacro-[parcial]/index.astro` genera uno por
+  cada archivo de la colección `simulacros` (`src/content/simulacros/<materia>/parcial-<n>.yaml`):
+  10 preguntas de teoría, 4 trazas y 2 códigos a completar, de las unidades de ese parcial. El
+  esquema exige esas cantidades y que cada pregunta sea de su parcial. La respuesta de cada traza
+  no está escrita: la calcula el motor en el build (`src/engines/trazas/simulacros.ts`). El código a
+  completar tiene que ser, sin sus huecos, un tramo exacto del archivo que se compila
+  (`src/lib/simulacros-build.ts`); si algo no cuadra, el build falla.
+- **Corrección.** Sin JavaScript se leen las preguntas y cada una trae «Ver la respuesta». Con
+  JavaScript, las respuestas esperan a «Corregir el simulacro»; la isla
+  (`src/islands/simulacro.ts`) avisa de lo que falta, corrige las 16 con las mismas funciones que la
+  práctica (`src/lib/practica.ts`) y muestra el resultado por pregunta y por unidad. El
+  temporizador es opcional, avisa y no cierra nada. Solo se guarda el último intento: dos listas de
+  identificadores, acertadas y falladas, en `cuaderno:v1:simulacro:<materia>:<parcial>`
+  (`src/lib/simulacro.ts`). Si cambia alguna pregunta, ese intento ya no se muestra. Al imprimir
+  queda un examen en papel, sin respuestas.
 
 ## Página de unidad
 
@@ -550,7 +565,7 @@ flowchart LR
 
 ## Flujo del build
 
-1. **Contenido.** Las colecciones (`materias`, `unidades`, `trabajos`) se validan con los esquemas
+1. **Contenido.** Las colecciones (`materias`, `unidades`, `simulacros`, `trabajos`) se validan con los esquemas
    de `src/lib/esquemas-contenido.ts`. Si algo es inválido, el build se detiene e indica el archivo
    y el campo. El MDX solo puede usar Markdown y los componentes registrados en
    `src/config/mdx.ts`. Un plugin del procesador de Markdown (`src/integraciones/mdx-cerrado.ts`)
@@ -661,11 +676,12 @@ integridad de lo que se publica:
   blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria y en
   la práctica (topes de caracteres y líneas).
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy hay cinco: la preferencia «Reducir movimiento»
+  versionadas que se validan al leer. Hoy hay seis: la preferencia «Reducir movimiento»
   (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`), la notación del código
-  (`src/lib/notacion.ts`), las cajas de las tarjetas (`src/lib/tarjetas.ts`) y las unidades
-  estudiadas (`src/lib/estudiadas.ts`) de cada materia ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
-  página está dentro de un marco.
+  (`src/lib/notacion.ts`), las cajas de las tarjetas (`src/lib/tarjetas.ts`), las unidades
+  estudiadas (`src/lib/estudiadas.ts`) de cada materia y el último intento de cada simulacro
+  (`src/lib/simulacro.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no
+  se muestra si la página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
 - **CI de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias

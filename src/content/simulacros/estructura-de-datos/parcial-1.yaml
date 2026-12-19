@@ -1,0 +1,165 @@
+# Simulacro del 1.er parcial. La respuesta de cada traza la calcula el motor
+# (src/engines/trazas/simulacros.ts) y el código es un tramo real de cpp/ con los
+# huecos entre ⟦ y ⟧: sin las marcas tiene que ser idéntico al archivo.
+materia: estructura-de-datos
+parcial: 1
+teoria:
+  - unidad: '1.1'
+    pregunta: '¿Qué guardan num y den después de Fraccion f(6, -8);?'
+    opciones:
+      - 'num = 6 y den = -8'
+      - 'num = -3 y den = 4'
+      - 'num = 3 y den = -4'
+      - 'num = -6 y den = 8'
+    correcta: 1
+    explicacion: 'El constructor llama a simplificar, que mantiene el invariante: primero pasa el signo al numerador (-6 y 8) y después divide los dos entre su máximo común divisor, 2. Queda -3/4. El constructor no puede terminar con un denominador negativo ni con la fracción sin simplificar.'
+  - unidad: '1.1'
+    pregunta: 'La capacidad inicial de un Vector es 2 y crecer la duplica cuando ya no cabe otro valor. Al agregar 9 valores, ¿cuántos elementos copia crecer en total, sumando todas sus llamadas?'
+    opciones:
+      - '8'
+      - '9'
+      - '14'
+      - '16'
+    correcta: 2
+    explicacion: 'crecer corre antes de guardar el 3.º, el 5.º y el 9.º valor, y copia lo que había: 2 + 4 + 8 = 14. El 8 es solo la última copia y el 16, la capacidad final. Como los tamaños se duplican, el total nunca llega al doble de los valores agregados.'
+  - unidad: '1.2'
+    pregunta: 'Una función suma(n) devuelve 0 si n es 0 y, si no, devuelve n % 10 + suma(n / 10), con división entera. ¿Qué devuelve suma(472)?'
+    opciones:
+      - '13'
+      - '274'
+      - '472'
+      - 'No termina: nunca llega al caso base'
+    correcta: 0
+    explicacion: 'Cada llamada suma la última cifra y pasa el resto: 2 + suma(47), 7 + suma(4), 4 + suma(0) y suma(0) = 0. En total, 2 + 7 + 4 = 13. Termina porque n / 10 descarta una cifra cada vez y, en la división entera, 4 / 10 es 0.'
+  - unidad: '1.2'
+    pregunta: 'Con la función hanoi del cuaderno se mueven 4 discos de A a C, con B de auxiliar. ¿Cuál es el primer movimiento?'
+    opciones:
+      - 'El disco 1, de A a C'
+      - 'El disco 4, de A a C'
+      - 'El disco 4, de A a B'
+      - 'El disco 1, de A a B'
+    correcta: 3
+    explicacion: 'El primero en moverse es siempre el disco 1, el más chico. El destino se alterna en cada llamada: hanoi(4) va de A a C, hanoi(3) de A a B, hanoi(2) de A a C y hanoi(1) de A a B. Con un número par de discos, el primer movimiento va al auxiliar; con uno impar, al destino.'
+  - unidad: '1.3'
+    pregunta: 'Una lista simple tiene 4 → 7 → 9 → 1 → NULL. Se ejecuta solo primero->setSig(primero->getSig()->getSig());. ¿Qué pasa?'
+    opciones:
+      - 'La lista queda 7 → 9 → 1 y el 4 se libera'
+      - 'La lista queda 4 → 9 → 1 y el nodo del 7 es una fuga'
+      - 'La lista queda 4 → 9 → 1 y el nodo del 7 se libera solo'
+      - 'La lista queda 4 → 1, porque se saltan dos nodos'
+    correcta: 1
+    explicacion: 'primero->getSig()->getSig() es el nodo del 9, y el 4 pasa a apuntarlo: el 7 queda puenteado. Pero nadie guardó su dirección ni hizo delete, así que sigue ocupando el heap sin que se pueda llegar a él. Para eliminarlo bien hay que guardarlo antes en un auxiliar.'
+  - unidad: '1.3'
+    pregunta: 'Una lista circular tiene 5 → 8 → 3 y ultimo apunta al 3. Se llama dos veces a avanzar(). ¿En qué orden recorre mostrar() los datos?'
+    opciones:
+      - '5 8 3'
+      - '8 3 5'
+      - '3 5 8'
+      - '3 8 5'
+    correcta: 2
+    explicacion: 'avanzar hace ultimo = ultimo->getSig(). La primera vez ultimo pasa al 5 y la lista empieza en el 8; la segunda pasa al 8 y empieza en el 3: 3 5 8. Ningún nodo se movió y el orden de la rueda es el mismo: solo cambió por dónde se empieza.'
+  - unidad: '1.4'
+    pregunta: 'En una PilaEstatica vacía se hace apilar(4), apilar(9), desapilar(x), apilar(6), apilar(2) y desapilar(x). ¿Cuánto vale tope y qué hay en la cima?'
+    opciones:
+      - 'tope = 1 y el 6 en la cima'
+      - 'tope = 2 y el 6 en la cima'
+      - 'tope = 1 y el 2 en la cima'
+      - 'tope = 2 y el 9 en la cima'
+    correcta: 0
+    explicacion: 'tope empieza en -1 y va pasando por 0, 1, 0, 1, 2 y 1. Quedan dos datos, el 4 en la celda 0 y el 6 en la 1. tope es el índice de la cima, no la cantidad: con dos datos vale 1. El 2 sigue escrito en la celda 2, pero ya está fuera de la pila.'
+  - unidad: '1.4'
+    pregunta: '¿Cuál es la infija de la postfija a b + c d - *?'
+    opciones:
+      - 'a + b * c - d'
+      - 'a + (b * c) - d'
+      - 'a * b + c - d'
+      - '(a + b) * (c - d)'
+    correcta: 3
+    explicacion: 'Se lee de izquierda a derecha: el + toma a y b; el - toma c y d; el * toma los dos resultados. En la infija hacen falta los paréntesis, porque sin ellos el * se haría primero. La postfija no los necesita: el orden ya está en la posición de los operadores.'
+  - unidad: '1.5'
+    pregunta: 'En la ColaCircular (MAX_CIRCULAR = 5), frente vale 3 y cantidad vale 4. ¿En qué celda escribe el próximo encolar?'
+    opciones:
+      - 'En la 0'
+      - 'En la 2'
+      - 'En la 4'
+      - 'En ninguna: la cola está llena'
+    correcta: 1
+    explicacion: 'Los cuatro datos ocupan las celdas 3, 4, 0 y 1, así que fin vale 1 y el siguiente va en (1 + 1) % 5 = 2. Queda una celda libre: la cola está llena con cantidad 5, no con 4.'
+  - unidad: '1.5'
+    pregunta: 'A una cola de prioridad vacía (0 es la más urgente; entre iguales, sale antes la que llegó primero) llegan A con prioridad 3, B con 1, C con 3 y D con 0. Se desencola dos veces. ¿Quién queda al frente?'
+    opciones:
+      - 'B'
+      - 'C'
+      - 'A'
+      - 'D'
+    correcta: 2
+    explicacion: 'La cola queda D(0), B(1), A(3), C(3): entre A y C, con la misma prioridad, va antes la que llegó primero. Salen D y B, y al frente queda A.'
+trazas:
+  - simulacro-potencia
+  - simulacro-eliminar-lista
+  - simulacro-evaluar-postfija
+  - simulacro-bicola
+codigo:
+  - unidad: '1.1'
+    titulo: 'El constructor de copia de Vector'
+    consigna: 'Vector guarda un puntero a un bloque del heap. Completa el constructor de copia, con un parámetro llamado otro, para que cada objeto tenga su propio bloque.'
+    ejercicio: estructura-de-datos/1-1-tda/vector
+    archivo: Vector.h
+    texto: |
+      template <typename T>
+      Vector<T>::Vector(⟦const Vector<T>& otro⟧) {
+          cantidad = ⟦otro.cantidad⟧;
+          capacidad = ⟦otro.capacidad⟧;
+          // Un bloque propio: si solo se copiara el puntero, los dos lo liberarian.
+          datos = new ⟦T[capacidad]⟧;
+          for (int i = 0; i < ⟦cantidad⟧; i++) {
+              ⟦*(datos + i) = *(otro.datos + i);       // datos[i] = otro.datos[i];⟧
+          }
+      }
+    tambien:
+      - hueco: 1
+        respuesta: 'const Vector& otro'
+      - hueco: 2
+        respuesta: 'otro.getCantidad()'
+      - hueco: 3
+        respuesta: 'otro.getCapacidad()'
+      - hueco: 4
+        respuesta: 'T[otro.capacidad]'
+      - hueco: 4
+        respuesta: 'T[otro.getCapacidad()]'
+      - hueco: 5
+        respuesta: 'otro.cantidad'
+      - hueco: 5
+        respuesta: 'otro.getCantidad()'
+      - hueco: 6
+        respuesta: '*(datos + i) = *(otro.datos + i)'
+  - unidad: '1.3'
+    titulo: 'Copiar los términos de otro Polinomio'
+    consigna: 'copiarDe crea un término nuevo por cada término de otro, en el mismo orden y sin volver a recorrer lo copiado: fin recuerda el último. Un Termino se enlaza con getSig() y setSig(…). Complétalo.'
+    ejercicio: estructura-de-datos/1-3-listas/polinomios
+    archivo: Polinomio.cpp
+    texto: |
+      void Polinomio::copiarDe(const Polinomio& otro) {
+          // fin recuerda el ultimo termino copiado, para enganchar el siguiente sin recorrer.
+          Termino* fin = NULL;
+          Termino* aux = ⟦otro.primero⟧;
+          while (⟦aux != NULL⟧) {
+              Termino* nuevo = new Termino(aux->getCoeficiente(), aux->getExponente());
+              if (⟦fin == NULL⟧) {
+                  primero = nuevo;
+              } else {
+                  ⟦fin->setSig(nuevo)⟧;
+              }
+              fin = ⟦nuevo⟧;
+              aux = ⟦aux->getSig()⟧;
+          }
+      }
+    tambien:
+      - hueco: 2
+        respuesta: 'aux'
+      - hueco: 3
+        respuesta: '!fin'
+      - hueco: 3
+        respuesta: 'primero == NULL'
+      - hueco: 3
+        respuesta: 'estaVacio()'
