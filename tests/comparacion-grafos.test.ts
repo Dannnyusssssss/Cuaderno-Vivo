@@ -597,7 +597,13 @@ describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', ()
     expect(todo).not.toMatch(
       /sin sumar|olvid\w*[^.]{0,30}sum|solo el peso de la (?:última )?arista/i,
     );
-    expect(todo).not.toMatch(
+    // Única excepción: el tramo de la línea 163 explica el código correcto, igual que los de
+    // las otras dos culpables. Fuera de esa frase, nadie más habla de excluir al padre.
+    const frase163 = ESTUDIO_GRAFO_LISTA_CPP.tramos.find((x) => x.lineas.some((l) => l.n === 163));
+    const corta163 = plano(frase163?.corta ?? '');
+    expect(corta163).not.toBe('');
+    expect(todo.split(corta163)).toHaveLength(2);
+    expect(todo.replace(corta163, '')).not.toMatch(
       /arista al padre|excluir al padre|no es el padre|salvo (?:al|el) padre/i,
     );
     expect(todo).not.toMatch(/v != \*\(padre \+ u\)|v != padre\[u\]/);
@@ -632,8 +638,10 @@ describe('nada fuera de «Encuentra el bug» adelanta sus líneas culpables', ()
       expect(t, `${d.archivo}:${String(n)}`).toBeDefined();
       expect(t?.mas?.error, `${d.archivo}:${String(n)}`).toBeUndefined();
     }
-    // La frase corta de la 163 ya no dice qué casos se escriben (decisión del usuario, D2).
-    expect(tramo(ESTUDIO_GRAFO_LISTA_CPP, 163)?.corta).not.toMatch(/padre|gris/);
+    // La frase corta de la 163 explica la condición correcta, sin contar el error ni su síntoma.
+    const corta = tramo(ESTUDIO_GRAFO_LISTA_CPP, 163)?.corta;
+    expect(corta).toMatch(/Con flechas.*Sin flechas.*gris.*padre/);
+    expect(corta).not.toMatch(/ciclo|retroceso|error|falta/i);
   });
 
   it('ninguna trampa trata de esas líneas', () => {

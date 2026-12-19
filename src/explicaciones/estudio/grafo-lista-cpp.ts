@@ -621,7 +621,7 @@ export const ESTUDIO_GRAFO_LISTA_CPP: DefinicionEstudioCodigo = {
       ],
       tipo: 'sentencia',
       corta:
-        '`v` ya se había descubierto. Esta condición decide si la arista se escribe, con el tipo que le da `tipoArista`.',
+        '`v` ya se había descubierto. Con flechas, la arista siempre se escribe. Sin flechas, solo si `v` sigue gris y no es el padre de `u`: así cada arista se escribe una sola vez.',
     },
     {
       lineas: [

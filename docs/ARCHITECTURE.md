@@ -22,7 +22,7 @@ src/
   content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash; ABB, AVL, árbol B y B+), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash; ABB, AVL, árbol B y B+; grafos: representación, BFS, DFS, Dijkstra y bipartito), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -123,14 +123,16 @@ flowchart LR
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
   `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
-  `BarrasOrdenacion`, `Cubetas`, `CintasMezcla`, `TiraBusqueda` y `CasillasHash`, en el registro cerrado. Validan sus props en el build; una prop desconocida detiene el build. Los bloques vivos
+  `BarrasOrdenacion`, `Cubetas`, `CintasMezcla`, `TiraBusqueda`, `CasillasHash`,
+  `ArbolBinario`, `ArbolMultivia` y `GrafoVivo`, en el registro cerrado. Validan sus props en el
+  build; una prop desconocida detiene el build. Los bloques vivos
   y el código completo aceptan `esencial`, como los demás, para verse también en el modo Esencial;
   un test del sitio construido comprueba que cada subtema de una unidad tiene al menos un bloque
   esencial entre los hijos directos de la teoría (los que el modo Esencial deja a la vista).
 - **Unidades.** Cada unidad es un archivo `src/content/unidades/<materia>/<archivo>.mdx` (la
   Unidad 0 de Estructura de Datos es `00-bases.mdx`): la anatomía en el frontmatter y la teoría
-  en el cuerpo. Existir en la colección es estar publicada: el índice del cuaderno abierto y las
-  últimas unidades la enlazan.
+  en el cuerpo. Existir en la colección es estar publicada: el índice del cuaderno abierto la
+  enlaza y la portada la nombra en «Últimas unidades agregadas».
 - **Simulador de memoria.** `src/engines/memoria.ts` convierte un escenario (operaciones ligadas a
   líneas de código) en la lista completa de pasos, cada uno con la pila, el heap, la línea activa,
   la explicación y los avisos (liberado, colgante, fuga, doble liberación). En la pila distingue
@@ -330,6 +332,18 @@ flowchart LR
   hostiles (prototipos contaminados, getters, iteradores, `Proxy`, Unicode invisible o de otros
   alfabetos, textos enormes) y secuencias de operaciones al azar comparadas con un modelo de
   referencia escrito aparte.
+- **Bloques vivos de árboles y grafos.** `ArbolBinario.astro` (ABB y AVL), `ArbolMultivia.astro` (B
+  y B+) y `GrafoVivo.astro` (representación, BFS, DFS, Dijkstra o bipartito, según `tipo`) siguen
+  el esquema de los bloques de ordenación: una cara estática con el resultado final y una viva que
+  activa su isla (`src/islands/arbol-binario.ts`, `arbol-multivia.ts` y `grafo-vivo.ts`). La escena
+  de cada paso se arma como datos en `src/lib/vista-arbol.ts` y `src/lib/vista-grafo.ts`, y la
+  pintan igual el build (`Svg.astro`, `Html.astro`) y la isla (`src/islands/svg.ts`, `html.ts`, con
+  `createElement`, `setAttribute` y `textContent`): las dos caras no pueden diferir. Solo se
+  admiten las etiquetas y los atributos de las listas blancas de `src/lib/svg-datos.ts` y
+  `src/lib/html-datos.ts`, sin eventos, enlaces ni estilos. Bajo el mensaje va la línea del `.cpp`
+  que corre en ese paso, sacada del archivo real en el build (`src/lib/lineas-arboles.ts` y
+  `lineas-grafos.ts`); si el código cambia y una línea deja de encontrarse una sola vez en su
+  método, el build se detiene. El árbol B+ no tiene programa, así que no muestra línea.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un

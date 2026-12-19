@@ -24,7 +24,7 @@ export const fallo = (motivo: Motivo): { readonly ok: false; readonly motivo: Mo
 });
 
 /**
- * Topes aprobados (DECISIONS.md, Hito 5 A0): nodos por estructura dinámica,
+ * Topes aprobados del diseño: nodos por estructura dinámica,
  * celdas de un arreglo dentro de un objeto y rangos de valores. Así caben en
  * el dibujo del simulador a 320 px.
  */
