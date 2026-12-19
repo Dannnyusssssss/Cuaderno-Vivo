@@ -111,6 +111,36 @@ export class Elemento extends Nodo {
     this.atributos.delete(nombre);
   }
 
+  toggleAttribute(nombre: string, poner: boolean): void {
+    if (poner) this.setAttribute(nombre, '');
+    else this.removeAttribute(nombre);
+  }
+  /** Solo lectura: «data-mazo-responder» se lee como `mazoResponder`. */
+  get dataset(): Record<string, string> {
+    return Object.fromEntries(
+      [...this.atributos]
+        .filter(([nombre]) => nombre.startsWith('data-'))
+        .map(([nombre, valor]) => [
+          nombre.slice(5).replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase()),
+          valor,
+        ]),
+    );
+  }
+  get inert(): boolean {
+    return this.hasAttribute('inert');
+  }
+  set inert(inerte: boolean) {
+    this.toggleAttribute('inert', inerte);
+  }
+  getBoundingClientRect(): Record<string, number> {
+    return {};
+  }
+  /** Último elemento que recibió el foco (en la página sería `document.activeElement`). */
+  static enfocado: Elemento | undefined;
+  focus(): void {
+    Elemento.enfocado = this;
+  }
+
   append(...nuevos: (Nodo | string)[]): void {
     for (const n of nuevos) {
       const nodo = typeof n === 'string' ? new Texto(n) : n;
@@ -143,8 +173,11 @@ export class Elemento extends Nodo {
   addEventListener(tipo: string, oyente: (e: Evento) => void): void {
     this.oyentes.set(tipo, [...(this.oyentes.get(tipo) ?? []), oyente]);
   }
+  disparar(tipo: string): void {
+    for (const o of this.oyentes.get(tipo) ?? []) o({ currentTarget: this });
+  }
   click(): void {
-    for (const o of this.oyentes.get('click') ?? []) o({ currentTarget: this });
+    this.disparar('click');
   }
 
   private descendientes(): Elemento[] {

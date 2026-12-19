@@ -75,6 +75,23 @@ describe('roles de color en los componentes', () => {
   });
 });
 
+describe('trama de semitono del repaso', () => {
+  it('usa la mezcla que mide el contraste', () => {
+    expect(leer('components/PreguntasRepaso.astro')).toContain(
+      '--trama: color-mix(in srgb, var(--materia-sobre-ink) 32%, var(--color-ink));',
+    );
+    const medidos = PARES_CONTRASTE.filter(
+      (p) =>
+        typeof p.fondo === 'object' &&
+        'mezcla' in p.fondo &&
+        p.fondo.mezcla[0].endsWith('-sobre-ink') &&
+        p.fondo.mezcla[1] === 32 &&
+        p.fondo.mezcla[2] === '--color-ink',
+    );
+    expect(medidos).toHaveLength(TAPAS.length);
+  });
+});
+
 describe('variables CSS', () => {
   it('toda var(--…) usada en src/ está definida (en CSS o por una isla)', () => {
     const definidas = new Set<string>(DEFINIDAS_POR_JS);

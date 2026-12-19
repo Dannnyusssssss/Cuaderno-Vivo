@@ -37,6 +37,7 @@ import { revisarHueco } from '../../src/lib/practica.ts';
 import { formasAceptadas, lineasEsperadas } from '../../src/lib/practica-build.ts';
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
+import { ID_TARJETA } from '../../src/lib/tarjetas.ts';
 import { CLASE_TOKEN, tokenizar } from '../../src/lib/tokenizador-cpp.ts';
 import { SANGRIA_MAXIMA, sangriaDe } from '../../src/lib/lineas-cpp.ts';
 import { montarHuecos } from '../../src/islands/practica.ts';
@@ -122,8 +123,9 @@ describe('dist/', () => {
   // Las unidades son largas a propósito (teoría y práctica en una página), pero no
   // crecen sin límite: si una pasa el tope, se aligera; no se sube el tope sin más.
   it.each(paginas)('%s: su HTML no pasa del tope de peso (gzip)', (p) => {
-    const esUnidad = PAGINA_UNIDAD.test(normalizarRuta(p));
-    const tope = (esUnidad ? 150 : 10) * 1024;
+    const ruta = normalizarRuta(p);
+    // El repaso junta las preguntas y las tarjetas de todas las unidades de su materia.
+    const tope = (PAGINA_UNIDAD.test(ruta) ? 150 : PAGINA_REPASO.test(ruta) ? 45 : 10) * 1024;
     expect(gzipSync(leerTexto(DIST, p), { level: 9 }).length).toBeLessThanOrEqual(tope);
   });
 
@@ -568,6 +570,7 @@ describe('cuaderno abierto', () => {
 // un id por subtema del índice y secciones marcadas con sus modos.
 // Páginas de unidad del build: materias/<materia>/<0 | 1-1…>/index.html.
 const PAGINA_UNIDAD = /^materias\/([a-z0-9-]+)\/(0|[1-9][0-9]?-[1-9][0-9]?)\/index\.html$/;
+const PAGINA_REPASO = /^materias\/([a-z0-9-]+)\/repaso\/index\.html$/;
 const normalizarRuta = (p: string): string => p.split(/[\\/]/).join('/');
 const paginasDeUnidad = paginas.map(normalizarRuta).filter((p) => PAGINA_UNIDAD.test(p));
 
@@ -1601,5 +1604,110 @@ describe('precarga de la isla de modos', () => {
   it('las páginas sin la isla de modos no precargan nada', () => {
     for (const p of paginas.map(normalizarRuta).filter((x) => !PAGINA_UNIDAD.test(x)))
       expect(leerTexto(DIST, p), p).not.toContain('rel="modulepreload"');
+  });
+});
+
+// Hito 8 A (DESIGN.md §4.5): preguntas en acordeón y tarjetas en tres cajas, con el
+// contenido de las unidades publicadas.
+describe('repaso de la materia', () => {
+  const repasos = paginas.map(normalizarRuta).filter((p) => PAGINA_REPASO.test(p));
+  const materiaDe = (p: string): string => p.split('/')[1] ?? '';
+  const unidadesDe = (materia: string): string[] =>
+    paginasDeUnidad.filter((p) => materiaDe(p) === materia);
+
+  it('hay una página por materia con unidades publicadas, y ninguna más', () => {
+    const conUnidades = new Set(paginasDeUnidad.map(materiaDe));
+    expect(conUnidades.size).toBeGreaterThan(0);
+    expect(repasos.map(materiaDe).sort()).toEqual([...conUnidades].sort());
+  });
+
+  it('el cuaderno abierto la enlaza, y ella enlaza de vuelta y a cada unidad', () => {
+    for (const p of repasos) {
+      const materia = materiaDe(p);
+      const base = `${SITE.base}materias/${materia}/`;
+      const enlaces = (pagina: string): (string | undefined)[] =>
+        etiquetas(leerTexto(DIST, pagina))
+          .filter((e) => e.nombre === 'a')
+          .map((e) => e.atributos.get('href'));
+      expect(enlaces(`materias/${materia}/abrir/index.html`)).toContain(`${base}repaso/`);
+      expect(enlaces(p)).toContain(`${base}abrir/`);
+      for (const u of unidadesDe(materia)) {
+        expect(enlaces(p), u).toContain(`${SITE.base}${u.replace('index.html', '')}`);
+      }
+    }
+  });
+
+  it('trae todas las preguntas del quiz y todas las tarjetas de sus unidades', () => {
+    const textos = (html: string, patron: RegExp): string[] =>
+      [...html.matchAll(patron)].map((m) => decodificarEntidades(m[1] ?? '').trim());
+    for (const p of repasos) {
+      const html = leerTexto(DIST, p);
+      const preguntas = unidadesDe(materiaDe(p)).flatMap((u) =>
+        textos(leerTexto(DIST, u), /<legend class="quiz__enunciado"[^>]*>\d+\. ([^<]*)<\/legend>/g),
+      );
+      const enunciados = textos(html, /<summary class="pregunta__enunciado"[^>]*>([^<]*)</g);
+      expect(preguntas.length).toBeGreaterThan(0);
+      expect([...enunciados].sort()).toEqual([...preguntas].sort());
+      // Ningún enunciado se escapa de la comparación (por llevar etiquetas dentro).
+      const conAtributo = (nombre: string): number =>
+        etiquetas(html).filter((e) => e.atributos.has(nombre)).length;
+      expect(enunciados).toHaveLength(conAtributo('data-pregunta-examen'));
+
+      const deUnidades = unidadesDe(materiaDe(p)).flatMap((u) =>
+        textos(
+          leerTexto(DIST, u),
+          /<details class="tarjetas__item"[^>]*>\s*<summary[^>]*>([^<]*)<\/summary>/g,
+        ),
+      );
+      const tarjetas = textos(html, /<summary data-pregunta[^>]*>([^<]*)<\/summary>/g);
+      expect(deUnidades.length).toBeGreaterThan(0);
+      expect([...tarjetas].sort()).toEqual([...deUnidades].sort());
+      expect(tarjetas).toHaveLength(conAtributo('data-tarjeta'));
+      // La Unidad 0 entra en las tarjetas.
+      expect(html).toMatch(/data-grupo="0"/);
+    }
+  });
+
+  it('cada tarjeta tiene un identificador válido y único, con su respuesta', () => {
+    for (const p of repasos) {
+      const html = leerTexto(DIST, p);
+      const ids = etiquetas(html).flatMap((e) => e.atributos.get('data-tarjeta') ?? []);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.every((id) => ID_TARJETA.test(id))).toBe(true);
+      expect(html.match(/<p data-respuesta[^>]*>[^<]+<\/p>/g)).toHaveLength(ids.length);
+    }
+  });
+
+  it('el mazo nace inactivo, con las piezas que pide la isla, y sin JS manda la lista', () => {
+    for (const p of repasos) {
+      const todas = etiquetas(leerTexto(DIST, p));
+      const con = (atributo: string): Etiqueta[] => todas.filter((e) => e.atributos.has(atributo));
+      expect(con('data-mazo').map((e) => e.atributos.get('data-materia'))).toEqual([materiaDe(p)]);
+      for (const unica of [
+        'unidad',
+        'mesa',
+        'naipe',
+        'voltear',
+        'fin',
+        'otra',
+        'estado',
+        'lectura',
+      ]) {
+        expect(con(`data-mazo-${unica}`), unica).toHaveLength(1);
+      }
+      const botones = [...con('data-mazo-voltear'), ...con('data-mazo-responder')];
+      expect(botones).toHaveLength(3);
+      expect(botones.every((b) => b.atributos.get('aria-disabled') === 'true')).toBe(true);
+      const css = todas
+        .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+        .map((e) => leerTexto(DIST, (e.atributos.get('href') ?? '').replace(SITE.base, '')))
+        .join('\n');
+      // Solo con JavaScript se esconde la lista; si la isla falla (data-sin-isla), no.
+      expect(css).toMatch(/\.mazo__vivo[^{}]*\{[^}]*display:\s*none/);
+      expect(css).toMatch(
+        /scripting:\s*enabled[^{]*\{(?:[^{}]*\{[^}]*\})*?[^{}]*:not\(\[data-sin-isla\]\)[^{}]*\.mazo__lista[^{}]*\{\s*display:\s*none/,
+      );
+    }
   });
 });

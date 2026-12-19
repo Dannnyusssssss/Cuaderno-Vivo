@@ -1,0 +1,531 @@
+---
+// Modo tarjetas (DESIGN.md §4.5): la pregunta en el frente, la respuesta al voltear,
+// y «Lo sé» o «Repasar» para moverla entre tres cajas (src/lib/tarjetas.ts).
+//
+// Sin JavaScript se lee la lista completa, con cada respuesta en su <details>. Con
+// JavaScript, el mazo se pinta desde el principio con la primera tarjeta y la isla
+// (src/islands/mazo.ts) lo conecta al acercarse; si no llega (data-sin-isla), vuelve
+// la lista. La lista es también la única fuente de textos del mazo.
+import GrupoRepaso from './GrupoRepaso.astro';
+import type { SlugMateria } from '../config/site.ts';
+import type { GrupoRepaso as Grupo } from '../lib/repaso.ts';
+import { TARJETAS_POR_RONDA } from '../lib/tarjetas.ts';
+
+interface Props {
+  materia: SlugMateria;
+  grupos: readonly Grupo[];
+}
+
+const { materia, grupos } = Astro.props;
+const total = grupos.reduce((n, g) => n + g.tarjetas.length, 0);
+const [grupo] = grupos;
+const primera = grupo?.tarjetas[0];
+if (grupo === undefined || primera === undefined) {
+  throw new Error('MazoTarjetas: la materia no tiene tarjetas.');
+}
+const rotulo = (g: Grupo): string => `${g.numero} · ${g.titulo}`;
+const enRonda = Math.min(total, TARJETAS_POR_RONDA);
+const CAJAS = [
+  { numero: '0', nombre: 'Sin ver', cuando: 'Todavía no han salido' },
+  { numero: '1', nombre: 'Caja 1', cuando: 'Por repasar: salen primero' },
+  { numero: '2', nombre: 'Caja 2', cuando: 'La sabías una vez' },
+  { numero: '3', nombre: 'Caja 3', cuando: 'La sabes: sale al final' },
+] as const;
+---
+
+<section
+  class="mazo"
+  id="tarjetas"
+  aria-labelledby="tarjetas-titulo"
+  data-mazo
+  data-materia={materia}
+>
+  <h2 class="mazo__titulo" id="tarjetas-titulo">
+    Tarjetas
+  </h2>
+
+  <div class="mazo__vivo">
+    <p class="mazo__ayuda">
+      Piensa la respuesta, voltea la tarjeta y dime si la sabías. Las de «Repasar» vuelven antes.
+      Las cajas se guardan solo en este navegador.
+    </p>
+
+    <label class="mazo__filtro">
+      <span>Unidad</span>
+      <select class="mazo__unidad" id="mazo-unidad" data-mazo-unidad autocomplete="off">
+        <option value="">{`Todas (${String(total)} tarjetas)`}</option>
+        {grupos.map((g) => (
+          <option value={g.numero}>{`${rotulo(g)} (${String(g.tarjetas.length)})`}</option>
+        ))}
+      </select>
+    </label>
+
+    <div class="mazo__zona">
+      <div class="mazo__mesa" data-mazo-mesa>
+        <p class="mazo__quedan" data-mazo-quedan>
+          {`Quedan ${String(enRonda)} tarjetas en la ronda`}
+        </p>
+        <div class="naipe">
+          <div class="naipe__giro" data-mazo-naipe>
+            <div class="naipe__cara" data-cara="frente">
+              <p class="naipe__cabecera">
+                <span data-mazo-rotulo>{rotulo(grupo)}</span>
+                <span data-mazo-caja>Sin ver</span>
+              </p>
+              <p class="naipe__pregunta" id="mazo-pregunta" data-mazo-pregunta>
+                {primera.pregunta}
+              </p>
+            </div>
+            <div class="naipe__cara naipe__cara--dorso" data-cara="dorso" inert>
+              <p class="naipe__cabecera">
+                <span data-mazo-rotulo>{rotulo(grupo)}</span>
+                <span data-mazo-caja>Sin ver</span>
+              </p>
+              <p class="naipe__recuerdo" data-mazo-pregunta>
+                {primera.pregunta}
+              </p>
+              <p class="naipe__respuesta" data-mazo-respuesta></p>
+            </div>
+          </div>
+        </div>
+        <div class="mazo__acciones">
+          <button
+            class="mazo__boton mazo__boton--principal"
+            type="button"
+            aria-disabled="true"
+            aria-describedby="mazo-pregunta"
+            data-mazo-voltear
+          >
+            Ver la respuesta
+          </button>
+          <button
+            class="mazo__boton"
+            type="button"
+            aria-disabled="true"
+            data-mazo-responder="repasar"
+          >
+            Repasar
+          </button>
+          <button
+            class="mazo__boton"
+            type="button"
+            aria-disabled="true"
+            data-mazo-responder="lo-se"
+          >
+            Lo sé
+          </button>
+        </div>
+      </div>
+      <div class="mazo__fin" data-mazo-fin hidden>
+        <p class="mazo__fin-texto" data-mazo-fin-texto></p>
+        <button class="mazo__boton mazo__boton--principal" type="button" data-mazo-otra>
+          Empezar otra ronda
+        </button>
+      </div>
+    </div>
+    <p class="mazo__estado" role="status" data-mazo-estado></p>
+    <p class="visualmente-oculto" role="status" data-mazo-lectura></p>
+
+    <dl class="cajas">
+      {CAJAS.map((c) => (
+        <div class="cajas__caja">
+          <dt>{c.nombre}</dt>
+          <dd>
+            <span class="cajas__cuenta" data-mazo-cuenta={c.numero}>
+              {c.numero === '0' ? total : 0}
+            </span>
+            <span class="cajas__cuando">{c.cuando}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  <div class="mazo__lista">
+    <p class="mazo__ayuda">
+      {`${String(total)} tarjetas, ordenadas por unidad. Piensa la respuesta antes de abrir cada una.`}
+    </p>
+    {grupos.map((g) => (
+      <div data-grupo={g.numero} data-rotulo={rotulo(g)}>
+        <GrupoRepaso
+          numero={g.numero}
+          titulo={g.titulo}
+          cuenta={`${String(g.tarjetas.length)} tarjetas`}
+        >
+          {g.tarjetas.map((t) => (
+            <details class="ficha" data-tarjeta={t.id}>
+              <summary data-pregunta>{t.pregunta}</summary>
+              <p data-respuesta>{t.respuesta}</p>
+            </details>
+          ))}
+        </GrupoRepaso>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .mazo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-4);
+    box-sizing: content-box;
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    padding: var(--espacio-7) var(--espacio-5) var(--espacio-8);
+  }
+
+  .mazo__titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .mazo__ayuda {
+    max-inline-size: 60ch;
+    margin: 0;
+  }
+
+  /*
+   * Qué se ve: sin JS, la lista; con JS, el mazo desde el primer pintado; si la isla
+   * no carga (data-sin-isla), otra vez la lista.
+   */
+  .mazo__vivo {
+    display: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-4);
+  }
+
+  .mazo__lista {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-3);
+  }
+
+  @media screen and (scripting: enabled) {
+    .mazo:not([data-sin-isla]) .mazo__vivo {
+      display: grid;
+    }
+
+    .mazo:not([data-sin-isla]) .mazo__lista {
+      display: none;
+    }
+  }
+
+  .mazo__filtro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-3);
+  }
+
+  .mazo__unidad {
+    min-block-size: var(--zona-tactil);
+    max-inline-size: 100%;
+    padding-inline: var(--espacio-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio);
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    font: inherit;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .cajas {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--espacio-3);
+    margin: 0;
+  }
+
+  /* Cada caja, abierta por arriba: solo fondo y lados. */
+  .cajas__caja {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-1);
+    padding: var(--espacio-3) var(--espacio-4);
+    border: 1px solid var(--color-muted);
+    border-block-start: 0;
+    border-radius: 0 0 var(--radio) var(--radio);
+  }
+
+  .cajas__caja:first-child {
+    border-style: dashed;
+  }
+
+  .cajas dt {
+    font-size: 0.9375rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .cajas dd {
+    display: grid;
+    margin: 0;
+  }
+
+  .cajas__cuenta {
+    font-family: var(--fuente-display);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cajas__cuando,
+  .mazo__quedan,
+  .mazo__estado {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .mazo__mesa:not([hidden]) {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+
+  .mazo__quedan,
+  .mazo__estado {
+    margin: 0;
+  }
+
+  .mazo__estado {
+    min-block-size: 2.8em;
+    color: var(--color-text-light);
+  }
+
+  /*
+   * La tarjeta es de papel: las dos caras ocupan la misma celda, así el alto es el
+   * de la más larga y voltear no mueve nada. El mínimo (medido con la tarjeta más
+   * larga a cada ancho) evita que los botones salten de una tarjeta a otra.
+   */
+  .naipe {
+    perspective: 80rem;
+  }
+
+  .naipe__giro {
+    display: grid;
+    min-block-size: 17rem;
+    transform-style: preserve-3d;
+    transition: transform var(--duracion-min) var(--curva-salida);
+    cursor: pointer;
+  }
+
+  .naipe__giro[data-volteada] {
+    transform: rotateY(180deg);
+  }
+
+  .naipe__giro[data-al-instante] {
+    transition: none;
+  }
+
+  .naipe__cara {
+    --color-foco: var(--color-focus-paper);
+    display: flex;
+    flex-direction: column;
+    grid-area: 1 / 1;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    box-shadow: var(--sombra-suave-ink);
+    backface-visibility: hidden;
+  }
+
+  .naipe__cara--dorso {
+    transform: rotateY(180deg);
+  }
+
+  .naipe__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--espacio-4);
+    margin: 0;
+    padding-block-end: var(--espacio-2);
+    border-block-end: 1px solid var(--color-paper-line);
+    color: var(--materia-texto);
+    font-size: 0.9375rem;
+  }
+
+  .naipe__pregunta {
+    margin-block: auto;
+    padding-block: var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-size: clamp(1.625rem, 1.2rem + 1.6vw, var(--texto-unidad));
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  .naipe__recuerdo {
+    margin: var(--espacio-3) 0 0;
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .naipe__respuesta {
+    max-inline-size: 60ch;
+    margin: auto;
+    padding-block: var(--espacio-4);
+    overflow-wrap: break-word;
+  }
+
+  .mazo__acciones {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--espacio-3);
+  }
+
+  .mazo__boton {
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-2) var(--espacio-4);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-light);
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color var(--duracion-feedback) var(--curva-salida);
+  }
+
+  .mazo__boton:not([aria-disabled='true']):hover {
+    border-color: currentcolor;
+  }
+
+  .mazo__boton--principal {
+    border-color: transparent;
+    background: var(--materia-oscuro);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  /* Inactivo hasta voltear la tarjeta: más apagado, pero legible. */
+  .mazo__boton[aria-disabled='true'] {
+    border-style: dashed;
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+
+  .mazo__boton--principal[aria-disabled='true'] {
+    background: transparent;
+    border-color: var(--color-muted);
+  }
+
+  .mazo__fin:not([hidden]) {
+    display: grid;
+    place-content: center;
+    place-items: center;
+    gap: var(--espacio-5);
+    min-block-size: 20rem;
+    text-align: center;
+  }
+
+  .mazo__fin-texto {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-size: var(--texto-unidad);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .ficha {
+    border-block-start: 1px solid color-mix(in srgb, var(--color-muted) 35%, transparent);
+  }
+
+  .ficha summary {
+    padding-block: var(--espacio-2);
+    min-block-size: var(--zona-tactil);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .ficha p {
+    max-inline-size: var(--ancho-lectura);
+    margin: 0 0 var(--espacio-3);
+  }
+
+  @media (width < 40rem) {
+    .cajas {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .naipe__giro {
+      min-block-size: 23rem;
+    }
+
+    .naipe__cara {
+      padding: var(--espacio-4);
+    }
+
+    .mazo__acciones {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .mazo__boton--principal {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 23rem) {
+    .naipe__giro {
+      min-block-size: 26.5rem;
+    }
+  }
+
+  @media print {
+    .mazo {
+      padding: 0;
+    }
+
+    .ficha {
+      break-inside: avoid;
+    }
+
+    .ficha::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla del mazo se descarga cuando se acerca a la pantalla.
+  const mazos = document.querySelectorAll<HTMLElement>('[data-mazo]');
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/mazo.ts'),
+      (m) => {
+        m.montarMazo(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    mazos.forEach((m) => {
+      observador.observe(m);
+    });
+  } else {
+    mazos.forEach(montar);
+  }
+</script>

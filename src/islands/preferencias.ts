@@ -7,7 +7,7 @@
 // (contra el clickjacking; GitHub Pages no permite frame-ancestors). La
 // comprobación falla cerrada: ante cualquier duda, se considera enmarcada.
 // Solo textContent; nada de HTML.
-import { CLAVE_MOVIMIENTO } from '../lib/preferencias.ts';
+import { CLAVE_MOVIMIENTO, EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
 import { borrarTodo, contarPropias, escribir, obtenerAlmacen } from '../lib/storage.ts';
 import { alCambiarMovimiento, aplicarMovimiento, reducidoPorSitio } from './movimiento.ts';
 
@@ -52,12 +52,13 @@ function iniciar(raiz: HTMLElement): void {
   borrar.addEventListener('click', () => {
     if (estaEnmarcada()) return;
     const seguro = window.confirm(
-      '¿Borrar las preferencias que este sitio guardó en este navegador? No afecta a otros sitios.',
+      '¿Borrar lo que este sitio guardó en este navegador (preferencias y cajas de las tarjetas)? No afecta a otros sitios.',
     );
     if (!seguro) return;
     // El mensaje se basa en lo que queda después, no en lo que se intentó borrar.
     const antes = contarPropias();
     borrarTodo();
+    document.dispatchEvent(new Event(EVENTO_DATOS_BORRADOS));
     const despues = contarPropias();
     if (despues === null || despues > 0) {
       estado.textContent = 'No se pudieron borrar todos los datos de este navegador.';

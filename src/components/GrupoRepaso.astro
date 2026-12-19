@@ -1,0 +1,135 @@
+---
+// Una unidad dentro de la página de repaso (DESIGN.md §4.5): renglón plegable con
+// su número, su título y cuántos elementos trae. <details> nativo: funciona sin
+// JavaScript y con el teclado. El contenido (preguntas o tarjetas) va en el slot.
+interface Props {
+  numero: string;
+  titulo: string;
+  /** «9 preguntas», «12 tarjetas». */
+  cuenta: string;
+}
+
+const { numero, titulo, cuenta } = Astro.props;
+---
+
+<details class="grupo">
+  <summary class="grupo__resumen">
+    <h3 class="grupo__titulo">
+      <span class="grupo__numero">{numero}</span>
+      <span>{titulo}</span>
+    </h3>
+    <span class="grupo__cuenta">{cuenta}</span>
+  </summary>
+  <div class="grupo__cuerpo">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .grupo {
+    border-radius: var(--radio);
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+    box-shadow: var(--sombra-suave-ink);
+  }
+
+  .grupo__resumen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--espacio-1) var(--espacio-4);
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-4) var(--espacio-7) var(--espacio-4) var(--espacio-5);
+    position: relative;
+    border-radius: var(--radio);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .grupo__resumen::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Señal de abrir y cerrar; el lector de pantalla ya anuncia el estado. */
+  .grupo__resumen::after {
+    content: '+' / '';
+    position: absolute;
+    inset-inline-end: var(--espacio-5);
+    inset-block-start: var(--espacio-4);
+    color: var(--materia-sobre-ink);
+    font-size: var(--texto-cuerpo);
+  }
+
+  .grupo[open] > .grupo__resumen::after {
+    content: '−' / '';
+  }
+
+  .grupo__resumen:hover .grupo__titulo {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .grupo__titulo {
+    display: flex;
+    flex: 1 1 14rem;
+    gap: var(--espacio-4);
+    align-items: baseline;
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .grupo__numero {
+    flex: none;
+    min-inline-size: 2.25rem;
+    color: var(--materia-sobre-ink);
+    font-family: var(--fuente-codigo);
+    font-size: 1rem;
+  }
+
+  .grupo__cuenta {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .grupo__cuerpo {
+    padding: 0 var(--espacio-5) var(--espacio-5);
+    /* Una palabra larga («MAX_CIRCULAR», un nombre de método) se parte a 320 px. */
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 40rem) {
+    .grupo__resumen {
+      padding-inline-start: var(--espacio-4);
+    }
+
+    .grupo__cuerpo {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  /* Impreso: todo abierto y en tinta sobre papel. */
+  @media print {
+    .grupo {
+      background: none;
+      color: var(--color-text-dark);
+    }
+
+    .grupo__resumen::after {
+      content: none;
+    }
+
+    .grupo__numero,
+    .grupo__cuenta {
+      color: var(--color-text-dark);
+    }
+
+    .grupo::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>

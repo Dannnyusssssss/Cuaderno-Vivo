@@ -53,10 +53,11 @@ detectar fugas de memoria y comportamiento indefinido.
 
 ## Qué guarda
 
-El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las cambias, tres
-preferencias: «Reducir movimiento» (clave `cuaderno:v1:movimiento`), el modo de lectura de las
-unidades (clave `cuaderno:v1:modo`) y la notación del código, `*(a + i)` o `a[i]` (clave
-`cuaderno:v1:notacion`). Se borran con el botón «Borrar datos guardados en este
+El sitio no usa cookies ni recolecta datos. Solo guarda en tu navegador, si las usas, tres
+preferencias y tu repaso: «Reducir movimiento» (clave `cuaderno:v1:movimiento`), el modo de lectura de las
+unidades (clave `cuaderno:v1:modo`), la notación del código, `*(a + i)` o `a[i]` (clave
+`cuaderno:v1:notacion`), y en qué caja está cada tarjeta de repaso (clave
+`cuaderno:v1:tarjetas:<materia>`). Se borran con el botón «Borrar datos guardados en este
 navegador» del pie de página. El detalle está en
 [docs/PRIVACY-INVENTORY.md](docs/PRIVACY-INVENTORY.md).
 

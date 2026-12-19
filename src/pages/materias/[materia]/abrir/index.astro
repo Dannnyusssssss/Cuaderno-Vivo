@@ -91,6 +91,13 @@ const tapa = tapaDe(materia.slug);
           <li>
             <a href="#mapa">Ver el mapa del sílabo</a>
           </li>
+          {publicadas.length > 0 && (
+            <li>
+              <a href={ruta(`materias/${materia.slug}/repaso/`)}>
+                Repasar con preguntas y tarjetas
+              </a>
+            </li>
+          )}
           <li>
             <a href={ruta(`materias/${materia.slug}/`)}>Volver a la ficha</a>
           </li>

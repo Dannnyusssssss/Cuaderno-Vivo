@@ -13,3 +13,9 @@ export const CLAVE_MOVIMIENTO: DefinicionClave<Movimiento> = {
   validar: unoDe(['auto', 'reducido'] as const),
   porDefecto: 'auto',
 };
+
+/**
+ * Aviso en `document` cuando el pie borra lo guardado: en la misma pestaña no hay
+ * evento `storage`, y quien tenga datos a la vista tiene que volver a leerlos.
+ */
+export const EVENTO_DATOS_BORRADOS = 'cuaderno:datos-borrados';

@@ -3,7 +3,7 @@
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
-existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad,
+existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad, repaso,
 navegación, simulador de memoria, bloque de código y práctica); se amplía a medida que llegan las unidades.
 
 ## Mapa de carpetas
@@ -28,7 +28,7 @@ src/
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades y descargas de los ejercicios
+  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso y descargas de los ejercicios
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
@@ -102,6 +102,24 @@ flowchart LR
   no se mueva.
 - **Reducir movimiento.** Se respeta la preferencia del sistema y además hay una opción del sitio
   (`src/islands/movimiento.ts`) que marca `<html>` y quita animaciones, transiciones y la ola.
+
+## Repaso
+
+- **Ruta.** `src/pages/materias/[materia]/repaso/index.astro` genera una página por materia abierta
+  con unidades publicadas (la enlaza el cuaderno abierto). No tiene contenido propio:
+  `src/lib/repaso.ts` junta, en el orden del sílabo, el quiz y las tarjetas de cada unidad.
+- **Preguntas.** `PreguntasRepaso.astro` las pinta en un acordeón de `<details>` nativos: unidad,
+  pregunta con sus opciones y, plegada aparte, la respuesta con su porqué. No usa JavaScript. La
+  trama de semitono del fondo son degradados en CSS.
+- **Tarjetas.** `MazoTarjetas.astro` trae la lista completa, que es lo que se lee sin JavaScript, y
+  el mazo, que la sustituye cuando lo hay. La isla `src/islands/mazo.ts` toma los textos de esa
+  lista; si no carga, vuelve la lista. Las reglas viven en `src/lib/tarjetas.ts`: «Lo sé» sube la
+  tarjeta una caja (hasta la 3) y «Repasar» la devuelve a la 1 y la trae de vuelta en la misma
+  ronda. Una ronda tiene hasta 12 tarjetas: primero la caja 1, después las no vistas, la 2 y la 3.
+- **Qué se guarda.** Tres listas de identificadores, una por caja, en
+  `cuaderno:v1:tarjetas:<materia>`. El identificador sale de la unidad y la pregunta, así que
+  agregar o reordenar tarjetas no mueve las demás; si cambia la pregunta, vuelve a «sin ver». Antes
+  de cada cambio se vuelve a leer, para no revivir lo que se acaba de borrar ni pisar otra pestaña.
 
 ## Página de unidad
 
@@ -628,9 +646,9 @@ integridad de lo que se publica:
   blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria y en
   la práctica (topes de caracteres y líneas).
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy hay tres: la preferencia «Reducir movimiento»
-  (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`) y la notación del código
-  (`src/lib/notacion.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
+  versionadas que se validan al leer. Hoy hay cuatro: la preferencia «Reducir movimiento»
+  (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`), la notación del código
+  (`src/lib/notacion.ts`) y las cajas de las tarjetas de cada materia (`src/lib/tarjetas.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
   página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
@@ -657,7 +675,7 @@ cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo n
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
 ni `.bug` (o `.bug2`) se publique, que la práctica de cada unidad se lea sin JavaScript, que sus
 huecos, respuestas y etiquetas sean los de `cpp/` y que ninguna página pase de su tope de peso
-(gzip: 150 KB una unidad, 10 KB las demás). El CI corre todo lo
+(gzip: 150 KB una unidad, 45 KB el repaso de una materia, 10 KB las demás). El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende

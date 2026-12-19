@@ -1,0 +1,122 @@
+---
+// Repaso de una materia (DESIGN.md §4.5): preguntas tipo examen en acordeón y
+// tarjetas en tres cajas, con el contenido de sus unidades publicadas (también la
+// Unidad 0). Solo existe para las materias abiertas que ya tienen unidades.
+import { getCollection } from 'astro:content';
+import MazoTarjetas from '../../../../components/MazoTarjetas.astro';
+import PreguntasRepaso from '../../../../components/PreguntasRepaso.astro';
+import Cerrado from '../../../../layouts/Cerrado.astro';
+import { indiceDeMateria } from '../../../../lib/indice.ts';
+import { listaDeMaterias } from '../../../../lib/materias.ts';
+import { gruposDeRepaso } from '../../../../lib/repaso.ts';
+import { tapaDe } from '../../../../lib/tapas-materias.ts';
+import { ruta } from '../../../../lib/url.ts';
+
+export async function getStaticPaths() {
+  const unidades = (await getCollection('unidades')).map((entrada) => entrada.data);
+  return listaDeMaterias(await getCollection('materias')).flatMap((materia) => {
+    const propias = unidades.filter((u) => u.materia === materia.slug);
+    if (materia.estado !== 'abierta' || propias.length === 0) return [];
+    const indice = indiceDeMateria(
+      materia.slug,
+      materia.unidades,
+      propias.map((u) => u.unidad),
+    );
+    return [
+      {
+        params: { materia: materia.slug },
+        props: { materia, grupos: gruposDeRepaso(indice, propias) },
+      },
+    ];
+  });
+}
+
+type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
+type Props = Rutas[number]['props'];
+
+const { materia, grupos } = Astro.props;
+---
+
+<Cerrado
+  titulo={`Repaso de ${materia.nombre}`}
+  descripcion={`Preguntas tipo examen y tarjetas para repasar ${materia.nombre}, unidad por unidad.`}
+>
+  <div class="repaso" data-tapa={tapaDe(materia.slug)}>
+    <header class="repaso__cabecera">
+      <p class="repaso__contexto">Repaso</p>
+      <h1 class="repaso__titulo">{materia.nombre}</h1>
+      <ul class="repaso__enlaces">
+        <li>
+          <a href="#preguntas">Preguntas tipo examen</a>
+        </li>
+        <li>
+          <a href="#tarjetas">Tarjetas</a>
+        </li>
+        <li>
+          <a href={ruta(`materias/${materia.slug}/abrir/`)}>Volver al índice del cuaderno</a>
+        </li>
+      </ul>
+    </header>
+    <PreguntasRepaso grupos={grupos} />
+    <MazoTarjetas materia={materia.slug} grupos={grupos} />
+  </div>
+</Cerrado>
+
+<style>
+  .repaso__cabecera {
+    display: grid;
+    gap: var(--espacio-3);
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-7);
+    box-sizing: content-box;
+  }
+
+  .repaso__contexto {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .repaso__titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: clamp(var(--texto-unidad), 8vw, var(--texto-materia));
+    line-height: 1;
+  }
+
+  .repaso__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .repaso__enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  @media print {
+    .repaso__cabecera {
+      padding: 0;
+    }
+
+    .repaso__contexto {
+      color: var(--color-text-dark);
+    }
+
+    .repaso__enlaces {
+      display: none;
+    }
+  }
+</style>

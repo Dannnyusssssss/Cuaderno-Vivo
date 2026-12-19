@@ -39,6 +39,13 @@ function paresDeTapa(tapa: Tapa): ParContraste[] {
       fondo: { mezcla: [oscuro, '--boton-hover-mezcla', '--color-ink'] },
       minimo: 4.5,
     },
+    // Título de las preguntas de repaso sobre un punto de la trama de semitono.
+    {
+      uso: `Tapa ${nombre}: texto sobre la trama de semitono`,
+      texto: '--color-text-light',
+      fondo: { mezcla: [sobreInk, 32, '--color-ink'] },
+      minimo: 4.5,
+    },
   ];
 }
 

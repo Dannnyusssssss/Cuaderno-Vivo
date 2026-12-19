@@ -1,0 +1,249 @@
+---
+// Preguntas tipo examen de una materia (DESIGN.md §4.5), en acordeón sobre la
+// trama de semitono: las del quiz de cada unidad publicada. Al abrir una se ven sus
+// opciones, y la respuesta con su porqué va plegada aparte para poder pensarla
+// antes. Todo con <details> nativos, sin JavaScript. Sin corrección: eso lo hace el
+// quiz de la unidad, que se enlaza al final de cada grupo.
+import GrupoRepaso from './GrupoRepaso.astro';
+import type { GrupoRepaso as Grupo } from '../lib/repaso.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Props {
+  grupos: readonly Grupo[];
+}
+
+const { grupos } = Astro.props;
+const LETRAS = ['a', 'b', 'c', 'd'] as const;
+/** «Correcta: b) …». El esquema ya fija las opciones; si faltara una, el build se detiene. */
+const correcta = (p: Grupo['preguntas'][number]): string => {
+  const letra = LETRAS[p.correcta];
+  const opcion = p.opciones[p.correcta];
+  if (letra === undefined || opcion === undefined) {
+    throw new Error(`PreguntasRepaso: «${p.pregunta}» no tiene su opción correcta.`);
+  }
+  return `Correcta: ${letra}) ${opcion}`;
+};
+const total = grupos.reduce((n, g) => n + g.preguntas.length, 0);
+---
+
+<section class="preguntas" id="preguntas" aria-labelledby="preguntas-titulo">
+  <div class="preguntas__dentro">
+    <h2 class="preguntas__titulo" id="preguntas-titulo">
+      Preguntas tipo examen
+    </h2>
+    <p class="preguntas__ayuda">
+      {`${String(total)} preguntas, ordenadas por unidad. Abre una, elige tu opción y después mira la respuesta.`}
+    </p>
+    <div class="preguntas__grupos">
+      {grupos.map((g) => (
+        <GrupoRepaso
+          numero={g.numero}
+          titulo={g.titulo}
+          cuenta={`${String(g.preguntas.length)} preguntas`}
+        >
+          <ol class="preguntas__lista">
+            {g.preguntas.map((p) => (
+              <li class="pregunta">
+                <details class="pregunta__item" data-pregunta-examen>
+                  <summary class="pregunta__enunciado">{p.pregunta}</summary>
+                  <ol class="pregunta__opciones">
+                    {p.opciones.map((opcion) => (
+                      <li>{opcion}</li>
+                    ))}
+                  </ol>
+                  <details class="pregunta__respuesta">
+                    <summary>Ver la respuesta</summary>
+                    <p>
+                      <strong>{correcta(p)}</strong>
+                    </p>
+                    <p>{p.explicacion}</p>
+                  </details>
+                </details>
+              </li>
+            ))}
+          </ol>
+          <p class="preguntas__unidad">
+            <a href={ruta(g.ruta)}>{`Ir a la unidad ${g.numero}`}</a>
+          </p>
+        </GrupoRepaso>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  /*
+   * Trama de semitono: filas de puntos que se achican hacia abajo, con una fila sí
+   * y otra no corrida medio punto. Son degradados fijos: no hay imagen ni filtro.
+   * Encima solo va text-light (src/config/contraste.ts mide el par).
+   */
+  .preguntas {
+    --punto: var(--espacio-5);
+    --trama: color-mix(in srgb, var(--materia-sobre-ink) 32%, var(--color-ink));
+    position: relative;
+    isolation: isolate;
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+  }
+
+  .preguntas::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    block-size: calc(var(--punto) * 6.5);
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle, var(--trama) 46%, transparent 49%),
+      radial-gradient(circle, var(--trama) 42%, transparent 45%),
+      radial-gradient(circle, var(--trama) 38%, transparent 41%),
+      radial-gradient(circle, var(--trama) 34%, transparent 37%),
+      radial-gradient(circle, var(--trama) 30%, transparent 33%),
+      radial-gradient(circle, var(--trama) 26%, transparent 29%),
+      radial-gradient(circle, var(--trama) 22%, transparent 25%),
+      radial-gradient(circle, var(--trama) 18%, transparent 21%),
+      radial-gradient(circle, var(--trama) 14%, transparent 17%),
+      radial-gradient(circle, var(--trama) 10%, transparent 13%),
+      radial-gradient(circle, var(--trama) 7%, transparent 10%),
+      radial-gradient(circle, var(--trama) 4%, transparent 7%);
+    background-repeat: repeat-x;
+    background-size: var(--punto) var(--punto);
+    background-position:
+      0 calc(var(--punto) * -0.5),
+      calc(var(--punto) / 2) 0,
+      0 calc(var(--punto) * 0.5),
+      calc(var(--punto) / 2) var(--punto),
+      0 calc(var(--punto) * 1.5),
+      calc(var(--punto) / 2) calc(var(--punto) * 2),
+      0 calc(var(--punto) * 2.5),
+      calc(var(--punto) / 2) calc(var(--punto) * 3),
+      0 calc(var(--punto) * 3.5),
+      calc(var(--punto) / 2) calc(var(--punto) * 4),
+      0 calc(var(--punto) * 4.5),
+      calc(var(--punto) / 2) calc(var(--punto) * 5);
+  }
+
+  .preguntas__dentro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-4);
+    max-inline-size: 56rem;
+    margin-inline: auto;
+  }
+
+  .preguntas__titulo {
+    margin: 0;
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .preguntas__ayuda {
+    max-inline-size: 52ch;
+    margin: 0 0 var(--espacio-4);
+  }
+
+  .preguntas__grupos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-3);
+  }
+
+  .preguntas__lista {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding-inline-start: 1.75rem;
+  }
+
+  .pregunta {
+    border-block-start: 1px solid color-mix(in srgb, var(--color-muted) 35%, transparent);
+  }
+
+  .pregunta::marker {
+    color: var(--color-muted);
+  }
+
+  .pregunta__enunciado {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    max-inline-size: var(--ancho-lectura);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+  }
+
+  .pregunta__item[open] > .pregunta__enunciado {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .pregunta__enunciado:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .pregunta__opciones {
+    display: grid;
+    gap: var(--espacio-2);
+    max-inline-size: var(--ancho-lectura);
+    margin: 0 0 var(--espacio-3);
+    padding-inline-start: 1.75rem;
+    list-style: lower-alpha;
+  }
+
+  .pregunta__respuesta {
+    max-inline-size: var(--ancho-lectura);
+    margin-block-end: var(--espacio-4);
+    padding-inline-start: var(--espacio-4);
+    border-inline-start: 4px solid var(--materia-sobre-ink);
+  }
+
+  .pregunta__respuesta summary {
+    padding-block: var(--espacio-2);
+    min-block-size: var(--zona-tactil);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .pregunta__respuesta p {
+    margin: 0 0 var(--espacio-3);
+  }
+
+  .preguntas__unidad {
+    margin: var(--espacio-3) 0 0;
+  }
+
+  .preguntas__unidad a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    color: var(--color-text-light);
+    text-underline-offset: 0.2em;
+  }
+
+  @media print {
+    .preguntas {
+      padding: 0;
+    }
+
+    .preguntas::before,
+    .preguntas__unidad {
+      display: none;
+    }
+
+    .pregunta {
+      break-inside: avoid;
+    }
+
+    .pregunta::marker {
+      color: var(--color-text-dark);
+    }
+
+    .pregunta__item::details-content,
+    .pregunta__respuesta::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>
