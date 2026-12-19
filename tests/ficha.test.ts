@@ -30,6 +30,13 @@ describe('isla de la ficha', () => {
     }
   });
 
+  it('pulsar el libro sin arrastrarlo también lo gira (alternativa a arrastrar)', () => {
+    expect(ISLA).toMatch(
+      /evento\.type === 'pointerup' && arrastre\.recorrido <= PIXELES_DE_PULSACION/,
+    );
+    expect(ISLA).toMatch(/if \(pulsado\) \{\s*girar\(PASO_BOTON\);/);
+  });
+
   it('respeta «reducir movimiento»', () => {
     expect(ISLA).toContain('movimientoReducido()');
     expect(ISLA).toContain('alCambiarMovimiento(');
@@ -37,6 +44,12 @@ describe('isla de la ficha', () => {
 });
 
 describe('página de la ficha', () => {
+  it('los botones de girar se ven solo con el foco del teclado, y guardan su sitio', () => {
+    expect(PAGINA).toMatch(
+      /\.ficha__controles:not\(:has\(:focus-visible\)\) \{\s*opacity: 0;\s*pointer-events: none;\s*\}/,
+    );
+  });
+
   it('el botón «Abrir cuaderno» es un enlace al cuaderno abierto de la materia', () => {
     expect(PAGINA).toMatch(/<Boton[^>]*ruta=\{`materias\/\$\{materia\.slug\}\/abrir\/`\}[^>]*>/);
     expect(PAGINA).not.toMatch(/<Boton[^>]*deshabilitado/);

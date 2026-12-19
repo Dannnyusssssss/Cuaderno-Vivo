@@ -15,6 +15,8 @@ import {
   listarArchivos,
   urlsDeSrcset,
 } from '../../scripts/lib/dist.ts';
+import { SITE } from '../../src/config/site.ts';
+import { TRAMOS_ALTO } from '../../src/lib/reserva-alto.ts';
 import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicios-cpp.ts';
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
@@ -97,6 +99,34 @@ describe('dist/', () => {
   it('tiene al menos una página', () => {
     expect(paginas.length).toBeGreaterThan(0);
   });
+
+  it('la portada enlaza cada una de las últimas unidades con su página publicada', () => {
+    const portada = etiquetas(leerTexto(DIST, 'index.html'));
+    const enlaces = portada
+      .filter((e) => e.atributos.get('class')?.split(' ').includes('ultimas__enlace'))
+      .map((e) => e.atributos.get('href') ?? '');
+    expect(enlaces).toHaveLength(3);
+    expect(new Set(enlaces).size).toBe(3);
+    for (const href of enlaces) {
+      const ruta = `${href.replace(SITE.base, '')}index.html`;
+      expect(paginasDeUnidad, href).toContain(ruta);
+    }
+  });
+
+  it.each(['estudio', 'huecos', 'bloque-codigo'])(
+    'cada «%s» con código dice su tramo de alto',
+    (clase) => {
+      const bloques = paginas
+        .flatMap((p) => etiquetas(leerTexto(DIST, p)))
+        .filter((e) => e.atributos.get('class')?.split(' ').includes(clase))
+        .filter((e) => e.atributos.get('data-estudio-tipo') !== 'uml');
+      expect(bloques.length).toBeGreaterThan(0);
+      for (const b of bloques) {
+        const tramo = Number(b.atributos.get('data-tramo-alto'));
+        expect(Number.isInteger(tramo) && tramo >= 1 && tramo <= TRAMOS_ALTO).toBe(true);
+      }
+    },
+  );
 
   it('el sitio usa todas las clases de resaltado (el test por página no corre en vacío)', () => {
     const usadas = new Set(

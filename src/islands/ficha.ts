@@ -1,5 +1,6 @@
 // Isla de la ficha: el libro se puede girar arrastrándolo (con inercia al
-// soltar) o con los botones «Girar a la izquierda» y «Girar a la derecha». Al
+// soltar), pulsándolo (un paso, para quien no puede arrastrar) o con los botones
+// «Girar a la izquierda» y «Girar a la derecha», que se ven con el foco del teclado. Al
 // cargar da un giro breve hasta su pose de reposo y se queda quieto: nada se
 // mueve solo más de unos segundos. Con «reducir movimiento» no hay entrada ni
 // inercia: los botones cambian el ángulo al instante. Sin JS, el libro queda en
@@ -23,6 +24,8 @@ const ENTRADA = -20;
 const PASO_BOTON = 45;
 const GRADOS_POR_PIXEL = 0.5;
 const PAUSA_SIN_INERCIA_MS = 100;
+/** Hasta aquí, soltar cuenta como pulsar el libro y no como arrastrarlo. */
+const PIXELES_DE_PULSACION = 4;
 
 function crearBoton(texto: string): HTMLButtonElement {
   const boton = document.createElement('button');
@@ -98,6 +101,8 @@ function iniciar(raiz: HTMLElement): void {
     ultimoX: number;
     ultimoT: number;
     velocidad: number;
+    /** Lo más lejos que llegó el puntero, en píxeles. */
+    recorrido: number;
   } | null = null;
   escena.addEventListener('pointerdown', (evento) => {
     // Un solo puntero a la vez (un segundo dedo no roba el arrastre).
@@ -119,6 +124,7 @@ function iniciar(raiz: HTMLElement): void {
       ultimoX: evento.clientX,
       ultimoT: evento.timeStamp,
       velocidad: 0,
+      recorrido: 0,
     };
   });
   escena.addEventListener('pointermove', (evento) => {
@@ -128,6 +134,7 @@ function iniciar(raiz: HTMLElement): void {
       const instantanea = ((evento.clientX - arrastre.ultimoX) * GRADOS_POR_PIXEL) / dt;
       arrastre.velocidad = arrastre.velocidad * 0.6 + instantanea * 0.4;
     }
+    arrastre.recorrido = Math.max(arrastre.recorrido, Math.abs(evento.clientX - arrastre.x));
     arrastre.ultimoX = evento.clientX;
     arrastre.ultimoT = evento.timeStamp;
     arrastrar(giro, arrastre.angulo + (evento.clientX - arrastre.x) * GRADOS_POR_PIXEL);
@@ -139,7 +146,12 @@ function iniciar(raiz: HTMLElement): void {
     // guardada sería de antes de la pausa).
     const quieto = evento.timeStamp - arrastre.ultimoT > PAUSA_SIN_INERCIA_MS;
     const velocidad = movimientoReducido() || quieto ? 0 : arrastre.velocidad;
+    const pulsado = evento.type === 'pointerup' && arrastre.recorrido <= PIXELES_DE_PULSACION;
     arrastre = null;
+    if (pulsado) {
+      girar(PASO_BOTON);
+      return;
+    }
     if (velocidad !== 0) {
       soltar(giro, velocidad);
       animar();

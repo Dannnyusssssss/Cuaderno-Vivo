@@ -1,11 +1,13 @@
 ---
 // «Últimas unidades agregadas» (DESIGN.md §4.1, accesos): las tres unidades
-// revisadas más recientemente. Mientras no hay ninguna publicada, un estado
-// vacío lo dice (nada se inventa).
+// revisadas más recientemente, cada una enlazada a su página. Mientras no hay
+// ninguna publicada, un estado vacío lo dice (nada se inventa).
 import { getCollection } from 'astro:content';
 import Tarjeta from './Tarjeta.astro';
+import { rutaUnidad } from '../lib/indice.ts';
 import { listaDeMaterias } from '../lib/materias.ts';
 import { ultimasUnidades } from '../lib/unidades.ts';
+import { ruta } from '../lib/url.ts';
 
 const nombres = new Map<string, string>(
   listaDeMaterias(await getCollection('materias')).map((m) => [m.slug, m.nombre]),
@@ -14,6 +16,7 @@ const recientes = ultimasUnidades(
   (await getCollection('unidades')).map((entrada) => ({
     id: entrada.id,
     materia: entrada.data.materia,
+    numero: entrada.data.unidad,
     titulo: entrada.data.titulo,
     revisado: entrada.data.revisado,
   })),
@@ -33,8 +36,11 @@ const recientes = ultimasUnidades(
         const dia = unidad.revisado.toISOString().slice(0, 10);
         return (
           <Tarjeta etiqueta="li">
-            {/* Sin enlace hasta que exista la página de la unidad (Hito 3). */}
-            <p class="ultimas__nombre">{unidad.titulo}</p>
+            <p class="ultimas__nombre">
+              <a class="ultimas__enlace" href={ruta(rutaUnidad(unidad.materia, unidad.numero))}>
+                {unidad.titulo}
+              </a>
+            </p>
             <p class="ultimas__meta">
               {`${nombres.get(unidad.materia) ?? unidad.materia} · revisada el `}
               <time datetime={dia}>{dia}</time>
@@ -79,6 +85,41 @@ const recientes = ultimasUnidades(
     margin: 0;
     font-family: var(--fuente-display);
     font-size: 1.5rem;
+  }
+
+  /* Toda la tarjeta lleva a la unidad: el enlace es el título y su zona la cubre. */
+  .ultimas__lista > :global(li) {
+    position: relative;
+  }
+
+  .ultimas__enlace {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duracion-feedback);
+  }
+
+  .ultimas__enlace::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radio);
+  }
+
+  .ultimas__enlace:is(:hover, :focus-visible) {
+    text-decoration-color: currentcolor;
+  }
+
+  /* El foco rodea la tarjeta entera, que es lo que se puede pulsar. */
+  .ultimas__enlace:focus-visible {
+    outline: none;
+  }
+
+  .ultimas__enlace:focus-visible::after {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
   }
 
   .ultimas__meta {

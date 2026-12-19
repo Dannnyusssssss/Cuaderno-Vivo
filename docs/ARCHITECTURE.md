@@ -97,6 +97,9 @@ flowchart LR
   las preferencias del pie. Los movimientos usan motores de resorte puros (`src/lib/resortes.ts`,
   `src/lib/giro.ts`) que se prueban sin navegador. Las islas solo escriben números formateados por
   ellas mismas en propiedades CSS y crean el DOM con `createElement` y `textContent`.
+- **Giro del libro.** El libro de la ficha gira al arrastrarlo, al pulsarlo (un paso) o con dos
+  botones que solo se ven cuando reciben el foco del teclado; guardan su sitio para que la página
+  no se mueva.
 - **Reducir movimiento.** Se respeta la preferencia del sistema y además hay una opción del sitio
   (`src/islands/movimiento.ts`) que marca `<html>` y quita animaciones, transiciones y la ola.
 
@@ -132,7 +135,8 @@ flowchart LR
 - **Unidades.** Cada unidad es un archivo `src/content/unidades/<materia>/<archivo>.mdx` (la
   Unidad 0 de Estructura de Datos es `00-bases.mdx`): la anatomía en el frontmatter y la teoría
   en el cuerpo. Existir en la colección es estar publicada: el índice del cuaderno abierto la
-  enlaza y la portada la nombra en «Últimas unidades agregadas».
+  enlaza, y la portada también si está entre las tres últimas revisadas («Últimas unidades
+  agregadas»).
 - **Simulador de memoria.** `src/engines/memoria.ts` convierte un escenario (operaciones ligadas a
   líneas de código) en la lista completa de pasos, cada uno con la pila, el heap, la línea activa,
   la explicación y los avisos (liberado, colgante, fuga, doble liberación). En la pila distingue
@@ -472,6 +476,13 @@ flowchart LR
   se oculta en Repaso rápido y no guarda nada.
 - **Anclas.** Un plugin del procesador (`src/integraciones/anclas-subtema.ts`) da a cada título
   que empieza con el número de un subtema el id de ese número (`1.3.2` → `#1-3-2`).
+- **Primer pintado de una unidad.** Una unidad larga pasa de 20 000 elementos, y maquetarlos todos
+  retrasaba el título. `src/styles/diferido.css` deja sin maquetar los bloques grandes que están
+  lejos de la pantalla (`content-visibility`), con un alto reservado; en los que dependen de su
+  código, por tramos de líneas (`data-tramo-alto`, `src/lib/reserva-alto.ts`). Dura poco, porque un
+  bloque saltado no está en el árbol de accesibilidad: en cuanto la página se ve, la isla de modos
+  los dibuja de uno en uno en los ratos libres (`src/lib/bloques-diferidos.ts`). Si se entra por un
+  ancla, los dibuja todos antes de saltar. Sin JavaScript y al imprimir, la regla no se aplica.
 - **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
   ve (`data-modos`) y, en la teoría, Esencial deja los títulos y los bloques marcados `esencial`.
   La isla `src/islands/modos.ts` lee el modo guardado (`cuaderno:v1:modo`, `src/lib/modos.ts`),

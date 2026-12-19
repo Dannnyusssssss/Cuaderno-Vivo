@@ -151,6 +151,16 @@ const abierta = materia.estado === 'abierta';
     gap: var(--espacio-2);
   }
 
+  /*
+   * Los botones de girar solo se ven al llegar a ellos con el teclado; con ratón
+   * o dedo, el libro gira al arrastrarlo o al pulsarlo. Guardan su sitio para
+   * que la página no se mueva cuando aparecen.
+   */
+  .ficha__controles:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .ficha__controles :global(.ficha__girar) {
     min-block-size: var(--zona-tactil);
     padding: 0 var(--espacio-3);
