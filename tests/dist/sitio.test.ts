@@ -26,6 +26,7 @@ import {
   listarEjercicios,
   tieneHuecos,
 } from '../../src/lib/ejercicios-cpp.ts';
+import { hojaDeUnidad } from '../../src/lib/hoja-nucleo.ts';
 import {
   camposDeNivel,
   esperadasDeVistas,
@@ -125,7 +126,13 @@ describe('dist/', () => {
   it.each(paginas)('%s: su HTML no pasa del tope de peso (gzip)', (p) => {
     const ruta = normalizarRuta(p);
     // El repaso junta las preguntas y las tarjetas de todas las unidades de su materia.
-    const tope = (PAGINA_UNIDAD.test(ruta) ? 150 : PAGINA_REPASO.test(ruta) ? 45 : 10) * 1024;
+    // La hoja de un parcial trae el código núcleo de todas las suyas.
+    const topes: readonly (readonly [RegExp, number])[] = [
+      [PAGINA_UNIDAD, 150],
+      [PAGINA_REPASO, 45],
+      [PAGINA_PARCIAL, 30],
+    ];
+    const tope = (topes.find(([patron]) => patron.test(ruta))?.[1] ?? 10) * 1024;
     expect(gzipSync(leerTexto(DIST, p), { level: 9 }).length).toBeLessThanOrEqual(tope);
   });
 
@@ -571,6 +578,7 @@ describe('cuaderno abierto', () => {
 // Páginas de unidad del build: materias/<materia>/<0 | 1-1…>/index.html.
 const PAGINA_UNIDAD = /^materias\/([a-z0-9-]+)\/(0|[1-9][0-9]?-[1-9][0-9]?)\/index\.html$/;
 const PAGINA_REPASO = /^materias\/([a-z0-9-]+)\/repaso\/index\.html$/;
+const PAGINA_PARCIAL = /^materias\/([a-z0-9-]+)\/repaso\/parcial-([1-9][0-9]?)\/index\.html$/;
 const normalizarRuta = (p: string): string => p.split(/[\\/]/).join('/');
 const paginasDeUnidad = paginas.map(normalizarRuta).filter((p) => PAGINA_UNIDAD.test(p));
 
@@ -1709,5 +1717,138 @@ describe('repaso de la materia', () => {
         /scripting:\s*enabled[^{]*\{(?:[^{}]*\{[^}]*\})*?[^{}]*:not\(\[data-sin-isla\]\)[^{}]*\.mazo__lista[^{}]*\{\s*display:\s*none/,
       );
     }
+  });
+});
+
+// Hito 8 B (DESIGN.md §3): una hoja por parcial, para leer e imprimir.
+describe('hojas de repaso por parcial', () => {
+  const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
+  const partes = (p: string): { materia: string; parcial: string } => {
+    const m = PAGINA_PARCIAL.exec(p);
+    return { materia: m?.[1] ?? '', parcial: m?.[2] ?? '' };
+  };
+  /** Páginas de las unidades de un parcial: «1-1», «1-2»… (la 0 no es de ninguno). */
+  const unidadesDe = (p: string): string[] => {
+    const { materia, parcial } = partes(p);
+    return paginasDeUnidad.filter((u) => u.startsWith(`materias/${materia}/${parcial}-`));
+  };
+  const enlaces = (pagina: string): (string | undefined)[] =>
+    etiquetas(leerTexto(DIST, pagina))
+      .filter((e) => e.nombre === 'a')
+      .map((e) => e.atributos.get('href'));
+  const sinEtiquetas = (html: string): string => decodificarEntidades(html.replace(/<[^>]*>/g, ''));
+
+  it('hay una por cada parcial con unidades publicadas, y ninguna más', () => {
+    const esperadas = new Set(
+      paginasDeUnidad.flatMap((u) => {
+        const [, materia = '', unidad = ''] = u.split('/');
+        const parcial = unidad.split('-')[0] ?? '0';
+        return parcial === '0' ? [] : [`materias/${materia}/repaso/parcial-${parcial}/index.html`];
+      }),
+    );
+    expect(esperadas.size).toBeGreaterThan(1);
+    expect([...hojas].sort()).toEqual([...esperadas].sort());
+  });
+
+  it.each(hojas)('%s: la enlazan el repaso y el cuaderno abierto, y sus enlaces existen', (p) => {
+    const { materia } = partes(p);
+    const propia = `${SITE.base}${p.replace('index.html', '')}`;
+    expect(enlaces(`materias/${materia}/repaso/index.html`)).toContain(propia);
+    expect(enlaces(`materias/${materia}/abrir/index.html`)).toContain(propia);
+    const ids = new Set(etiquetas(leerTexto(DIST, p)).map((e) => e.atributos.get('id')));
+    const internos = enlaces(p).filter((h) => h?.startsWith(SITE.base) === true);
+    for (const h of enlaces(p)) {
+      if (h?.startsWith('#') === true) expect(ids.has(h.slice(1)), h).toBe(true);
+      if (h?.startsWith(SITE.base) === true && !h.includes('#')) {
+        expect(existsSync(join(DIST, h.slice(SITE.base.length), 'index.html')), h).toBe(true);
+      }
+    }
+    for (const u of unidadesDe(p)) {
+      expect(internos, u).toContain(`${SITE.base}${u.replace('index.html', '')}`);
+    }
+  });
+
+  it.each(hojas)('%s: trae lo que hay que recordar de cada unidad', (p) => {
+    const html = leerTexto(DIST, p);
+    const resumen = sinEtiquetas(
+      html.slice(html.indexOf('id="resumen"'), html.indexOf('id="codigo"')),
+    );
+    for (const u of unidadesDe(p)) {
+      const unidad = leerTexto(DIST, u);
+      const seccion = unidad.slice(unidad.indexOf('id="recordar"'));
+      const puntos = [
+        ...seccion.slice(0, seccion.indexOf('</section>')).matchAll(/<li[^>]*>([^]*?)<\/li>/g),
+      ];
+      expect(puntos.length, u).toBeGreaterThanOrEqual(5);
+      for (const [, punto = ''] of puntos) expect(resumen).toContain(sinEtiquetas(punto));
+      const frase = /<p class="frase__texto"[^>]*>([^]*?)<\/p>/.exec(unidad)?.[1] ?? 'sin frase';
+      expect(resumen).toContain(sinEtiquetas(frase));
+    }
+  });
+
+  it.each(hojas)('%s: su código es el núcleo real y trae las líneas con a[i]', (p) => {
+    const html = leerTexto(DIST, p);
+    const codigos = [
+      ...html.matchAll(/<pre class="hoja__codigo[^>]*><code[^>]*>([^]*?)<\/code><\/pre>/g),
+    ].map((m) => sinEtiquetas(m[1] ?? ''));
+    const { materia, parcial } = partes(p);
+    const ids = new Set(etiquetas(html).map((e) => e.atributos.get('id')));
+    for (const u of unidadesDe(p)) expect(ids.has(`codigo-${u.split('/')[2] ?? ''}`), u).toBe(true);
+    const reales = listarEjercicios()
+      .filter((ruta) => ruta.startsWith(`${materia}/${parcial}-`))
+      .flatMap((ruta) => hojaDeUnidad([ruta]))
+      .flatMap((e) => e.fragmentos)
+      .map((f) => {
+        const vista = f.vistas.find((v) => v.vista !== 'corchetes');
+        return (vista?.lineas ?? [])
+          .map((l) => (l.fragmentos.length === 0 ? ' ' : l.fragmentos.map((t) => t.texto).join('')))
+          .join('');
+      });
+    expect(codigos.length).toBeGreaterThan(0);
+    for (const codigo of codigos) expect(reales).toContain(codigo);
+    // Un par por línea que cambia: la segunda es la primera con corchetes.
+    const pares = [...html.matchAll(/<li class="pares__par[^>]*>([^]*?)<\/li>/g)].map((m) =>
+      [...(m[1] ?? '').matchAll(/<code[^>]*>([^]*?)<\/code>/g)].map((c) =>
+        sinEtiquetas(c[1] ?? ''),
+      ),
+    );
+    expect(pares.length).toBeGreaterThan(0);
+    for (const [punteros = '', corchetes = ''] of pares) {
+      expect(punteros).not.toBe(corchetes);
+      expect(aCorchetes(punteros)).toBe(corchetes);
+    }
+  });
+
+  it.each(hojas)('%s: se lee entera sin JavaScript y se imprime sin fondos ni sombras', (p) => {
+    const todas = etiquetas(leerTexto(DIST, p));
+    const contenido = todas.slice(
+      todas.findIndex((e) => e.atributos.get('class')?.startsWith('parcial') === true),
+      todas.findIndex((e) => e.nombre === 'footer'),
+    );
+    expect(contenido.length).toBeGreaterThan(50);
+    expect(contenido.filter((e) => e.atributos.has('hidden') || e.nombre === 'details')).toEqual(
+      [],
+    );
+    expect(contenido.filter((e) => e.nombre === 'script')).toEqual([]);
+    expect(contenido.filter((e) => e.atributos.get('data-vista') === 'corchetes')).toEqual([]);
+    expect(todas.filter((e) => e.nombre === 'h1')).toHaveLength(1);
+
+    // El CSS pequeño va en <style>; el resto, en hojas enlazadas.
+    const enlazado = todas
+      .filter((e) => e.nombre === 'link' && e.atributos.get('rel') === 'stylesheet')
+      .map((e) => leerTexto(DIST, (e.atributos.get('href') ?? '').replace(SITE.base, '')))
+      .join('\n');
+    const propio = [...leerTexto(DIST, p).matchAll(/<style[^>]*>([^]*?)<\/style>/g)].map(
+      (m) => m[1] ?? '',
+    );
+    const css = [enlazado, ...propio].join('\n');
+    const impresion = [...css.matchAll(/@media print\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)]
+      .map((m) => m[1] ?? '')
+      .join('\n');
+    expect(impresion).toMatch(/\*\s*\{\s*box-shadow:\s*none\s*!important/);
+    expect(impresion).toMatch(/\.ambiente-papel[^{}]*\{[^}]*background:\s*(?:none|0 0)/);
+    expect(impresion).toMatch(/\.hoja__codigo[^{}]*\{[^}]*background:\s*(?:none|0 0)/);
+    expect(impresion).toMatch(/\.parcial__codigo[^{}]*\{[^}]*break-before:\s*page/);
+    expect(impresion).toMatch(/\.pie[^{}]*\{\s*display:\s*none/);
   });
 });

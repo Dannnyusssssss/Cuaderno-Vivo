@@ -154,6 +154,7 @@ Con `prefers-color-scheme: dark`, las páginas de papel (cuaderno abierto y unid
 /materias/[materia]/abrir Índice del cuaderno abierto (unidades)
 /materias/[materia]/[u]   Página de una unidad (contenido vivo)
 /materias/[materia]/repaso Preguntas y tarjetas de repaso
+/materias/[materia]/repaso/parcial-[n] Hoja de repaso de un parcial, para imprimir
 /trabajos                 Galería de trabajos y proyectos
 ```
 

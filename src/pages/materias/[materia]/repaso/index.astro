@@ -6,6 +6,7 @@ import { getCollection } from 'astro:content';
 import MazoTarjetas from '../../../../components/MazoTarjetas.astro';
 import PreguntasRepaso from '../../../../components/PreguntasRepaso.astro';
 import Cerrado from '../../../../layouts/Cerrado.astro';
+import { parcialesDe } from '../../../../lib/hoja-parcial.ts';
 import { indiceDeMateria } from '../../../../lib/indice.ts';
 import { listaDeMaterias } from '../../../../lib/materias.ts';
 import { gruposDeRepaso } from '../../../../lib/repaso.ts';
@@ -25,7 +26,11 @@ export async function getStaticPaths() {
     return [
       {
         params: { materia: materia.slug },
-        props: { materia, grupos: gruposDeRepaso(indice, propias) },
+        props: {
+          materia,
+          grupos: gruposDeRepaso(indice, propias),
+          parciales: parcialesDe(materia.slug, indice),
+        },
       },
     ];
   });
@@ -34,7 +39,7 @@ export async function getStaticPaths() {
 type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
 type Props = Rutas[number]['props'];
 
-const { materia, grupos } = Astro.props;
+const { materia, grupos, parciales } = Astro.props;
 ---
 
 <Cerrado
@@ -52,6 +57,11 @@ const { materia, grupos } = Astro.props;
         <li>
           <a href="#tarjetas">Tarjetas</a>
         </li>
+        {parciales.map((p) => (
+          <li>
+            <a href={ruta(p.ruta)}>{`Hoja del ${p.nombre}`}</a>
+          </li>
+        ))}
         <li>
           <a href={ruta(`materias/${materia.slug}/abrir/`)}>Volver al índice del cuaderno</a>
         </li>
