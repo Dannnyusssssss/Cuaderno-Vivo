@@ -16,7 +16,9 @@ propios.
 > un editor para armar el tuyo), el bloque de código completo (pestañas por archivo, notación
 > `*(a + i)` o `a[i]`, copiar y descargar), el diagrama de clases y la práctica (problemas de
 > Parsons, huecos en tres niveles, quiz, trazas a mano corregidas al instante y «Encuentra el bug»),
-> además de la tubería que compila y prueba el C++. De Estructura de Datos están publicadas la
+> el repaso (preguntas, tarjetas en tres cajas, hojas para imprimir y simulacros por parcial), el
+> avance en el mapa del sílabo y la galería de trabajos, todavía vacía, además de la tubería que
+> compila y prueba el C++. De Estructura de Datos están publicadas la
 > Unidad 0 (antes de empezar: compilación, memoria, punteros, clases y diagramas de clases) y las
 > unidades 1.1 Tipos de datos abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas, 1.5 Colas, 2.1
 > Ordenación interna, 2.2 Ordenación externa, 2.3 Búsqueda, 2.4 Árboles y 2.5 Grafos, con sus 42

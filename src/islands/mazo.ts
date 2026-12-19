@@ -195,6 +195,14 @@ export function montarMazo(raiz: HTMLElement): void {
     if (evento.key === null || (evento.key === clave && evento.newValue === null)) desdeCero();
     else if (evento.key === clave) pintarCuentas();
   });
+  // Al volver atrás con la página congelada no llegó ningún aviso: se lee otra vez. Si
+  // ya no queda nada, se borró; si queda, la ronda sigue donde estaba.
+  window.addEventListener('pageshow', (evento) => {
+    if (!evento.persisted) return;
+    const { cajas } = contar(guardado.leer(), [...porId.keys()]);
+    if (cajas.every((n) => n === 0)) desdeCero();
+    else pintarCuentas();
+  });
 
   voltear.setAttribute('aria-disabled', 'false');
   empezar();

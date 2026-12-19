@@ -10,6 +10,7 @@ import { leerArchivo, leerHuecosDe, tieneHuecos } from '../src/lib/ejercicios-cp
 import { ErrorHuecos, huecosDe, leerHuecos, lineasConColor, sinMarcas } from '../src/lib/huecos.ts';
 import { CLASE_TOKEN } from '../src/lib/tokenizador-cpp.ts';
 import { funcionesParaPracticar } from '../src/lib/tramos-codigo.ts';
+import { TOPES_PRACTICA } from '../src/lib/validation.ts';
 import { revisarHueco } from '../src/lib/practica.ts';
 import { formasAceptadas, lineasEsperadas } from '../src/lib/practica-build.ts';
 import { aCorchetes, convertirExpresiones } from '../src/lib/notacion-cpp.ts';
@@ -225,6 +226,29 @@ describe('Huecos (build)', () => {
     const selector = todas().find((e) => e.nombre === 'select');
     expect(html).toContain(`for="${selector?.atributos.get('id') ?? ''}"`);
   });
+
+  it.each([
+    ['estructura-de-datos/1-4-pilas/expresiones', 'Expresion.cpp'],
+    ['estructura-de-datos/2-5-grafos/grafo-matriz', 'GrafoMatriz.cpp'],
+  ])(
+    'nivel 3 de %s: no cabe entero, así que solo ofrece sus funciones',
+    async (ejercicio, archivo) => {
+      const lineas = leerArchivo(ejercicio, archivo).replace(/\n$/, '').split('\n');
+      expect(lineas.join('\n').length).toBeGreaterThan(TOPES_PRACTICA.memoria.caracteres);
+      const contenedor = await AstroContainer.create();
+      const propio = await contenedor.renderToString(Huecos, { props: { ejercicio, archivo } });
+      const funciones = funcionesParaPracticar(lineas);
+      const opciones = etiquetas(propio).filter((e) => e.nombre === 'option');
+      expect(propio).not.toContain('Archivo completo');
+      expect(opciones.map((o) => o.atributos.get('value'))).toEqual(
+        funciones.map((f) => `${String(f.desde)}-${String(f.hasta)}`),
+      );
+      // El rótulo nombra desde el principio la función elegida, que es la primera.
+      expect(propio.replace(/\s+/g, ' ')).toMatch(
+        new RegExp(`data-que-nombre[^>]*> ?${archivo}: `),
+      );
+    },
+  );
 
   it('el código va con color (clases c-…) y sus líneas se parten', () => {
     const clases = new Set(Object.values(CLASE_TOKEN));

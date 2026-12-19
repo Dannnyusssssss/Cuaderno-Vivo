@@ -249,6 +249,8 @@ const textosDe = (p: ParteDiagrama) => ('caja' in p.donde ? p.donde.textos : [])
     /* base.css limita los SVG al ancho del contenedor; aquí no se achica. */
     max-width: none;
     font-family: var(--fuente-codigo);
+    /* «operator==» se lee como se escribe. */
+    font-variant-ligatures: none;
     /* El mismo tamaño con el que se calcula el ancho de las cajas (MEDIDAS.letra). */
     font-size: 14px;
   }

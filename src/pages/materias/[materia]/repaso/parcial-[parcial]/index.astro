@@ -185,6 +185,8 @@ const { materia, parcial, otros, unidades } = Astro.props;
 
   .parcial__enlaces a,
   .parcial__nombre a {
+    /* Zona táctil de 44 px: el relleno de un enlace en línea no mueve el renglón. */
+    padding-block: 0.7rem;
     color: var(--materia-texto);
     text-underline-offset: 0.2em;
   }

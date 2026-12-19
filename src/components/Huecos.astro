@@ -39,6 +39,19 @@ const lineasReales = real.replace(/\n$/, '').split('\n');
 // Practicar una sola función: solo si el archivo tiene dos o más.
 const funciones = funcionesParaPracticar(lineasReales);
 const porFuncion = funciones.length >= 2 ? funciones : [];
+// Si el archivo entero no cabe en el área, se practica solo por funciones.
+const cabe = (lineas: readonly string[]): boolean =>
+  lineas.length <= TOPES_PRACTICA.memoria.lineas &&
+  lineas.join('\n').length <= TOPES_PRACTICA.memoria.caracteres;
+const enteroCabe = cabe(lineasReales);
+if (
+  (!enteroCabe && porFuncion.length === 0) ||
+  porFuncion.some((f) => !cabe(lineasReales.slice(f.desde - 1, f.hasta)))
+) {
+  throw new Error(`Huecos: «${archivo}» tiene una parte que no cabe en el nivel 3.`);
+}
+/** La parte elegida al empezar, si no es el archivo entero. */
+const primera = enteroCabe ? undefined : porFuncion[0];
 const id = `huecos-${ejercicio.replaceAll('/', '-')}-${archivo.replace('.', '-').toLowerCase()}`;
 const NIVELES = [1, 2] as const;
 
@@ -128,7 +141,9 @@ const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
             Qué escribir
           </label>
           <select class="huecos__selector" id={`${id}-que`} data-que>
-            <option value="">{`Archivo completo · ${String(lineasReales.length)} líneas`}</option>
+            {enteroCabe && (
+              <option value="">{`Archivo completo · ${String(lineasReales.length)} líneas`}</option>
+            )}
             {porFuncion.map((f) => (
               <option value={`${String(f.desde)}-${String(f.hasta)}`} data-nombre={f.etiqueta}>
                 {`${f.etiqueta} · líneas ${String(f.desde)}–${String(f.hasta)}`}
@@ -140,7 +155,7 @@ const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
       <label class="huecos__etiqueta" for={`${id}-memoria`}>
         Tapa el código, escríbelo en papel y, si quieres, también aquí:{' '}
         <span data-que-nombre data-archivo={archivo}>
-          {archivo}
+          {primera === undefined ? archivo : `${archivo}: ${primera.etiqueta}`}
         </span>
       </label>
       <p class="huecos__aviso" id={`${id}-aviso`}>
@@ -220,6 +235,7 @@ const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.95rem;
+    font-variant-ligatures: none;
     line-height: 2;
     tab-size: 4;
   }
@@ -336,6 +352,7 @@ const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
     color: var(--color-text-dark);
     font-family: var(--fuente-codigo);
     font-size: 0.95rem;
+    font-variant-ligatures: none;
     line-height: 1.6;
     tab-size: 4;
   }
@@ -401,6 +418,7 @@ const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
     color: var(--color-code-base);
     font-family: var(--fuente-codigo);
     font-size: 0.9375rem;
+    font-variant-ligatures: none;
     line-height: 1.6;
     list-style: none;
   }

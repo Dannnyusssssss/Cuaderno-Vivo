@@ -41,6 +41,7 @@ import { rutaDescarga } from '../../src/lib/notacion.ts';
 import { ID_TARJETA } from '../../src/lib/tarjetas.ts';
 import { CLASE_TOKEN, tokenizar } from '../../src/lib/tokenizador-cpp.ts';
 import { SANGRIA_MAXIMA, sangriaDe } from '../../src/lib/lineas-cpp.ts';
+import { TOPES_PRACTICA, validarTextoPractica } from '../../src/lib/validation.ts';
 import { montarHuecos } from '../../src/islands/practica.ts';
 import { Elemento, leerElemento } from '../fixtures/dom-minimo.ts';
 import {
@@ -1315,7 +1316,23 @@ describe('práctica', () => {
       // Nivel 3: la primera línea que cuenta, escrita sola, es correcta; y la solución.
       uno('[data-nivel="3"]').click();
       const panel = uno('[data-huecos-panel="3"]');
-      const cuentan = lineasEsperadas(reales.join('\n')).filter((l) => l.aceptadas.length > 0);
+      // Como el navegador, el selector empieza en su primera opción: el archivo entero o,
+      // si no cabe en el área, su primera función.
+      const opciones = panel.querySelectorAll('option').map((o) => o.getAttribute('value') ?? '');
+      const selector = panel.querySelector('select[data-que]');
+      if (selector !== null) selector.value = opciones[0] ?? '';
+      const tramos = (opciones.length === 0 ? [''] : opciones).map((valor): [number, number] => {
+        const [desde = 1, hasta = reales.length] = valor === '' ? [] : valor.split('-').map(Number);
+        return [desde, hasta];
+      });
+      for (const [desde, hasta] of tramos) {
+        const tramo = reales.slice(desde - 1, hasta);
+        expect(validarTextoPractica(tramo.join('\n'), TOPES_PRACTICA.memoria).ok, id).toBe(true);
+      }
+      const [desde, hasta] = tramos[0] ?? [1, reales.length];
+      const cuentan = lineasEsperadas(reales.join('\n'))
+        .slice(desde - 1, hasta)
+        .filter((l) => l.aceptadas.length > 0);
       uno('textarea', panel).value = cuentan[0]?.texto ?? '';
       uno('[data-accion="revisar-memoria"]', panel).click();
       expect(uno('[data-resultado]', panel).textContent).toContain(
@@ -1853,6 +1870,35 @@ describe('hojas de repaso por parcial', () => {
     expect(impresion).toMatch(/\.hoja__codigo[^{}]*\{[^}]*background:\s*(?:none|0 0)/);
     expect(impresion).toMatch(/\.parcial__codigo[^{}]*\{[^}]*break-before:\s*page/);
     expect(impresion).toMatch(/\.pie[^{}]*\{\s*display:\s*none/);
+  });
+});
+
+// Hito 8 E (DESIGN.md §4.6): la galería y una ficha por archivo de contenido.
+describe('trabajos', () => {
+  const GALERIA = 'trabajos/index.html';
+  const html = leerTexto(DIST, GALERIA);
+  const carpeta = 'src/content/trabajos';
+  const slugs = existsSync(carpeta)
+    ? listarArchivos(carpeta)
+        .filter((a) => a.endsWith('.md'))
+        .map((a) => a.replace('.md', ''))
+    : [];
+
+  it('la portada y el pie de cada página la enlazan', () => {
+    const enlazan = (p: string): number =>
+      etiquetas(leerTexto(DIST, p)).filter(
+        (e) => e.nombre === 'a' && e.atributos.get('href') === `${SITE.base}trabajos/`,
+      ).length;
+    expect(enlazan('index.html')).toBeGreaterThanOrEqual(2);
+    for (const p of paginas) expect(enlazan(p), p).toBeGreaterThanOrEqual(1);
+  });
+
+  it('una ficha por trabajo real y ninguna más; sin trabajos, lo dice', () => {
+    const fichas = paginas.map(normalizarRuta).filter((p) => /^trabajos\/.+\/index\.html$/.test(p));
+    expect(fichas.sort()).toEqual(slugs.map((s) => `trabajos/${s}/index.html`).sort());
+    const tarjetas = etiquetas(html).filter((e) => e.atributos.has('data-trabajo'));
+    expect(tarjetas).toHaveLength(slugs.length);
+    expect(html.includes('Todavía no hay trabajos publicados')).toBe(slugs.length === 0);
   });
 });
 

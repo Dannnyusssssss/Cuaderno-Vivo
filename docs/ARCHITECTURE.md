@@ -3,7 +3,7 @@
 Cuaderno Vivo es un sitio estático hecho con [Astro](https://astro.build), TypeScript estricto y
 MDX. Todo se genera en el build: el sitio publicado son archivos HTML, CSS, imágenes, fuentes y
 unos pocos scripts pequeños, sin servidor ni servicios externos. Este documento describe lo que
-existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad, repaso,
+existe hoy (cimientos, portada, fichas de materia, cuaderno abierto, página de unidad, repaso, trabajos,
 navegación, simulador de memoria, bloque de código y práctica); se amplía a medida que llegan las unidades.
 
 ## Mapa de carpetas
@@ -28,7 +28,7 @@ src/
   islands/            El único JavaScript del navegador (mejora progresiva)
   layouts/            Base, Cerrado (fondo oscuro) y Abierto (papel)
   lib/                Lógica pura: esquemas, validación, almacenamiento, tokenizador de C++, UML…
-  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso y descargas de los ejercicios
+  pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso, trabajos y descargas de los ejercicios
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
 .github/workflows/    Verificación en el CI
@@ -125,7 +125,8 @@ flowchart LR
 - **Qué se guarda.** Tres listas de identificadores, una por caja, en
   `cuaderno:v1:tarjetas:<materia>`. El identificador sale de la unidad y la pregunta, así que
   agregar o reordenar tarjetas no mueve las demás; si cambia la pregunta, vuelve a «sin ver». Antes
-  de cada cambio se vuelve a leer, para no revivir lo que se acaba de borrar ni pisar otra pestaña.
+  de cada cambio se vuelve a leer, para no revivir lo que se acaba de borrar ni pisar otra pestaña;
+  al volver atrás también: si se borró todo, la ronda empieza de nuevo.
 
 - **Hojas por parcial.** `src/pages/materias/[materia]/repaso/parcial-[parcial]/index.astro` genera
   una hoja por parcial con unidades publicadas; el parcial es el primer número de la unidad y la
@@ -149,6 +150,20 @@ flowchart LR
   identificadores, acertadas y falladas, en `cuaderno:v1:simulacro:<materia>:<parcial>`
   (`src/lib/simulacro.ts`). Si cambia alguna pregunta, ese intento ya no se muestra. Al imprimir
   queda un examen en papel, sin respuestas.
+
+## Trabajos
+
+- **Rutas.** `src/pages/trabajos/index.astro` es la galería y `src/pages/trabajos/[trabajo]/index.astro`
+  genera una ficha por archivo de `src/content/trabajos/`. Todavía no hay ninguno: la galería lo
+  dice y enlaza el estante. La enlazan la portada y el pie.
+- **Datos.** Cada trabajo es un `.md` con solo frontmatter (título, materia, fecha, descripción, qué
+  se aprendió y hasta 5 enlaces `https`). `src/lib/trabajos.ts` los ordena del más reciente al más
+  antiguo y detiene el build si el nombre del archivo no sirve como ruta o si hay texto fuera del
+  frontmatter, que la ficha no mostraría.
+- **Componentes.** `GaleriaTrabajos.astro` y `FichaTrabajo.astro` reciben los datos ya listos, así
+  que los tests los pintan con trabajos de ejemplo. El color sale de la tapa de la materia
+  (`data-tapa`). El filtro sale con trabajos de dos materias o más; lo mueve
+  `src/islands/trabajos.ts`, no se guarda y sin JavaScript se ven todas las tarjetas.
 
 ## Página de unidad
 
@@ -456,7 +471,7 @@ flowchart LR
     para armar los niveles 1 y 2, y saca del archivo completo las líneas esperadas y la solución del
     nivel 3 (los niveles 2 y 3, al elegirlos). Las cuentas son puras y las comparten el build y la
     isla (`src/lib/huecos-vivos.ts`); si algo no cuadra, el bloque se queda en su versión estática.
-    Nivel 3: el archivo de memoria, o una sola de sus funciones (`funcionesParaPracticar` en
+    Nivel 3: el archivo de memoria (si cabe en el área, 8000 caracteres) o una sola de sus funciones (`funcionesParaPracticar` en
     `src/lib/tramos-codigo.ts` da sus rangos en el build; aparte de los tramos del simulador, que no
     cambian). Se revisa en el orden del archivo: `revisarMemoria` empareja las líneas con la
     subsecuencia común más larga, así que olvidar o añadir una línea no descuadra el resto, y marca
@@ -707,7 +722,8 @@ cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo n
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
 ni `.bug` (o `.bug2`) se publique, que la práctica de cada unidad se lea sin JavaScript, que sus
 huecos, respuestas y etiquetas sean los de `cpp/` y que ninguna página pase de su tope de peso
-(gzip: 150 KB una unidad, 45 KB el repaso de una materia, 30 KB la hoja de un parcial, 10 KB las demás). El CI corre todo lo
+(gzip: 150 KB una unidad, 45 KB el repaso de una materia, 30 KB la hoja de un parcial, 20 KB un
+simulacro, 10 KB las demás). El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende
@@ -727,14 +743,16 @@ anterior en cada push y pull request.
 - **Una clave en el navegador:** definirla con su versión y su validador (como
   `src/lib/preferencias.ts`), leerla y escribirla solo con `src/lib/storage.ts`, y anotarla en el
   inventario de privacidad.
+- **Un trabajo:** un `.md` en `src/content/trabajos/` con el frontmatter que pide `esquemaTrabajo`; el
+  nombre del archivo es su ruta (minúsculas, números y guiones).
 - **Una materia:** su JSON en `src/content/materias/`, su slug en `src/config/site.ts`, su portada
   en `src/assets/portadas/` (opcional) y `npm run gen:transiciones`. Un test avisa si la hoja
   generada queda desactualizada.
 
 ## Límites conocidos
 
-- El contenido llega por unidades: hoy solo está publicada la Unidad 0 de Estructura de Datos;
-  las demás aparecen en el cuaderno abierto como «en preparación».
+- El contenido llega por unidades: hoy están publicadas la 0, de la 1.1 a la 1.5 y de la 2.1 a la 2.5
+  de Estructura de Datos; las demás aparecen en el cuaderno abierto como «en preparación».
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
   trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo
   del heap (también por el campo de un objeto, `copia.datos`, y a través de una referencia); no

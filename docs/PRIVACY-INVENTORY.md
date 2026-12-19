@@ -24,11 +24,13 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   escribe en el portapapeles; nunca lo lee. El botón
   de borrado elimina únicamente las claves que empiezan por `cuaderno:`. Lo que se escribe en la
   práctica (huecos, código de memoria, trazas, quiz) y en los simulacros se corrige en el propio
-  navegador y no se guarda ni se envía. El temporizador de un simulacro tampoco se guarda. Nunca se guardan datos
+  navegador y no se guarda ni se envía. El temporizador de un simulacro y el filtro de los
+  trabajos tampoco se guardan. Nunca se guardan datos
   personales ni lo que se escriba en los simuladores. Toda clave nueva se anotará en esta tabla
   antes de publicarse.
 - **Recursos de terceros:** ninguno. Fuentes, estilos e imágenes se sirven desde el propio sitio. El
-  pie enlaza al perfil de GitHub del autor; solo se visita si se pulsa el enlace.
+  pie enlaza al perfil de GitHub del autor; solo se visita si se pulsa el enlace. Los
+  trabajos pueden enlazar a otros sitios (solo `https`); hoy no hay ninguno publicado.
 - **Alojamiento:** cuando el sitio se publique en GitHub Pages, ese servicio puede registrar datos
   técnicos de las visitas (como la dirección IP) según su propia política. Otros sitios publicados
   en el mismo dominio de GitHub Pages pueden leer el almacenamiento del navegador; por eso no se
