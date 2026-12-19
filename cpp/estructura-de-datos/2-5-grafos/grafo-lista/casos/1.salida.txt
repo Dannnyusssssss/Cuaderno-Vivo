@@ -1,0 +1,67 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo no dirigido con pesos, vertices de A a F.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A-F con peso 14: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista C-F con peso 2: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A-B con peso 7: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista E-F con peso 9: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A-C con peso 9: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista B-C con peso 10: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista D-E con peso 6: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista B-D con peso 15: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista C-D con peso 11: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: A -> B(7) C(9) F(14)
+B -> A(7) C(10) D(15)
+C -> A(9) B(10) D(11) F(2)
+D -> B(15) C(11) E(6)
+E -> D(6) F(9)
+F -> A(14) C(2) E(9)
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a F): Orden BFS desde A: A B C F D E
+  A: nivel 0, padre -
+  B: nivel 1, padre A
+  C: nivel 1, padre A
+  D: nivel 2, padre B
+  E: nivel 2, padre F
+  F: nivel 1, padre A
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a F): DFS desde A (cada arista que se mira, con su tipo):
+  A-B: arbol
+  B-C: arbol
+  C-A: retroceso
+  C-D: arbol
+  D-B: retroceso
+  D-E: arbol
+  E-F: arbol
+  F-A: retroceso
+  F-C: retroceso
+Orden DFS: A B C D E F
+  A: d=1 f=12, padre -
+  B: d=2 f=11, padre A
+  C: d=3 f=10, padre B
+  D: d=4 f=9, padre C
+  E: d=5 f=8, padre D
+  F: d=6 f=7, padre E
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Fin.

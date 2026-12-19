@@ -34,7 +34,7 @@ export const ARCHIVO_ARBOL: Readonly<Record<ArbolConCpp, string>> = {
   'arbol-b': 'ArbolB.cpp',
 };
 
-interface Busqueda {
+export interface Busqueda {
   /** La cabecera completa del método, tal como está en la columna 0. */
   readonly metodo: string;
   readonly codigo: string;
@@ -152,7 +152,21 @@ export function lineasDeArbol(
   arbol: ArbolConCpp,
   texto: string = leerArchivo(RUTA_ARBOL[arbol], ARCHIVO_ARBOL[arbol]),
 ): LineaOrdenamiento[] {
-  const archivo = ARCHIVO_ARBOL[arbol];
+  return lineasPorMetodo(ARCHIVO_ARBOL[arbol], texto, nombresDeArbol(arbol), CODIGO[arbol]);
+}
+
+/**
+ * Para cada nombre, la línea de `texto` que su búsqueda encuentra exactamente
+ * una vez dentro de su método. Lanza si un nombre no tiene búsqueda, si una
+ * cabecera no aparece exactamente una vez o si el código no aparece exactamente
+ * una vez en su método. La usan también las líneas de los grafos (lineas-grafos.ts).
+ */
+export function lineasPorMetodo(
+  archivo: string,
+  texto: string,
+  nombres: readonly string[],
+  busquedas: Readonly<Record<string, Busqueda>>,
+): LineaOrdenamiento[] {
   const lineas = texto.replace(/\r\n?/g, '\n').split('\n');
   const conCorchetes = aCorchetes(lineas.join('\n')).split('\n');
   const codigos = lineas.map(codigoSinComentario);
@@ -170,8 +184,8 @@ export function lineasDeArbol(
     return Array.from({ length: fin - inicio - 1 }, (_, k) => inicio + 1 + k);
   };
 
-  return nombresDeArbol(arbol).map((nombre) => {
-    const busqueda = CODIGO[arbol][nombre];
+  return nombres.map((nombre) => {
+    const busqueda = busquedas[nombre];
     if (busqueda === undefined) throw error(`el motor usa «${nombre}» y no tiene línea.`);
     const { metodo, codigo, tras } = busqueda;
     const halladas = cuerpo(metodo).filter(

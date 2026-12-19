@@ -31,7 +31,7 @@ import {
 import { pasosBfs, pasosDfs, type PasoBfs, type PasoDfs } from '../engines/recorridos-grafo.ts';
 import { pasosRepresentacion, type PasoRepresentacion } from '../engines/representacion-grafo.ts';
 import { html, type ElementoHtml, type HijoHtml } from './html-datos.ts';
-import { TIPOS_GRAFO, type TipoGrafo } from './lineas-grafos.ts';
+import { TIPOS_GRAFO, type TipoGrafo } from './nombres-grafo.ts';
 import { num, svg, type ElementoSvg } from './svg-datos.ts';
 
 export { TIPOS_GRAFO, type TipoGrafo };

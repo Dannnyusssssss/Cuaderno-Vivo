@@ -1,0 +1,117 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo dirigido sin pesos, vertices de A a H.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->B: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->C: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->D: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->E: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->F: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->G: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista A->H: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->C: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->D: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->E: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->F: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->G: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B->H: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C->D: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C->E: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C->F: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C->G: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C->H: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D->E: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D->F: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Ya hay 20 aristas: es el tope.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion:     A  B  C  D  E  F  G  H
+A | 0  1  1  1  1  1  1  1
+B | 0  0  1  1  1  1  1  1
+C | 0  0  0  1  1  1  1  1
+D | 0  0  0  0  1  1  0  0
+E | 0  0  0  0  0  0  0  0
+F | 0  0  0  0  0  0  0  0
+G | 0  0  0  0  0  0  0  0
+H | 0  0  0  0  0  0  0  0
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: A: sale 7, entra 0
+B: sale 6, entra 1
+C: sale 5, entra 2
+D: sale 2, entra 3
+E: sale 0, entra 4
+F: sale 0, entra 4
+G: sale 0, entra 3
+H: sale 0, entra 3
+Aristas = 20 = suma de las salidas = suma de las entradas
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a H): Dijkstra desde A (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D      E      F      G      H
+  inicio  0      INF    INF    INF    INF    INF    INF    INF
+  elige A 0*     1,A    1,A    1,A    1,A    1,A    1,A    1,A
+  elige B -      1,A*   1,A    1,A    1,A    1,A    1,A    1,A
+  elige C -      -      1,A*   1,A    1,A    1,A    1,A    1,A
+  elige D -      -      -      1,A*   1,A    1,A    1,A    1,A
+  elige E -      -      -      -      1,A*   1,A    1,A    1,A
+  elige F -      -      -      -      -      1,A*   1,A    1,A
+  elige G -      -      -      -      -      -      1,A*   1,A
+  elige H -      -      -      -      -      -      -      1,A*
+Caminos minimos desde A:
+  A: costo 0, camino A
+  B: costo 1, camino A -> B
+  C: costo 1, camino A -> C
+  D: costo 1, camino A -> D
+  E: costo 1, camino A -> E
+  F: costo 1, camino A -> F
+  G: costo 1, camino A -> G
+  H: costo 1, camino A -> H
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: No es bipartito: B y C son vecinos y los dos estan en el grupo 2.
+Ciclo impar: B -> A -> C -> B (3 aristas)
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Fin.

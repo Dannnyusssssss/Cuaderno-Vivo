@@ -1,0 +1,57 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo dirigido con pesos, vertices de A a E.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Peso (1 a 99): Arista A->B con peso 4: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Peso (1 a 99): Arista B->C con peso 2: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Peso (1 a 99): Arista D->C con peso 1: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Peso (1 a 99): Arista D->E con peso 3: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion:     A  B  C  D  E
+A | 0  4  0  0  0
+B | 0  0  2  0  0
+C | 0  0  0  0  0
+D | 0  0  1  0  3
+E | 0  0  0  0  0
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a E): Dijkstra desde A (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D      E
+  inicio  0      INF    INF    INF    INF
+  elige A 0*     4,A    INF    INF    INF
+  elige B -      4,A*   6,B    INF    INF
+  elige C -      -      6,B*   INF    INF
+  Los que faltan tienen d = INF: no hay camino hasta ellos.
+Caminos minimos desde A:
+  A: costo 0, camino A
+  B: costo 4, camino A -> B
+  C: costo 6, camino A -> B -> C
+  D: inalcanzable
+  E: inalcanzable
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a E): Dijkstra desde D (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D      E
+  inicio  INF    INF    INF    0      INF
+  elige D INF    INF    1,D    0*     3,D
+  elige C INF    INF    1,D*   -      3,D
+  elige E INF    INF    -      -      3,D*
+  Los que faltan tienen d = INF: no hay camino hasta ellos.
+Caminos minimos desde D:
+  A: inalcanzable
+  B: inalcanzable
+  C: costo 1, camino D -> C
+  D: costo 0, camino D
+  E: costo 3, camino D -> E
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Es bipartito: grupo 1 = A C E; grupo 2 = B D
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Fin.

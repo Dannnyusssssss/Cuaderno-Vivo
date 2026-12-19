@@ -2,7 +2,8 @@
 // fijas sin choques en todos los ejemplos, estados de los motores llevados al
 // dibujo y a los paneles, escena de cada paso armada solo con las listas
 // blancas (html-datos.ts y svg-datos.ts), ids únicos por cara, grafos al azar
-// del dominio del editor y los nombres de línea preparados para D0.
+// del dominio del editor y los nombres de línea de los motores (sus líneas en
+// GrafoMatriz.cpp y GrafoLista.cpp, en lineas-grafos.test.ts).
 
 import { describe, expect, it } from 'vitest';
 import { pasosBipartito } from '../src/engines/bipartito.ts';
@@ -18,7 +19,8 @@ import {
   type ElementoHtml,
   type HijoHtml,
 } from '../src/lib/html-datos.ts';
-import { NOMBRES_LINEA_GRAFO, lineasDeGrafo, nombresConLinea } from '../src/lib/lineas-grafos.ts';
+import { lineasDeGrafo } from '../src/lib/lineas-grafos.ts';
+import { NOMBRES_LINEA_GRAFO, nombresConLinea } from '../src/lib/nombres-grafo.ts';
 import { ATRIBUTOS_SVG, ETIQUETAS_SVG, type ElementoSvg } from '../src/lib/svg-datos.ts';
 import {
   CON_ORIGEN,
@@ -594,9 +596,9 @@ describe('html(): listas blancas', () => {
   });
 });
 
-// --- Líneas de C++ (D0) ---------------------------------------------------------
+// --- Nombres de línea ----------------------------------------------------------
 
-describe('líneas de C++ preparadas para D0', () => {
+describe('nombres de línea de los motores', () => {
   it('cada línea que nombran los motores en los ejemplos está en la lista de su bloque', () => {
     const usadas = (tipo: TipoGrafo): Set<string> => {
       const s = new Set<string>();
@@ -623,11 +625,12 @@ describe('líneas de C++ preparadas para D0', () => {
     }
   });
 
-  it('hasta D0 (sin GrafoMatriz.cpp ni GrafoLista.cpp) ningún bloque lleva línea', () => {
+  it('cada bloque busca en la plantilla todos los nombres de su motor', () => {
     for (const tipo of TIPOS_GRAFO) {
-      expect(lineasDeGrafo(tipo).lineas).toEqual([]);
-      expect(['GrafoMatriz.cpp', 'GrafoLista.cpp']).toContain(lineasDeGrafo(tipo).archivo);
-      expect(nombresConLinea(tipo)).toEqual([]);
+      expect(nombresConLinea(tipo)).toEqual(NOMBRES_LINEA_GRAFO[tipo]);
+      expect(lineasDeGrafo(tipo).lineas.map((l) => l.nombre)).toEqual([
+        ...NOMBRES_LINEA_GRAFO[tipo],
+      ]);
     }
   });
 });

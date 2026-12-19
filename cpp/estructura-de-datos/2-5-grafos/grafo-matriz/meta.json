@@ -1,0 +1,394 @@
+{
+  "titulo": "Grafo con matriz de adyacencia: Dijkstra y bipartito",
+  "nivel": "examen",
+  "enunciado": "Escribe GrafoMatriz: n vértices (A, B, C… son 0, 1, 2…) y una matriz de n × n reservada con new; la casilla [u][v] guarda el peso de u → v, o 0 si no hay arista (sin pesos, cada arista pesa 1). agregarArista escribe [u][v] y, sin flechas, también [v][u]: la matriz queda simétrica. Los grados cuentan los no ceros de una fila (salida) o de una columna (entrada). dijkstra(s) usa d, pi y S: en cada vuelta elige el no definitivo de menor d (en un empate, el primero en orden alfabético), lo pasa a S y relaja sus aristas solo si mejora; escribe la tabla a mano y el camino de cada vértice. esBipartito reparte los vértices en dos grupos con un BFS, sin mirar las flechas; si dos vecinos quedan juntos, escribe el ciclo impar. En main.cpp, un menú: agregar aristas (1 a 8 vértices, hasta 20 aristas, pesos de 1 a 99, sin lazos ni repetidas), la matriz, los grados, Dijkstra y el reparto.",
+  "archivos": [
+    "GrafoMatriz.h",
+    "GrafoMatriz.cpp",
+    "Cola.h",
+    "Cola.cpp",
+    "Nodo.h",
+    "Nodo.cpp",
+    "main.cpp"
+  ],
+  "nucleo": ["GrafoMatriz::agregarArista", "GrafoMatriz::dijkstra", "GrafoMatriz::esBipartito"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "El ejemplo de clase sin flechas: matriz simétrica, grados que suman 2 × 9, Dijkstra desde A (D y E a 20) y el choque B–C con el ciclo impar B → A → C → B."
+    },
+    {
+      "id": "2",
+      "descripcion": "El mismo dibujo con flechas (F → C, F → E): matriz no simétrica, grados de salida y de entrada, Dijkstra desde A (E a 20 por F) y desde F (A y B inalcanzables)."
+    },
+    {
+      "id": "3",
+      "descripcion": "Hay vértices inalcanzables (dirigido): Dijkstra desde A corta cuando los que faltan tienen d = INF; desde D llega a C y E; sí es bipartito.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Un vértice, tras 0, 9 y texto: el lazo A–A se rechaza, Dijkstra desde A y el grupo 2 vacío; opciones 9, -1 y texto, y la entrada que se acaba.",
+      "borde": true
+    },
+    {
+      "id": "5",
+      "descripcion": "El tope: 8 vértices dirigidos sin pesos y 20 aristas; la 21 se rechaza. La matriz, los grados, Dijkstra desde A y el choque.",
+      "borde": true
+    },
+    {
+      "id": "6",
+      "descripcion": "Errores al agregar sin flechas: letras fuera de rango, texto, pesos 0 y 100, A–B cuando ya está B–A y el lazo C–C; después un ciclo de 4, que sí es bipartito.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "GrafoMatriz",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "n",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "dirigido",
+            "tipo": "bool"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "m",
+            "tipo": "int**"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "imprimirFila",
+            "parametros": [
+              {
+                "nombre": "d",
+                "tipo": "const int*"
+              },
+              {
+                "nombre": "pi",
+                "tipo": "const int*"
+              },
+              {
+                "nombre": "S",
+                "tipo": "const bool*"
+              },
+              {
+                "nombre": "u",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "imprimirCamino",
+            "parametros": [
+              {
+                "nombre": "pi",
+                "tipo": "const int*"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "imprimirCiclo",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              },
+              {
+                "nombre": "padre",
+                "tipo": "const int*"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "GrafoMatriz",
+            "parametros": [
+              {
+                "nombre": "cant",
+                "tipo": "int"
+              },
+              {
+                "nombre": "esDirigido",
+                "tipo": "bool"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~GrafoMatriz",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getN",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "esDirigido",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getPeso",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "agregarArista",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              },
+              {
+                "nombre": "peso",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "gradoSalida",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "gradoEntrada",
+            "parametros": [
+              {
+                "nombre": "v",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cantidadAristas",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "dijkstra",
+            "parametros": [
+              {
+                "nombre": "s",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "esBipartito",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          }
+        ]
+      },
+      {
+        "nombre": "Cola",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "Nodo*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fin",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Cola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Cola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [],
+            "retorno": "int"
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "Nodo*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "fin",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo dirigido con pesos, vertices de A a C.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): Peso (1 a 99): Arista A->B con peso 5: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): La arista A->B ya esta.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): Peso (1 a 99): Arista B->A con peso 8: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): Peso (1 a 99): Arista B->C con peso 99: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a C): Hacia (A a C): Peso (1 a 99): Entrada invalida: escribe un numero entero.
+Peso (1 a 99): Fuera de rango.
+Peso (1 a 99): Arista C->A con peso 1: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: A -> B(5)
+B -> A(8) C(99)
+C -> A(1)
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a C): Orden BFS desde C: C A B
+  A: nivel 1, padre C
+  B: nivel 2, padre A
+  C: nivel 0, padre -
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a C): DFS desde C (cada arista que se mira, con su tipo):
+  C->A: arbol
+  A->B: arbol
+  B->A: retroceso
+  B->C: retroceso
+Orden DFS: C A B
+  A: d=2 f=5, padre C
+  B: d=3 f=4, padre A
+  C: d=1 f=6, padre -
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Fin.

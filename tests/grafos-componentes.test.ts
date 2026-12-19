@@ -1,9 +1,10 @@
 // Bloques vivos de grafos de la 2.5 (GrafoVivo.astro y ControlesGrafo.astro): el
 // paso 0 del primer ejemplo en la cara viva con los controles inactivos, el
 // editor «Tu grafo» con el estado del ejemplo (fichas, selectores, contador,
-// «Peso» solo con pesos, «Origen» solo si el bloque lo usa), sin línea de
-// código hasta D0, el resultado final en la cara estática, los enganches que
-// busca la isla, ids que no se repiten y props fuera de la lista blanca.
+// «Peso» solo con pesos, «Origen» solo si el bloque lo usa), la línea de
+// GrafoMatriz.cpp o GrafoLista.cpp de cada paso, el resultado final en la cara
+// estática, los enganches que busca la isla, ids que no se repiten y props
+// fuera de la lista blanca.
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,8 @@ import { COMPONENTES_MDX } from '../src/config/mdx.ts';
 import { componentesMdx } from '../src/components/mdx.ts';
 import { contador, editorDesdeEjemplo, fichaArista } from '../src/lib/editor-grafo.ts';
 import { comprobarHtml, html, type ElementoHtml } from '../src/lib/html-datos.ts';
+import { lineasDeGrafo } from '../src/lib/lineas-grafos.ts';
+import { NOMBRES_LINEA_GRAFO } from '../src/lib/nombres-grafo.ts';
 import {
   CON_ORIGEN,
   EJEMPLOS_GRAFO,
@@ -44,6 +47,8 @@ const ENGANCHES = [
   'data-rec-datos',
   'data-rec-error',
   'data-orden-variables',
+  'data-orden-codigo',
+  'data-orden-lineas',
   'data-grafo-escena',
   'data-grafo-dirigido',
   'data-grafo-contador',
@@ -128,9 +133,23 @@ describe.each(TIPOS_GRAFO)('GrafoVivo %s', (tipo) => {
     // Sin pesos, el campo «Peso» está oculto (decisión (a) de C1).
     const peso = todas.find((e) => e.atributos.has('data-grafo-campo-peso'));
     expect(peso?.atributos.has('hidden')).toBe(!estado.ponderado);
-    // Sin GrafoMatriz.cpp ni GrafoLista.cpp (D0), ninguna línea de código.
-    expect(html).not.toContain('data-orden-codigo');
-    expect(html).not.toContain('data-orden-lineas');
+    // La línea del paso 0 (o el resumen) y una plantilla por nombre del motor más
+    // la del resumen, con los números reales de su archivo.
+    const { archivo, lineas } = lineasDeGrafo(tipo);
+    const inicial = corrida.paso(0).linea;
+    const donde = (n: string) => {
+      const l = lineas.find((x) => x.nombre === n);
+      return `${archivo} · línea ${String(l?.numero)}`;
+    };
+    const codigo = vivo.slice(vivo.indexOf('data-orden-codigo'), vivo.indexOf('data-orden-lineas'));
+    expect(codigo).toContain(
+      inicial === null ? `${archivo} · paso de resumen, sin línea nueva` : donde(inicial),
+    );
+    expect(contar(vivo, /<p data-linea="/g)).toBe(NOMBRES_LINEA_GRAFO[tipo].length + 1);
+    for (const l of lineas) {
+      expect(vivo).toContain(`data-linea="${l.nombre}"`);
+      expect(vivo).toContain(donde(l.nombre));
+    }
     expect(vivo).toContain(corrida.paso(0).mensaje.slice(0, 40));
   });
 

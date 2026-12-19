@@ -1,0 +1,59 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo no dirigido sin pesos, vertices de A a E.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Arista A-B: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Arista B-C: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Arista A-C: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a E): Hacia (A a E): Arista D-E: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: A -> B C
+B -> A C
+C -> A B
+D -> E
+E -> D
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a E): Orden BFS desde A: A B C
+  A: nivel 0, padre -
+  B: nivel 1, padre A
+  C: nivel 1, padre A
+  D: no se llega desde A
+  E: no se llega desde A
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a E): DFS desde A (cada arista que se mira, con su tipo):
+  A-B: arbol
+  B-C: arbol
+  C-A: retroceso
+  D sigue sin descubrir: empieza otro arbol desde el
+  D-E: arbol
+Orden DFS: A B C D E
+  A: d=1 f=6, padre -
+  B: d=2 f=5, padre A
+  C: d=3 f=4, padre B
+  D: d=7 f=10, padre -
+  E: d=8 f=9, padre D
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a E): DFS desde D (cada arista que se mira, con su tipo):
+  D-E: arbol
+  A sigue sin descubrir: empieza otro arbol desde el
+  A-B: arbol
+  B-C: arbol
+  C-A: retroceso
+Orden DFS: D E A B C
+  A: d=5 f=10, padre -
+  B: d=6 f=9, padre A
+  C: d=7 f=8, padre B
+  D: d=1 f=4, padre -
+  E: d=2 f=3, padre D
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Fin.

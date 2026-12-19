@@ -1,0 +1,38 @@
+Vertices (1 a 8): Fuera de rango.
+Vertices (1 a 8): Fuera de rango.
+Vertices (1 a 8): Entrada invalida: escribe un numero entero.
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Responde 1 o 0.
+Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo dirigido con pesos, vertices de A a A.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A): Hacia (A): Una arista no puede ir de un vertice a si mismo (seria un lazo).
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion:     A
+A | 0
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: A: sale 0, entra 0
+Aristas = 0 = suma de las salidas = suma de las entradas
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A): Dijkstra desde A (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A
+  inicio  0
+  elige A 0*
+Caminos minimos desde A:
+  A: costo 0, camino A
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Es bipartito: grupo 1 = A; grupo 2 = (vacio)
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2, 3, 4 o 5.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Opcion invalida: elige 0, 1, 2, 3, 4 o 5.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Desde (A): Hacia (A): 
+No hay mas datos.

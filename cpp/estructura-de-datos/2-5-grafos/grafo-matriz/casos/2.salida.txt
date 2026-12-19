@@ -1,0 +1,88 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo dirigido con pesos, vertices de A a F.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A->B con peso 7: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A->C con peso 9: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista A->F con peso 14: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista B->C con peso 10: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista B->D con peso 15: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista C->D con peso 11: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista F->C con peso 2: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista D->E con peso 6: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a F): Hacia (A a F): Peso (1 a 99): Arista F->E con peso 9: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion:     A  B  C  D  E  F
+A | 0  7  9  0  0  14
+B | 0  0  10 15 0  0
+C | 0  0  0  11 0  0
+D | 0  0  0  0  6  0
+E | 0  0  0  0  0  0
+F | 0  0  2  0  9  0
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: A: sale 3, entra 0
+B: sale 2, entra 1
+C: sale 1, entra 3
+D: sale 1, entra 2
+E: sale 0, entra 2
+F: sale 2, entra 1
+Aristas = 9 = suma de las salidas = suma de las entradas
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a F): Dijkstra desde A (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D      E      F
+  inicio  0      INF    INF    INF    INF    INF
+  elige A 0*     7,A    9,A    INF    INF    14,A
+  elige B -      7,A*   9,A    22,B   INF    14,A
+  elige C -      -      9,A*   20,C   INF    14,A
+  elige F -      -      -      20,C   23,F   14,A*
+  elige D -      -      -      20,C*  23,F   -
+  elige E -      -      -      -      23,F*  -
+Caminos minimos desde A:
+  A: costo 0, camino A
+  B: costo 7, camino A -> B
+  C: costo 9, camino A -> C
+  D: costo 20, camino A -> C -> D
+  E: costo 23, camino A -> F -> E
+  F: costo 14, camino A -> F
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a F): Dijkstra desde F (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D      E      F
+  inicio  INF    INF    INF    INF    INF    0
+  elige F INF    INF    2,F    INF    9,F    0*
+  elige C INF    INF    2,F*   13,C   9,F    -
+  elige E INF    INF    -      13,C   9,F*   -
+  elige D INF    INF    -      13,C*  -      -
+  Los que faltan tienen d = INF: no hay camino hasta ellos.
+Caminos minimos desde F:
+  A: inalcanzable
+  B: inalcanzable
+  C: costo 2, camino F -> C
+  D: costo 13, camino F -> C -> D
+  E: costo 9, camino F -> E
+  F: costo 0, camino F
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: No es bipartito: B y C son vecinos y los dos estan en el grupo 2.
+Ciclo impar: B -> A -> C -> B (3 aristas)
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Fin.

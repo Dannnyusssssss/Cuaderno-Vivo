@@ -1,0 +1,490 @@
+{
+  "titulo": "Grafo con listas de adyacencia: BFS y DFS",
+  "nivel": "examen",
+  "enunciado": "Escribe NodoAdy (destino, peso y sig, privados) y GrafoLista: un arreglo de n cabezas reservado con new; cabeza[u] es el primer vecino de u. insertarOrdenado engancha v en la lista de u sin romper el orden alfabético, el orden en que BFS y DFS miran los vecinos; agregarArista inserta u → v y, sin flechas, también v → u. bfs(s) recorre en anchura con una Cola, marca cada vértice al encolarlo y escribe el orden, el nivel y el padre de cada uno, o que no se llega. dfs(s) prepara estado (0 blanco, 1 gris, 2 negro), d, f y padre, y llama a dfsVisitar, recursiva: descubre u (d[u] = ++tiempo), baja por cada vecino blanco y termina u (f[u] = ++tiempo); después sigue desde cada vértice que quedó blanco. Cada arista mirada se escribe con su tipo: árbol, retroceso y, con flechas, avance o cruce. En main.cpp, un menú: agregar aristas (1 a 8 vértices, hasta 20 aristas, pesos de 1 a 99, sin lazos ni repetidas), las listas, BFS y DFS.",
+  "archivos": [
+    "GrafoLista.h",
+    "GrafoLista.cpp",
+    "NodoAdy.h",
+    "NodoAdy.cpp",
+    "Cola.h",
+    "Cola.cpp",
+    "Nodo.h",
+    "Nodo.cpp",
+    "main.cpp"
+  ],
+  "nucleo": [
+    "GrafoLista::insertarOrdenado",
+    "GrafoLista::bfs",
+    "GrafoLista::dfs",
+    "GrafoLista::dfsVisitar"
+  ],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "El ejemplo de clase sin flechas, con las aristas en desorden (A–F antes que A–B): las listas quedan en orden; BFS desde A (A B C F D E) y DFS desde A con sus retrocesos."
+    },
+    {
+      "id": "2",
+      "descripcion": "Dirigido, los cuatro tipos de arista: DFS desde A (retroceso D → A, cruce C → B, avance A → D), BFS desde A y, desde C, el DFS que reinicia en A."
+    },
+    {
+      "id": "3",
+      "descripcion": "Dos componentes sin pesos: BFS desde A no llega a D ni a E; DFS desde A reinicia en D, y desde D reinicia en A.",
+      "borde": true
+    },
+    {
+      "id": "4",
+      "descripcion": "Un vértice, tras 9 y 0: el lazo A–A se rechaza, la lista vacía, BFS y DFS de un vértice; la opción 7 y la entrada que se acaba.",
+      "borde": true
+    },
+    {
+      "id": "5",
+      "descripcion": "El tope: 8 vértices sin flechas y 20 aristas metidas al revés; la 21 se rechaza. A queda aislado: BFS desde A solo lo ve a él; DFS desde A reinicia en B.",
+      "borde": true
+    },
+    {
+      "id": "6",
+      "descripcion": "Dirigido con pesos: A → B y B → A son distintas, pero A → B repetida se rechaza; minúsculas, peso 99, texto y 0. BFS y DFS desde C.",
+      "borde": true
+    }
+  ],
+  "uml": {
+    "clases": [
+      {
+        "nombre": "GrafoLista",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "n",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "dirigido",
+            "tipo": "bool"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "conPesos",
+            "tipo": "bool"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "cabeza",
+            "tipo": "NodoAdy**"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "tiempo",
+            "tipo": "int"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "-",
+            "nombre": "insertarOrdenado",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              },
+              {
+                "nombre": "peso",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "dfsVisitar",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "estado",
+                "tipo": "int*"
+              },
+              {
+                "nombre": "d",
+                "tipo": "int*"
+              },
+              {
+                "nombre": "f",
+                "tipo": "int*"
+              },
+              {
+                "nombre": "padre",
+                "tipo": "int*"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "tipoArista",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              },
+              {
+                "nombre": "estado",
+                "tipo": "const int*"
+              },
+              {
+                "nombre": "d",
+                "tipo": "const int*"
+              }
+            ],
+            "retorno": "const char*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "escribirArista",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "GrafoLista",
+            "parametros": [
+              {
+                "nombre": "cant",
+                "tipo": "int"
+              },
+              {
+                "nombre": "esDirigido",
+                "tipo": "bool"
+              },
+              {
+                "nombre": "esPonderado",
+                "tipo": "bool"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~GrafoLista",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "hayArista",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "agregarArista",
+            "parametros": [
+              {
+                "nombre": "u",
+                "tipo": "int"
+              },
+              {
+                "nombre": "v",
+                "tipo": "int"
+              },
+              {
+                "nombre": "peso",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "cantidadAristas",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "mostrar",
+            "parametros": [],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "bfs",
+            "parametros": [
+              {
+                "nombre": "s",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "dfs",
+            "parametros": [
+              {
+                "nombre": "s",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "NodoAdy",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "destino",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "peso",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "NodoAdy*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "NodoAdy",
+            "parametros": [
+              {
+                "nombre": "dest",
+                "tipo": "int"
+              },
+              {
+                "nombre": "costo",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDestino",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getPeso",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "NodoAdy*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "NodoAdy*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      },
+      {
+        "nombre": "Cola",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "frente",
+            "tipo": "Nodo*"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "fin",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Cola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "~Cola",
+            "parametros": []
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "estaVacia",
+            "parametros": [],
+            "retorno": "bool",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "encolar",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "desencolar",
+            "parametros": [],
+            "retorno": "int"
+          }
+        ]
+      },
+      {
+        "nombre": "Nodo",
+        "atributos": [
+          {
+            "visibilidad": "-",
+            "nombre": "dato",
+            "tipo": "int"
+          },
+          {
+            "visibilidad": "-",
+            "nombre": "sig",
+            "tipo": "Nodo*"
+          }
+        ],
+        "operaciones": [
+          {
+            "visibilidad": "+",
+            "nombre": "Nodo",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ]
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getDato",
+            "parametros": [],
+            "retorno": "int",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "getSig",
+            "parametros": [],
+            "retorno": "Nodo*",
+            "consulta": true
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setDato",
+            "parametros": [
+              {
+                "nombre": "valor",
+                "tipo": "int"
+              }
+            ],
+            "retorno": "void"
+          },
+          {
+            "visibilidad": "+",
+            "nombre": "setSig",
+            "parametros": [
+              {
+                "nombre": "siguiente",
+                "tipo": "Nodo*"
+              }
+            ],
+            "retorno": "void"
+          }
+        ]
+      }
+    ],
+    "relaciones": [
+      {
+        "tipo": "composicion",
+        "desde": "GrafoLista",
+        "hasta": "NodoAdy",
+        "rol": "cabeza",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "NodoAdy",
+        "hasta": "NodoAdy",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "composicion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "frente",
+        "multiplicidadDesde": "1",
+        "multiplicidadHasta": "0..*"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Cola",
+        "hasta": "Nodo",
+        "rol": "fin",
+        "multiplicidadHasta": "0..1"
+      },
+      {
+        "tipo": "asociacion",
+        "desde": "Nodo",
+        "hasta": "Nodo",
+        "rol": "sig",
+        "multiplicidadHasta": "0..1"
+      }
+    ]
+  }
+}

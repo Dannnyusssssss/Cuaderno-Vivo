@@ -1,0 +1,156 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo no dirigido sin pesos, vertices de A a H.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista G-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista F-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista F-G: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista E-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista E-G: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista E-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D-G: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista D-E: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C-G: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C-E: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista C-D: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B-H: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B-G: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B-F: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B-E: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Desde (A a H): Hacia (A a H): Arista B-D: listo.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Ya hay 20 aristas: es el tope.
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: Entrada invalida: escribe un numero entero.
+Opcion: A -> (sin vecinos)
+B -> D E F G H
+C -> D E F G H
+D -> B C E F G H
+E -> B C D F G H
+F -> B C D E G H
+G -> B C D E F H
+H -> B C D E F G
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a H): Orden BFS desde A: A
+  A: nivel 0, padre -
+  B: no se llega desde A
+  C: no se llega desde A
+  D: no se llega desde A
+  E: no se llega desde A
+  F: no se llega desde A
+  G: no se llega desde A
+  H: no se llega desde A
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a H): DFS desde A (cada arista que se mira, con su tipo):
+  B sigue sin descubrir: empieza otro arbol desde el
+  B-D: arbol
+  D-C: arbol
+  C-E: arbol
+  E-B: retroceso
+  E-D: retroceso
+  E-F: arbol
+  F-B: retroceso
+  F-C: retroceso
+  F-D: retroceso
+  F-G: arbol
+  G-B: retroceso
+  G-C: retroceso
+  G-D: retroceso
+  G-E: retroceso
+  G-H: arbol
+  H-B: retroceso
+  H-C: retroceso
+  H-D: retroceso
+  H-E: retroceso
+  H-F: retroceso
+Orden DFS: A B D C E F G H
+  A: d=1 f=2, padre -
+  B: d=3 f=16, padre -
+  C: d=5 f=14, padre D
+  D: d=4 f=15, padre B
+  E: d=6 f=13, padre C
+  F: d=7 f=12, padre E
+  G: d=8 f=11, padre F
+  H: d=9 f=10, padre G
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Origen (A a H): DFS desde H (cada arista que se mira, con su tipo):
+  H-B: arbol
+  B-D: arbol
+  D-C: arbol
+  C-E: arbol
+  E-B: retroceso
+  E-D: retroceso
+  E-F: arbol
+  F-B: retroceso
+  F-C: retroceso
+  F-D: retroceso
+  F-G: arbol
+  G-B: retroceso
+  G-C: retroceso
+  G-D: retroceso
+  G-E: retroceso
+  G-H: retroceso
+  F-H: retroceso
+  E-H: retroceso
+  C-H: retroceso
+  D-H: retroceso
+  A sigue sin descubrir: empieza otro arbol desde el
+Orden DFS: H B D C E F G A
+  A: d=15 f=16, padre -
+  B: d=2 f=13, padre H
+  C: d=4 f=11, padre D
+  D: d=3 f=12, padre B
+  E: d=5 f=10, padre C
+  F: d=6 f=9, padre E
+  G: d=7 f=8, padre F
+  H: d=1 f=14, padre -
+
+1. Agregar arista  2. Mostrar listas  3. BFS  4. DFS  0. Salir
+Opcion: Fin.

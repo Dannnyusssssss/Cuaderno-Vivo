@@ -1,0 +1,59 @@
+Vertices (1 a 8): Dirigido (1 = si, 0 = no): Con pesos (1 = si, 0 = no): Grafo no dirigido con pesos, vertices de A a D.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Vertice invalido: escribe una letra de A a D.
+Desde (A a D): Vertice invalido: escribe una letra de A a D.
+Desde (A a D): Vertice invalido: escribe una letra de A a D.
+Desde (A a D): Hacia (A a D): Peso (1 a 99): Fuera de rango.
+Peso (1 a 99): Fuera de rango.
+Peso (1 a 99): Entrada invalida: escribe un numero entero.
+Peso (1 a 99): Arista B-A con peso 7: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): La arista A-B ya esta. Sin flechas, A-B y B-A son la misma.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Una arista no puede ir de un vertice a si mismo (seria un lazo).
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Peso (1 a 99): Arista C-D con peso 5: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Peso (1 a 99): Arista A-C con peso 3: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Desde (A a D): Hacia (A a D): Peso (1 a 99): Arista B-D con peso 4: listo.
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion:     A  B  C  D
+A | 0  7  3  0
+B | 7  0  0  4
+C | 3  0  0  5
+D | 0  4  5  0
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: grado(A) = 2
+grado(B) = 2
+grado(C) = 2
+grado(D) = 2
+Suma de grados = 8 = 2 x 4 aristas
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Origen (A a D): Dijkstra desde A (cada celda: d,pi; * = se vuelve definitiva; - = ya lo era)
+          A      B      C      D
+  inicio  0      INF    INF    INF
+  elige A 0*     7,A    3,A    INF
+  elige C -      7,A    3,A*   8,C
+  elige B -      7,A*   -      8,C
+  elige D -      -      -      8,C*
+Caminos minimos desde A:
+  A: costo 0, camino A
+  B: costo 7, camino A -> B
+  C: costo 3, camino A -> C
+  D: costo 8, camino A -> C -> D
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Es bipartito: grupo 1 = A D; grupo 2 = B C
+
+1. Agregar arista  2. Mostrar matriz  3. Grados  4. Dijkstra  5. Bipartito  0. Salir
+Opcion: Fin.

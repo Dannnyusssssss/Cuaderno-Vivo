@@ -22,7 +22,7 @@ import {
   type EstadoEditor,
   type GrafoElegido,
 } from '../lib/editor-grafo.ts';
-import { nombresConLinea } from '../lib/lineas-grafos.ts';
+import { nombresConLinea } from '../lib/nombres-grafo.ts';
 import type { Resultado } from '../lib/validation.ts';
 import {
   CON_ORIGEN,
