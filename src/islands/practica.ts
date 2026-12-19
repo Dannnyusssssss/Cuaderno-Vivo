@@ -1,8 +1,10 @@
 // Práctica de la unidad (DOMAIN.md §9): monta sobre el HTML del build y solo
 // mejora lo que ya se lee sin JavaScript.
 //
-// - Huecos (src/components/Huecos.astro): selector de nivel, revisar, mostrar
-//   respuestas y borrar; nivel 3, el código de memoria revisado línea por línea.
+// - Huecos (src/components/Huecos.astro): arma el código de cada nivel clonando el
+//   de la versión estática (los niveles 2 y 3, al elegirlos); selector de nivel,
+//   revisar, mostrar respuestas y borrar; nivel 3, el código de memoria revisado
+//   línea por línea.
 // - Quiz (src/components/Quiz.astro): «Comprobar» marca ✓ o ✗ con texto y abre
 //   la explicación.
 // - Traza (src/components/Traza.astro): un campo y «Comprobar» por pregunta, el
@@ -13,23 +15,26 @@
 // textContent y atributos: nada de HTML armado con datos. No se guarda nada.
 
 import {
+  camposDeNivel,
+  esperadasDeVistas,
+  separarFormas,
+  type CampoHueco,
+  type EsperadaConSangria,
+  type HuecoLeido,
+} from '../lib/huecos-vivos.ts';
+import {
   FORMATO_EXPRESION,
   plegarFilas,
   revisarHueco,
   revisarMemoria,
   revisarTraza,
   type FilaRevision,
-  type LineaEsperada,
   type RangoLineas,
   type ResultadoMemoria,
 } from '../lib/practica.ts';
 import { CLASE_TOKEN, tokenizar } from '../lib/tokenizador-cpp.ts';
 import { leerRangoTramo } from '../lib/tramos-codigo.ts';
-
-/** Formas aceptadas guardadas por el build en un atributo (separadas por un espacio). */
-function aceptadasDe(el: Element): string[] {
-  return (el.getAttribute('data-aceptadas') ?? '').split(' ').filter((f) => f !== '');
-}
+import { TOPES_PRACTICA } from '../lib/validation.ts';
 
 function anunciar(resultado: HTMLElement | null, texto: string, estado?: 'bien' | 'mal'): void {
   if (resultado === null) return;
@@ -58,7 +63,10 @@ function montarPanelHuecos(panel: HTMLElement, nivel: number): void {
     let bien = 0;
     let vacios = 0;
     for (const campo of campos) {
-      const estado = revisarHueco(campo.value, aceptadasDe(campo));
+      const estado = revisarHueco(
+        campo.value,
+        separarFormas(campo.getAttribute('data-aceptadas') ?? ''),
+      );
       if (estado === 'bien') bien += 1;
       if (estado === 'vacio') vacios += 1;
       marcar(campo, estado);
@@ -144,20 +152,14 @@ function resumenMemoria(r: ResultadoMemoria): string {
   return `✗ ${base} · ${partes.join(', ')}. Revisa las marcadas con ✗.`;
 }
 
-interface Esperada extends LineaEsperada {
-  readonly sangria: number;
-}
-
-/** Sangría que el build dejó en `data-sangria` (par, de 2 a 24); 0 si no hay o no es válida. */
-function sangriaDe(el: Element): number {
-  const n = Number(el.getAttribute('data-sangria') ?? '0');
-  return Number.isInteger(n) && n >= 0 && n <= 24 && n % 2 === 0 ? n : 0;
-}
-
 let siguienteEsperada = 0;
 
 /** Una fila de la revisión: número, ✓ o ✗, el texto para el lector de pantalla y el código. */
-function filaRevision(fila: FilaRevision, esperadas: readonly Esperada[], sangriaPrevia: number) {
+function filaRevision(
+  fila: FilaRevision,
+  esperadas: readonly EsperadaConSangria[],
+  sangriaPrevia: number,
+) {
   const li = elemento('li', 'huecos__fila');
   li.setAttribute('data-estado', fila.estado);
   const esperada = esperadas[fila.esperada];
@@ -214,7 +216,11 @@ function filaRevision(fila: FilaRevision, esperadas: readonly Esperada[], sangri
   return { li, sangria };
 }
 
-function montarPanelMemoria(panel: HTMLElement): void {
+function montarPanelMemoria(
+  panel: HTMLElement,
+  esperadas: readonly EsperadaConSangria[],
+  codigo: Element,
+): void {
   const area = panel.querySelector<HTMLTextAreaElement>('textarea[data-memoria]');
   const resultado = panel.querySelector<HTMLElement>('[data-resultado]');
   const revision = panel.querySelector<HTMLElement>('[data-revision]');
@@ -223,9 +229,6 @@ function montarPanelMemoria(panel: HTMLElement): void {
   const selector = panel.querySelector<HTMLSelectElement>('select[data-que]');
   const nombre = panel.querySelector<HTMLElement>('[data-que-nombre]');
   const solucion = panel.querySelector<HTMLElement>('[data-solucion]');
-  const esperadas: Esperada[] = [...panel.querySelectorAll<HTMLElement>('[data-esperadas] li')].map(
-    (li) => ({ texto: li.textContent.trim(), aceptadas: aceptadasDe(li), sangria: sangriaDe(li) }),
-  );
   if (area === null || lista === null || revision === null) return;
   let ultimo: ResultadoMemoria | undefined;
 
@@ -329,6 +332,8 @@ function montarPanelMemoria(panel: HTMLElement): void {
 
   panel.querySelector('[data-accion="solucion"]')?.addEventListener('click', (e) => {
     if (solucion === null) return;
+    // La solución es el mismo código de las respuestas: se clona la primera vez.
+    if (solucion.firstChild === null) solucion.append(codigo.cloneNode(true));
     solucion.hidden = !solucion.hidden;
     const boton = e.currentTarget;
     if (boton instanceof HTMLElement) {
@@ -467,29 +472,128 @@ export function montarTraza(raiz: HTMLElement): void {
   for (const vivo of raiz.querySelectorAll<HTMLElement>('[data-traza-vivo]')) vivo.hidden = false;
 }
 
+/** Lo que el HTML estático guarda de un bloque de huecos. */
+interface HuecosLeidos {
+  /** Las líneas del código, con cada hueco en un `[data-hueco]`. */
+  readonly lineas: readonly Element[];
+  readonly huecos: readonly HuecoLeido[];
+  readonly esperadas: readonly EsperadaConSangria[];
+  /** El código completo de «Ver las respuestas». */
+  readonly codigo: Element;
+}
+
+/**
+ * Lee la versión estática. Lanza si algo no cuadra: el cargador lo avisa en la
+ * consola y el bloque se queda con esa versión, sin montar nada a medias.
+ */
+function leerEstatico(estatico: HTMLElement): HuecosLeidos {
+  const lineas = [...(estatico.querySelector('[data-huecos-codigo]')?.children ?? [])];
+  const huecos = lineas.flatMap((linea, i) =>
+    [...linea.querySelectorAll('[data-hueco]')].map((el): HuecoLeido => {
+      const nivel = el.getAttribute('data-hueco');
+      const aceptadas = el.getAttribute('data-aceptadas') ?? '';
+      const respuesta = el.getAttribute('data-respuesta') ?? '';
+      if ((nivel !== '1' && nivel !== '2') || aceptadas === '' || respuesta === '') {
+        throw new Error(`Huecos: datos incompletos en la línea ${String(i + 1)}.`);
+      }
+      return { nivel: nivel === '1' ? 1 : 2, linea: i + 1, aceptadas, respuesta };
+    }),
+  );
+  const codigo = estatico.querySelector('[data-huecos-respuestas] .codigo');
+  const vista = (nombre: string): string | undefined =>
+    codigo?.querySelector(`[data-vista="${nombre}"]`)?.textContent;
+  const punteros = vista('punteros') ?? vista('unica');
+  if (codigo === null || punteros === undefined || huecos.length === 0) {
+    throw new Error('Huecos: falta el código con huecos o sus respuestas.');
+  }
+  const esperadas = esperadasDeVistas(punteros, vista('corchetes') ?? punteros);
+  if (esperadas.length !== lineas.length) {
+    throw new Error('Huecos: las respuestas no tienen las mismas líneas que el código.');
+  }
+  return { lineas, huecos, esperadas, codigo };
+}
+
+/** El campo de un hueco, con su etiqueta para el lector de pantalla y el sitio de su marca. */
+function campoDeHueco(c: CampoHueco): HTMLElement[] {
+  const etiqueta = elemento('label', 'visualmente-oculto', c.etiqueta);
+  etiqueta.setAttribute('for', c.id);
+  const campo = elemento('input', 'huecos__campo');
+  const atributos = {
+    id: c.id,
+    type: 'text',
+    size: String(c.tamano),
+    maxlength: String(TOPES_PRACTICA.hueco.caracteres),
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    spellcheck: 'false',
+    'data-aceptadas': c.aceptadas,
+    'data-respuesta': c.respuesta,
+  };
+  for (const [nombre, valor] of Object.entries(atributos)) campo.setAttribute(nombre, valor);
+  const marca = elemento('span', 'huecos__marca');
+  marca.setAttribute('aria-hidden', 'true');
+  marca.setAttribute('data-marca', '');
+  return [etiqueta, campo, marca];
+}
+
+/**
+ * Las líneas de un nivel: las estáticas clonadas, con un campo en cada hueco del
+ * nivel; los que todavía no lo son quedan como código.
+ */
+function lineasDeNivel(leido: HuecosLeidos, nivel: 1 | 2, prefijo: string): HTMLElement[] {
+  const campos = camposDeNivel(leido.huecos, nivel, prefijo);
+  let k = 0;
+  return leido.lineas.map((estatica) => {
+    const linea = elemento('div', 'huecos__linea linea-partida');
+    const sangria = estatica.getAttribute('data-sangria');
+    if (sangria !== null) linea.setAttribute('data-sangria', sangria);
+    linea.append(...estatica.cloneNode(true).childNodes);
+    for (const hueco of linea.querySelectorAll('[data-hueco]')) {
+      const campo = campos[k];
+      k += 1;
+      hueco.replaceWith(...(campo === undefined ? hueco.childNodes : campoDeHueco(campo)));
+    }
+    linea.normalize();
+    return linea;
+  });
+}
+
 /** Monta un bloque de huecos (lo llama el cargador del componente al verlo). */
 export function montarHuecos(raiz: HTMLElement): void {
   if (raiz.hasAttribute('data-montado')) return;
   const vivo = raiz.querySelector<HTMLElement>('[data-huecos-vivo]');
   const estatico = raiz.querySelector<HTMLElement>('[data-huecos-estatico]');
-  if (vivo === null) return;
-  raiz.setAttribute('data-montado', '');
-
+  if (vivo === null || estatico === null) return;
+  const leido = leerEstatico(estatico);
+  const prefijo = raiz.getAttribute('data-huecos') ?? '';
   const paneles = [...raiz.querySelectorAll<HTMLElement>('[data-huecos-panel]')];
-  for (const panel of paneles) {
-    const nivel = Number(panel.getAttribute('data-huecos-panel'));
-    if (nivel === 3) montarPanelMemoria(panel);
-    else montarPanelHuecos(panel, nivel);
-  }
   const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-nivel]')];
+  const armados = new Set<string>();
+
+  const armar = (nivel: string): void => {
+    const panel = paneles.find((p) => p.getAttribute('data-huecos-panel') === nivel);
+    if (panel === undefined || armados.has(nivel)) return;
+    if (nivel === '3') montarPanelMemoria(panel, leido.esperadas, leido.codigo);
+    else {
+      const n = nivel === '1' ? 1 : 2;
+      panel.querySelector('[data-huecos-lineas]')?.append(...lineasDeNivel(leido, n, prefijo));
+      montarPanelHuecos(panel, n);
+    }
+    armados.add(nivel);
+  };
   for (const boton of botones) {
     boton.addEventListener('click', () => {
-      const nivel = boton.getAttribute('data-nivel');
+      const nivel = boton.getAttribute('data-nivel') ?? '1';
+      // Su código se arma la primera vez que se elige; si fallara, queda el nivel de antes.
+      armar(nivel);
       for (const b of botones) b.setAttribute('aria-pressed', String(b === boton));
       for (const panel of paneles) panel.hidden = panel.getAttribute('data-huecos-panel') !== nivel;
     });
   }
 
+  // El nivel 1 ya viene elegido en el HTML. La estática se oculta al final, con todo listo.
+  armar('1');
+  raiz.setAttribute('data-montado', '');
   vivo.hidden = false;
-  if (estatico !== null) estatico.hidden = true;
+  estatico.hidden = true;
 }

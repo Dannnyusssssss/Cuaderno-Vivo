@@ -4,11 +4,13 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { gzipSync } from 'node:zlib';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   analizarHtml,
   type Etiqueta,
   cargasExternasDist,
+  decodificarEntidades,
   etiquetas,
   hijosDirectos,
   leerTexto,
@@ -17,11 +19,28 @@ import {
 } from '../../scripts/lib/dist.ts';
 import { SITE } from '../../src/config/site.ts';
 import { TRAMOS_ALTO } from '../../src/lib/reserva-alto.ts';
-import { leerArchivo, leerMeta, listarEjercicios } from '../../src/lib/ejercicios-cpp.ts';
+import {
+  leerArchivo,
+  leerHuecosDe,
+  leerMeta,
+  listarEjercicios,
+  tieneHuecos,
+} from '../../src/lib/ejercicios-cpp.ts';
+import {
+  camposDeNivel,
+  esperadasDeVistas,
+  separarFormas,
+  unirFormas,
+  type HuecoLeido,
+} from '../../src/lib/huecos-vivos.ts';
+import { revisarHueco } from '../../src/lib/practica.ts';
+import { formasAceptadas, lineasEsperadas } from '../../src/lib/practica-build.ts';
 import { aCorchetes } from '../../src/lib/notacion-cpp.ts';
 import { rutaDescarga } from '../../src/lib/notacion.ts';
 import { CLASE_TOKEN, tokenizar } from '../../src/lib/tokenizador-cpp.ts';
-import { SANGRIA_MAXIMA } from '../../src/lib/lineas-cpp.ts';
+import { SANGRIA_MAXIMA, sangriaDe } from '../../src/lib/lineas-cpp.ts';
+import { montarHuecos } from '../../src/islands/practica.ts';
+import { Elemento, leerElemento } from '../fixtures/dom-minimo.ts';
 import {
   cierreEstatico,
   MARCA_MODOS,
@@ -98,6 +117,14 @@ function tieneReglaGlobal(css: string, clase: string, token: string): boolean {
 describe('dist/', () => {
   it('tiene al menos una página', () => {
     expect(paginas.length).toBeGreaterThan(0);
+  });
+
+  // Las unidades son largas a propósito (teoría y práctica en una página), pero no
+  // crecen sin límite: si una pasa el tope, se aligera; no se sube el tope sin más.
+  it.each(paginas)('%s: su HTML no pasa del tope de peso (gzip)', (p) => {
+    const esUnidad = PAGINA_UNIDAD.test(normalizarRuta(p));
+    const tope = (esUnidad ? 150 : 10) * 1024;
+    expect(gzipSync(leerTexto(DIST, p), { level: 9 }).length).toBeLessThanOrEqual(tope);
   });
 
   it('la portada enlaza cada una de las últimas unidades con su página publicada', () => {
@@ -1056,6 +1083,10 @@ describe('Estudio', () => {
 });
 
 describe('práctica', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   // Corre siempre (la suite nunca queda vacía): los archivos de huecos no se publican.
   it('ningún archivo .huecos, .bug ni .bug2 llega a dist/, ni la marca de la culpable', () => {
     const archivos = listarArchivos(DIST);
@@ -1089,6 +1120,197 @@ describe('práctica', () => {
     // Sin JS, cada parte se lee: los huecos del nivel 1, las respuestas y las preguntas.
     expect(todas.some((e) => e.atributos.has('data-huecos-estatico'))).toBe(true);
     expect(todas.filter((e) => e.atributos.has('data-quiz-respuesta')).length).toBeGreaterThan(4);
+  });
+
+  // La isla arma los tres niveles con lo que hay en el HTML estático: aquí se lee
+  // igual que ella y se compara con los archivos de cpp/, hueco por hueco.
+  const fuentesDeHuecos = new Map(
+    listarEjercicios().flatMap((ruta) =>
+      leerMeta(ruta)
+        .archivos.filter((archivo) => tieneHuecos(ruta, archivo))
+        .map((archivo) => [
+          `huecos-${ruta.replaceAll('/', '-')}-${archivo.replace('.', '-').toLowerCase()}`,
+          { ruta, archivo },
+        ]),
+    ),
+  );
+  /** Texto visible de un trozo de HTML del build: sin etiquetas y con las entidades resueltas. */
+  const textoPlano = (html: string): string => decodificarEntidades(html.replace(/<[^>]*>/g, ''));
+
+  it.each(paginasDeUnidad)('%s: sus huecos, respuestas y etiquetas son los de cpp/', (p) => {
+    const pagina = leerTexto(DIST, p);
+    const bloques = etiquetas(pagina).filter((e) => e.atributos.has('data-huecos'));
+    expect(bloques.length).toBeGreaterThan(0);
+    for (const bloque of bloques) {
+      const id = bloque.atributos.get('data-huecos') ?? '';
+      const fuente = fuentesDeHuecos.get(id);
+      expect(fuente, id).toBeDefined();
+      if (fuente === undefined) continue;
+      const html = pagina.slice(bloque.posicion, pagina.indexOf('</section>', bloque.posicion));
+      const inicio = html.indexOf('<pre');
+      const estatico = html.slice(inicio, html.indexOf('</pre>', inicio));
+      const todas = etiquetas(estatico);
+      const lineas = todas.filter((e) =>
+        (e.atributos.get('class') ?? '').split(' ').includes('huecos__linea'),
+      );
+      const leidos = todas
+        .filter((e) => e.atributos.has('data-hueco'))
+        .map((e): HuecoLeido => ({
+          nivel: e.atributos.get('data-hueco') === '1' ? 1 : 2,
+          linea: lineas.filter((l) => l.posicion < e.posicion).length,
+          respuesta: e.atributos.get('data-respuesta') ?? '',
+          aceptadas: e.atributos.get('data-aceptadas') ?? '',
+        }));
+
+      const real = leerArchivo(fuente.ruta, fuente.archivo);
+      const archivo = leerHuecosDe(fuente.ruta, fuente.archivo);
+      const esperados = archivo.lineas.flatMap((segmentos, i) =>
+        segmentos.flatMap((s) =>
+          s.tipo === 'hueco'
+            ? [
+                {
+                  nivel: s.nivel,
+                  linea: i + 1,
+                  respuesta: s.respuesta,
+                  aceptadas: unirFormas(formasAceptadas(s.respuesta)),
+                },
+              ]
+            : [],
+        ),
+      );
+      expect(leidos, id).toEqual(esperados);
+      expect(lineas, id).toHaveLength(archivo.lineas.length);
+      for (const h of leidos) {
+        expect(revisarHueco(h.respuesta, separarFormas(h.aceptadas)), `${id}: ${h.respuesta}`).toBe(
+          'bien',
+        );
+      }
+
+      // Las etiquetas, escritas aquí aparte: numeradas por nivel y con la línea del archivo.
+      for (const nivel of [1, 2] as const) {
+        const suyos = esperados.filter((h) => h.nivel <= nivel);
+        const campos = camposDeNivel(leidos, nivel, id).filter((c) => c !== undefined);
+        expect(
+          campos.map((c) => [c.id, c.etiqueta, c.respuesta, c.aceptadas]),
+          `${id}, nivel ${String(nivel)}`,
+        ).toEqual(
+          suyos.map((h, i) => [
+            `${id}-n${String(nivel)}-h${String(i + 1)}`,
+            `Hueco ${String(i + 1)} de ${String(suyos.length)}, línea ${String(h.linea)}`,
+            h.respuesta,
+            h.aceptadas,
+          ]),
+        );
+      }
+
+      // Nivel 3: las líneas esperadas salen del código de «Ver las respuestas».
+      const vistas = [
+        ...html.matchAll(/<pre[^>]* data-vista="([a-z]+)"[^>]*>([\s\S]*?)<\/pre>/g),
+      ].map((m) => [m[1] ?? '', textoPlano(m[2] ?? '')] as const);
+      const punteros = vistas.find(([v]) => v !== 'corchetes')?.[1] ?? '';
+      const corchetes = vistas.find(([v]) => v === 'corchetes')?.[1] ?? punteros;
+      expect(esperadasDeVistas(punteros, corchetes), id).toEqual(lineasEsperadas(real));
+
+      // El HTML no repite el código: los campos y las líneas esperadas los arma la isla.
+      expect(html).not.toContain('huecos__campo"');
+      expect(html).not.toContain('data-esperadas');
+    }
+  });
+
+  // Y la isla de verdad, montada sobre ese HTML: lo que ve y escribe el lector.
+  it.each(paginasDeUnidad)('%s: la isla arma los tres niveles de sus huecos', (p) => {
+    vi.stubGlobal('document', { createElement: (nombre: string) => new Elemento(nombre) });
+    vi.stubGlobal('HTMLElement', Elemento);
+    const pagina = leerTexto(DIST, p);
+    for (const { posicion, atributos } of etiquetas(pagina).filter((e) =>
+      e.atributos.has('data-huecos'),
+    )) {
+      const id = atributos.get('data-huecos') ?? '';
+      const fuente = fuentesDeHuecos.get(id);
+      if (fuente === undefined) throw new Error(`${id}: sin archivo de huecos.`);
+      const cierre = '</section>';
+      const raiz = leerElemento(
+        pagina.slice(posicion, pagina.indexOf(cierre, posicion) + cierre.length),
+      );
+      const uno = (selector: string, en = raiz): Elemento => {
+        const e = en.querySelector(selector);
+        if (e === null) throw new Error(`${id}: falta ${selector}.`);
+        return e;
+      };
+      montarHuecos(raiz as unknown as HTMLElement);
+      expect(raiz.hasAttribute('data-montado')).toBe(true);
+      expect(uno('[data-huecos-estatico]').hidden).toBe(true);
+      expect(uno('[data-huecos-vivo]').hidden).toBe(false);
+
+      const reales = leerArchivo(fuente.ruta, fuente.archivo).replace(/\n$/, '').split('\n');
+      const segmentos = leerHuecosDe(fuente.ruta, fuente.archivo).lineas;
+      for (const nivel of [1, 2] as const) {
+        uno(`[data-nivel="${String(nivel)}"]`).click();
+        const panel = uno(`[data-huecos-panel="${String(nivel)}"]`);
+        expect(panel.hidden).toBe(false);
+        const lineas = uno('[data-huecos-lineas]', panel).children;
+        expect(lineas).toHaveLength(reales.length);
+        const campos = panel.querySelectorAll('input[data-aceptadas]');
+        const suyos = segmentos.flatMap((l, i) =>
+          l.flatMap((s) =>
+            s.tipo === 'hueco' && s.nivel <= nivel
+              ? [{ linea: i + 1, respuesta: s.respuesta, formas: formasAceptadas(s.respuesta) }]
+              : [],
+          ),
+        );
+        expect(campos).toHaveLength(suyos.length);
+        // Cada campo, con la etiqueta que lo nombra justo antes y la marca justo después.
+        expect(
+          panel.querySelectorAll('label').map((l) => [l.getAttribute('for'), l.textContent]),
+        ).toEqual(
+          suyos.map((h, i) => [
+            campos[i]?.id,
+            `Hueco ${String(i + 1)} de ${String(suyos.length)}, línea ${String(h.linea)}`,
+          ]),
+        );
+        expect(campos.every((c) => c.nextElementSibling?.hasAttribute('data-marca'))).toBe(true);
+        expect(campos.every((c) => c.getAttribute('maxlength') === '120')).toBe(true);
+        // Con las respuestas en su sitio, cada línea es la del archivo, con su sangría.
+        lineas.forEach((linea, i) => {
+          const copia = linea.cloneNode(true);
+          for (const l of copia.querySelectorAll('label')) l.quitar();
+          for (const c of copia.querySelectorAll('input')) {
+            c.textContent = c.getAttribute('data-respuesta') ?? '';
+          }
+          expect(copia.textContent, `${id}, línea ${String(i + 1)}`).toBe(reales[i]);
+          const sangria = sangriaDe([{ texto: reales[i] ?? '', clase: undefined }]);
+          expect(linea.getAttribute('data-sangria')).toBe(sangria > 0 ? String(sangria) : null);
+        });
+        // Toda forma aceptada se da por buena, y otra cosa no.
+        const resultado = uno('[data-resultado]', panel);
+        const revisar = uno('[data-accion="revisar"]', panel);
+        for (let k = 0; k < Math.max(...suyos.map((h) => h.formas.length)); k += 1) {
+          campos.forEach((c, i) => {
+            c.value = suyos[i]?.formas[k] ?? suyos[i]?.respuesta ?? '';
+          });
+          revisar.click();
+          expect(resultado.getAttribute('data-estado'), `${id}: ${resultado.textContent}`).toBe(
+            'bien',
+          );
+        }
+        for (const c of campos) c.value = 'otra_cosa';
+        revisar.click();
+        expect(resultado.textContent).toContain(`✗ 0 de ${String(suyos.length)} correctas`);
+      }
+
+      // Nivel 3: la primera línea que cuenta, escrita sola, es correcta; y la solución.
+      uno('[data-nivel="3"]').click();
+      const panel = uno('[data-huecos-panel="3"]');
+      const cuentan = lineasEsperadas(reales.join('\n')).filter((l) => l.aceptadas.length > 0);
+      uno('textarea', panel).value = cuentan[0]?.texto ?? '';
+      uno('[data-accion="revisar-memoria"]', panel).click();
+      expect(uno('[data-resultado]', panel).textContent).toContain(
+        `1 de ${String(cuentan.length)} líneas correctas`,
+      );
+      uno('[data-accion="solucion"]', panel).click();
+      expect(uno('[data-solucion]', panel).hidden).toBe(false);
+      expect(uno('[data-solucion] pre', panel).textContent).toBe(reales.join('\n'));
+    }
   });
 
   // Hito 3.3 B: Problema de Parsons en la Unidad 0, antes de los huecos.

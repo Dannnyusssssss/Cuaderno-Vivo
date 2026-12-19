@@ -404,6 +404,11 @@ flowchart LR
     (lo exigen el build y `check:cpp`), así que se practica lo que se compila. El código lleva el
     color del tokenizador propio: `lineasConColor` (`src/lib/huecos.ts`) tokeniza el archivo entero
     y lo corta en los mismos tramos que los huecos, y cada línea se parte con sangría colgante.
+    El HTML trae el código una sola vez: la versión estática, con cada hueco marcado con sus
+    respuestas aceptadas, y el archivo completo en «Ver las respuestas». La isla clona esas líneas
+    para armar los niveles 1 y 2, y saca del archivo completo las líneas esperadas y la solución del
+    nivel 3 (los niveles 2 y 3, al elegirlos). Las cuentas son puras y las comparten el build y la
+    isla (`src/lib/huecos-vivos.ts`); si algo no cuadra, el bloque se queda en su versión estática.
     Nivel 3: el archivo de memoria, o una sola de sus funciones (`funcionesParaPracticar` en
     `src/lib/tramos-codigo.ts` da sus rangos en el build; aparte de los tramos del simulador, que no
     cambian). Se revisa en el orden del archivo: `revisarMemoria` empareja las líneas con la
@@ -650,7 +655,9 @@ comprueban además la política de seguridad, la ausencia de estilos en línea, 
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
 cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
-ni `.bug` (o `.bug2`) se publique y que la práctica de cada unidad se lea sin JavaScript. El CI corre todo lo
+ni `.bug` (o `.bug2`) se publique, que la práctica de cada unidad se lea sin JavaScript, que sus
+huecos, respuestas y etiquetas sean los de `cpp/` y que ninguna página pase de su tope de peso
+(gzip: 150 KB una unidad, 10 KB las demás). El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende

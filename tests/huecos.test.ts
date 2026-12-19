@@ -11,8 +11,15 @@ import { ErrorHuecos, huecosDe, leerHuecos, lineasConColor, sinMarcas } from '..
 import { CLASE_TOKEN } from '../src/lib/tokenizador-cpp.ts';
 import { funcionesParaPracticar } from '../src/lib/tramos-codigo.ts';
 import { revisarHueco } from '../src/lib/practica.ts';
-import { formasAceptadas } from '../src/lib/practica-build.ts';
-import { convertirExpresiones } from '../src/lib/notacion-cpp.ts';
+import { formasAceptadas, lineasEsperadas } from '../src/lib/practica-build.ts';
+import { aCorchetes, convertirExpresiones } from '../src/lib/notacion-cpp.ts';
+import {
+  camposDeNivel,
+  esperadasDeVistas,
+  separarFormas,
+  unirFormas,
+  type HuecoLeido,
+} from '../src/lib/huecos-vivos.ts';
 
 const RUTA = 'estructura-de-datos/00-bases/nodo-cadena';
 
@@ -152,38 +159,39 @@ describe('Huecos (build)', () => {
     expect(estatico?.atributos.has('hidden')).toBe(false);
   });
 
-  it('nivel 1 y nivel 2: un campo con etiqueta por hueco, ids únicos, respuestas en dos formas', () => {
-    const campos = todas().filter((e) => e.atributos.has('data-aceptadas') && e.nombre === 'input');
-    // 4 del nivel 1 en su panel, y 4 + 4 en el del nivel 2.
-    expect(campos).toHaveLength(12);
-    const ids = campos.map((c) => c.atributos.get('id') ?? '');
-    expect(new Set(ids).size).toBe(12);
-    for (const id of ids) expect(html).toContain(`for="${id}"`);
-    for (const c of campos) {
-      expect(c.atributos.get('maxlength')).toBe('120');
-      expect(c.atributos.get('autocomplete')).toBe('off');
-      const aceptadas = (c.atributos.get('data-aceptadas') ?? '').split(' ');
-      expect(revisarHueco(c.atributos.get('data-respuesta') ?? '', aceptadas)).toBe('bien');
+  it('cada hueco va una sola vez, en la estática, con sus respuestas; sin campos en el HTML', () => {
+    const huecos = todas().filter((e) => e.atributos.has('data-hueco'));
+    expect(huecos.map((h) => h.atributos.get('data-hueco'))).toEqual(
+      leerHuecosDe(RUTA, 'Nodo.cpp').lineas.flatMap((l) =>
+        l.flatMap((s) => (s.tipo === 'hueco' ? [String(s.nivel)] : [])),
+      ),
+    );
+    // 4 de cada nivel.
+    expect(huecos).toHaveLength(8);
+    for (const h of huecos) {
+      const aceptadas = separarFormas(h.atributos.get('data-aceptadas') ?? '');
+      expect(revisarHueco(h.atributos.get('data-respuesta') ?? '', aceptadas)).toBe('bien');
     }
-    expect(html).toContain('Hueco 1 de 4, línea 5');
-    expect(html).toContain('Hueco 8 de 8, línea 22');
+    expect(todas().filter((e) => e.atributos.get('class') === 'huecos__campo')).toEqual([]);
+    // Los dos niveles traen su grupo con nombre, vacío: el código lo arma la isla.
+    const grupos = todas().filter((e) => e.atributos.has('data-huecos-lineas'));
+    expect(grupos.map((g) => g.atributos.get('aria-label'))).toEqual([
+      'Nodo.cpp, nivel 1',
+      'Nodo.cpp, nivel 2',
+    ]);
+    expect(html.match(/data-huecos-lineas[^>]*><\/div>/g)).toHaveLength(2);
   });
 
-  it('nivel 3: área de texto con etiqueta y las líneas esperadas', () => {
+  it('el código completo va una sola vez (en las respuestas); la solución nace vacía', () => {
+    expect(todas().filter((e) => e.atributos.get('class') === 'codigo')).toHaveLength(1);
+    expect(html).toMatch(/data-solucion[^>]*><\/div>/);
+  });
+
+  it('nivel 3: área de texto con etiqueta, aviso y la revisión oculta', () => {
     const [area] = todas().filter((e) => e.nombre === 'textarea');
     const id = area?.atributos.get('id') ?? '';
     expect(html).toContain(`for="${id}"`);
     expect(area?.atributos.get('maxlength')).toBe('8000');
-    const lineas = leerArchivo(RUTA, 'Nodo.cpp').replace(/\n$/, '').split('\n');
-    const esperadas = todas().filter((e) => e.nombre === 'li' && e.atributos.has('data-aceptadas'));
-    expect(esperadas).toHaveLength(lineas.length);
-    // La sangría de cada línea esperada, para dibujar la revisión con su estructura.
-    expect(esperadas.map((e) => e.atributos.get('data-sangria'))).toEqual(
-      lineas.map((l) => {
-        const n = l.length - l.trimStart().length;
-        return n > 0 ? String(n - (n % 2)) : undefined;
-      }),
-    );
     // El aviso de lo que no importa, siempre a la vista y unido al área.
     expect(area?.atributos.get('aria-describedby')).toMatch(/-aviso$/);
     expect(html).toContain(
@@ -218,7 +226,7 @@ describe('Huecos (build)', () => {
     expect(html).toContain(`for="${selector?.atributos.get('id') ?? ''}"`);
   });
 
-  it('el código de los tres sitios va con color (clases c-…) y sus líneas se parten', () => {
+  it('el código va con color (clases c-…) y sus líneas se parten', () => {
     const clases = new Set(Object.values(CLASE_TOKEN));
     const conColor = todas().filter((e) =>
       clases.has(e.atributos.get('class')?.split(' ')[0] ?? ''),
@@ -229,7 +237,7 @@ describe('Huecos (build)', () => {
     );
     expect(lineas.length).toBeGreaterThan(0);
     for (const l of lineas) expect(l.atributos.get('class')).toContain('linea-partida');
-    // En el estático y en los dos niveles, la misma línea 5 con su sangría.
+    // La sangría colgante, en las líneas que la llevan: la isla la copia de aquí.
     expect(
       lineas.filter((l) => l.atributos.get('data-sangria') !== undefined).length,
     ).toBeGreaterThan(0);
@@ -240,6 +248,70 @@ describe('Huecos (build)', () => {
     await expect(
       contenedor.renderToString(Huecos, { props: { ejercicio: RUTA, archivo: 'main.cpp' } }),
     ).rejects.toThrow(/falta «main\.cpp\.huecos»/);
+  });
+});
+
+describe('huecos vivos (lo que arma la isla)', () => {
+  const huecos: HuecoLeido[] = [
+    { nivel: 1, linea: 5, respuesta: '>', aceptadas: '>' },
+    { nivel: 2, linea: 7, respuesta: 'a'.repeat(90), aceptadas: 'a' },
+    { nivel: 1, linea: 7, respuesta: 'NULL', aceptadas: 'NULL nullptr' },
+  ];
+
+  it('nivel 1: solo los suyos, numerados entre ellos; el del nivel 2 queda como código', () => {
+    expect(camposDeNivel(huecos, 1, 'h')).toEqual([
+      {
+        id: 'h-n1-h1',
+        etiqueta: 'Hueco 1 de 2, línea 5',
+        aceptadas: '>',
+        respuesta: '>',
+        tamano: 3,
+      },
+      undefined,
+      {
+        id: 'h-n1-h2',
+        etiqueta: 'Hueco 2 de 2, línea 7',
+        aceptadas: 'NULL nullptr',
+        respuesta: 'NULL',
+        tamano: 5,
+      },
+    ]);
+  });
+
+  it('nivel 2: todos, en orden, con ids propios y el ancho con tope', () => {
+    const campos = camposDeNivel(huecos, 2, 'h');
+    expect(campos.map((c) => c?.id)).toEqual(['h-n2-h1', 'h-n2-h2', 'h-n2-h3']);
+    expect(campos.map((c) => c?.etiqueta)).toEqual([
+      'Hueco 1 de 3, línea 5',
+      'Hueco 2 de 3, línea 7',
+      'Hueco 3 de 3, línea 7',
+    ]);
+    expect(campos[1]?.tamano).toBe(40);
+  });
+
+  it('las formas van y vuelven enteras, también con espacios dentro de una cadena', () => {
+    for (const respuesta of ['" "', 'cout << " -> "', 'a[i] = NULL', '*(a + i)']) {
+      const formas = formasAceptadas(respuesta);
+      expect(separarFormas(unirFormas(formas)), respuesta).toEqual(formas);
+      expect(revisarHueco(respuesta, separarFormas(unirFormas(formas))), respuesta).toBe('bien');
+    }
+  });
+
+  it('las esperadas salen de las dos vistas, con su sangría; sin las mismas líneas, lanza', () => {
+    const real = leerArchivo('estructura-de-datos/00-bases/arreglo-copia', 'Arreglo.cpp');
+    const esperadas = esperadasDeVistas(real, aCorchetes(real));
+    expect(esperadas).toEqual(lineasEsperadas(real));
+    expect(esperadas.some((e) => e.aceptadas.length > 1)).toBe(true);
+    expect(esperadas.map((e) => e.texto)).toEqual(
+      real
+        .replace(/\n$/, '')
+        .split('\n')
+        .map((l) => l.trim()),
+    );
+    expect(esperadasDeVistas('    x = NULL;\n', '    x = NULL;\n')).toEqual([
+      { texto: 'x = NULL;', aceptadas: ['x=NULL;', 'x=nullptr;'], sangria: 4 },
+    ]);
+    expect(() => esperadasDeVistas('a;\nb;', 'a;')).toThrow(/mismas líneas/);
   });
 });
 

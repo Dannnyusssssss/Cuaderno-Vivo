@@ -5,20 +5,21 @@
 // lo que se compila.
 //
 // Sin JavaScript: el código con los huecos del nivel 1 en blanco y las respuestas
-// (el archivo real) en un <details>. La parte viva nace oculta y la monta la isla
-// de práctica (src/islands/practica.ts): selector de nivel; niveles 1 y 2 con un
-// campo por hueco; nivel 3, el archivo (o una de sus funciones) de memoria en un
-// área de texto, revisado línea por línea. El código va con el color del
-// tokenizador propio (clases `c-…`, sin estilos en línea) y sus líneas se parten
-// con sangría colgante. Las respuestas aceptadas ya van normalizadas en las dos
-// notaciones (el build); el navegador solo normaliza lo que escribe el lector y
-// compara. Nada se guarda.
+// (el archivo real) en un <details>. La parte viva nace oculta: trae los controles
+// de cada nivel, pero no el código, que ya está en la estática. La isla de práctica
+// (src/islands/practica.ts) lo clona de ahí, así el HTML no lo repite cuatro veces:
+// en los niveles 1 y 2 cambia cada `[data-hueco]` por un campo; en el 3, el archivo
+// (o una de sus funciones) de memoria, saca las líneas esperadas y la solución de
+// las respuestas. El código va con el color del tokenizador propio (clases `c-…`,
+// sin estilos en línea) y sus líneas se parten con sangría colgante. Cada hueco
+// lleva sus respuestas aceptadas ya normalizadas en las dos notaciones. Nada se
+// guarda.
 import Codigo from './Codigo.astro';
 import '../styles/codigo.css';
 import { leerArchivo, leerHuecosDe } from '../lib/ejercicios-cpp.ts';
+import { unirFormas } from '../lib/huecos-vivos.ts';
 import { lineasConColor } from '../lib/huecos.ts';
-import { sangriaDe } from '../lib/lineas-cpp.ts';
-import { formasAceptadas, lineasEsperadas } from '../lib/practica-build.ts';
+import { formasAceptadas } from '../lib/practica-build.ts';
 import { tramoDeAlto } from '../lib/reserva-alto.ts';
 import { funcionesParaPracticar } from '../lib/tramos-codigo.ts';
 import { TOPES_PRACTICA } from '../lib/validation.ts';
@@ -35,10 +36,6 @@ const huecos = leerHuecosDe(ejercicio, archivo);
 const conColor = lineasConColor(huecos);
 const real = leerArchivo(ejercicio, archivo);
 const lineasReales = real.replace(/\n$/, '').split('\n');
-const esperadas = lineasEsperadas(real).map((l, i) => ({
-  ...l,
-  sangria: sangriaDe([{ texto: lineasReales[i] ?? '', clase: undefined }]),
-}));
 // Practicar una sola función: solo si el archivo tiene dos o más.
 const funciones = funcionesParaPracticar(lineasReales);
 const porFuncion = funciones.length >= 2 ? funciones : [];
@@ -47,36 +44,11 @@ const NIVELES = [1, 2] as const;
 
 /** `data-sangria` de una línea (sin atributo si no lleva sangría). */
 const sangriaAttr = (n: number) => (n > 0 ? String(n) : undefined);
-
-/** Huecos de un nivel (los de su nivel y los anteriores), numerados en orden. */
-function lineasDeNivel(nivel: 1 | 2) {
-  let n = 0;
-  const total = huecos.cantidad[1] + (nivel === 2 ? huecos.cantidad[2] : 0);
-  return conColor.map((linea, numero) => ({
-    sangria: linea.sangria,
-    partes: linea.partes.map((p) => {
-      if (p.tipo === 'texto' || p.nivel > nivel) {
-        return { tipo: 'texto' as const, piezas: p.piezas };
-      }
-      n += 1;
-      return {
-        tipo: 'hueco' as const,
-        id: `${id}-n${String(nivel)}-h${String(n)}`,
-        etiqueta: `Hueco ${String(n)} de ${String(total)}, línea ${String(numero + 1)}`,
-        // Las formas normalizadas no llevan espacios: se separan con uno.
-        aceptadas: formasAceptadas(p.respuesta).join(' '),
-        respuesta: p.respuesta,
-        tamano: Math.min(40, Math.max(3, p.respuesta.length + 1)),
-      };
-    }),
-  }));
-}
-const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }));
 ---
 
 <section
   class="huecos"
-  data-huecos
+  data-huecos={id}
   data-tramo-alto={String(tramoDeAlto(lineasReales.length))}
   aria-labelledby={`${id}-titulo`}
 >
@@ -90,16 +62,24 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
   </p>
 
   <div class="huecos__estatico" data-huecos-estatico>
-    <pre class="huecos__codigo" tabindex="0" aria-label={`${archivo} con huecos`}>{
+    <pre
+      class="huecos__codigo"
+      tabindex="0"
+      aria-label={`${archivo} con huecos`}
+      data-huecos-codigo
+    >{
       conColor.map((linea) => (
-        <span class="huecos__linea linea-partida" data-sangria={sangriaAttr(linea.sangria)}>{linea.partes.map((p) =>
-          p.tipo === 'hueco' && p.nivel === 1 ? (
-            <span class="huecos__blanco"><span aria-hidden="true">{'_'.repeat(Math.max(3, p.respuesta.length))}</span><span class="visualmente-oculto">(hueco)</span></span>
-          ) : p.piezas.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>)),
-        )}</span>
+        <span class="huecos__linea linea-partida" data-sangria={sangriaAttr(linea.sangria)}>{linea.partes.map((p) => {
+          const piezas = p.piezas.map((f) => (f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>));
+          if (p.tipo === 'texto') return piezas;
+          const datos = { 'data-hueco': String(p.nivel), 'data-aceptadas': unirFormas(formasAceptadas(p.respuesta)), 'data-respuesta': p.respuesta };
+          return p.nivel === 1 ? (
+            <span class="huecos__blanco" {...datos}><span aria-hidden="true">{'_'.repeat(Math.max(3, p.respuesta.length))}</span><span class="visualmente-oculto">(hueco)</span></span>
+          ) : <span {...datos}>{piezas}</span>;
+        })}</span>
       ))
     }</pre>
-    <details class="huecos__respuestas">
+    <details class="huecos__respuestas" data-huecos-respuestas>
       <summary>Ver las respuestas</summary>
       <Codigo ejercicio={ejercicio} archivo={archivo} />
     </details>
@@ -118,40 +98,14 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
       </button>
     </div>
 
-    {porNivel.map(({ nivel, lineas }) => (
+    {NIVELES.map((nivel) => (
       <div class="huecos__panel" data-huecos-panel={nivel} hidden={nivel !== 1}>
-        <div class="huecos__codigo" role="group" aria-label={`${archivo}, nivel ${String(nivel)}`}>
-          {lineas.map((linea) => (
-            <div class="huecos__linea linea-partida" data-sangria={sangriaAttr(linea.sangria)}>
-              {linea.partes.map((p) =>
-                p.tipo === 'texto' ? (
-                  p.piezas.map((f) =>
-                    f.clase === undefined ? f.texto : <span class={f.clase}>{f.texto}</span>,
-                  )
-                ) : (
-                  <>
-                    <label class="visualmente-oculto" for={p.id}>
-                      {p.etiqueta}
-                    </label>
-                    <input
-                      class="huecos__campo"
-                      id={p.id}
-                      type="text"
-                      size={p.tamano}
-                      maxlength={TOPES_PRACTICA.hueco.caracteres}
-                      autocomplete="off"
-                      autocapitalize="off"
-                      spellcheck="false"
-                      data-aceptadas={p.aceptadas}
-                      data-respuesta={p.respuesta}
-                    />
-                    <span class="huecos__marca" aria-hidden="true" data-marca />
-                  </>
-                ),
-              )}
-            </div>
-          ))}
-        </div>
+        <div
+          class="huecos__codigo"
+          role="group"
+          aria-label={`${archivo}, nivel ${String(nivel)}`}
+          data-huecos-lineas
+        />
         <div class="huecos__acciones">
           <button class="huecos__accion" type="button" data-accion="revisar">
             Revisar
@@ -213,13 +167,6 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
         </button>
       </div>
       <p class="huecos__resultado" role="status" data-resultado />
-      <ol class="huecos__esperadas" data-esperadas hidden>
-        {esperadas.map((l) => (
-          <li data-aceptadas={l.aceptadas.join(' ')} data-sangria={sangriaAttr(l.sangria)}>
-            {l.texto}
-          </li>
-        ))}
-      </ol>
       <div class="huecos__revision" data-revision hidden>
         <label class="huecos__plegar">
           <input type="checkbox" id={`${id}-plegar`} checked data-plegar />
@@ -227,9 +174,7 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
         </label>
         <ol class="huecos__filas" data-filas aria-label="Revisión línea por línea"></ol>
       </div>
-      <div data-solucion hidden>
-        <Codigo ejercicio={ejercicio} archivo={archivo} />
-      </div>
+      <div data-solucion hidden></div>
     </div>
   </div>
 </section>
@@ -279,8 +224,12 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
     tab-size: 4;
   }
 
-  /* Cada línea se parte si no cabe (.linea-partida de codigo.css, con sangría colgante). */
-  .huecos__linea {
+  /*
+   * Cada línea se parte si no cabe (.linea-partida de codigo.css, con sangría
+   * colgante). Las líneas vivas, los campos y sus marcas los crea la isla: por eso
+   * van con :global dentro del bloque de código.
+   */
+  .huecos__codigo :global(.huecos__linea) {
     display: block;
     min-block-size: 1lh;
   }
@@ -289,7 +238,9 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
     color: var(--color-focus-ink);
   }
 
-  .huecos__campo {
+  .huecos__codigo :global(.huecos__campo) {
+    /* Un campo largo nunca ensancha el bloque: a 320 px, como mucho el ancho de la línea. */
+    max-inline-size: 100%;
     padding: 0 var(--espacio-1);
     border: 0;
     border-block-end: 2px solid var(--color-focus-ink);
@@ -299,23 +250,23 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
     font: inherit;
   }
 
-  .huecos__campo[aria-invalid='false'] {
+  .huecos__codigo :global(.huecos__campo[aria-invalid='false']) {
     border-block-end-color: var(--color-success-ink);
   }
 
-  .huecos__campo[aria-invalid='true'] {
+  .huecos__codigo :global(.huecos__campo[aria-invalid='true']) {
     border-block-end-color: var(--color-error-ink);
   }
 
-  .huecos__marca {
+  .huecos__codigo :global(.huecos__marca) {
     font-weight: var(--peso-texto-fuerte);
   }
 
-  .huecos__marca[data-estado='bien'] {
+  .huecos__codigo :global(.huecos__marca[data-estado='bien']) {
     color: var(--color-success-ink);
   }
 
-  .huecos__marca[data-estado='mal'] {
+  .huecos__codigo :global(.huecos__marca[data-estado='mal']) {
     color: var(--color-error-ink);
   }
 
@@ -387,11 +338,6 @@ const porNivel = NIVELES.map((nivel) => ({ nivel, lineas: lineasDeNivel(nivel) }
     font-size: 0.95rem;
     line-height: 1.6;
     tab-size: 4;
-  }
-
-  /* Un campo largo nunca ensancha el bloque: a 320 px, como mucho el ancho de la línea. */
-  .huecos__campo {
-    max-inline-size: 100%;
   }
 
   .huecos__que {
