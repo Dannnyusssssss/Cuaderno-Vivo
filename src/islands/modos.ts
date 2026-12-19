@@ -30,6 +30,7 @@ import {
   SELECTOR_DIFERIDOS,
   dibujarPorTurnos,
 } from '../lib/bloques-diferidos.ts';
+import { EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
 import { claveCompleta, escribir, leer } from '../lib/storage.ts';
 
 const raiz = document.documentElement;
@@ -167,6 +168,19 @@ if (control !== null) {
   } else {
     mostrar();
   }
+
+  // Borrado desde el pie de esta misma página: vuelve el modo por defecto (lo que
+  // queda guardado), sin escribir nada. El pie no se mueve de donde estaba el lector.
+  document.addEventListener(EVENTO_DATOS_BORRADOS, () => {
+    const pie = document.querySelector<HTMLElement>('[data-preferencias]');
+    const antes = pie?.getBoundingClientRect().top;
+    aplicar(leer(CLAVE_MODO));
+    if (estado !== null) estado.textContent = '';
+    const despues = pie?.getBoundingClientRect().top;
+    if (antes !== undefined && despues !== undefined && despues !== antes) {
+      window.scrollBy({ top: despues - antes, behavior: 'instant' });
+    }
+  });
 
   // Otra pestaña cambió o borró el modo: se relee (validado) y se aplica.
   window.addEventListener('storage', (evento) => {

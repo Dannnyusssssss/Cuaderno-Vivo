@@ -15,6 +15,7 @@
 // Solo textContent y atributos: nada de HTML armado con datos.
 
 import { ANUNCIO_NOTACION, CLAVE_NOTACION, NOTACIONES, type Notacion } from '../lib/notacion.ts';
+import { EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
 import { claveCompleta, escribir, leer } from '../lib/storage.ts';
 
 const raiz = document.documentElement;
@@ -148,6 +149,12 @@ for (const bloque of bloques) {
   prepararCopiar(bloque);
   bloque.dataset['bloqueListo'] = '';
 }
+
+// Borrado desde el pie de esta página: vuelve la notación por defecto, sin escribir.
+// Las dos vistas tienen las mismas líneas: nada se mueve.
+document.addEventListener(EVENTO_DATOS_BORRADOS, () => {
+  aplicarNotacion(leer(CLAVE_NOTACION));
+});
 
 // Si se cambia en otra pestaña del navegador (o se borran los datos del sitio).
 window.addEventListener('storage', (evento) => {
