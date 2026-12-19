@@ -18,6 +18,8 @@ import { ESTUDIO_COLA_CIRCULAR_H } from './cola-circular-h.ts';
 import { ESTUDIO_COLA_DINAMICA_CPP } from './cola-dinamica-cpp.ts';
 import { ESTUDIO_COLA_PRIORIDAD_CPP } from './cola-prioridad-cpp.ts';
 import { ESTUDIO_FACTORIAL_CPP } from './factorial-cpp.ts';
+import { ESTUDIO_GRAFO_LISTA_CPP } from './grafo-lista-cpp.ts';
+import { ESTUDIO_GRAFO_MATRIZ_CPP } from './grafo-matriz-cpp.ts';
 import { ESTUDIO_LISTA_CIRCULAR_CPP } from './lista-circular-cpp.ts';
 import { ESTUDIO_LISTA_DOBLE_CPP } from './lista-doble-cpp.ts';
 import { ESTUDIO_LISTA_SIMPLE_CPP } from './lista-simple-cpp.ts';
@@ -73,6 +75,8 @@ export const ESTUDIOS = {
   'abb-cpp': ESTUDIO_ABB_CPP,
   'avl-cpp': ESTUDIO_AVL_CPP,
   'arbol-b-cpp': ESTUDIO_ARBOL_B_CPP,
+  'grafo-matriz-cpp': ESTUDIO_GRAFO_MATRIZ_CPP,
+  'grafo-lista-cpp': ESTUDIO_GRAFO_LISTA_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;

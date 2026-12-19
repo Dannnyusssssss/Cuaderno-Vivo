@@ -95,7 +95,7 @@ export const TOPES_ESTUDIO = {
   apartado: 600,
   tramos: 120,
   lineasPorTramo: 40,
-  lineasPorArchivo: 240,
+  lineasPorArchivo: 310,
 } as const;
 
 /** Una línea del tramo con su texto (`normalizarLinea`), que la ancla al archivo real. */

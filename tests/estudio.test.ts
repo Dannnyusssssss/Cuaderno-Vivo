@@ -187,7 +187,7 @@ describe('registro de Estudios', () => {
     }
   });
 
-  it('cubre los archivos de la Unidad 0, de la 1.3, de la 1.4, de la 1.5, de la 2.1, de la 2.2, de la 2.3 y de la 2.4, con toda línea de código en un tramo', () => {
+  it('cubre los archivos de la Unidad 0, de la 1.3, de la 1.4, de la 1.5, de la 2.1, de la 2.2, de la 2.3, de la 2.4 y de la 2.5, con toda línea de código en un tramo', () => {
     const deCodigo = Object.entries(ESTUDIOS).flatMap(([id, def]) =>
       esEstudioUml(def) ? [] : [[id, def] as const],
     );
@@ -222,6 +222,8 @@ describe('registro de Estudios', () => {
       'ABB.cpp',
       'AVL.cpp',
       'ArbolB.cpp',
+      'GrafoMatriz.cpp',
+      'GrafoLista.cpp',
     ]);
     for (const [id, def] of deCodigo) {
       const { filas } = prepararEstudioCodigo(def, id);

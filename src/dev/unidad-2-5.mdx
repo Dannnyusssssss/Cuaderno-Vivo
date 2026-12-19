@@ -1,0 +1,792 @@
+---
+materia: estructura-de-datos
+unidad: '2.5'
+titulo: Grafos
+subtemas: ['2.5.1', '2.5.2', '2.5.3', '2.5.4']
+revisado: 2026-12-18
+prerrequisitos: ['1.2', '1.3', '1.4', '1.5', '2.4']
+frase: 'Marca al descubrir: la cola recorre por niveles (BFS), la pila baja hasta el fondo (DFS) y Dijkstra da por definitivo al más cercano que falta.'
+idea:
+  - 'Idea central: un grafo son vértices unidos por aristas. No hay raíz, ni orden, ni un solo camino entre dos vértices: puede haber ciclos, y por eso todo recorrido marca lo que ya vio.'
+  - 'Cómo lo guarda la computadora: en una matriz de n × n (¿hay arista entre estos dos? se contesta con una casilla) o en n listas de vecinos (solo ocupan lo que existe).'
+  - 'BFS usa una cola: visita por niveles y encuentra el camino con menos aristas. DFS usa la pila de llamadas: sigue un camino hasta el fondo, vuelve atrás y descubre los ciclos.'
+  - 'Dijkstra encuentra el camino de menor costo con pesos no negativos: en cada vuelta, el no definitivo de menor distancia ya no puede mejorar.'
+  - 'Un grafo es bipartito si se reparte en dos grupos sin aristas dentro de un grupo. Se puede si y solo si no tiene ciclos de largo impar.'
+sinChips: 'El costo depende de cómo se guarda el grafo y de cuántas aristas tiene: BFS y DFS son O(n + a) con listas y O(n²) con matriz; el Dijkstra de este cuaderno es O(n²). La tabla de 2.5.4 los compara.'
+trampas:
+  - error: 'En un grafo sin flechas, guardar la arista en un solo sentido.'
+    explicacion: 'Síntoma: la matriz no sale simétrica y desde B no se llega a A, aunque desde A sí se llega a B. Corrección: escribir m[u][v] y también m[v][u]; en las listas, v en la de u y u en la de v.'
+  - error: 'Contar las aristas de un grafo sin flechas sumando los grados, sin dividir.'
+    explicacion: 'Síntoma: sale el doble. El «Ejemplo de clase» suma 18 y tiene 9 aristas. Corrección: cada arista se cuenta en sus dos extremos, así que se divide entre 2. Con flechas no se divide: cada una sale de un solo vértice.'
+  - error: 'En el BFS, marcar el vértice al sacarlo de la cola y no al encolarlo.'
+    explicacion: 'Síntoma: un vértice aparece dos veces en el orden. Con el «Ejemplo de clase», A encola a B, C y F, y después B volvería a encolar a C, que aún espera. Corrección: marcar justo antes de encolar.'
+  - error: 'Usar una pila en el BFS «porque también recorre todo».'
+    explicacion: 'Síntoma: visita todos los vértices, pero ya no por niveles, y el camino que da puede no ser el más corto. Corrección: cola. Es lo que obliga a terminar un nivel antes de empezar el siguiente.'
+  - error: 'En el DFS, no marcar el vértice al entrar.'
+    explicacion: 'Síntoma: en un grafo con un ciclo la recursión no termina: A llama a B, B a C y C otra vez a A, hasta agotar la pila. Corrección: pintarlo de gris en la primera línea, antes de mirar a los vecinos.'
+  - error: 'Recorrer solo desde A y dar por visitado todo el grafo.'
+    explicacion: 'Síntoma: en «Dos componentes», D y E no aparecen. Corrección: después del primer recorrido, revisar si queda algún vértice sin descubrir y empezar otro desde él.'
+  - error: 'Usar BFS para el camino más barato cuando las aristas tienen pesos distintos.'
+    explicacion: 'Síntoma: de A a E, el BFS da A → F → E, que tiene 2 aristas y cuesta 23; A → C → F → E tiene 3 y cuesta 20. Corrección: BFS cuenta aristas; para sumar pesos, Dijkstra.'
+  - error: 'Usar Dijkstra con pesos negativos.'
+    explicacion: 'Síntoma: da una distancia que no es la mínima, sin avisar. Un vértice se vuelve definitivo y después aparece un camino que le habría restado. Corrección: comprobar que ningún peso sea negativo; si lo hay, hace falta otro algoritmo.'
+  - error: 'En Dijkstra, elegir también entre los que ya son definitivos.'
+    explicacion: 'Síntoma: vuelve a elegir el origen, que tiene d = 0, en todas las vueltas, y la tabla no avanza. Corrección: buscar la menor d solo entre los que no están en S.'
+  - error: 'En la matriz, tomar el 0 como una arista de costo 0.'
+    explicacion: 'Síntoma: en la primera vuelta todos los vértices quedan a distancia 0 del origen. Corrección: el 0 significa «no hay arista»: se salta antes de sumar. Es distinto de INF, que se usa en d y significa «sin camino conocido».'
+  - error: 'Decir que un grafo no es bipartito porque tiene un ciclo.'
+    explicacion: 'Síntoma: se rechaza un cuadrado A–B–C–D–A, que se reparte en {A, C} y {B, D}. Corrección: solo estorban los ciclos con un número impar de aristas.'
+  - error: 'Comprobar si es bipartito empezando solo desde A.'
+    explicacion: 'Síntoma: si el triángulo está en otra componente, la respuesta es «sí» y es falsa. Corrección: empezar otra vez desde cada vértice que siga sin grupo.'
+papel:
+  - 'Antes de empezar, escribe la lista de vecinos de cada vértice en orden alfabético. Todos los algoritmos de la unidad la leen, y en los empates decide el orden de las letras.'
+  - 'Matriz: escribe las letras en las filas y en las columnas. La fila es de dónde sale y la columna adónde llega. Si no hay flechas, al final compara los dos lados de la diagonal: tienen que ser iguales.'
+  - 'BFS: dibuja la cola en una línea horizontal y tacha por la izquierda. Al encolar un vértice, anota al lado su nivel y su padre, y márcalo en el dibujo en ese mismo momento.'
+  - 'DFS: anota d/f junto a cada vértice con un solo reloj que suma 1 al descubrir y al terminar. Si el grafo tiene n vértices, el último número es 2n: si no, te falta cerrar alguno.'
+  - 'Dijkstra: una columna por vértice y una fila por elegido. En cada celda va distancia,predecesor. Copia la celda de arriba si no mejora y pon un asterisco en el elegido; debajo de él, rayas.'
+  - 'Dijkstra: para el camino, empieza en el destino y lee los predecesores hacia atrás: E viene de F, F de C, C de A. Escríbelo al revés y suma los pesos: tiene que dar la distancia.'
+  - 'Bipartito: escribe 1 en el primer vértice y 2 en todos sus vecinos, y sigue alternando en orden de cola. Si dos vecinos tienen el mismo número, busca el ciclo que los une y cuenta sus aristas.'
+---
+
+## 2.5.1 Representación de grafos
+
+En la 2.4 cada nodo tenía un solo padre, así que entre dos nodos había un único camino. Quita esa
+regla: deja que cualquier elemento se una con cualquier otro. Eso es un grafo, y sirve para ciudades
+y carreteras, páginas y enlaces o personas que se conocen.
+
+<Definicion termino="Grafo" esencial>
+  Un conjunto de vértices y un conjunto de aristas, cada una de las cuales une dos vértices. Si las
+  aristas tienen sentido (de uno hacia el otro), el grafo es dirigido; si no, es no dirigido. Si
+  cada arista lleva un número, el grafo es ponderado y ese número es su peso.
+</Definicion>
+
+### Las palabras del grafo
+
+<Esencial>
+
+Todo el tema usa el mismo grafo, el «Ejemplo de clase»: los vértices A, B, C, D, E y F, sin flechas,
+con 9 aristas y sus pesos: A–B 7, A–C 9, A–F 14, B–C 10, B–D 15, C–D 11, C–F 2, D–E 6 y E–F 9.
+
+</Esencial>
+
+<Figura pie="Las palabras del grafo, con el «Ejemplo de clase»." esencial>
+
+| Palabra             | Qué es                                                        | En el ejemplo                      |
+| ------------------- | ------------------------------------------------------------- | ---------------------------------- |
+| Adyacentes          | Dos vértices unidos por una arista: son vecinos               | A y B                              |
+| Grado de un vértice | Cuántas aristas lo tocan                                      | C tiene grado 4                    |
+| Camino              | Vértices seguidos, cada uno vecino del anterior               | A, C, F, E                         |
+| Largo de un camino  | Cuántas aristas tiene                                         | A, C, F, E mide 3                  |
+| Costo de un camino  | La suma de los pesos de sus aristas                           | A, C, F, E cuesta 20               |
+| Ciclo               | Un camino que vuelve a su inicio sin repetir aristas          | A, B, C, A                         |
+| Grafo conexo        | Sin flechas, si hay un camino entre dos vértices cualesquiera | Lo es                              |
+| Componente conexa   | Un grupo de vértices unidos por caminos, con todos los suyos  | Una sola: A, B, C, D, E y F        |
+| Suma de los grados  | El doble de las aristas: cada una toca dos vértices           | 3 + 3 + 4 + 3 + 2 + 3 = 18 = 2 · 9 |
+
+</Figura>
+
+<Esencial>
+
+En un grafo **dirigido**, cada vértice tiene dos grados: el de **salida**, las flechas que salen de
+él, y el de **entrada**, las que llegan. La flecha A → B se cruza de A a B, no al revés.
+
+</Esencial>
+
+<Margen titulo="Un árbol también es un grafo">
+  Un árbol es un grafo no dirigido conexo y sin ciclos: con n vértices tiene justo n − 1 aristas.
+  Los recorridos de esta unidad también lo recorren; lo nuevo es que, al haber ciclos, hay que
+  marcar por dónde ya se pasó.
+</Margen>
+
+### Dos maneras de guardarlo
+
+<Esencial>
+
+**La frase:** la matriz guarda una casilla por cada arista **posible**; las listas, un nodo por cada
+arista que **existe**.
+
+La computadora no ve el dibujo: necesita que las aristas estén en la memoria. Los vértices A, B, C…
+se numeran 0, 1, 2…, y ese número es su posición en un arreglo. Hay dos maneras de guardar lo demás.
+
+</Esencial>
+
+<Definicion termino="Matriz de adyacencia" esencial>
+  Una tabla de n × n, con una fila y una columna por vértice. La casilla de la fila u y la columna v
+  guarda el peso de la arista de u a v, o 0 si no hay arista. Sin pesos, cada arista se guarda como
+  1.
+</Definicion>
+
+<Definicion termino="Lista de adyacencia" esencial>
+  Un arreglo de n listas enlazadas, una por vértice. La lista de u tiene un nodo por cada vecino de
+  u, con el vértice al que lleva y el peso de la arista.
+</Definicion>
+
+<Figura pie="El «Ejemplo de clase» en las dos representaciones: cada fila de la matriz y, al lado, la lista del mismo vértice." esencial>
+
+| De  | A   | B   | C   | D   | E   | F   | Lista de vecinos      |
+| --- | --- | --- | --- | --- | --- | --- | --------------------- |
+| A   | 0   | 7   | 9   | 0   | 0   | 14  | B(7) C(9) F(14)       |
+| B   | 7   | 0   | 10  | 15  | 0   | 0   | A(7) C(10) D(15)      |
+| C   | 9   | 10  | 0   | 11  | 0   | 2   | A(9) B(10) D(11) F(2) |
+| D   | 0   | 15  | 11  | 0   | 6   | 0   | B(15) C(11) E(6)      |
+| E   | 0   | 0   | 0   | 6   | 0   | 9   | D(6) F(9)             |
+| F   | 14  | 0   | 2   | 0   | 9   | 0   | A(14) C(2) E(9)       |
+
+</Figura>
+
+<Esencial>
+
+Las dos dicen lo mismo: la lista de A son las casillas de su fila que no tienen 0. Como el grafo no
+tiene flechas, cada arista está **dos veces**: A–B aparece en la fila A y en la fila B. Por eso la
+matriz es **simétrica**: la diagonal hace de espejo. Con flechas cada arista está una sola vez, y la
+fila y la columna de un vértice pueden ser distintas: la fila tiene lo que sale y la columna, lo que
+llega.
+
+</Esencial>
+
+El bloque vivo agrega las aristas de una en una y escribe las dos representaciones a la vez. Compara
+«Ejemplo de clase» con «Ejemplo de clase, dirigido»: con flechas, el paso de vuelta no escribe nada.
+En «Tus datos» puedes armar tu propio grafo, hasta 8 vértices y 20 aristas, y verlo en las dos.
+
+<GrafoVivo titulo="El mismo grafo en matriz y en listas" tipo="representacion" esencial />
+
+### Cuál conviene: depende de la densidad
+
+<Esencial>
+
+**La pregunta es cuántas aristas hay, comparadas con las que podría haber.** Un grafo sin flechas de n
+vértices tiene como mucho n(n − 1)/2 aristas. Si tiene casi todas es <Clave significa="Un grafo con casi todas las aristas posibles: del orden de n² aristas.">denso</Clave>; si tiene pocas, cerca de n, es <Clave significa="Un grafo con pocas aristas: cerca de la cantidad de vértices, muy lejos de n².">disperso</Clave>.
+
+La matriz reserva sus n² casillas **antes** de saber cuántas aristas habrá. Agregar o quitar aristas no
+cambia su tamaño: lo que falta también ocupa lugar, con un 0.
+
+</Esencial>
+
+<Figura pie="Casillas de la matriz y nodos de las listas en los cuatro ejemplos del bloque vivo." esencial>
+
+| Ejemplo                    | Vértices | Aristas | Casillas | Casillas en 0 | Nodos de lista |
+| -------------------------- | -------- | ------- | -------- | ------------- | -------------- |
+| Ejemplo de clase           | 6        | 9       | 36       | 18            | 18             |
+| Ejemplo de clase, dirigido | 6        | 9       | 36       | 27            | 9              |
+| Dirigido sin pesos         | 4        | 5       | 16       | 11            | 5              |
+| No dirigido sin pesos      | 5        | 6       | 25       | 13            | 12             |
+
+</Figura>
+
+<Esencial>
+
+**Por qué importa en grande.** Imagina una red de 1000 ciudades con 3000 carreteras de doble sentido,
+unas 6 por ciudad. La matriz tiene 1 000 000 de casillas y solo 6000 son distintas de 0. Las listas
+tienen 6000 nodos y nada más.
+
+**Por qué la matriz no siempre pierde.** Un nodo ocupa más que una casilla: guarda el destino, el
+peso y un puntero. En una máquina de 64 bits son 16 bytes contra los 4 de un `int`, sin contar lo que
+agrega cada `new`. En memoria, la matriz gana cuando más o menos una de cada cuatro casillas está
+ocupada, o más: en los grafos densos. El «Ejemplo de clase» tiene ocupada la mitad, así que la matriz
+es la más chica: 36 · 4 = 144 bytes contra 18 · 16 = 288, sin contar en ninguna de las dos el
+arreglo de punteros (a las filas o a las cabezas), que mide lo mismo en las dos.
+
+**Por qué importa en el tiempo.** Cada representación contesta al instante una pregunta distinta:
+
+</Esencial>
+
+<Figura pie="Qué cuesta cada operación, con n vértices y a aristas. El grado de u es la cantidad de vecinos de u." esencial>
+
+| Operación                 | Matriz | Listas (este código) | Por qué                                                    |
+| ------------------------- | ------ | -------------------- | ---------------------------------------------------------- |
+| ¿Hay arista de u a v?     | O(1)   | O(grado de u)        | Una casilla se calcula; en la lista hay que buscar         |
+| Recorrer los vecinos de u | O(n)   | O(grado de u)        | La matriz también mira los 0; la lista solo tiene vecinos  |
+| Agregar una arista        | O(1)   | O(grado)             | Busca su lugar en orden; insertando al inicio sería O(1)   |
+| Recorrer todo el grafo    | O(n²)  | O(n + a)             | Los vecinos de todos: todas las casillas o todos los nodos |
+| Memoria                   | O(n²)  | O(n + a)             | Aristas posibles o aristas que existen                     |
+
+</Figura>
+
+<Esencial>
+
+**¿Cuál uso?** Si el grafo es denso o pequeño, o si lo que más se pregunta es «¿están unidos estos
+dos?», la **matriz**. Si es disperso y lo que más se hace es recorrer vecinos, como en BFS y DFS, las
+**listas**: con la matriz se pasa casi todo el tiempo leyendo ceros.
+
+</Esencial>
+
+### La receta: agregar una arista
+
+El Estudio de `GrafoMatriz.cpp` tiene la clase entera. Aquí interesan el constructor, `getPeso` y
+`agregarArista`; Dijkstra y el reparto en dos grupos se explican en 2.5.3 y 2.5.4.
+
+<Esencial>
+
+1. El constructor reserva el arreglo de filas ([línea 28](#estudio-grafo-matriz-cpp-l28)), después cada fila ([línea 29](#estudio-grafo-matriz-cpp-l29)), y la llena de ceros ([líneas 31 a 33](#estudio-grafo-matriz-cpp-l31)).
+2. `agregarArista` escribe la ida: fila `u`, columna `v` ([línea 58](#estudio-grafo-matriz-cpp-l58)).
+3. Si el grafo no tiene flechas, escribe también la vuelta ([líneas 59 a 61](#estudio-grafo-matriz-cpp-l59)).
+4. `getPeso` contesta con una sola casilla ([línea 54](#estudio-grafo-matriz-cpp-l54)).
+5. El grado de salida cuenta la fila ([líneas 65 a 71](#estudio-grafo-matriz-cpp-l65)) y el de entrada, la columna ([líneas 75 a 81](#estudio-grafo-matriz-cpp-l75)).
+6. El destructor libera cada fila antes que el arreglo de filas ([líneas 38 a 42](#estudio-grafo-matriz-cpp-l38)).
+
+</Esencial>
+
+<Estudio estudio="grafo-matriz-cpp" esencial />
+
+Con las listas cambia dónde se guarda, pero no la idea. Este código está en el Estudio de
+`GrafoLista.cpp`, en 2.5.2:
+
+<Esencial>
+
+1. El constructor reserva las cabezas ([línea 13](#estudio-grafo-lista-cpp-l13)) y las pone en `NULL` ([líneas 14 a 16](#estudio-grafo-lista-cpp-l14)).
+2. `insertarOrdenado` pone el nodo a la cabeza si va primero ([líneas 35 a 39](#estudio-grafo-lista-cpp-l35)) o avanza hasta su lugar y lo engancha ([líneas 41 a 45](#estudio-grafo-lista-cpp-l41)).
+3. `agregarArista` inserta la ida ([línea 58](#estudio-grafo-lista-cpp-l58)) y, sin flechas, la vuelta ([líneas 59 a 61](#estudio-grafo-lista-cpp-l59)).
+4. `hayArista` tiene que recorrer la lista de `u` ([líneas 49 a 53](#estudio-grafo-lista-cpp-l49)).
+
+</Esencial>
+
+<Critico>
+
+En un grafo **sin flechas**, cada arista se guarda **dos veces**: de u a v y de v a u. Si falta una, el
+grafo queda con una flecha que nadie pidió y los recorridos no encuentran el camino de vuelta.
+
+</Critico>
+
+## 2.5.2 Operaciones básicas en un grafo
+
+<Esencial>
+
+Crear el grafo, agregar una arista y preguntar si existe ya están en 2.5.1. Falta la operación de la
+que salen casi todas las demás: **recorrerlo**, es decir, visitar todos los vértices a los que se
+llega desde uno, sin repetir ninguno.
+
+**Por qué hay que marcar.** En un árbol se baja y nunca se vuelve al mismo nodo. En un grafo hay
+ciclos: desde A se va a B, de B a C y de C otra vez a A. Sin una marca de «a este ya lo vi», el
+recorrido daría vueltas sin fin.
+
+**La única decisión.** Al visitar un vértice aparecen varios vecinos nuevos, pero solo se puede seguir
+por uno. Los demás tienen que **esperar** en algún lado. Dónde esperan decide todo el recorrido:
+
+- Si esperan en una **cola**, sigue el que lleva más tiempo esperando: es el recorrido en **anchura**
+  (BFS).
+- Si esperan en una **pila**, sigue el más reciente: es el recorrido en **profundidad** (DFS).
+
+</Esencial>
+
+### BFS: por niveles, con una cola
+
+<Esencial>
+
+**La frase:** saca uno, encola a sus vecinos nuevos y márcalos al encolar.
+
+</Esencial>
+
+<Definicion termino="Nivel de un vértice" esencial>
+  La cantidad de aristas que tiene el camino más corto desde el origen hasta él. El origen está en
+  el nivel 0 y sus vecinos, en el nivel 1. El BFS visita los vértices en orden de nivel.
+</Definicion>
+
+El bloque vivo recorre el «Ejemplo de clase» desde A. Mira la cola en cada paso: entran por el fin y
+salen por el frente. Los vecinos se miran en orden alfabético, para que haya un solo resultado.
+
+<GrafoVivo titulo="BFS: el recorrido con su cola" tipo="bfs" esencial />
+
+<Figura pie="BFS del «Ejemplo de clase» desde A: quién sale, quiénes entran y cómo queda la cola, con el frente a la izquierda." esencial>
+
+| Sale | Entran (vecinos no vistos) | Cola después |
+| ---- | -------------------------- | ------------ |
+| —    | A, nivel 0                 | A            |
+| A    | B, C y F, nivel 1          | B C F        |
+| B    | D, nivel 2                 | C F D        |
+| C    | —                          | F D          |
+| F    | E, nivel 2                 | D E          |
+| D    | —                          | E            |
+| E    | —                          | vacía        |
+
+</Figura>
+
+<Esencial>
+
+El orden es **A B C F D E**: primero el nivel 0, después todo el nivel 1 y al final todo el nivel 2.
+Anotando por quién se llegó a cada uno queda el **árbol BFS**: B, C y F cuelgan de A; D, de B; y E, de
+F.
+
+**Por qué una cola.** La cola atiende en orden de llegada. Cuando sale un vértice del nivel 1, sus
+vecinos nuevos, los del nivel 2, entran **detrás** de todos los del nivel 1 que aún esperan. Ninguno
+del nivel 2 puede salir mientras quede uno del nivel 1. Por eso en la cola nunca hay más de dos
+niveles a la vez, y siempre en orden.
+
+**Por qué da el camino más corto.** Como los niveles salen en orden, la **primera** vez que se ve un
+vértice es desde el nivel más bajo posible. Si hubiera un camino más corto hasta D, su penúltimo
+vértice estaría en un nivel menor que B, habría salido antes de la cola y habría visto a D primero.
+Así que el primer camino que encuentra el BFS ya es uno con **menos aristas**, y no hace falta
+corregirlo.
+
+**Y solo vale sin pesos** (o con todos los pesos iguales). El BFS cuenta aristas, no suma pesos: para
+él, A–F, que cuesta 14, y A–B, que cuesta 7, son un paso cada una. Con pesos distintos hace falta
+Dijkstra.
+
+</Esencial>
+
+<Critico>
+
+En el BFS se **marca al encolar**, no al sacar. Mientras un vértice espera en la cola, otro vecino
+puede encontrarlo: si no está marcado, entra dos veces y se visita dos veces.
+
+</Critico>
+
+### La receta: BFS
+
+<Esencial>
+
+1. Reserva `visto`, `nivel` y `padre` ([líneas 95 a 97](#estudio-grafo-lista-cpp-l95)) y los deja sin nadie visto ([líneas 98 a 102](#estudio-grafo-lista-cpp-l98)).
+2. Marca el origen, lo pone en el nivel 0 y lo encola ([líneas 105 a 107](#estudio-grafo-lista-cpp-l105)).
+3. Mientras la cola no esté vacía ([línea 109](#estudio-grafo-lista-cpp-l109)), saca al del frente y lo escribe ([líneas 110 y 111](#estudio-grafo-lista-cpp-l110)).
+4. Recorre su lista de vecinos ([línea 112](#estudio-grafo-lista-cpp-l112)) y se queda con los no vistos ([línea 114](#estudio-grafo-lista-cpp-l114)).
+5. A cada uno lo marca ([línea 115](#estudio-grafo-lista-cpp-l115)), le anota el nivel y el padre ([líneas 116 y 117](#estudio-grafo-lista-cpp-l116)) y lo encola ([línea 118](#estudio-grafo-lista-cpp-l118)).
+6. Al final, al que nunca se marcó no se llega desde el origen ([líneas 125 a 128](#estudio-grafo-lista-cpp-l125)).
+
+</Esencial>
+
+### DFS: hasta el fondo, con la pila
+
+<Esencial>
+
+**La frase:** entra, márcalo y baja por el primer vecino nuevo; cuando no quede ninguno, vuelve atrás.
+
+El DFS no termina con los vecinos de un vértice antes de seguir: en cuanto encuentra uno nuevo, baja
+por él. Cuando llega a un vértice sin vecinos nuevos, vuelve al anterior y prueba con el siguiente.
+
+**Por qué una pila.** Para volver atrás hay que recordar el camino de ida, y hay que deshacerlo en
+orden inverso: el último en el que entraste es el primero al que vuelves. Eso es una pila (1.4). Y no
+hace falta crearla: si la función se llama a sí misma, la **pila de llamadas** (1.2) ya guarda cada
+vértice empezado y en qué vecino iba.
+
+</Esencial>
+
+El bloque vivo muestra la pila de llamadas en cada paso y, junto a cada vértice, dos números: `d`, la
+hora en que se descubrió, y `f`, la hora en que terminó. El reloj suma 1 en cada uno de esos momentos.
+
+<GrafoVivo titulo="DFS: el recorrido con su pila de llamadas" tipo="dfs" esencial />
+
+<Esencial>
+
+Con el «Ejemplo de clase» desde A el orden es **A B C D E F**, y la pila llega a tener los 6 vértices.
+Cada vértice pasa por tres colores: **blanco**, sin descubrir; **gris**, con su llamada en la pila; y
+**negro**, terminado.
+
+**Por qué el DFS no da el camino más corto.** Baja por el primer vecino que encuentra, sin saber si
+había otro más directo. F es vecino de A, a una sola arista, pero el DFS bajó antes por B y llega a F
+con 5. Compara los dos recorridos del mismo grafo:
+
+</Esencial>
+
+<Figura pie="De A a cada vértice en el «Ejemplo de clase»: el camino que da el árbol de cada recorrido y cuántas aristas tiene." esencial>
+
+| Hasta | BFS   | Aristas | DFS         | Aristas |
+| ----- | ----- | ------- | ----------- | ------- |
+| B     | A B   | 1       | A B         | 1       |
+| C     | A C   | 1       | A B C       | 2       |
+| D     | A B D | 2       | A B C D     | 3       |
+| E     | A F E | 2       | A B C D E   | 4       |
+| F     | A F   | 1       | A B C D E F | 5       |
+
+</Figura>
+
+<Esencial>
+
+**Para qué sirve entonces.** Como la pila tiene siempre el camino desde el origen hasta el vértice
+actual, el DFS ve la **forma** del grafo. Si una arista lleva a un vértice **gris**, ese vértice está
+en el camino por el que se vino: la arista cierra un **ciclo**. Cada arista recibe un tipo según el
+color del vértice al que llega:
+
+</Esencial>
+
+<Figura pie="Los cuatro tipos de arista en el ejemplo «Dirigido: los cuatro tipos de arista», en el orden en que las mira el DFS desde A." esencial>
+
+| Arista | Tipo      | Por qué                                                            |
+| ------ | --------- | ------------------------------------------------------------------ |
+| A → B  | árbol     | B está blanco: se baja por ella                                    |
+| B → D  | árbol     | D está blanco: se baja por ella                                    |
+| D → A  | retroceso | A está gris, sigue en la pila: cierra el ciclo A, B, D, A          |
+| A → C  | árbol     | C está blanco: se baja por ella                                    |
+| C → B  | cruce     | B está negro y se descubrió antes que C: es de otra rama           |
+| A → D  | avance    | D está negro y se descubrió después que A: es un descendiente suyo |
+
+</Figura>
+
+<Esencial>
+
+En un grafo **sin flechas** solo hay dos tipos, árbol y retroceso, y cada arista se clasifica una sola
+vez, la primera que se mira. La regla que hay que recordar es la misma en los dos casos: **hay un
+ciclo si y solo si aparece una arista de retroceso**.
+
+**Si el grafo no es conexo**, desde A no se llega a todos. El DFS de este cuaderno busca entonces un
+vértice blanco y empieza otro árbol desde él. En «Dos componentes», el primer árbol tiene a A, B y C,
+y el segundo, a D y E: sin flechas, **un árbol por componente**.
+
+</Esencial>
+
+### La receta: DFS
+
+<Esencial>
+
+1. `dfsVisitar` descubre `u`: gris y hora de inicio ([líneas 153 y 154](#estudio-grafo-lista-cpp-l153)).
+2. Recorre sus vecinos ([línea 155](#estudio-grafo-lista-cpp-l155)). Si `v` está blanco ([línea 157](#estudio-grafo-lista-cpp-l157)), anota su padre ([línea 161](#estudio-grafo-lista-cpp-l161)) y baja con una llamada nueva ([línea 162](#estudio-grafo-lista-cpp-l162)).
+3. Si ya estaba descubierto, dice el tipo de la arista ([líneas 165 a 167](#estudio-grafo-lista-cpp-l165)), que decide `tipoArista` con el color y los tiempos ([líneas 143 a 149](#estudio-grafo-lista-cpp-l143)).
+4. Sin más vecinos, `u` termina: negro y hora de fin ([líneas 170 y 171](#estudio-grafo-lista-cpp-l170)).
+5. La pública pone a todos en blanco ([líneas 179 a 184](#estudio-grafo-lista-cpp-l179)), arranca desde `s` ([línea 187](#estudio-grafo-lista-cpp-l187)) y empieza otro árbol por cada blanco que quede ([líneas 188 a 194](#estudio-grafo-lista-cpp-l188)).
+
+</Esencial>
+
+<Estudio estudio="grafo-lista-cpp" esencial />
+
+## 2.5.3 Algoritmo de Dijkstra
+
+<Esencial>
+
+El BFS encuentra el camino con menos aristas. Cuando cada arista tiene un costo (kilómetros, minutos,
+dinero), interesa otra cosa: el camino cuya **suma de pesos** es la menor. Pueden ser distintos. De A
+a E, el BFS da A, F, E, con 2 aristas y costo 14 + 9 = 23. El más barato es A, C, F, E, con 3 aristas
+y costo 9 + 2 + 9 = 20.
+
+</Esencial>
+
+<Definicion termino="Algoritmo de Dijkstra" esencial>
+  Calcula el costo mínimo desde un origen hasta cada uno de los demás vértices de un grafo con pesos
+  no negativos, y el camino que lo logra. En cada vuelta da por definitivo al vértice no definitivo
+  de menor distancia conocida y revisa si, pasando por él, mejora la de sus vecinos.
+</Definicion>
+
+### Qué guarda y qué hace en cada vuelta
+
+<Esencial>
+
+**La frase:** elige al más cercano que falta, hazlo definitivo y relaja sus aristas.
+
+Tres arreglos, con una casilla por vértice:
+
+- `d[v]`: el costo del **mejor camino conocido hasta ahora** desde el origen. Empieza en ∞, salvo el
+  origen, que empieza en 0.
+- `pi[v]`: el <Clave significa="El vértice que va justo antes de v en el mejor camino conocido desde el origen.">predecesor</Clave>, el vértice anterior a v en ese camino.
+- `S[v]`: si la distancia de v ya es **definitiva**.
+
+Cada vuelta hace dos cosas. Primero **elige** u, el de menor `d` entre los que no están en S, y lo pasa
+a S. Después **relaja** sus aristas.
+
+</Esencial>
+
+<Definicion termino="Relajar una arista" esencial>
+  Preguntar si conviene llegar a v pasando por u: si d[u] más el peso de la arista es menor que
+  d[v], se cambia d[v] por esa suma y se anota u como predecesor de v. Si no es menor, no se cambia
+  nada.
+</Definicion>
+
+El bloque vivo calcula las distancias desde A y escribe la misma tabla que harías en el papel. Prueba
+también «Atajos que mejoran»: B empieza a 4 de A y, pasando por C, baja a 3.
+
+<GrafoVivo titulo="Dijkstra: la tabla a mano, paso a paso" tipo="dijkstra" esencial />
+
+<Figura pie="La tabla de Dijkstra del «Ejemplo de clase» desde A. Cada celda es distancia,predecesor; * es el elegido, que se vuelve definitivo, y — es que ya lo era." esencial>
+
+| Elige  | A   | B     | C     | D      | E      | F      |
+| ------ | --- | ----- | ----- | ------ | ------ | ------ |
+| inicio | 0   | ∞     | ∞     | ∞      | ∞      | ∞      |
+| A      | 0\* | 7,A   | 9,A   | ∞      | ∞      | 14,A   |
+| B      | —   | 7,A\* | 9,A   | 22,B   | ∞      | 14,A   |
+| C      | —   | —     | 9,A\* | 20,C   | ∞      | 11,C   |
+| F      | —   | —     | —     | 20,C   | 20,F   | 11,C\* |
+| D      | —   | —     | —     | 20,C\* | 20,F   | —      |
+| E      | —   | —     | —     | —      | 20,F\* | —      |
+
+</Figura>
+
+<Esencial>
+
+Sigue la columna de F, la más instructiva. Al elegir A se llega a F directo, con 14. Al elegir C se
+descubre que por C cuesta 9 + 2 = 11, menos que 14: baja a 11 y su predecesor cambia de A a C. Solo
+cuando F es el menor de los que faltan su 11 queda definitivo.
+
+En la fila de F empatan D y E, los dos con 20. Se elige D por orden alfabético; con E saldrían las
+mismas distancias.
+
+</Esencial>
+
+### Por qué el menor ya es definitivo
+
+<Esencial>
+
+Es la idea que sostiene todo el algoritmo. Mira la vuelta en que se elige F, con 11. Ya son definitivos
+A, B y C, y de los que faltan D está a 20 y E en ∞. **¿Podría aparecer después un camino más barato
+hasta F?**
+
+1. Ese camino tendría que salir de los definitivos por algún lado. Si de ellos pasa directo a F, ya se
+   contó: cada definitivo relajó sus aristas, y la mejor de esas opciones es justo el 11.
+2. Si no, entra primero a **otro** vértice que falta. Llegar hasta ahí ya cuesta 11 o más, porque F es
+   el menor de todos los que faltan.
+3. Desde ahí todavía hay que ir hasta F, y eso **no puede restar**: los pesos no son negativos.
+
+Así que cualquier otro camino cuesta 11 o más. El 11 ya no se puede mejorar, y por eso no se vuelve a
+tocar. Por eso tiene que ser el menor: si en la vuelta en que se eligió C se hubiera elegido D, con
+22, ese 22 habría quedado como definitivo, y era falso: pasando por C baja a 20.
+
+</Esencial>
+
+### Por qué no sirve con pesos negativos
+
+<Esencial>
+
+El paso 3 se rompe: seguir caminando podría **restar**. Un ejemplo con flechas, desde A: A → B cuesta
+2, A → C cuesta 3 y C → B cuesta −2.
+
+1. Al elegir A quedan `d[B]` = 2 y `d[C]` = 3.
+2. El menor es B, con 2, y se vuelve definitivo.
+3. Al elegir C, llegar a B pasando por C cuesta 3 + (−2) = 1, menos que 2. Pero B ya está en S y no se
+   toca.
+
+Dijkstra contesta 2 y la respuesta correcta es 1. **No avisa**: el resultado parece bueno. Antes de
+usarlo hay que comprobar que no haya pesos negativos.
+
+</Esencial>
+
+<Margen titulo="¿Y con peso 0?">
+  La demostración solo pide que los pesos no resten, así que un peso 0 no la rompe. En este cuaderno
+  los pesos van de 1 a 99 por otra razón: en la matriz, el 0 ya significa «no hay arista».
+</Margen>
+
+<Margen titulo="Sumar lo mismo a todas no lo arregla">
+  Parece buena idea sumar 2 a cada arista para quitar los negativos. Pero un camino de 3 aristas
+  sube 6 y uno de 1 arista sube 2: cambia cuál es el más barato. Para pesos negativos existen otros
+  algoritmos, como el de Bellman-Ford, que no entra en esta unidad.
+</Margen>
+
+### Leer el camino
+
+<Esencial>
+
+La tabla da las distancias; el camino está en los predecesores, **del destino hacia atrás**. Para E: su
+predecesor es F, el de F es C y el de C es A, el origen. Al revés queda A → C → F → E.
+
+**Por qué alcanza con guardar uno solo.** Si el camino más barato hasta E pasa por F, el tramo hasta F
+también tiene que ser el más barato hasta F: si hubiera uno mejor, al cambiarlo mejoraría el de E. Así
+que cada vértice solo necesita saber quién va antes.
+
+</Esencial>
+
+<Figura pie="El resultado desde A en el «Ejemplo de clase»: el costo mínimo y su camino, junto al costo del camino que da el BFS." esencial>
+
+| Hasta | Costo mínimo | Camino        | Costo del camino del BFS |
+| ----- | ------------ | ------------- | ------------------------ |
+| A     | 0            | A             | 0                        |
+| B     | 7            | A → B         | 7                        |
+| C     | 9            | A → C         | 9                        |
+| D     | 20           | A → C → D     | 22                       |
+| E     | 20           | A → C → F → E | 23                       |
+| F     | 11           | A → C → F     | 14                       |
+
+</Figura>
+
+<Esencial>
+
+Si un vértice termina en ∞, no hay camino hasta él. En «Hay vértices inalcanzables (dirigido)», D y E
+tienen flechas que salen, pero ninguna llega a ellos desde A, B o C: el algoritmo se detiene cuando el
+menor de los que faltan está en ∞.
+
+</Esencial>
+
+### La receta: Dijkstra
+
+Este código está en el Estudio de `GrafoMatriz.cpp`, en 2.5.1. Usa la matriz: los vecinos de `u` son
+las casillas de su fila que no tienen 0.
+
+<Esencial>
+
+1. Reserva `d`, `pi` y `S` ([líneas 147 a 149](#estudio-grafo-matriz-cpp-l147)), pone todo en `INF` y sin predecesor ([líneas 150 a 154](#estudio-grafo-matriz-cpp-l150)) y el origen en 0 ([línea 155](#estudio-grafo-matriz-cpp-l155)).
+2. Da una vuelta por vértice ([línea 165](#estudio-grafo-matriz-cpp-l165)). Elige `u`, el no definitivo de menor `d` ([líneas 169 a 171](#estudio-grafo-matriz-cpp-l169)).
+3. Si ese menor es `INF`, a los que faltan no se llega: termina ([líneas 173 a 176](#estudio-grafo-matriz-cpp-l173)).
+4. Pasa `u` a `S` ([línea 177](#estudio-grafo-matriz-cpp-l177)).
+5. Recorre su fila ([línea 179](#estudio-grafo-matriz-cpp-l179)) y salta los 0 ([líneas 181 a 183](#estudio-grafo-matriz-cpp-l181)) y los que ya son definitivos ([líneas 184 a 186](#estudio-grafo-matriz-cpp-l184)).
+6. Relaja: si pasar por `u` mejora ([línea 187](#estudio-grafo-matriz-cpp-l187)), cambia la distancia ([línea 188](#estudio-grafo-matriz-cpp-l188)) y el predecesor ([línea 189](#estudio-grafo-matriz-cpp-l189)).
+7. `imprimirCamino` sigue `pi` con recursión: primero escribe el camino hasta el predecesor ([líneas 139 a 142](#estudio-grafo-matriz-cpp-l139)) y después el vértice ([línea 143](#estudio-grafo-matriz-cpp-l143)).
+
+</Esencial>
+
+<Critico>
+
+Dijkstra solo es correcto si **ningún peso es negativo**. Y en cada vuelta se elige el de menor `d`
+**entre los no definitivos**, no entre todos.
+
+</Critico>
+
+## 2.5.4 Grafos bipartitos
+
+<Esencial>
+
+A veces los vértices son de dos clases y las aristas solo unen una clase con la otra: estudiantes y
+materias, trabajadores y tareas. La pregunta de este subtema es la inversa: te dan un grafo y hay que
+decidir si **se puede** repartir así.
+
+</Esencial>
+
+<Definicion termino="Grafo bipartito" esencial>
+  Un grafo cuyos vértices se pueden repartir en dos grupos de modo que toda arista una un vértice de
+  un grupo con uno del otro: ninguna arista queda dentro de un mismo grupo.
+</Definicion>
+
+### Cómo se comprueba
+
+<Esencial>
+
+**La frase:** a cada vecino, el grupo contrario; si dos vecinos quedan en el mismo, no se puede.
+
+Se empieza por cualquier vértice y se le da el grupo 1. **Desde ahí ya no se elige nada:** sus vecinos
+tienen que ir al grupo 2, los vecinos de estos al 1, y así, con una cola, igual que en el BFS. Por eso
+no hay que probar todos los repartos posibles: en cada componente, salvo intercambiar los dos grupos,
+hay uno solo que intentar.
+
+Al mirar una arista de u a v pueden pasar tres cosas:
+
+1. v no tiene grupo: recibe el contrario al de u y entra a la cola.
+2. v tiene el grupo contrario: la arista está bien.
+3. v tiene **el mismo** grupo que u: **choque**. Como nadie pudo elegir otra cosa, el grafo no es
+   bipartito.
+
+</Esencial>
+
+El bloque vivo empieza con un ciclo de 4 vértices, que sí se puede. Después elige «Ciclo de 5 (no)»:
+choca en la arista C–D, y el bloque marca el ciclo que tiene la culpa.
+
+<GrafoVivo titulo="Bipartito: dos grupos o un ciclo impar" tipo="bipartito" esencial />
+
+<Figura pie="Los cuatro ejemplos del bloque vivo: los dos grupos, o el ciclo impar que lo impide." esencial>
+
+| Ejemplo               | ¿Bipartito? | Grupos o ciclo impar         |
+| --------------------- | ----------- | ---------------------------- |
+| Ciclo de 4 (sí)       | Sí          | 1: A, C · 2: B, D            |
+| K₃,₃ (sí)             | Sí          | 1: A, B, C · 2: X, Y, Z      |
+| Ciclo de 5 (no)       | No          | C, B, A, E, D, C (5 aristas) |
+| Ejemplo de clase (no) | No          | B, A, C, B (3 aristas)       |
+
+</Figura>
+
+### Por qué todo depende de los ciclos impares
+
+<Esencial>
+
+**Un grafo es bipartito si y solo si no tiene ningún ciclo con un número impar de aristas.** Son dos
+afirmaciones, y cada una tiene su porqué.
+
+**Si hay un ciclo impar, no se puede.** Recorre el ciclo: en cada arista cambias de grupo, 1, 2, 1, 2…
+Después de un número **par** de aristas estás en el grupo del que saliste; después de un número
+**impar**, en el otro. Pero al cerrar el ciclo vuelves al mismo vértice, que tendría que estar en los
+dos grupos a la vez. Pruébalo con un triángulo: A en el 1, B en el 2, y C es vecino de los dos: no le
+queda grupo.
+
+**Si no se puede, hay un ciclo impar.** Aquí ayuda el BFS. El grupo de cada vértice depende de su
+nivel: los niveles pares van al 1 y los impares al 2. Supón que una arista une dos vértices u y v del
+mismo grupo:
+
+1. En un BFS, dos vecinos están en el mismo nivel o en niveles seguidos: cuando sale el primero, el
+   otro entra como mucho un nivel después.
+2. Del mismo grupo no pueden ser niveles seguidos, porque uno sería par y el otro impar. Están en **el
+   mismo nivel**.
+3. Sube desde u y desde v por sus padres hasta que los dos caminos se junten. Como empiezan en el mismo
+   nivel, suben la misma cantidad de aristas: llámala k.
+4. Esos dos caminos y la arista de u a v forman un ciclo de k + k + 1 aristas: 2k + 1, siempre
+   **impar**.
+
+</Esencial>
+
+<Esencial>
+
+En «Ciclo de 5 (no)», C y D están los dos en el nivel 2. Subiendo, C va a B y a A; D va a E y a A: k =
+2, y el ciclo tiene 2 · 2 + 1 = 5 aristas. Por eso el programa, cuando contesta que no, puede escribir
+el ciclo: es la **prueba** de que no se equivocó.
+
+**Los ciclos pares no estorban:** en un cuadrado los grupos se alternan y la vuelta cierra bien. Y un
+grafo sin ciclos, como un árbol, siempre es bipartito: no tiene ninguno impar.
+
+</Esencial>
+
+<Margen titulo="Las flechas no cuentan">
+  Que dos vértices estén en grupos distintos no depende de hacia dónde apunta la arista. Por eso, en
+  un grafo dirigido, el código mira si hay arista en cualquiera de los dos sentidos.
+</Margen>
+
+### La receta: bipartito
+
+También está en el Estudio de `GrafoMatriz.cpp`, en 2.5.1.
+
+<Esencial>
+
+1. Todos empiezan sin grupo, −1 ([líneas 251 a 254](#estudio-grafo-matriz-cpp-l251)). En el código, el grupo 1 se guarda como 0 y el grupo 2 como 1.
+2. Por cada vértice sin grupo empieza una componente ([línea 257](#estudio-grafo-matriz-cpp-l257)): le da el grupo 1 y lo encola ([líneas 261 y 262](#estudio-grafo-matriz-cpp-l261)).
+3. Saca `u` de la cola ([línea 263](#estudio-grafo-matriz-cpp-l263)) y recorre a los que están unidos a él en cualquier sentido ([línea 266](#estudio-grafo-matriz-cpp-l266)).
+4. Si `v` no tiene grupo ([línea 270](#estudio-grafo-matriz-cpp-l270)), recibe el contrario, `1 - color[u]` ([línea 271](#estudio-grafo-matriz-cpp-l271)), y entra a la cola ([líneas 272 y 273](#estudio-grafo-matriz-cpp-l272)).
+5. Si tiene el mismo que `u`, hay choque ([línea 274](#estudio-grafo-matriz-cpp-l274)): escribe el ciclo impar ([líneas 275 a 278](#estudio-grafo-matriz-cpp-l275)), libera y devuelve `false` ([líneas 279 a 281](#estudio-grafo-matriz-cpp-l279)).
+6. Si la cola se vacía en todas las componentes, escribe los dos grupos ([líneas 286 a 299](#estudio-grafo-matriz-cpp-l286)).
+
+</Esencial>
+
+### Cuánto cuesta
+
+<Esencial>
+
+Con n vértices y a aristas, todos los recorridos miran los vecinos de cada vértice **una vez**. Lo que
+cambia es cuánto cuesta mirarlos.
+
+- **BFS y DFS con listas, O(n + a):** cada vértice se visita una vez y cada nodo de lista se lee una vez.
+  Con el «Ejemplo de clase» son 6 vértices y 18 nodos.
+- **BFS y DFS con matriz, O(n²):** para cada vértice se lee su fila entera, también los ceros: 36
+  casillas en el mismo ejemplo.
+- **Bipartito:** es un BFS que reparte grupos, así que cuesta lo mismo. Con la matriz de este código,
+  O(n²).
+- **Dijkstra de este código, O(n²):** da n vueltas, y en cada una busca el menor entre n vértices y lee
+  una fila de n casillas. Con listas, la búsqueda del menor seguiría costando O(n) en cada vuelta: el
+  total no baja de O(n²).
+- **Memoria extra:** unos pocos arreglos de n casillas, O(n). La cola del BFS y la pila del DFS guardan
+  como mucho n vértices.
+
+</Esencial>
+
+<Margen titulo="Dijkstra más rápido">
+  En un grafo disperso, guardar los pendientes en una cola de prioridad hecha con un montículo evita
+  buscar el menor uno por uno, y el costo baja a O((n + a) log n). En uno denso, la versión simple
+  de este cuaderno es igual de buena o mejor.
+</Margen>
+
+### Los ejercicios completos
+
+Aquí tienes los dos ejercicios para copiarlos o descargarlos: `GrafoMatriz`, con los grados, Dijkstra y
+el reparto en dos grupos, y `GrafoLista`, con BFS y DFS. Cada `main.cpp` pregunta cuántos vértices hay,
+si las aristas tienen flecha y si llevan pesos, y después muestra un menú para agregar aristas y correr
+cada algoritmo, con los mismos topes del bloque vivo: hasta 8 vértices y 20 aristas, con pesos de 1 a
+99\. El núcleo de examen son los métodos de cada algoritmo.
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-5-grafos/grafo-matriz" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-5-grafos/grafo-matriz" />
+
+<BloqueCodigo ejercicio="estructura-de-datos/2-5-grafos/grafo-lista" esencial />
+
+<Uml ejercicio="estructura-de-datos/2-5-grafos/grafo-lista" />
+
+Los grafos de esta unidad no se copian: `GrafoMatriz b = a;` copiaría solo el puntero `m`, y los dos
+grafos compartirían las mismas filas; al terminar `main`, cada destructor las liberaría: doble
+liberación. Con `GrafoLista` pasa lo mismo con `cabeza` y sus nodos. Si una clase así se copia,
+necesita la regla de tres, como `Polinomio` en 1.3.3.
+
+### Los cuatro algoritmos, lado a lado
+
+<Figura pie="Qué pregunta contesta cada algoritmo y qué estructura lo hace posible." esencial>
+
+| Algoritmo | Contesta                                | Quién sigue                       | Estructura                  | Necesita                 |
+| --------- | --------------------------------------- | --------------------------------- | --------------------------- | ------------------------ |
+| BFS       | El camino con menos aristas             | El que más tiempo lleva esperando | Cola                        | Nada: ignora los pesos   |
+| DFS       | Si hay ciclos y cuántas componentes hay | El último descubierto             | Pila de llamadas            | Nada: ignora los pesos   |
+| Dijkstra  | El camino de menor costo                | El no definitivo de menor `d`     | Arreglos `d`, `pi` y `S`    | Pesos no negativos       |
+| Bipartito | Si se reparte en dos grupos             | El que más tiempo lleva esperando | Cola y el grupo de cada uno | Nada: ignora las flechas |
+
+</Figura>
+
+<Esencial>
+
+**¿Cuál uso?** Pregúntate primero qué se minimiza. Si es la cantidad de pasos, BFS. Si es una suma de
+costos, Dijkstra. Si no se minimiza nada y lo que importa es la forma, como encontrar un ciclo, DFS.
+
+</Esencial>
