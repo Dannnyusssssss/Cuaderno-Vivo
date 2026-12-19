@@ -7,14 +7,16 @@
 // un panel con su resumen (popover nativo, sin JS). En celular, las pestañas
 // pasan a un selector fijo abajo (<details> con enlaces).
 //
-// Estado de cada unidad: solo «publicada» o «en preparación». Solo existe para
-// las materias abiertas. Todo se lee sin JS.
+// Estado de cada unidad: «publicada» o «en preparación». Con JavaScript, el mapa dice
+// además cuáles marcó el lector como estudiadas y cuáles le faltan
+// (src/islands/estudiadas.ts). Solo existe para las materias abiertas. Todo se lee sin JS.
 import { getCollection } from 'astro:content';
 import Libro from '../../../../components/Libro.astro';
 import Pestana from '../../../../components/Pestana.astro';
 import Abierto from '../../../../layouts/Abierto.astro';
 import { SITE } from '../../../../config/site.ts';
 import { ordinalSemestre } from '../../../../lib/estante.ts';
+import { parcialesDe } from '../../../../lib/hoja-parcial.ts';
 import { indiceDeMateria, textoEstadoUnidad } from '../../../../lib/indice.ts';
 import { listaDeMaterias, type MateriaConSlug } from '../../../../lib/materias.ts';
 import { progresoMateria } from '../../../../lib/progreso.ts';
@@ -40,6 +42,7 @@ const publicadas = (await getCollection('unidades'))
   .filter((entrada) => entrada.data.materia === materia.slug)
   .map((entrada) => entrada.data.unidad);
 const indice = indiceDeMateria(materia.slug, materia.unidades, publicadas);
+const parciales = parcialesDe(materia.slug, indice);
 const progreso = progresoMateria(
   materia,
   publicadas.map((unidad) => ({ unidad })),
@@ -98,6 +101,11 @@ const tapa = tapaDe(materia.slug);
               </a>
             </li>
           )}
+          {parciales.map((p) => (
+            <li>
+              <a href={ruta(p.ruta)}>{`Hoja del ${p.nombre}`}</a>
+            </li>
+          ))}
           <li>
             <a href={ruta(`materias/${materia.slug}/`)}>Volver a la ficha</a>
           </li>
@@ -145,14 +153,21 @@ const tapa = tapaDe(materia.slug);
       </nav>
     </div>
 
-    <section class="mapa" id="mapa" aria-labelledby="mapa-titulo">
+    <section class="mapa" id="mapa" aria-labelledby="mapa-titulo" data-mapa-materia={materia.slug}>
       <h2 class="mapa__titulo" id="mapa-titulo">
         Mapa del sílabo
       </h2>
       <p class="mapa__ayuda">Cada parada es una unidad; tócala para ver sus subtemas.</p>
+      {publicadas.length > 0 && <p class="mapa__resumen" data-mapa-resumen />}
       <ol class="mapa__camino">
         {indice.map((u) => (
-          <li class="parada" data-estado={u.estado}>
+          <li
+            class="parada"
+            data-estado={u.estado}
+            {...(u.estado === 'publicada'
+              ? { 'data-parada': u.numero, 'data-titulo': u.titulo }
+              : {})}
+          >
             <button class="parada__boton" type="button" popovertarget={`parada-${u.slug}`}>
               <span class="parada__marca" aria-hidden="true">
                 {u.numero}
@@ -162,7 +177,10 @@ const tapa = tapaDe(materia.slug);
                   <span class="visualmente-oculto">{`Unidad ${u.numero}: `}</span>
                   {u.titulo}
                 </span>
-                <span class="parada__estado">{textoEstadoUnidad(u.estado)}</span>
+                <span class="parada__estado">
+                  {textoEstadoUnidad(u.estado)}
+                  {u.estado === 'publicada' && <span data-parada-avance />}
+                </span>
               </span>
             </button>
           </li>
@@ -240,6 +258,10 @@ const tapa = tapaDe(materia.slug);
     </details>
   </div>
 </Abierto>
+
+<script>
+  import '../../../../islands/estudiadas.ts';
+</script>
 
 <style>
   /*
@@ -425,6 +447,17 @@ const tapa = tapaDe(materia.slug);
     color: var(--color-muted-paper);
   }
 
+  /* Lo llena la isla; su sitio está desde el principio para no mover el mapa. */
+  .mapa__resumen {
+    min-block-size: 1lh;
+  }
+
+  @media (scripting: none) {
+    .mapa__resumen {
+      display: none;
+    }
+  }
+
   .mapa__camino {
     --marca: var(--zona-tactil);
     display: grid;
@@ -487,6 +520,21 @@ const tapa = tapaDe(materia.slug);
     border-style: dashed;
     background: var(--color-paper);
     color: var(--color-muted-paper);
+  }
+
+  /* Por estudiar: la marca sin relleno. Estudiada: rellena, y su tramo del camino también. */
+  .parada[data-avance='pendiente'] .parada__marca {
+    background: var(--color-paper);
+    color: var(--materia-texto);
+  }
+
+  .parada[data-avance='estudiada']:not(:last-child)::after {
+    border-color: var(--materia-texto);
+  }
+
+  .parada[data-avance='estudiada'] [data-parada-avance] {
+    color: var(--color-text-dark);
+    font-weight: var(--peso-texto-fuerte);
   }
 
   .parada__texto {
@@ -607,6 +655,10 @@ const tapa = tapaDe(materia.slug);
   @media (max-width: 48rem) {
     .abierto {
       padding-inline: var(--espacio-4);
+    }
+
+    .mapa__resumen {
+      min-block-size: 3lh;
     }
 
     .doble {

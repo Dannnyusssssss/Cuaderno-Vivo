@@ -87,6 +87,12 @@ flowchart LR
   (`Pestana.astro`) y el «Mapa del sílabo», cuyas paradas abren un panel `popover` nativo. En
   celular, las pestañas pasan a un selector fijo abajo (`<details>`). Todo se lee sin JavaScript.
   El estado de cada unidad (publicada o en preparación) y su ruta salen de `src/lib/indice.ts`.
+- **Estudiado.** Al final de cada unidad, `Estudiado.astro` es un botón que el lector marca a mano.
+  El mapa del sílabo dice entonces, en cada parada, «Estudiada» o «Por estudiar», y arriba cuántas
+  van y cuál es la primera que falta; no hay puntos, medallas ni rachas. Las reglas viven en
+  `src/lib/estudiadas.ts` y las dos partes las monta `src/islands/estudiadas.ts`, que vuelve a leer
+  lo guardado al borrar los datos desde el pie, si cambia en otra pestaña y al volver atrás. Sin
+  JavaScript, el botón y los avisos del mapa no aparecen.
 - **Navegación.** `Navegacion.astro` es la barra superior con el menú «Materias», un `popover`
   nativo del navegador que funciona sin JavaScript. `Pie.astro` es el pie de todas las páginas.
 - **Transición entre páginas.** El libro de cada materia lleva el mismo `view-transition-name` en
@@ -120,6 +126,14 @@ flowchart LR
   `cuaderno:v1:tarjetas:<materia>`. El identificador sale de la unidad y la pregunta, así que
   agregar o reordenar tarjetas no mueve las demás; si cambia la pregunta, vuelve a «sin ver». Antes
   de cada cambio se vuelve a leer, para no revivir lo que se acaba de borrar ni pisar otra pestaña.
+
+- **Hojas por parcial.** `src/pages/materias/[materia]/repaso/parcial-[parcial]/index.astro` genera
+  una hoja por parcial con unidades publicadas; el parcial es el primer número de la unidad y la
+  Unidad 0 no entra en ninguno (`src/lib/hoja-parcial.ts`). Trae la frase y lo que hay que recordar
+  de cada unidad y, después, su código núcleo con `*(a + i)`; debajo de cada tramo, las líneas que
+  cambian junto a su forma con `a[i]`. No usa JavaScript propio. Al imprimir, el código empieza en
+  una página aparte y va en dos columnas, en tinta y sin fondos. El repaso y el cuaderno abierto
+  las enlazan.
 
 ## Página de unidad
 
@@ -528,7 +542,8 @@ flowchart LR
   examen de cada ejercicio de la unidad, sacado del archivo real y sin comentarios:
   `src/lib/hoja-nucleo.ts` parte cada `.h` y `.cpp` en sus elementos de primer nivel contando
   llaves sobre el texto sin comentarios ni cadenas, y toma de cada símbolo su declaración y su
-  definición (en una plantilla, las que van debajo de la clase en el `.h`).
+  definición (en una plantilla, las que van debajo de la clase en el `.h`). Cada apartado lo pinta
+  `EjercicioNucleo.astro`, que también usan las hojas por parcial.
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
   esta misma página; no existe en el build.
@@ -646,9 +661,10 @@ integridad de lo que se publica:
   blancas y topes. Por él pasan los datos que el lector escribe en el simulador de memoria y en
   la práctica (topes de caracteres y líneas).
 - **Un único acceso al almacenamiento del navegador** (`src/lib/storage.ts`), con claves
-  versionadas que se validan al leer. Hoy hay cuatro: la preferencia «Reducir movimiento»
+  versionadas que se validan al leer. Hoy hay cinco: la preferencia «Reducir movimiento»
   (`src/lib/preferencias.ts`), el modo de lectura (`src/lib/modos.ts`), la notación del código
-  (`src/lib/notacion.ts`) y las cajas de las tarjetas de cada materia (`src/lib/tarjetas.ts`) ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
+  (`src/lib/notacion.ts`), las cajas de las tarjetas (`src/lib/tarjetas.ts`) y las unidades
+  estudiadas (`src/lib/estudiadas.ts`) de cada materia ([PRIVACY-INVENTORY.md](PRIVACY-INVENTORY.md)). El botón que las borra no se muestra si la
   página está dentro de un marco.
 - **Controles de publicación:** `check:secrets` busca secretos en el repositorio y en `dist/`, y
   `check:publish` impide publicar datos pendientes de completar o cargas externas.
@@ -675,7 +691,7 @@ cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo n
 cada descarga sea idéntica al archivo de `cpp/` o a su vista con corchetes, que ningún `.huecos`
 ni `.bug` (o `.bug2`) se publique, que la práctica de cada unidad se lea sin JavaScript, que sus
 huecos, respuestas y etiquetas sean los de `cpp/` y que ninguna página pase de su tope de peso
-(gzip: 150 KB una unidad, 45 KB el repaso de una materia, 10 KB las demás). El CI corre todo lo
+(gzip: 150 KB una unidad, 45 KB el repaso de una materia, 30 KB la hoja de un parcial, 10 KB las demás). El CI corre todo lo
 anterior en cada push y pull request.
 
 ## Cómo se extiende

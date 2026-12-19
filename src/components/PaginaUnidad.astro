@@ -6,14 +6,15 @@
 // frase, la idea y los chips, la teoría (el MDX, que llega por el slot), los
 // errores típicos, el papel, la práctica (huecos, quiz, trazas y ejercicios
 // propuestos; solo en Completo), lo que hay que recordar, las tarjetas, la hoja
-// del código núcleo (solo en Repaso rápido) y las esquinas de página hacia la
-// unidad anterior y la siguiente.
+// del código núcleo (solo en Repaso rápido), el botón «Estudiado» y las esquinas de
+// página hacia la unidad anterior y la siguiente.
 //
 // Modos de lectura: cada sección dice en qué modos se ve (data-modos); en la
 // teoría, el modo Esencial deja solo los títulos y los bloques marcados
 // `esencial`. El modo lo pone la isla en <html> (data-modo); sin JS, Completo.
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
 import Abierto from '../layouts/Abierto.astro';
+import Estudiado from './Estudiado.astro';
 import HojaNucleo from './HojaNucleo.astro';
 import Huecos from './Huecos.astro';
 import Parsons from './Parsons.astro';
@@ -455,6 +456,8 @@ const chips = (unidad.chips ?? []).map((c) => {
           <HojaNucleo hoja={hoja} />
         </section>
       )}
+
+      <Estudiado materia={materia.slug} numero={unidad.unidad} />
 
       {(anterior !== undefined || siguiente !== undefined) && (
         <nav

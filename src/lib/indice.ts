@@ -25,7 +25,8 @@ export interface EntradaIndice {
   readonly ruta?: string;
 }
 
-const NUMERO_UNIDAD = /^(0|[1-9][0-9]?)(\.[1-9][0-9]?)?$/;
+/** Número de unidad del sílabo: «0», «1.1». */
+export const NUMERO_UNIDAD = /^(0|[1-9][0-9]?)(\.[1-9][0-9]?)?$/;
 const SLUG_MATERIA = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** «1.1» → «1-1»; «0» → «0». Un número mal formado detiene el build. */

@@ -1,0 +1,129 @@
+---
+// Botón «Estudiado» del final de una unidad: lo marca el lector a mano y se ve en el
+// mapa del sílabo. Sin puntos ni medallas. Nace oculto: lo muestra su isla
+// (src/islands/estudiadas.ts) si hay JavaScript y el navegador deja guardar.
+import { rutaUnidad } from '../lib/indice.ts';
+import { ruta } from '../lib/url.ts';
+import type { SlugMateria } from '../config/site.ts';
+
+interface Props {
+  materia: SlugMateria;
+  /** Número de la unidad («1.1»). */
+  numero: string;
+}
+
+const { materia, numero } = Astro.props;
+rutaUnidad(materia, numero); // Lanza si el número no tiene la forma de una unidad.
+---
+
+<div
+  class="estudiado"
+  data-estudiado={numero}
+  data-materia={materia}
+  data-modos="completo esencial repaso"
+  hidden
+>
+  <button
+    class="estudiado__boton"
+    type="button"
+    aria-pressed="false"
+    aria-describedby="estudiado-guia"
+    data-estudiado-boton
+  >
+    <span class="estudiado__marca" aria-hidden="true"></span>
+    Estudiado
+  </button>
+  <p class="estudiado__guia" id="estudiado-guia">
+    Márcalo cuando termines la unidad: lo verás en el{' '}
+    <a href={`${ruta(`materias/${materia}/abrir/`)}#mapa`}>mapa del sílabo</a>.
+  </p>
+  <p class="estudiado__estado" role="status" data-estudiado-estado></p>
+</div>
+
+<script>
+  import '../islands/estudiadas.ts';
+</script>
+
+<style>
+  .estudiado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-4);
+    margin-block-start: var(--espacio-8);
+    padding-block-start: var(--espacio-5);
+    border-block-start: 1px solid var(--color-paper-line);
+  }
+
+  .estudiado[hidden] {
+    display: none;
+  }
+
+  /* La misma pastilla y la misma marca que «Resaltar claves». */
+  .estudiado__boton {
+    display: inline-flex;
+    gap: var(--espacio-2);
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+    padding: 0 var(--espacio-4);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio-total);
+    background: transparent;
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .estudiado__boton:hover,
+  .estudiado__boton[aria-pressed='true'] {
+    border-color: var(--materia-texto);
+  }
+
+  .estudiado__marca {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    border: 1px solid var(--color-text-dark);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+
+  .estudiado__boton[aria-pressed='true'] .estudiado__marca {
+    background: var(--color-highlight);
+  }
+
+  .estudiado__boton[aria-pressed='true'] .estudiado__marca::after {
+    content: '✓';
+  }
+
+  .estudiado__guia,
+  .estudiado__estado {
+    margin: 0;
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .estudiado__guia {
+    flex: 1 1 16rem;
+  }
+
+  .estudiado__guia a {
+    color: var(--materia-texto);
+    text-underline-offset: 0.2em;
+  }
+
+  /* Su línea está siempre: el aviso no mueve lo que viene debajo. */
+  .estudiado__estado {
+    flex-basis: 100%;
+    min-block-size: 1lh;
+  }
+
+  @media print {
+    .estudiado {
+      display: none;
+    }
+  }
+</style>

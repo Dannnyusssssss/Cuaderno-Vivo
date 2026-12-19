@@ -52,7 +52,7 @@ function iniciar(raiz: HTMLElement): void {
   borrar.addEventListener('click', () => {
     if (estaEnmarcada()) return;
     const seguro = window.confirm(
-      '¿Borrar lo que este sitio guardó en este navegador (preferencias y cajas de las tarjetas)? No afecta a otros sitios.',
+      '¿Borrar lo que este sitio guardó en este navegador (preferencias, cajas de las tarjetas y unidades estudiadas)? No afecta a otros sitios.',
     );
     if (!seguro) return;
     // El mensaje se basa en lo que queda después, no en lo que se intentó borrar.
