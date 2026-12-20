@@ -81,7 +81,8 @@ describe('páginas legales', () => {
     }
   });
 
-  it('Privacidad y Términos dicen desde cuándo valen', () => {
+  it('Privacidad y Términos dicen desde cuándo valen, con la fecha de publicación', () => {
+    expect(vigencia()).toMatch(/^Vale desde el \d{1,2} de [a-z]+ de \d{4}\.$/);
     for (const p of ['privacidad/index.html', 'terminos/index.html']) {
       expect(textoDe(leerTexto(DIST, p)), p).toContain(vigencia());
     }

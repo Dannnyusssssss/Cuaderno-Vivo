@@ -31,7 +31,7 @@ src/
   pages/              Rutas del sitio: portada, ficha, cuaderno abierto, unidades, repaso, trabajos, páginas legales, 404 y descargas de los ejercicios
   styles/             Tokens de diseño, estilos base, fuentes locales y hojas generadas
 tests/                Tests de Vitest; tests/dist/ revisa el sitio ya construido
-.github/workflows/    Verificación en el CI
+.github/workflows/    Verificación en el CI y despliegue a GitHub Pages
 ```
 
 ## Capas
@@ -710,8 +710,15 @@ integridad de lo que se publica:
   `check:publish` impide publicar datos pendientes de completar (también en el código
   descargable) o cargas externas. Un test de `dist/` rechaza SVG con scripts o manejadores, y
   otro fija las órdenes de `package.json` que hacen estas comprobaciones.
-- **CI de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias
+- **Verificación de solo lectura:** acciones fijadas por hash de commit, sin secretos y con las dependencias
   instaladas desde el lockfile y sin scripts de instalación.
+- **Despliegue aparte:** solo en un push a `main`, y solo si la verificación pasó, el último paso de
+  esa verificación empaqueta el mismo `dist/` que se comprobó y un segundo job lo publica en GitHub
+  Pages, en el entorno `github-pages`. Solo ese job tiene permisos de escritura, y únicamente los
+  dos que pide Pages (`pages: write` e `id-token: write`). En `main` una ejecución nueva espera a
+  que termine la anterior, así que nunca se corta un despliegue a medias. Un test revisa el
+  workflow con una lista blanca y falla ante otra rama, otro disparador, permisos de más, otra
+  carpeta u otras acciones.
 
 ## Cómo se prueba
 
@@ -735,7 +742,7 @@ ni `.bug` (o `.bug2`) se publique, que la práctica de cada unidad se lea sin Ja
 huecos, respuestas y etiquetas sean los de `cpp/` y que ninguna página pase de su tope de peso
 (gzip: 150 KB una unidad, 45 KB el repaso de una materia, 30 KB la hoja de un parcial, 20 KB un
 simulacro, 10 KB las demás). El CI corre todo lo
-anterior en cada push y pull request.
+anterior en cada push y pull request y, en un push a `main` que lo pasa, publica ese mismo `dist/`.
 
 ## Cómo se extiende
 
@@ -779,5 +786,5 @@ anterior en cada push y pull request.
   navegación es normal.
 - El tokenizador y el lector de `.h` cubren el C++ del curso (C++11, clases y plantillas simples).
   No pretenden analizar C++ arbitrario.
-- El alojamiento previsto (GitHub Pages) no permite cabeceras HTTP propias, así que la política de
+- El alojamiento (GitHub Pages) no permite cabeceras HTTP propias, así que la política de
   seguridad va en un `<meta>`, que no cubre todas las directivas.

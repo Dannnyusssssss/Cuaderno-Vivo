@@ -41,7 +41,9 @@ Qué datos toca Cuaderno Vivo, dónde quedan y por cuánto tiempo.
   trabajos pueden enlazar a otros sitios (solo `https`); hoy no hay ninguno publicado.
 - **Contacto:** por el perfil de GitHub del autor y los mensajes («Issues») del repositorio. Son
   públicos y los guarda GitHub; el sitio pide no escribir datos personales en ellos.
-- **Alojamiento:** GitHub Pages registra la dirección IP de cada visita por seguridad, según su propia
-  política; el autor no recibe esos registros. Otros sitios publicados
+- **Alojamiento:** el sitio se sirve desde GitHub Pages
+  (<https://dannnyusssssss.github.io/Cuaderno-Vivo/>) desde el 19 de diciembre de 2026, fecha desde
+  la que valen las páginas «Privacidad» y «Términos». GitHub Pages registra la dirección IP de cada
+  visita por seguridad, según su propia política; el autor no recibe esos registros. Otros sitios publicados
   en el mismo dominio de GitHub Pages pueden leer, cambiar o borrar el almacenamiento del navegador;
   por eso no se guarda nada personal y todo lo leído se valida antes de usarlo.

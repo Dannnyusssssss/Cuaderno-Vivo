@@ -58,12 +58,15 @@ imágenes; hoy el sitio no lo usa).
 
 ## CI
 
-El workflow de verificación usa acciones oficiales de GitHub, fijadas por hash de commit:
+El workflow de verificación y despliegue usa acciones oficiales de GitHub, fijadas por hash de
+commit. No se distribuyen con el sitio: solo lo construyen y lo publican.
 
-| Acción               | Versión | Licencia |
-| -------------------- | ------- | -------- |
-| `actions/checkout`   | 7.0.1   | MIT      |
-| `actions/setup-node` | 7.1.0   | MIT      |
+| Acción                          | Versión | Licencia | Para qué                                                                    |
+| ------------------------------- | ------- | -------- | --------------------------------------------------------------------------- |
+| `actions/checkout`              | 7.0.1   | MIT      | Obtener el código                                                           |
+| `actions/setup-node`            | 7.1.0   | MIT      | Preparar Node                                                               |
+| `actions/upload-pages-artifact` | 5.0.0   | MIT      | Empaquetar el `dist/` verificado (usa `actions/upload-artifact` 7.0.0, MIT) |
+| `actions/deploy-pages`          | 5.0.1   | MIT      | Publicar ese paquete en GitHub Pages                                        |
 
 Los ejercicios de C++ se compilan con g++ (en el CI y en local) o con MSVC (en local). Los
 compiladores no se distribuyen con el proyecto.

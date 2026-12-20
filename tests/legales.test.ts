@@ -9,12 +9,13 @@ describe('vigencia de las páginas legales', () => {
     expect(vigencia('2026-12-31')).toBe('Vale desde el 31 de diciembre de 2026.');
   });
 
-  it('sin fecha lo dice, sin inventarla', () => {
-    expect(vigencia(undefined)).toMatch(/^Vale desde el /);
-  });
-
   it.each(['2026-02-30', '2026-13-01', '5/1/2027', '', '2027-1-5'])('rechaza «%s»', (fecha) => {
     expect(() => vigencia(fecha)).toThrow(/legalesDesde/);
+  });
+
+  it('el sitio publicado lleva su fecha real, no la frase sin fecha', () => {
+    expect(SITE.legalesDesde).toBe('2026-12-19');
+    expect(vigencia()).toBe('Vale desde el 19 de diciembre de 2026.');
   });
 });
 

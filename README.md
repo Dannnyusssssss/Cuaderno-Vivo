@@ -5,7 +5,7 @@ paso a paso lo que pasa en memoria y ejercicios de C++ que se compilan y prueban
 primer cuaderno es **Estructura de Datos**, desde cero hasta nivel de examen.
 
 Es un sitio estático: no tiene servidor, cuentas, formularios ni analítica, y solo carga recursos
-propios.
+propios. Está publicado en GitHub Pages: <https://dannnyusssssss.github.io/Cuaderno-Vivo/>.
 
 > **Estado:** en construcción. Hoy están la portada, las fichas de materia, el cuaderno abierto, la
 > página de unidad con sus modos de lectura, el simulador de memoria, el árbol de llamadas, las
@@ -23,7 +23,7 @@ propios.
 > Unidad 0 (antes de empezar: compilación, memoria, punteros, clases y diagramas de clases) y las
 > unidades 1.1 Tipos de datos abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas, 1.5 Colas, 2.1
 > Ordenación interna, 2.2 Ordenación externa, 2.3 Búsqueda, 2.4 Árboles y 2.5 Grafos, con sus 42
-> programas en C++. El resto del temario llega por unidades y el sitio todavía no está en línea.
+> programas en C++. El resto del temario llega por unidades.
 
 ## Requisitos
 
@@ -52,7 +52,9 @@ colores, las tipografías y los componentes base. Esa página no se incluye en e
 
 Cada push y cada pull request pasan por la misma verificación en el CI
 (`.github/workflows/verify.yml`), que además compila el C++ con los sanitizers de g++ para
-detectar fugas de memoria y comportamiento indefinido.
+detectar fugas de memoria y comportamiento indefinido. En un push a `main` que pasa todo, un
+segundo job publica en GitHub Pages ese mismo `dist/` ya verificado; nada se publica desde otras
+ramas ni desde pull requests.
 
 ## Qué guarda
 

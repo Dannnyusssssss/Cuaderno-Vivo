@@ -21,11 +21,10 @@ const MESES = [
 ] as const;
 
 /**
- * «Vale desde el 5 de enero de 2027.» Sin fecha (antes de publicar), lo dice sin
- * inventarla. Una fecha mal escrita o que no existe detiene el build.
+ * «Vale desde el 5 de enero de 2027.» La fecha es la de publicación
+ * (`SITE.legalesDesde`); una fecha mal escrita o que no existe detiene el build.
  */
-export function vigencia(fecha: string | undefined = SITE.legalesDesde): string {
-  if (fecha === undefined) return 'Vale desde el día en que se publica el sitio.';
+export function vigencia(fecha: string = SITE.legalesDesde): string {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
   const dia = new Date(`${fecha}T00:00:00Z`);
   if (partes === null || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha) {
