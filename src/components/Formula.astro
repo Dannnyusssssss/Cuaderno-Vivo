@@ -1,8 +1,12 @@
 ---
 // Fórmula (DESIGN.md §4.4): una expresión destacada en su propia línea, en mono
 // (sin librerías de matemáticas: se escribe como texto, p. ej. «T(n) = 2T(n/2) + n»).
-// `descripcion` dice en palabras lo que significa (también para lectores de pantalla).
-import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+// `descripcion` dice en palabras lo que significa, sin símbolos (textoEnPalabras): es lo
+// único que oye el lector de pantalla, porque la expresión va con aria-hidden (leída
+// símbolo a símbolo, «T(n) = 2T(n/2) + n» no se entiende). El aria-hidden va en
+// .formula__texto, no en el contenedor con scroll: si la fórmula no cabe, Chrome deja
+// enfocar ese contenedor con Tab, y el foco no puede caer dentro de algo oculto.
+import { marcaEsencial, sinPropsDesconocidas, textoEnPalabras } from '../lib/bloques.ts';
 
 interface Props {
   descripcion: string;
@@ -10,14 +14,16 @@ interface Props {
 }
 
 sinPropsDesconocidas(Astro.props, ['descripcion', 'esencial'], 'Formula');
-const descripcion = textoDeProp(Astro.props.descripcion, 200, 'Formula: «descripcion»');
+const descripcion = textoEnPalabras(Astro.props.descripcion, 200, 'Formula: «descripcion»');
 const esencial = marcaEsencial(Astro.props.esencial, 'Formula');
 if (!Astro.slots.has('default')) throw new Error('Formula: falta la expresión.');
 ---
 
 <figure class="formula" data-esencial={esencial}>
   <div class="formula__expresion">
-    <slot />
+    <div class="formula__texto" aria-hidden="true">
+      <slot />
+    </div>
   </div>
   <figcaption class="formula__descripcion">{descripcion}</figcaption>
 </figure>
@@ -37,7 +43,7 @@ if (!Astro.slots.has('default')) throw new Error('Formula: falta la expresión.'
     overflow-x: auto;
   }
 
-  .formula__expresion > :global(*) {
+  .formula__texto > :global(*) {
     margin: 0;
   }
 

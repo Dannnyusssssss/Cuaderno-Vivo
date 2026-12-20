@@ -1,6 +1,7 @@
 // Bloques de una unidad (DESIGN.md §4.4) y anclas de subtema: validación de
 // props con lista blanca, marca `esencial` y el HTML que generan.
 
+import { globSync, readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import Definicion from '../src/components/Definicion.astro';
@@ -14,7 +15,12 @@ import { componentesMdx } from '../src/components/mdx.ts';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
 import { idParaTitulo } from '../src/integraciones/anclas-subtema.ts';
 import { anclaDeSubtema } from '../src/lib/anclas.ts';
-import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../src/lib/bloques.ts';
+import {
+  marcaEsencial,
+  sinPropsDesconocidas,
+  textoDeProp,
+  textoEnPalabras,
+} from '../src/lib/bloques.ts';
 
 let contenedor: AstroContainer;
 beforeAll(async () => {
@@ -104,6 +110,56 @@ describe('bloques', () => {
     const g = await pintar(Figura, { pie: 'Tipos de listas', esencial: true });
     expect(g).toMatch(/<figcaption[^>]*>Tipos de listas<\/figcaption>/);
     expect(await marcado(Figura, { pie: 'p', esencial: true })).toBe(true);
+  });
+
+  it('Formula: la expresión, oculta al lector de pantalla; la descripción, a la vista', async () => {
+    const f = await pintar(
+      Formula,
+      { descripcion: 'T de n es igual a 2 T de n medios más n' },
+      'T(n) = 2T(n/2) + n',
+    );
+    const clase = (c: string) => etiquetas(f).find((e) => e.atributos.get('class') === c);
+    expect(clase('formula__texto')?.atributos.get('aria-hidden')).toBe('true');
+    // El contenedor con scroll no va oculto: si la fórmula no cabe, Chrome lo deja
+    // enfocar con Tab, y el foco no puede caer dentro de algo con aria-hidden.
+    expect(clase('formula__expresion')?.atributos.has('aria-hidden')).toBe(false);
+    expect(f).toMatch(/<div class="formula__expresion"[^>]*>\s*<div class="formula__texto"/u);
+    const pie = etiquetas(f).find((e) => e.nombre === 'figcaption');
+    expect(pie?.atributos.has('aria-hidden')).toBe(false);
+    expect(f).toMatch(/<figcaption[^>]*>T de n es igual a 2 T de n medios más n<\/figcaption>/u);
+  });
+
+  it.each([
+    ['T(n) = 2T(n/2) + n'],
+    ['n² comparaciones'],
+    ['log₂ de n'],
+    ['es Θ de n'],
+    ['Σ de los términos'],
+    ['n menor o igual ≤ m'],
+    ['piso ⌊n medios⌋'],
+    ['a · b'],
+    ['n − 1'],
+    ['2 ^ n'],
+    ['n * m'],
+    ['cumple ⇒ vale'],
+    ['phi φ'],
+    ['x ∈ A'],
+    ['nᵏ'],
+  ])('Formula rechaza una descripción con símbolos: «%s»', async (descripcion) => {
+    await expect(pintar(Formula, { descripcion }, 'x')).rejects.toThrow(/en palabras/u);
+  });
+
+  it('las descripciones de todas las fórmulas del contenido van en palabras', () => {
+    const archivos = [...globSync('src/content/**/*.mdx'), ...globSync('src/dev/**/*.mdx')];
+    let vistas = 0;
+    for (const archivo of archivos) {
+      const texto = readFileSync(archivo, 'utf8');
+      for (const m of texto.matchAll(/<Formula\s+descripcion="([^"]*)"/gu)) {
+        expect(() => textoEnPalabras(m[1], 200, archivo)).not.toThrow();
+        vistas++;
+      }
+    }
+    expect(vistas).toBeGreaterThanOrEqual(7);
   });
 
   it('Margen: un <details> con su título (sin JS se abre igual)', async () => {
