@@ -1,6 +1,8 @@
-// El workflow de CI cumple sus reglas: acciones fijadas por hash, solo lectura,
-// sin secretos, versión exacta de Node y los pasos en orden. Cada caso alterado
-// comprueba que la revisión detecta el cambio con el mensaje de su regla.
+// El workflow de CI cumple sus reglas: acciones fijadas por hash, verificación
+// de solo lectura, sin secretos, versión exacta de Node, los pasos en orden y un
+// único job de despliegue a Pages (solo push a main, tras verify, con el dist/
+// verificado y solo los permisos de Pages). Cada caso alterado comprueba que la
+// revisión detecta el cambio con el mensaje de su regla.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -246,7 +248,7 @@ describe('la revisión del workflow detecta', () => {
     [
       'un paso condicional',
       insertarTras('run: npm run test', '        if: false'),
-      /clave no permitida: jobs\.verify\.steps\[\]\.if/,
+      /paso \d+: solo actions\/upload-pages-artifact puede llevar if/,
     ],
     [
       'una tabulación en la sangría',
@@ -354,6 +356,226 @@ describe('la revisión del workflow detecta', () => {
       'telemetría de Astro activa',
       alterar("ASTRO_TELEMETRY_DISABLED: '1'", "ASTRO_TELEMETRY_DISABLED: '0'"),
       /falta ASTRO_TELEMETRY_DISABLED=1/,
+    ],
+    // Concurrencia: nunca cortar un despliegue a medias
+    [
+      'cancelar también en main',
+      alterar(/cancel-in-progress: .*/, 'cancel-in-progress: true'),
+      /en main no se cancela una ejecución en curso/,
+    ],
+    [
+      'otro grupo de concurrencia',
+      alterar('group: verify-${{ github.ref }}', 'group: pages'),
+      /concurrency\.group debe ser/,
+    ],
+    [
+      'una concurrencia propia en deploy',
+      insertarTras(
+        'timeout-minutes: 10',
+        '    concurrency:\n      group: pages\n      cancel-in-progress: true',
+      ),
+      /clave no permitida: jobs\.deploy\.concurrency/,
+    ],
+    // Subida del dist verificado
+    [
+      'la subida del dist en otra rama',
+      alterar(
+        /refs\/heads\/main'(\n {8}uses: actions\/upload-pages-artifact)/,
+        "refs/heads/dev'$1",
+      ),
+      /upload-pages-artifact debe llevar «if: /,
+    ],
+    [
+      'la subida del dist sin condición (también en pull requests)',
+      alterar(/ {8}if: .*\n( {8}uses: actions\/upload-pages-artifact)/, '$1'),
+      /upload-pages-artifact debe llevar «if: /,
+    ],
+    [
+      'la subida de otra carpeta que dist/',
+      alterar('path: dist/', 'path: .'),
+      /debe subir exactamente dist\//,
+    ],
+    [
+      'la subida antes de terminar la verificación',
+      alterar(
+        /( {6}- name: Tests\n)([\s\S]*?)( {6}- name: Guardar el dist[\s\S]*?path: dist\/\n)/,
+        '$3\n$1$2',
+      ),
+      /upload-pages-artifact debe ser el último paso/,
+    ],
+    [
+      'sin subida del dist',
+      alterar(/\n {6}- name: Guardar el dist[\s\S]*?path: dist\/\n/, '\n'),
+      /verify debe terminar con un único paso actions\/upload-pages-artifact/,
+    ],
+    [
+      'deploy-pages dentro de verify',
+      insertarTras(
+        'run: npm run check:secrets',
+        `      - uses: actions/deploy-pages@${HASH} # v5.0.1`,
+      ),
+      /acción no permitida: actions\/deploy-pages/,
+    ],
+    // Job de despliegue: rama, dependencia y disparador
+    [
+      'deploy desde otra rama',
+      alterar(/( {2}deploy:[\s\S]*?refs\/heads\/)main/, '$1dev'),
+      /deploy debe llevar «if: /,
+    ],
+    [
+      'deploy también en pull requests',
+      alterar(
+        /( {2}deploy:[\s\S]*?if: ).*/,
+        "$1github.event_name == 'pull_request' || github.ref == 'refs/heads/main'",
+      ),
+      /deploy debe llevar «if: /,
+    ],
+    [
+      'deploy aunque falle la verificación (always())',
+      alterar(/( {2}deploy:[\s\S]*?if: )/, '$1always() && '),
+      /deploy debe llevar «if: /,
+    ],
+    [
+      'deploy sin condición',
+      alterar(/( {4}needs: verify\n) {4}if: .*\n/, '$1'),
+      /deploy debe llevar «if: /,
+    ],
+    [
+      'deploy sin depender de verify',
+      alterar('    needs: verify\n', ''),
+      /deploy debe depender de verify/,
+    ],
+    [
+      'un filtro de ramas en push',
+      insertarTras('  push:', '    branches: dev'),
+      /clave no permitida: on\.push\.branches/,
+    ],
+    ['falta el job de despliegue', alterar(/\n {2}deploy:[\s\S]*$/, '\n'), /needs: verify/],
+    [
+      'deploy en un ejecutor propio',
+      alterar(/( {2}deploy:[\s\S]*?runs-on: ).*/, '$1self-hosted'),
+      /runs-on de deploy debe ser ubuntu-24\.04/,
+    ],
+    // Permisos de más
+    [
+      'escritura del contenido en deploy',
+      insertarTras('id-token: write', '      contents: write'),
+      /clave no permitida: jobs\.deploy\.permissions\.contents/,
+    ],
+    [
+      'actions: write en deploy',
+      insertarTras('pages: write', '      actions: write'),
+      /clave no permitida: jobs\.deploy\.permissions\.actions/,
+    ],
+    [
+      'write-all en deploy',
+      alterar(
+        / {4}permissions:\n {6}pages: write\n {6}id-token: write\n/,
+        '    permissions: write-all\n',
+      ),
+      /exactamente «pages: write» e «id-token: write»/,
+    ],
+    [
+      'deploy sin id-token',
+      alterar(/\n {6}id-token: write/, ''),
+      /exactamente «pages: write» e «id-token: write»/,
+    ],
+    [
+      'pages: read en lugar de write',
+      alterar('pages: write', 'pages: read'),
+      /exactamente «pages: write» e «id-token: write»/,
+    ],
+    [
+      'permisos de Pages en la raíz',
+      insertarTras('  contents: read', '  pages: write'),
+      /clave no permitida: permissions\.pages/,
+    ],
+    [
+      'id-token en verify',
+      insertarTras('timeout-minutes: 20', '    permissions:\n      id-token: write'),
+      /clave no permitida: jobs\.verify\.permissions/,
+    ],
+    // Entorno y paso de despliegue
+    [
+      'otro entorno',
+      alterar('name: github-pages', 'name: produccion'),
+      /deploy debe usar el entorno github-pages/,
+    ],
+    [
+      'la url del entorno con texto del evento',
+      alterar('steps.deployment.outputs.page_url', 'github.event.head_commit.message'),
+      /expresión no permitida: \$\{\{ github\.event\.head_commit\.message \}\}/,
+    ],
+    [
+      'la expresión de la url en otra clave',
+      alterar('- name: Tests', '- name: ${{ steps.deployment.outputs.page_url }}'),
+      /expresión no permitida: \$\{\{ steps\.deployment\.outputs\.page_url \}\}/,
+    ],
+    [
+      'deploy-pages fijada por etiqueta',
+      alterar(/actions\/deploy-pages@[0-9a-f]{40} # v[\d.]+/, 'actions/deploy-pages@v5'),
+      /deploy debe tener un único paso: actions\/deploy-pages/,
+    ],
+    [
+      'otra acción en lugar de deploy-pages',
+      alterar(/actions\/deploy-pages@/, 'tercero/deploy-pages@'),
+      /deploy debe tener un único paso: actions\/deploy-pages/,
+    ],
+    [
+      'un segundo paso en deploy',
+      alterar(
+        '      - name: Publicar en GitHub Pages',
+        `      - uses: actions/checkout@${HASH} # v7.0.1\n      - name: Publicar en GitHub Pages`,
+      ),
+      /deploy debe tener un único paso/,
+    ],
+    [
+      'una orden en el paso de despliegue',
+      insertarTras('id: deployment', '        run: curl -s https://x.example'),
+      /clave no permitida: jobs\.deploy\.steps\[\]\.run/,
+    ],
+    [
+      'deploy-pages con un token propio',
+      insertarTras('uses: actions/deploy-pages', '        with:\n          token: x'),
+      /clave no permitida: jobs\.deploy\.steps\[\]\.with/,
+    ],
+    [
+      'upload-pages-artifact en otra versión (v5.0.1, con menos de 7 días)',
+      alterar(
+        'upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0',
+        'upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1',
+      ),
+      /actions\/upload-pages-artifact debe estar fijada en fc324d35/,
+    ],
+    [
+      'deploy-pages en otro hash',
+      alterar(/(actions\/deploy-pages@)[0-9a-f]{40}/, `$1${HASH}`),
+      /actions\/deploy-pages debe estar fijada en 368f8252/,
+    ],
+    [
+      'checkout en otro hash',
+      alterar(/(actions\/checkout@)[0-9a-f]{40}/, `$1${HASH}`),
+      /actions\/checkout debe estar fijada en/,
+    ],
+    [
+      'un secreto en env de deploy',
+      insertarTras('timeout-minutes: 10', '    env:\n      CLAVE: x'),
+      /clave no permitida: jobs\.deploy\.env/,
+    ],
+    [
+      'deploy que depende de otro job',
+      alterar('needs: verify', 'needs: otro'),
+      /deploy debe depender de verify/,
+    ],
+    [
+      'el paso de despliegue puede fallar en silencio',
+      insertarTras('id: deployment', '        continue-on-error: true'),
+      /clave no permitida: jobs\.deploy\.steps\[\]\.continue-on-error/,
+    ],
+    [
+      'un paso condicional en deploy',
+      insertarTras('id: deployment', '        if: always()'),
+      /clave no permitida: jobs\.deploy\.steps\[\]\.if/,
     ],
   ];
 

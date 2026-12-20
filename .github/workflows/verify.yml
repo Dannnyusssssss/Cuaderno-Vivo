@@ -1,6 +1,8 @@
-# Verificación completa en cada push y pull request.
-# Las acciones van fijadas por hash de commit (la etiqueta queda como comentario)
-# y el job solo puede leer el repositorio. No usa secretos.
+# Verificación completa en cada push y pull request y, solo en un push a main
+# que la pasa, despliegue a GitHub Pages del mismo dist/ ya verificado.
+# Las acciones van fijadas por hash de commit (la etiqueta queda como comentario).
+# El job de verificación solo puede leer el repositorio; el de despliegue solo
+# tiene los dos permisos que pide Pages. No usa secretos.
 name: Verificación
 
 on:
@@ -10,9 +12,11 @@ on:
 permissions:
   contents: read
 
+# En main una ejecución nueva espera a que termine la anterior: nunca corta un
+# despliegue a medias. En las demás ramas cancela la que sigue en curso.
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
@@ -58,3 +62,25 @@ jobs:
 
       - name: Buscar secretos en archivos versionados y dist
         run: npm run check:secrets
+
+      - name: Guardar el dist verificado para Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
