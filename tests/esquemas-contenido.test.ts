@@ -89,6 +89,8 @@ describe('materias (src/content/materias)', () => {
       ['2.3', 3],
       ['2.4', 3],
       ['2.5', 4],
+      ['3.1', 5],
+      ['3.2', 6],
     ]);
     // Solo la Unidad 0 está fuera del sílabo.
     expect(ed?.unidades.filter((u) => u.fueraDelSilabo === true).map((u) => u.numero)).toEqual([

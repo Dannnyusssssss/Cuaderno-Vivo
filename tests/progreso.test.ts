@@ -48,13 +48,13 @@ describe('progresoMateria', () => {
     expect(todas).toEqual({ publicadas: 3, total: 3, porcentaje: 100 });
   });
 
-  it('usa la estructura real de Estructura de Datos (10 del sílabo y la 0)', () => {
+  it('usa la estructura real de Estructura de Datos (12 del sílabo y la 0)', () => {
     const url = new URL('../src/content/materias/estructura-de-datos.json', import.meta.url);
     const materia = JSON.parse(readFileSync(url, 'utf8')) as MateriaProgreso;
     const r = progresoMateria({ ...materia, estado: 'abierta' }, [
       { unidad: '0' },
       ...materia.unidades.slice(1, 4).map((u) => ({ unidad: u.numero })),
     ]);
-    expect(r).toEqual({ publicadas: 3, total: 10, porcentaje: 30 });
+    expect(r).toEqual({ publicadas: 3, total: 12, porcentaje: 25 });
   });
 });
