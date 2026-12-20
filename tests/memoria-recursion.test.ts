@@ -264,6 +264,10 @@ describe('los escenarios sin recursión no cambian', () => {
     for (const [nombre, def] of Object.entries(ESCENARIOS_MEMORIA)) {
       // La pila de la 1.2 es justamente la recursión (tests/escenarios-unidad12.test.ts).
       if (nombre === 'pila-recursion') continue;
+      // contar-ciclos (3.2) no es recursión, pero su función devuelve la cuenta a main
+      // (int vueltas = lineal(n);) con el mismo mecanismo: marco con nombre, «↩ devuelve»
+      // y el valor que llega (tests/escenarios-unidad32.test.ts).
+      if (nombre === 'contar-ciclos') continue;
       for (const v of def.variantes) {
         // factorialRecursivo de la 1.4 también es recursión (tests/escenarios-unidad14.test.ts).
         if (nombre === 'factorial-pila' && v.id === 'recursivo') continue;

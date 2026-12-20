@@ -1,0 +1,21 @@
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): Entrada invalida: escribe un numero entero.
+Opcion (0 a 5): Fuera de rango: va de 0 a 5.
+Opcion (0 a 5): k, para n = 2 elevado a k (0 a 20): binaria(1): recurrencia 1, forma cerrada 1. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): k, para n = 2 elevado a k (0 a 20): mezcla(1): recurrencia 0, forma cerrada 0. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): Discos (1 a 20): Fuera de rango: va de 1 a 20.
+Discos (1 a 20): Fuera de rango: va de 1 a 20.
+Discos (1 a 20): hanoi(1): recurrencia 1, forma cerrada 1. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): n (0 a 30): Fuera de rango: va de 0 a 30.
+n (0 a 30): fibonacci(0): recurrencia 1, forma cerrada 1. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): n (1 a 1000): 
+No hay mas datos.

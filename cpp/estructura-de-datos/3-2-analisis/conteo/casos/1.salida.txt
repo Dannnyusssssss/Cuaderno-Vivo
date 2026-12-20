@@ -1,0 +1,23 @@
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 1000000.
+n: lineal(8): el cuerpo corrio 8 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 2000.
+n: cuadratica(8): el cuerpo corrio 64 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 1000000.
+n: mitades(8): el cuerpo corrio 3 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 1000000.
+n: nLogN(8): el cuerpo corrio 24 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 200.
+n: cubica(8): el cuerpo corrio 512 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): Fin.

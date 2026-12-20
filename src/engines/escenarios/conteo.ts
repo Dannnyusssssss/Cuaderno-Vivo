@@ -94,6 +94,58 @@ export const TEXTO_CONTEO: Readonly<
   },
 };
 
+/** El ejercicio de cpp/ que muestra el escenario. */
+export const EJERCICIO_CONTEO = 'estructura-de-datos/3-2-analisis/conteo';
+
+/**
+ * Líneas de cada función en Conteo.cpp y de su llamada en main.cpp
+ * (`int vueltas = lineal(n);`). Un test comprueba que cada una dice lo de TEXTO_CONTEO.
+ */
+export const LINEAS_CONTEO: Readonly<Record<FormaConteo, LineasConteo>> = {
+  lineal: {
+    total: 9,
+    cabecera: 3,
+    contador: 4,
+    externo: 5,
+    cuerpo: 6,
+    retorno: 8,
+    llamadaMain: 68,
+    variable: 'vueltas',
+  },
+  cuadratica: {
+    total: 19,
+    cabecera: 11,
+    contador: 12,
+    externo: 13,
+    interno: 14,
+    cuerpo: 15,
+    retorno: 18,
+    llamadaMain: 71,
+    variable: 'vueltas',
+  },
+  mitades: {
+    total: 27,
+    cabecera: 21,
+    contador: 22,
+    externo: 23,
+    cuerpo: 24,
+    retorno: 26,
+    llamadaMain: 74,
+    variable: 'vueltas',
+  },
+};
+
+/** El tramo de Conteo.cpp que se muestra: la función entera. */
+export function codigoConteo(forma: FormaConteo) {
+  return {
+    tipo: 'archivo',
+    ejercicio: EJERCICIO_CONTEO,
+    archivo: 'Conteo.cpp',
+    desde: LINEAS_CONTEO[forma].cabecera,
+    hasta: LINEAS_CONTEO[forma].total,
+  } as const;
+}
+
 /** Las vueltas del cuerpo: n, n · n y ⌊log₂ n⌋ (lo que debe devolver la función). */
 export function vueltasConteo(forma: FormaConteo, n: number): number {
   comprobarN(forma, n);

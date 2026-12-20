@@ -1,0 +1,18 @@
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): k, para n = 2 elevado a k (0 a 20): binaria(16): recurrencia 5, forma cerrada 5. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): k, para n = 2 elevado a k (0 a 20): mezcla(8): recurrencia 24, forma cerrada 24. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): Discos (1 a 20): hanoi(3): recurrencia 7, forma cerrada 7. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): n (1 a 1000): factorial(4): recurrencia 4, forma cerrada 4. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): n (0 a 30): fibonacci(5): recurrencia 15, forma cerrada 15. Coinciden.
+
+1. binaria  2. mezcla  3. hanoi  4. factorial  5. fibonacci  0. Salir
+Opcion (0 a 5): Fin.

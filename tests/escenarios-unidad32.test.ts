@@ -1,13 +1,18 @@
 // Escenario «contar-ciclos» de la 3.2 (lineal, cuadratica y mitades): corre en
 // el motor de memoria con todo n de su rango, la cuenta que devuelve es n, n · n
-// y ⌊log₂ n⌋, cabe en los topes del motor y rechaza las entradas hostiles. Las
-// líneas reales de Conteo.cpp y su registro en ESCENARIOS_MEMORIA llegan con el
-// C++ (B0); aquí van líneas de prueba con la misma forma.
+// y ⌊log₂ n⌋, cabe en los topes del motor y rechaza las entradas hostiles (con
+// líneas de prueba); después, atado a Conteo.cpp y main.cpp reales y registrado
+// en ESCENARIOS_MEMORIA.
 
 import { describe, expect, it } from 'vitest';
 import { ErrorEscenario, TOPES, generarPasos, type Paso } from '../src/engines/memoria.ts';
+import { ESCENARIOS_MEMORIA } from '../src/engines/escenarios/index.ts';
+import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
 import {
+  EJERCICIO_CONTEO,
   FORMAS_CONTEO,
+  LINEAS_CONTEO,
+  codigoConteo,
   TEXTO_CONTEO,
   TOPES_CONTEO,
   datosConteo,
@@ -156,6 +161,49 @@ describe('«tus datos» y el código esperado', () => {
       expect(t.retorno).toBe('return ops;');
       expect(t.externo).toMatch(/^for \(/u);
       expect(t.interno !== undefined).toBe(forma === 'cuadratica');
+    }
+  });
+});
+
+describe('contar-ciclos: atado a Conteo.cpp y main.cpp reales', () => {
+  const lineas = (archivo: string) => leerArchivo(EJERCICIO_CONTEO, archivo).split('\n');
+  const cpp = lineas('Conteo.cpp');
+  const main = lineas('main.cpp');
+
+  it.each(FORMAS_CONTEO)('%s: cada línea citada dice lo esperado', (forma) => {
+    const l = LINEAS_CONTEO[forma];
+    for (const [rol, texto] of Object.entries(TEXTO_CONTEO[forma])) {
+      const n = l[rol as keyof LineasConteo];
+      expect(typeof n, `${forma}.${rol}`).toBe('number');
+      expect(cpp[Number(n) - 1]?.trim(), `${forma}.${rol}`).toBe(texto);
+    }
+    // La última línea que se muestra cierra la función y la llamada de main guarda lo que devuelve.
+    expect(cpp[l.total - 1]).toBe('}');
+    expect(main[l.llamadaMain - 1]?.trim()).toBe(`int ${l.variable} = ${forma}(n);`);
+  });
+
+  it('está registrado con sus tres variantes, cada una con su tramo y su n', () => {
+    const def = ESCENARIOS_MEMORIA['contar-ciclos'];
+    expect(def.variantes.map((v) => v.id)).toEqual([...FORMAS_CONTEO]);
+    for (const v of def.variantes) {
+      const forma = v.id as FormaConteo;
+      expect(v.codigo).toEqual(codigoConteo(forma));
+      expect(v.datos).toEqual(datosConteo(forma));
+      const pasos = generarPasos(v.construir(v.datos?.porDefecto ?? []));
+      expect(enMain(pasos, 'vueltas')).toBe(vueltasConteo(forma, v.datos?.porDefecto[0] ?? 0));
+      // Cada paso cae dentro del tramo que se muestra.
+      for (const p of pasos) {
+        expect(p.linea).toBeGreaterThanOrEqual(LINEAS_CONTEO[forma].cabecera);
+        expect(p.linea).toBeLessThanOrEqual(LINEAS_CONTEO[forma].total);
+      }
+    }
+  });
+
+  it('rechaza «tus datos» fuera de rango desde el registro', () => {
+    for (const v of ESCENARIOS_MEMORIA['contar-ciclos'].variantes) {
+      const max = v.datos?.max ?? 0;
+      expect(() => v.construir([max + 1])).toThrow(ErrorEscenario);
+      expect(() => v.construir([])).toThrow(ErrorEscenario);
     }
   });
 });

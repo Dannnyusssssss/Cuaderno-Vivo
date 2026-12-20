@@ -1,0 +1,17 @@
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): Entrada invalida: escribe un numero entero.
+Opcion (0 a 5): Fuera de rango: va de 0 a 5.
+Opcion (0 a 5): n va de 1 a 2000.
+n: Fuera de rango: va de 1 a 2000.
+n: Fuera de rango: va de 1 a 2000.
+n: cuadratica(2000): el cuerpo corrio 4000000 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 1000000.
+n: mitades(1): el cuerpo corrio 0 veces.
+
+1. lineal  2. cuadratica  3. mitades  4. nLogN  5. cubica  0. Salir
+Opcion (0 a 5): n va de 1 a 200.
+n: 
+No hay mas datos.

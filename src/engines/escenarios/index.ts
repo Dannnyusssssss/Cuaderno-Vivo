@@ -4,6 +4,13 @@
 
 import type { Escenario } from '../memoria.ts';
 import {
+  LINEAS_CONTEO,
+  codigoConteo,
+  datosConteo,
+  escenarioConteo,
+  type FormaConteo,
+} from './conteo.ts';
+import {
   CODIGO_DOBLE_DELETE,
   CODIGO_NODO_CADENA,
   CODIGO_SIN_DELETE,
@@ -256,6 +263,17 @@ function varianteIntercambio(forma: FormaIntercambio): Variante {
     },
     datos: DATOS_INTERCAMBIO,
     construir: (datos) => escenarioIntercambio(forma, datos),
+  };
+}
+
+/** Una variante por función de Conteo.cpp (3.2), cada una con su tramo y su n. */
+function varianteConteo(forma: FormaConteo): Variante {
+  return {
+    id: forma,
+    titulo: `${forma}(n)`,
+    codigo: codigoConteo(forma),
+    datos: datosConteo(forma),
+    construir: ([n]) => escenarioConteo(forma, n ?? Number.NaN, LINEAS_CONTEO[forma]),
   };
 }
 
@@ -667,6 +685,10 @@ export const ESCENARIOS_MEMORIA = {
         construir: () => escenarioSinMoverFrente(),
       },
     ],
+  },
+  'contar-ciclos': {
+    titulo: 'Contar vueltas: un ciclo, dos anidados y uno que parte a la mitad',
+    variantes: [varianteConteo('lineal'), varianteConteo('cuadratica'), varianteConteo('mitades')],
   },
 } as const satisfies Record<string, DefinicionEscenario>;
 

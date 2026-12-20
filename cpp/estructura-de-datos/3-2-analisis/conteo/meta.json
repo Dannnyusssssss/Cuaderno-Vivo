@@ -1,0 +1,23 @@
+{
+  "titulo": "Contar las vueltas de un ciclo",
+  "nivel": "basico",
+  "enunciado": "Escribe cinco funciones libres, declaradas en Conteo.h e implementadas en Conteo.cpp, que cuentan en una variable ops cuántas veces corre el cuerpo de su ciclo y la devuelven: lineal(n), un ciclo de 0 a n - 1 (n vueltas); cuadratica(n), dos ciclos anidados (n * n); mitades(n), k empieza en n y se parte a la mitad mientras sea mayor que 1 (log2 de n, hacia abajo); nLogN(n), el ciclo de mitades dentro de uno de n vueltas; y cubica(n), tres ciclos anidados (n * n * n). En main.cpp, un menú elige la función y lee n con su tope: hasta 1000000 en lineal, mitades y nLogN, hasta 2000 en cuadratica y hasta 200 en cubica, para que la cuenta quepa en un int y cada opción termine enseguida. Vuelve a pedir lo que no sea un número o esté fuera de rango.",
+  "archivos": ["Conteo.h", "Conteo.cpp", "main.cpp"],
+  "nucleo": ["lineal", "cuadratica", "mitades", "nLogN", "cubica"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Las cinco con n = 8: 8, 64, 3, 24 y 512 vueltas."
+    },
+    {
+      "id": "2",
+      "descripcion": "Texto, una opción fuera de rango y n fuera de su tope que se vuelven a pedir; cuadratica(2000) en el tope, mitades(1) no da ninguna vuelta, y la entrada se acaba antes de n.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Los topes: lineal, mitades y nLogN con 1000000 (1000000, 19 y 19000000 vueltas), cubica(200) con 8000000 y cuadratica(1) con 1 vez.",
+      "borde": true
+    }
+  ]
+}

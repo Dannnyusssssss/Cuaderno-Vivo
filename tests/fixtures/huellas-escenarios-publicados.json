@@ -56,5 +56,8 @@
   "simulador:bicola:sin-cortar-sig": "d6c9e1edffe33fc7c563132f6fe2790b6be98ea4f6299605617ef5898e632eda",
   "simulador:cola-prioridad:encolar": "ad508f97a4d8fe499f7f31cee200ac9eba5cd6f176aa26fb0b2b57da36d643c8",
   "simulador:cola-prioridad:turnos": "abddf7515b8ed051dc04cd041a0960e206e11023774f2f29fb63313c6d19ff8e",
-  "simulador:cola-prioridad:sin-mover-frente": "8627bcdee6fb53c5a68df41dfeb7a3056f262aa3b499d30a07b3a1e2e9caf5cc"
+  "simulador:cola-prioridad:sin-mover-frente": "8627bcdee6fb53c5a68df41dfeb7a3056f262aa3b499d30a07b3a1e2e9caf5cc",
+  "simulador:contar-ciclos:lineal": "03f2ef17b42522ede98394ef431537e9ac332c01512b53c322442f3233ff55c3",
+  "simulador:contar-ciclos:cuadratica": "b7c564f817dca9f3c5f411be85981043117027129d51866020483fe9377b90f3",
+  "simulador:contar-ciclos:mitades": "405de6d9e6a0a52813ec2b82fc17c9f7d910dfb600444b9fad0a3503af549eb2"
 }
