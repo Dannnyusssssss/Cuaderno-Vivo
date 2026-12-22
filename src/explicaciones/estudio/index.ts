@@ -17,6 +17,7 @@ import { ESTUDIO_COLA_CIRCULAR_CPP } from './cola-circular-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_H } from './cola-circular-h.ts';
 import { ESTUDIO_COLA_DINAMICA_CPP } from './cola-dinamica-cpp.ts';
 import { ESTUDIO_COLA_PRIORIDAD_CPP } from './cola-prioridad-cpp.ts';
+import { ESTUDIO_CONTEO_CPP } from './conteo-cpp.ts';
 import { ESTUDIO_FACTORIAL_CPP } from './factorial-cpp.ts';
 import { ESTUDIO_GRAFO_LISTA_CPP } from './grafo-lista-cpp.ts';
 import { ESTUDIO_GRAFO_MATRIZ_CPP } from './grafo-matriz-cpp.ts';
@@ -37,6 +38,7 @@ import { ESTUDIO_PILA_ESTATICA_CPP } from './pila-estatica-cpp.ts';
 import { ESTUDIO_PILA_ESTATICA_H } from './pila-estatica-h.ts';
 import { ESTUDIO_PILA_H } from './pila-h.ts';
 import { ESTUDIO_POLINOMIO_CPP } from './polinomio-cpp.ts';
+import { ESTUDIO_RECURRENCIAS_CPP } from './recurrencias-cpp.ts';
 import { ESTUDIO_TABLA_HASH_CPP } from './tabla-hash-cpp.ts';
 import { ESTUDIO_TABLA_LINEAL_CPP } from './tabla-lineal-cpp.ts';
 
@@ -77,6 +79,8 @@ export const ESTUDIOS = {
   'arbol-b-cpp': ESTUDIO_ARBOL_B_CPP,
   'grafo-matriz-cpp': ESTUDIO_GRAFO_MATRIZ_CPP,
   'grafo-lista-cpp': ESTUDIO_GRAFO_LISTA_CPP,
+  'conteo-cpp': ESTUDIO_CONTEO_CPP,
+  'recurrencias-cpp': ESTUDIO_RECURRENCIAS_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;
