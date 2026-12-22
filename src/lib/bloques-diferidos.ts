@@ -46,3 +46,79 @@ export function dibujarPorTurnos<T>(
   };
   seguir(0);
 }
+
+// Volver a «Completo» desde otro modo vuelve a mostrar casi toda la unidad: más de
+// 13 000 elementos que restilar y maquetar en el mismo clic (unos 600 ms con la
+// CPU lenta). Para que el clic responda, justo antes se marcan los hijos de cada
+// sección (no sus títulos) con data-reanuda, que les pone content-visibility: auto
+// (diferido.css): el clic solo maqueta lo que queda cerca de la pantalla, que se
+// suelta tras el salto; el resto, de uno en uno, en ratos libres. Mientras dura,
+// lo lejano falta en el árbol de accesibilidad, pero los títulos que son hijos de
+// una sección siguen en él; al terminar, el árbol es el mismo que sin marcas.
+
+/** Lo que se marca al volver a «Completo»: el contenido de las secciones, sin títulos. */
+export const SELECTOR_REANUDAR = '.unidad__cuerpo > section > :not(h2, h3, h4)';
+
+/**
+ * Cerca de la pantalla: desde una pantalla por encima hasta dos por debajo, medido
+ * con lo marcado aún reservando su alto. Lo que se suelta en el mismo clic.
+ */
+export function estaCerca(caja: { top: number; bottom: number }, altoPantalla: number): boolean {
+  return caja.bottom > -altoPantalla && caja.top < 2 * altoPantalla;
+}
+
+/**
+ * Marca y suelta bloques; `cancelar` suelta ya lo pendiente y deja sin efecto los
+ * turnos programados, para que otro cambio de modo no compita con uno a medias.
+ * `marcar`, `soltar` y `turno` se inyectan para probarlo sin navegador.
+ */
+export function crearReanudacion<T>(
+  marcar: (bloque: T) => void,
+  soltar: (bloque: T) => void,
+  turno: (continuar: () => void) => void,
+): {
+  marcar: (bloques: readonly T[]) => void;
+  soltar: (esCercano: (bloque: T) => boolean) => void;
+  cancelar: () => void;
+  pendientes: () => number;
+} {
+  let generacion = 0;
+  let marcados: T[] = [];
+  const pendientes = new Set<T>();
+  const quitar = (bloque: T): void => {
+    if (!pendientes.delete(bloque)) return;
+    soltar(bloque);
+  };
+  const cancelar = (): void => {
+    generacion += 1;
+    marcados = [];
+    for (const bloque of [...pendientes]) quitar(bloque);
+  };
+  return {
+    marcar(bloques) {
+      cancelar();
+      marcados = [...bloques];
+      for (const bloque of marcados) {
+        pendientes.add(bloque);
+        marcar(bloque);
+      }
+    },
+    soltar(esCercano) {
+      // Primero se decide con todo marcado y después se escribe: leer posiciones
+      // entre escrituras obligaría a maquetar una vez por bloque.
+      const cerca = marcados.map(esCercano);
+      const cercanos = marcados.filter((_, i) => cerca[i]);
+      const lejanos = marcados.filter((_, i) => !cerca[i]);
+      marcados = [];
+      cercanos.forEach(quitar);
+      const propia = generacion;
+      dibujarPorTurnos(lejanos, quitar, (continuar) => {
+        turno(() => {
+          if (propia === generacion) continuar();
+        });
+      });
+    },
+    cancelar,
+    pendientes: () => pendientes.size,
+  };
+}

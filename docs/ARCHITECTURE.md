@@ -550,6 +550,11 @@ flowchart LR
   bloque saltado no está en el árbol de accesibilidad: en cuanto la página se ve, la isla de modos
   los dibuja de uno en uno en los ratos libres (`src/lib/bloques-diferidos.ts`). Si se entra por un
   ancla, los dibuja todos antes de saltar. Sin JavaScript y al imprimir, la regla no se aplica.
+  Lo mismo pasa unos instantes al pulsar Completo desde otro modo: reaparece casi toda la
+  unidad, así que la isla marca el contenido de las secciones (no sus títulos) con
+  `data-reanuda`, suelta en el mismo clic lo que está cerca de la pantalla y el resto en los ratos
+  libres. Si el lector cambia otra vez de modo antes de que termine, lo pendiente se suelta de
+  golpe y los turnos ya programados no hacen nada.
 - **Modos de lectura.** Completo, Esencial y Repaso rápido. Cada sección declara en qué modos se
   ve (`data-modos`) y, en la teoría, Esencial deja los títulos y los bloques marcados `esencial`.
   La isla `src/islands/modos.ts` lee el modo guardado (`cuaderno:v1:modo`, `src/lib/modos.ts`),

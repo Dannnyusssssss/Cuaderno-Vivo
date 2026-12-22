@@ -28,7 +28,10 @@ import {
 import {
   ESPERA_MAXIMA_MS,
   SELECTOR_DIFERIDOS,
+  SELECTOR_REANUDAR,
+  crearReanudacion,
   dibujarPorTurnos,
+  estaCerca,
 } from '../lib/bloques-diferidos.ts';
 import { EVENTO_DATOS_BORRADOS } from '../lib/preferencias.ts';
 import { claveCompleta, escribir, leer } from '../lib/storage.ts';
@@ -46,7 +49,37 @@ const cabeceras = (): HTMLElement[] => [
 const esVisible = (el: HTMLElement | null): boolean =>
   el !== null && el.getClientRects().length > 0;
 
+/** Quita la contención de un bloque: se maqueta y vuelve al árbol de accesibilidad. */
+const dibujar = (bloque: HTMLElement): void => {
+  bloque.dataset['dibujado'] = '';
+};
+
+/** El siguiente rato libre (Safari no tiene requestIdleCallback: un turno corto). */
+const ratoLibre = (continuar: () => void): void => {
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(continuar, { timeout: ESPERA_MAXIMA_MS });
+  } else {
+    setTimeout(continuar, 50);
+  }
+};
+
+// Al volver a «Completo», el contenido lejano se maqueta después del clic
+// (lib/bloques-diferidos.ts, crearReanudacion).
+const reanudacion = crearReanudacion<HTMLElement>(
+  (bloque) => {
+    bloque.dataset['reanuda'] = '';
+  },
+  (bloque) => {
+    delete bloque.dataset['reanuda'];
+  },
+  ratoLibre,
+);
+
+const modoActual = (): string => raiz.dataset['modo'] ?? 'completo';
+
+/** Pone el modo; si cambia, lo que quedaba por soltar de una vuelta anterior se suelta ya. */
 function aplicar(modo: Modo): void {
+  if (modo !== modoActual()) reanudacion.cancelar();
   if (modo === 'completo') delete raiz.dataset['modo'];
   else raiz.dataset['modo'] = modo;
   for (const boton of botones) {
@@ -63,19 +96,33 @@ function cambiar(modo: Modo): void {
       .map((el) => ({ id: el.id, arriba: el.getBoundingClientRect().top })),
     linea,
   );
+  const reanudar = modo === 'completo' && modoActual() !== 'completo';
   aplicar(modo);
+  // Las marcas van antes de que el navegador recalcule nada (lo fuerzan la
+  // comprobación de qué cabeceras se ven y el salto).
+  if (reanudar) {
+    reanudacion.marcar([...document.querySelectorAll<HTMLElement>(SELECTOR_REANUDAR)]);
+  }
   escribir(CLAVE_MODO, modo);
   if (estado !== null) {
     estado.textContent = `Modo ${NOMBRE_MODO[modo]}: ${DESCRIPCION_MODO[modo]}`;
   }
-  if (actual === null) return;
-  const destino = cabeceraVisible(
-    lista.map((el) => el.id),
-    (id) => esVisible(document.getElementById(id)),
-    actual,
-  );
-  if (destino !== null) {
-    document.getElementById(destino)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  let destino: HTMLElement | null = null;
+  if (actual !== null) {
+    const id = cabeceraVisible(
+      lista.map((el) => el.id),
+      (x) => esVisible(document.getElementById(x)),
+      actual,
+    );
+    destino = id === null ? null : document.getElementById(id);
+    destino?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  if (reanudar) {
+    const alto = window.innerHeight;
+    reanudacion.soltar((bloque) => estaCerca(bloque.getBoundingClientRect(), alto));
+    // Soltar cambia el alto de lo cercano, también por encima de la cabecera: se
+    // vuelve a ella sin esperar al anclaje de scroll, que no todos los navegadores hacen.
+    destino?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }
 
@@ -95,20 +142,6 @@ function irAlAncla(): void {
   const destino = document.getElementById(id);
   if (esVisible(destino)) destino?.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
-
-/** Quita la contención de un bloque: se maqueta y vuelve al árbol de accesibilidad. */
-const dibujar = (bloque: HTMLElement): void => {
-  bloque.dataset['dibujado'] = '';
-};
-
-/** El siguiente rato libre (Safari no tiene requestIdleCallback: un turno corto). */
-const ratoLibre = (continuar: () => void): void => {
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(continuar, { timeout: ESPERA_MAXIMA_MS });
-  } else {
-    setTimeout(continuar, 50);
-  }
-};
 
 const diferidos = [...document.querySelectorAll<HTMLElement>(SELECTOR_DIFERIDOS)];
 // Con un ancla se dibuja todo ya: el salto y las fuentes que espera dependen de

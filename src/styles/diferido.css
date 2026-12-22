@@ -33,6 +33,17 @@
     contain-intrinsic-block-size: auto var(--reserva);
   }
 
+  /*
+   * Lo mismo, solo unos instantes, al volver a «Completo» desde otro modo: lo que
+   * reaparece lejos de la pantalla se maqueta después del clic (la isla de modos
+   * quita data-reanuda). Mientras tanto cada uno ocupa 30rem: el navegador solo
+   * recuerda el alto de lo que ya tenía esta regla, y estos no la tenían.
+   */
+  [data-reanuda] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 30rem;
+  }
+
   .sim {
     --reserva: 132rem;
   }
