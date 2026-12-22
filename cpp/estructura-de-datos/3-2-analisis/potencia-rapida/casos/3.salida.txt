@@ -1,0 +1,17 @@
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Entrada invalida: escribe un numero entero.
+Opcion (0 a 2): Fuera de rango: va de 0 a 2.
+Opcion (0 a 2): Base (-9 a 9): Entrada invalida: escribe un numero entero.
+Base (-9 a 9): Fuera de rango: va de -9 a 9.
+Base (-9 a 9): Fuera de rango: va de -9 a 9.
+Base (-9 a 9): Exponente (0 a 19): Fuera de rango: va de 0 a 19.
+Exponente (0 a 19): Fuera de rango: va de 0 a 19.
+Exponente (0 a 19): 2^3 = 8
+  lenta:  8, 3 multiplicaciones
+  rapida: 8, 4 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Exponente (0 a 1000000): Fuera de rango: va de 0 a 1000000.
+Exponente (0 a 1000000): 
+No hay mas datos.

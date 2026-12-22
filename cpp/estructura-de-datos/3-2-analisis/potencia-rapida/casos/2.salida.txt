@@ -1,0 +1,34 @@
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Base (-9 a 9): Exponente (0 a 19): 7^0 = 1
+  lenta:  1, 0 multiplicaciones
+  rapida: 1, 0 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Base (-9 a 9): Exponente (0 a 19): 1^0 = 1
+  lenta:  1, 0 multiplicaciones
+  rapida: 1, 0 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Base (-9 a 9): Exponente (0 a 19): (-9)^1 = -9
+  lenta:  -9, 1 multiplicacion
+  rapida: -9, 2 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Exponente (0 a 1000000): 1^0 = 1
+  lenta:  1, 0 multiplicaciones
+  rapida: 1, 0 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Exponente (0 a 1000000): 1^1 = 1
+  lenta:  1, 1 multiplicacion
+  rapida: 1, 2 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): Exponente (0 a 1000000): 1^1000000 = 1
+  lenta:  1, 1000000 multiplicaciones
+  rapida: 1, 27 multiplicaciones
+
+1. Calcular b^e  2. Contar con base 1  0. Salir
+Opcion (0 a 2): 
+No hay mas datos.

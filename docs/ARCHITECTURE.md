@@ -410,6 +410,16 @@ flowchart LR
   que corre en ese paso, sacada del archivo real en el build (`src/lib/lineas-arboles.ts` y
   `lineas-grafos.ts`); si el código cambia y una línea deja de encontrarse una sola vez en su
   método, el build se detiene. El árbol B+ no tiene programa, así que no muestra línea.
+- **Análisis de algoritmos.** Dos motores puros, sin DOM, para la 3.2: `src/engines/crecimiento.ts`
+  calcula log₂ n, n, n log₂ n, n², n³, 2ⁿ y n! para n de 1 a 10⁶ (exactos con `BigInt` mientras
+  caben y, después, por logaritmos) y el tiempo que tardarían a 10⁹ operaciones por segundo;
+  `src/engines/recurrencias.ts` resuelve las recurrencias de una lista blanca (a · T(n/b) + f y
+  T(n − 1) + f, con su caso base): valor exacto, forma cerrada, tabla por niveles y caso del teorema
+  maestro. Ninguno corre en el navegador: las tablas de la unidad son texto del MDX, y
+  `tests/comparacion-analisis.test.ts` las compara celda por celda con estos motores. El escenario
+  `contar-ciclos` del simulador (`src/engines/escenarios/conteo.ts`) cuenta las vueltas de las
+  funciones de `Conteo.cpp`, y `Formula.astro` pinta una fórmula corta con su lectura en palabras,
+  que el build valida.
 - **Modelos de listas, pilas y colas.** `src/engines/estructuras/` tiene la lógica pura e inmutable
   de la lista simple, doble y circular (con `ultimo`), la pila estática y la dinámica, y la cola
   lineal, circular, dinámica, la bicola y la de prioridad (estable). Cada operación devuelve un
@@ -581,9 +591,7 @@ flowchart LR
   `EjercicioNucleo.astro`, que también usan las hojas por parcial.
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página, y `/unidad-3-2-previa`, la teoría de una unidad que todavía no se publica
-  (`src/dev/unidad-3-2.mdx`, con el quiz, la práctica, los propuestos, el repaso y las tarjetas de
-  relleno de la unidad de los tests); ninguna existe en el build.
+  esta misma página; no existe en el build.
 
 ## Flujo del build
 
@@ -776,8 +784,9 @@ anterior en cada push y pull request y, en un push a `main` que lo pasa, publica
 
 ## Límites conocidos
 
-- El contenido llega por unidades: hoy están publicadas la 0, de la 1.1 a la 1.5 y de la 2.1 a la 2.5
-  de Estructura de Datos; las demás aparecen en el cuaderno abierto como «en preparación».
+- El contenido llega por unidades: hoy están publicadas la 0, de la 1.1 a la 1.5, de la 2.1 a la 2.5
+  y la 3.2 de Estructura de Datos; las demás (la 3.1) aparecen en el cuaderno abierto como «en
+  preparación». El tercer parcial todavía no tiene simulacro.
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
   trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo
   del heap (también por el campo de un objeto, `copia.datos`, y a través de una referencia); no

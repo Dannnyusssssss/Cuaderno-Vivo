@@ -15,6 +15,7 @@ import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
 import { LINEAS_LISTA_DOBLE, LINEAS_LISTA_SIMPLE } from '../src/engines/escenarios/listas.ts';
 import { LINEAS_FACTORIAL_PILA } from '../src/engines/escenarios/pilas.ts';
 import { LINEAS_COLA_CIRCULAR, LINEAS_COLA_PRIORIDAD } from '../src/engines/escenarios/colas.ts';
+import { LINEAS_CONTEO, TEXTO_CONTEO } from '../src/engines/escenarios/conteo.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
@@ -143,6 +144,16 @@ describe('respuestas calculadas por el motor', () => {
     expect(prioridad.guia.marcar.join(' ')).toMatch(/número menor es el más urgente/);
   });
 
+  it('la traza de mitades de la 3.2: k sin decimales y las vueltas sin contar k = 1', () => {
+    // Tres respuestas distintas: el k de la tercera vuelta, el de la cuarta (5 / 2 entre
+    // enteros) y lo que devuelve mitades(20).
+    expect(prepararTraza('mitades-veinte').preguntas.map((p) => p.esperada)).toEqual([
+      '5',
+      '2',
+      '4',
+    ]);
+  });
+
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
     const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
       'nodo-cadena': LINEAS_NODO_CADENA,
@@ -156,6 +167,14 @@ describe('respuestas calculadas por el motor', () => {
       // La traza de cola-estatica usa la variante circular (ColaCircular.cpp).
       'cola-estatica': LINEAS_COLA_CIRCULAR,
       'cola-prioridad': LINEAS_COLA_PRIORIDAD,
+      // La traza de contar-ciclos usa la variante mitades (Conteo.cpp).
+      'contar-ciclos': {
+        [LINEAS_CONTEO.mitades.cabecera]: TEXTO_CONTEO.mitades.cabecera ?? '',
+        [LINEAS_CONTEO.mitades.contador]: TEXTO_CONTEO.mitades.contador ?? '',
+        [LINEAS_CONTEO.mitades.externo]: TEXTO_CONTEO.mitades.externo ?? '',
+        [LINEAS_CONTEO.mitades.cuerpo]: TEXTO_CONTEO.mitades.cuerpo ?? '',
+        [LINEAS_CONTEO.mitades.retorno]: TEXTO_CONTEO.mitades.retorno ?? '',
+      },
     };
     // Las trazas de expresión, de ordenación, de mezcla, de búsqueda y de hash no tienen
     // escenario de memoria (tienen sus tests).

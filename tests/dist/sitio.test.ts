@@ -221,12 +221,10 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('c0-prototipo'))).toEqual([]);
     // Maqueta A0 del Hito 7: ni su página, ni su aviso, ni sus clases o su hoja.
     expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
-    // Teoría de la 3.2 antes de publicarse (Hito 10 B1): ni su ruta ni su texto.
+    // La vista previa de la 3.2 (Hito 10 B1) se retiró al publicarla (B2).
     expect(archivos.filter((a) => a.startsWith('unidad-3-2-previa'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html') || a.endsWith('.css'))) {
       const texto = leerTexto(DIST, archivo);
-      // Al publicar la 3.2 (B2) esta frase llega a dist/ y esta comprobación se quita.
-      expect(texto, archivo).not.toContain('T(n) de lineal, línea por línea, con la convención');
       expect(texto, archivo).not.toContain('Página de estilos');
       expect(texto, archivo).not.toContain('Maqueta A0 del Hito 7');
       expect(texto, archivo).not.toContain('data-a7-maqueta');
@@ -1871,7 +1869,11 @@ describe('hojas de repaso por parcial', () => {
         sinEtiquetas(c[1] ?? ''),
       ),
     );
-    expect(pares.length).toBeGreaterThan(0);
+    // El código del 3.er parcial (la 3.2) no usa arreglos: ni pares ni la nota de la
+    // notación. Los otros dos los tienen. Si eso cambia, este test avisa.
+    const conPares = parcial !== '3';
+    expect(pares.length > 0, p).toBe(conPares);
+    expect(sinEtiquetas(html).includes('donde cambia algo'), p).toBe(conPares);
     for (const [punteros = '', corchetes = ''] of pares) {
       expect(punteros).not.toBe(corchetes);
       expect(aCorchetes(punteros)).toBe(corchetes);
@@ -1951,8 +1953,15 @@ describe('simulacros por parcial', () => {
 
   it('Estructura de Datos tiene uno por cada parcial con hoja, y ninguno más', () => {
     const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
+    // El simulacro del 3.er parcial llega en el Hito 12; hasta entonces su hoja va sola
+    // (decisión del usuario, Hito 10 B2). Al publicarlo, esta excepción se quita.
+    const sinSimulacroTodavia = ['materias/estructura-de-datos/repaso/parcial-3/index.html'];
+    expect(hojas).toEqual(expect.arrayContaining(sinSimulacroTodavia));
     expect([...simulacros].sort()).toEqual(
-      hojas.map((p) => p.replace('/parcial-', '/simulacro-')).sort(),
+      hojas
+        .filter((p) => !sinSimulacroTodavia.includes(p))
+        .map((p) => p.replace('/parcial-', '/simulacro-'))
+        .sort(),
     );
     expect(simulacros).toHaveLength(2);
   });

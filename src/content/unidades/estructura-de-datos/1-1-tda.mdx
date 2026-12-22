@@ -579,6 +579,9 @@ lo correcto.
 
 <Esencial>
 
+O(1) quiere decir que el costo no crece con la cantidad de datos; O(n), que crece al mismo ritmo.
+La definición precisa está en [3.2.3](../3-2/#3-2-3).
+
 Un `agregar` con lugar solo escribe una casilla: O(1). El que llega con el bloque lleno copia todos
 los elementos: en el peor caso, O(n). Como la capacidad se duplica, eso pasa pocas veces:
 repartido entre todos los `agregar`, cada uno copia menos de dos elementos. Ese costo <Clave significa="Costo promedio por operación en una serie larga: el agregar que copia todo es caro, pero pasa tan pocas veces que, repartido, cada agregar cuesta O(1).">amortizado</Clave> es O(1). `obtener` y `asignar` siempre cuestan O(1).

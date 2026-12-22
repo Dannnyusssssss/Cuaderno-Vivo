@@ -8,10 +8,10 @@ prerrequisitos: ['1.2', '2.1', '2.3']
 frase: 'Cuenta lo que más se repite en función de n, quédate con el término que más crece y escríbelo con O, Ω o Θ.'
 idea:
   - 'Idea central: un algoritmo es más eficiente si gasta menos tiempo y memoria cuando los datos crecen. Lo que interesa no es un número suelto, sino cómo crece el costo con el tamaño de la entrada, n.'
-  - 'Medir con reloj (a posteriori) da un número que depende de la máquina, del compilador y de la entrada. Contar operaciones (a priori) da una función T(n) que no depende de la máquina.'
-  - 'Cada caso (peor, mejor, promedio) es una función de n. O es un techo, Ω un piso y Θ las dos cosas: el caso y la cota son preguntas distintas.'
-  - 'Se suman los bloques en secuencia (gana el mayor) y se multiplican los ciclos anidados. Las constantes y los términos menores no cambian el Θ.'
-  - 'Un algoritmo recursivo se describe con una recurrencia: se resuelve expandiendo, por niveles o con el teorema maestro, si tiene la forma a · T(n/b) + f(n).'
+  - 'Medir o contar: medir con reloj (a posteriori) da un número que depende de la máquina, del compilador y de la entrada. Contar operaciones (a priori) da una función T(n) que no depende de la máquina.'
+  - 'Casos y cotas: cada caso (peor, mejor, promedio) es una función de n. O es un techo, Ω un piso y Θ las dos cosas: el caso y la cota son preguntas distintas.'
+  - 'Sumar o multiplicar: se suman los bloques en secuencia (gana el mayor) y se multiplican los ciclos anidados. Las constantes y los términos menores no cambian el Θ.'
+  - 'Recurrencias: un algoritmo recursivo se describe con una recurrencia, que se resuelve expandiendo, por niveles o con el teorema maestro, si tiene la forma a · T(n/b) + f(n).'
 sinChips: 'La 3.2 enseña a calcular los chips de las demás unidades: no es un algoritmo con una complejidad propia.'
 trampas:
   - error: 'Decir que O es el peor caso, Ω el mejor y Θ el promedio.'
@@ -37,6 +37,165 @@ papel:
   - 'Para comprobar una cota, haz una tabla con n, f(n) y c · g(n), y marca desde qué fila se cumple: esa fila es n₀.'
   - 'Para una recurrencia de divide y vencerás, dibuja la tabla por niveles: nivel, llamadas, tamaño, costo de cada una y costo del nivel. Suma la última columna.'
   - 'Antes del teorema maestro, escribe a, b y p por separado y calcula bᵖ. Después compara a con bᵖ.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/3-2-analisis/recurrencias
+      archivo: Recurrencias.cpp
+      funcion: 'for (int k = 1; k <= n; k++) {'
+      titulo: 'Fibonacci sin recursión: el orden de los relevos'
+      consigna: 'Ordena el cuerpo del ciclo de cerradaFibonacci: en cada vuelta se calcula el número siguiente y los dos últimos avanzan un lugar. Dos líneas no van: márcalas con «No va».'
+      distractores:
+        - codigo: 'anterior = siguiente;'
+          porque: 'anterior tiene que quedarse con el actual viejo, no con el número nuevo. Con siguiente, anterior y actual terminan iguales y en cada vuelta la suma se duplica: salen potencias de 2, no Fibonacci.'
+        - codigo: 'actual = anterior;'
+          porque: 'actual tiene que avanzar al número nuevo, que es siguiente. Con anterior, actual se queda con un valor que ya tenía la sucesión y no avanza.'
+      explicacion: 'Primero se calcula siguiente con los dos últimos, anterior y actual. Después avanzan: anterior toma el actual viejo y actual toma siguiente. Si actual = siguiente fuera antes de anterior = actual, los dos quedarían con el número nuevo y el viejo se perdería: para eso está la variable siguiente. Tras n vueltas, actual es fib(n + 1), y la función devuelve 2 · fib(n + 1) − 1, las llamadas del fib recursivo.'
+  huecos:
+    - { ejercicio: estructura-de-datos/3-2-analisis/conteo, archivo: Conteo.cpp }
+    - { ejercicio: estructura-de-datos/3-2-analisis/recurrencias, archivo: Recurrencias.cpp }
+  trazas: [mitades-veinte]
+  bugs:
+    - ejercicio: estructura-de-datos/3-2-analisis/conteo
+      archivo: Conteo.cpp
+      desde: 11
+      hasta: 19
+      titulo: 'Cuadrática, pero no tanto'
+      pregunta: 'cuadratica de Conteo.cpp. Con n = 8 tendría que contar 64 vueltas, pero el programa dice que el cuerpo corrió 28 veces. ¿Qué línea falla?'
+      causa: 'La línea 14 compara j < i: el for de dentro da i vueltas, no n. Con i de 0 a 7 suman 0 + 1 + … + 7 = 28, que es n(n − 1)/2. Sigue siendo Θ(n²), pero no es n · n, que es lo que la función promete. Tiene que ser for (int j = 0; j < n; j++) {.'
+      lineas:
+        - linea: 11
+          que: 'Recibe n y devuelve cuántas veces corrió el cuerpo. Es correcta.'
+        - linea: 12
+          que: 'Empieza la cuenta en 0. Es correcta.'
+        - linea: 13
+          que: 'El for de fuera: i va de 0 a n − 1, n vueltas. Es correcta.'
+        - linea: 15
+          que: 'Suma 1 cada vez que corre el cuerpo. Es correcta.'
+        - linea: 18
+          que: 'Devuelve la cuenta. Es correcta.'
+    - ejercicio: estructura-de-datos/3-2-analisis/recurrencias
+      archivo: Recurrencias.cpp
+      desde: 15
+      hasta: 21
+      titulo: 'Mezclar no es gratis'
+      pregunta: 'tMezcla de Recurrencias.cpp. Con n = 8 la forma cerrada da 24, pero la recurrencia da 7 y el programa dice «No coinciden». ¿Qué línea falla?'
+      causa: 'La línea 20 suma 1 en vez de n: cuenta un paso por llamada y no los n pasos de mezclar las dos mitades. Esa recurrencia, T(n) = 2 · T(n/2) + 1 con T(1) = 0, da n − 1 (7 con n = 8): es Θ(n), no Θ(n log n). Tiene que ser return 2 * tMezcla(n / 2) + n;.'
+      lineas:
+        - linea: 15
+          que: 'Recibe n, una potencia de 2. Es correcta.'
+        - linea: 16
+          que: 'El caso base: con un solo dato… Es correcta.'
+        - linea: 17
+          que: '…no hay nada que mezclar: T(1) = 0. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/3-2-analisis/potencia-rapida
+    pistas:
+      papel: 'Antes de escribir, calcula 2¹⁰ a mano con la idea de la mitad: 2¹⁰ = (2⁵)², 2⁵ = (2²)² · 2, 2² = (2¹)² y 2¹ = (2⁰)² · 2. Cuenta las multiplicaciones. ¿Por qué son 6 y no 10?'
+      memoria: 'No hace falta el heap. Cada llamada de potenciaRapida es un marco en la pila con b, e, mitad y resultado: con e = 1000000 hay 21, uno por cada vez que e se parte a la mitad más el de e = 0. mult llega por referencia: todos los marcos suman en la misma variable de main.'
+      estructura: 'La lenta: un for de e vueltas con resultado = resultado * b y mult++. La rápida: si e == 0, devuelve 1; si no, se llama con e / 2, eleva al cuadrado lo que vuelve (mult++) y, si e es impar, multiplica una vez más por b (mult++). T(e) = T(e / 2) + 1 o 2, como la binaria: Θ(log e).'
+quiz:
+  - pregunta: '¿Por qué este cuaderno prefiere contar operaciones (a priori) a medir con reloj (a posteriori) para comparar algoritmos?'
+    opciones:
+      [
+        'Porque con n pequeño el reloj siempre marca cero',
+        'Porque T(n) no depende de la máquina, del compilador ni de lo que corre al lado',
+        'Porque contar da el tiempo exacto en segundos',
+        'Porque en C++ no se puede medir el tiempo',
+      ]
+    correcta: 1
+    explicacion: 'Un tiempo medido cambia con la máquina, el compilador y la entrada. T(n) cuenta operaciones y dice cómo crece el costo con n, en cualquier máquina. No da segundos: da una función de n. Medir sirve para confirmar lo contado.'
+  - pregunta: 'Con n = 10, ¿cuántas veces se evalúa la condición i < n en for (int i = 0; i < n; i++)?'
+    opciones: ['10', '9', '20', '11']
+    correcta: 3
+    explicacion: 'Da sí con i de 0 a 9, 10 veces, y da no con i = 10: esa última es la que saca del ciclo. Son n + 1 = 11. El cuerpo, en cambio, corre 10 veces.'
+  - pregunta: '¿Cuántas vueltas da for (int k = n; k > 1; k = k / 2) con n = 64?'
+    opciones: ['6', '7', '32', '64']
+    correcta: 0
+    explicacion: 'k pasa por 64, 32, 16, 8, 4 y 2: seis vueltas, ⌊log₂ 64⌋. Con k = 1 la condición da no y el cuerpo no corre: 7 cuenta también esa. 32 sería restar de a 2 en vez de partir a la mitad.'
+  - pregunta: 'La burbuja con bandera de la 2.1 recibe 6 datos que ya están ordenados. ¿Cuántas comparaciones hace?'
+    opciones: ['15', '0', '5', '6']
+    correcta: 2
+    explicacion: 'Hace una pasada de n − 1 = 5 comparaciones sin ningún intercambio, y la bandera la detiene: es el mejor caso, Θ(n). 15 = n(n − 1)/2 es el peor caso, con los datos al revés.'
+  - pregunta: '¿Cuál de estas afirmaciones es correcta?'
+    opciones:
+      [
+        'O es el peor caso, Ω el mejor y Θ el promedio',
+        'Θ(n²) quiere decir que el algoritmo hace exactamente n² operaciones',
+        'El peor caso de la búsqueda binaria es Θ(log n), y su mejor caso, Θ(1)',
+        'Si algo es O(n²), no puede ser también O(n³)',
+      ]
+    correcta: 2
+    explicacion: 'Cada caso tiene su cota: el peor de la binaria es Θ(log n) y el mejor, Θ(1). El caso y la cota son preguntas distintas. Θ(n²) dice a qué ritmo crece, no cuántas operaciones exactas. Y O es un techo: lo que es O(n²) también es O(n³), aunque ese techo no sea ajustado.'
+  - pregunta: 'Para mostrar que 3n² + 5n + 2 es O(n²) con c = 4, ¿desde qué n₀ se cumple 3n² + 5n + 2 ≤ 4n²?'
+    opciones: ['6', '1', '5', 'Nunca']
+    correcta: 0
+    explicacion: 'Con n = 5, 102 > 100 todavía; con n = 6, 140 ≤ 144, y desde ahí la diferencia n² − 5n − 2 solo crece. Con c = 10 se cumpliría desde n₀ = 1: c y n₀ no son únicos. Con c = 3 no se cumpliría nunca.'
+  - pregunta: 'Un ciclo de n vueltas llama en cada vuelta a mitades(n), que hace ⌊log₂ n⌋ vueltas. ¿Cuánto cuesta todo?'
+    opciones: ['Θ(n)', 'Θ(log n)', 'Θ(n²)', 'Θ(n log n)']
+    correcta: 3
+    explicacion: 'Uno dentro del otro se multiplica: n · Θ(log n) = Θ(n log n), lo que cuenta nLogN en Conteo.cpp. Si mitades(n) fuera después del ciclo, en secuencia, se sumarían y quedaría Θ(n).'
+  - pregunta: '¿Cuál es verdadera?'
+    opciones:
+      [
+        '3ⁿ es O(2ⁿ): las constantes no importan',
+        '2²ⁿ es O(2ⁿ)',
+        'n log n es O(n)',
+        'log₂ n y log₁₀ n tienen el mismo Θ',
+      ]
+    correcta: 3
+    explicacion: 'Cambiar la base de un logaritmo solo divide entre una constante: log₂ n = log₁₀ n / log₁₀ 2. Con las exponenciales no pasa: 3ⁿ / 2ⁿ = 1,5ⁿ y 2²ⁿ / 2ⁿ = 2ⁿ crecen sin tope. Y n log n / n = log n también crece: no es O(n).'
+  - pregunta: '«Ordenar comparando necesita Ω(n log n) comparaciones en el peor caso.» ¿Qué quiere decir?'
+    opciones:
+      [
+        'Que ningún método que compare datos entre sí puede bajar de unas n log n comparaciones en su peor caso',
+        'Que todo método de ordenación hace exactamente n log n comparaciones',
+        'Que la burbuja es Θ(n log n)',
+        'Que radix también necesita n log n comparaciones',
+      ]
+    correcta: 0
+    explicacion: 'Es un piso para el problema, por eso va con Ω: con n datos hay n! órdenes y cada comparación tiene dos salidas, así que hacen falta unas log₂(n!) comparaciones. Un método puede gastar más, como la burbuja con Θ(n²). Radix no compara datos entre sí, así que el piso no le toca.'
+  - pregunta: 'Según el teorema maestro simplificado, ¿cuánto cuesta T(n) = 3 · T(n/3) + n?'
+    opciones: ['Θ(n)', 'No se aplica: hay que expandir', 'Θ(n log n)', 'Θ(n²)']
+    correcta: 2
+    explicacion: 'a = 3, b = 3 y p = 1, así que bᵖ = 3: a = bᵖ, todos los niveles cuestan lo mismo y sale Θ(nᵖ log n) = Θ(n log n). Sí se aplica: el problema se divide entre 3, no se resta.'
+recordar:
+  - 'Lo que interesa es cómo crece el costo con n, no un número suelto. Contar operaciones (a priori) no depende de la máquina; medir con reloj (a posteriori), sí.'
+  - 'Un for de 0 a n − 1: el cuerpo corre n veces y la condición se mira n + 1. Los ciclos anidados se multiplican; los que van uno después del otro se suman.'
+  - 'Un ciclo que parte a la mitad da ⌊log₂ n⌋ vueltas: duplicar n solo le suma una.'
+  - 'Peor, mejor y promedio son entradas distintas del mismo tamaño n. El promedio necesita decir qué entradas se esperan.'
+  - 'O es un techo, Ω un piso y Θ las dos cosas, con alguna constante c y desde algún n₀. Cada caso tiene su O, su Ω y su Θ.'
+  - 'Se quitan las constantes y los términos menores: 3n² + 5n + 2 es Θ(n²). La base del logaritmo no importa; la de la exponencial, sí.'
+  - 'Ordenar comparando es Ω(n log n) en el peor caso. Distribución y radix no comparan, y bajan de ahí con sus supuestos.'
+  - 'Una recurrencia se resuelve expandiendo, por niveles o, si el problema se divide entre b, con el teorema maestro: a frente a bᵖ. Si se resta, como en Hanói o en fib, no se aplica.'
+tarjetas:
+  - pregunta: '¿Qué es T(n)?'
+    respuesta: 'La cantidad de operaciones elementales que hace el algoritmo con una entrada de tamaño n. No son segundos: es una función de n.'
+  - pregunta: '¿Por qué la condición de un for se cuenta n + 1 veces?'
+    respuesta: 'Porque da sí en las n vueltas y una vez más da no: esa última es la que saca del ciclo.'
+  - pregunta: '¿Cuántas vueltas da un ciclo que parte k a la mitad desde n?'
+    respuesta: '⌊log₂ n⌋. Con n = 16, k pasa por 16, 8, 4 y 2: cuatro vueltas. Duplicar n solo agrega una.'
+  - pregunta: '¿Cuándo se suman y cuándo se multiplican los costos de dos ciclos?'
+    respuesta: 'Uno después del otro, se suman, y gana el mayor. Uno dentro del otro, se multiplican.'
+  - pregunta: '¿Qué es el mejor caso?'
+    respuesta: 'La entrada de tamaño n que menos cuesta. En la burbuja con bandera, la que ya está ordenada: una pasada, n − 1 comparaciones.'
+  - pregunta: '¿Qué hace falta para hablar del caso promedio?'
+    respuesta: 'Decir qué entradas se esperan, por ejemplo, que cualquier posición sea igual de probable. Con eso, la búsqueda secuencial hace en promedio (n + 1)/2 comparaciones.'
+  - pregunta: '¿Qué dice f(n) = O(g(n))?'
+    respuesta: 'Que hay c > 0 y n₀ tales que f(n) ≤ c · g(n) para todo n ≥ n₀: desde ahí, c veces g es un techo para f.'
+  - pregunta: '¿Qué diferencia hay entre O, Ω y Θ?'
+    respuesta: 'O es un techo, Ω un piso y Θ las dos cosas a la vez: f crece al mismo ritmo que g.'
+  - pregunta: '¿Por qué se escribe log n sin base?'
+    respuesta: 'Porque cambiar de base solo divide entre una constante: log₂ n = log₁₀ n / log₁₀ 2. Todas las bases mayores que 1 dan el mismo Θ.'
+  - pregunta: '¿Por qué 3ⁿ no es O(2ⁿ)?'
+    respuesta: 'Porque 3ⁿ / 2ⁿ = 1,5ⁿ crece sin tope: ninguna constante c alcanza.'
+  - pregunta: '¿Qué es la complejidad de un problema?'
+    respuesta: 'Lo mínimo que cuesta cualquier método que lo resuelva: un piso, y por eso va con Ω. Ordenar comparando es Ω(n log n).'
+  - pregunta: '¿Qué cuenta la complejidad espacial?'
+    respuesta: 'La memoria extra además de la entrada, incluida la pila de la recursión: la binaria iterativa usa O(1) y la recursiva, O(log n).'
+  - pregunta: '¿Cómo se usa el teorema maestro simplificado?'
+    respuesta: 'Con T(n) = a · T(n/b) + Θ(nᵖ), se compara a con bᵖ: si a es menor, Θ(nᵖ); si es igual, Θ(nᵖ log n); si es mayor, Θ(nᵏ), con k = log(a) / log(b).'
+  - pregunta: '¿Por qué el teorema maestro no sirve para Hanói?'
+    respuesta: 'Porque Hanói resta: T(n) = 2 · T(n − 1) + 1. Se expande y sale 2ⁿ − 1, Θ(2ⁿ).'
 ---
 
 ## 3.2.1 Eficiencia de los algoritmos
@@ -117,6 +276,8 @@ binaria, 20. Por eso importa cómo crece el costo: para datos pequeños casi cua
 </Esencial>
 
 ## 3.2.2 Tiempo de ejecución de un algoritmo
+
+<PrimeraVictoria id="contar-vueltas" />
 
 <Definicion termino="Tiempo de ejecución, T(n)" esencial>
   La cantidad de operaciones elementales que hace el algoritmo con una entrada de tamaño n. No se
@@ -671,6 +832,8 @@ O(2ⁿ) también es una cota válida, pero no ajustada: es la que se ve en el [�
 </Esencial>
 
 <Estudio estudio="recurrencias-cpp" esencial />
+
+Practica este tema en Práctica: [Potencia rápida: de e multiplicaciones a unas 2 log2 de e (intermedio)](#propuesto-estructura-de-datos-3-2-analisis-potencia-rapida).
 
 ### Los ejercicios completos
 

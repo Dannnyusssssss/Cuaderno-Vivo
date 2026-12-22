@@ -16,7 +16,7 @@ int tMezcla(int n) {
     if (n == 1) {
         return ⟦0⟧;
     }
-    // Dos mitades y n pasos para mezclarlas.
+    // Ordena las dos mitades y despues las mezcla.
     return 2 * tMezcla(n / 2) + n;
 }
 

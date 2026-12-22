@@ -32,7 +32,7 @@ import { EJEMPLOS_TIRA } from '../src/lib/vista-busqueda.ts';
 import { ESTUDIOS, esIdEstudio, esEstudioUml } from '../src/explicaciones/estudio/index.ts';
 import { COMPONENTES_MDX } from '../src/config/mdx.ts';
 
-const ARCHIVO = 'src/dev/unidad-3-2.mdx';
+const ARCHIVO = 'src/content/unidades/estructura-de-datos/3-2-analisis.mdx';
 const MDX = readFileSync(ARCHIVO, 'utf8');
 /** Frontmatter y cuerpo (la teoría), por separado. */
 const [, FRENTE_MDX = '', ...RESTO] = MDX.split(/^---\s*$/m);

@@ -407,8 +407,9 @@ llamada es **`(a, 0, n - 1, x)`**: con `n`, el tramo incluye una posición fuera
   última vuelta, así que el promedio queda cerca del peor caso.
 - **Peor caso, O(log n):** `x` no está, o aparece en la última vuelta. A lo sumo ⌊log₂ n⌋ + 1 comparaciones (el logaritmo redondeado hacia abajo, más uno): 3 con 7
   números, 4 con 14 y 20 con 1.000.000.
-- **Requisito:** el arreglo ordenado. Ordenar comparando cuesta como mínimo O(n log n), más que una
-  búsqueda secuencial (O(n)): la binaria conviene si se busca muchas veces en los mismos datos.
+- **Requisito:** el arreglo ordenado. Ordenar comparando cuesta, en el peor caso, Ω(n log n)
+  comparaciones (ningún método que compare lo baja; distribución y radix no comparan, 2.1), más que
+  una búsqueda secuencial (O(n)): la binaria conviene si se busca muchas veces en los mismos datos.
 - **No sirve en una lista enlazada:** llegar al del medio obliga a recorrer desde la cabeza; no hay
   `*(a + med)`.
 - **Con repetidos,** devuelve una de las posiciones de `x`, no necesariamente la primera: con

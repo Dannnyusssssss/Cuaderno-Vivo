@@ -20,8 +20,6 @@ export function paginaDeEstilos(): AstroIntegration {
           injectRoute({ pattern: '/estudio-prototipo', entrypoint: './src/dev/estudio.astro' });
           injectRoute({ pattern: '/claves-prototipo', entrypoint: './src/dev/claves.astro' });
           injectRoute({ pattern: '/c0-prototipo', entrypoint: './src/dev/c0.astro' });
-          // Teoría de la Unidad 3.2 antes de publicarse (Hito 10 B1).
-          injectRoute({ pattern: '/unidad-3-2-previa', entrypoint: './src/dev/unidad-3-2.astro' });
         }
       },
     },

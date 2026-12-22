@@ -1,0 +1,23 @@
+{
+  "titulo": "Potencia rápida: de e multiplicaciones a unas 2 log2 de e",
+  "nivel": "intermedio",
+  "enunciado": "En Potencia.h y Potencia.cpp, escribe dos funciones libres que calculan b elevado a e (e >= 0) y suman en mult, recibido por referencia, cada multiplicación que hacen. potenciaLenta multiplica b por sí mismo e veces con un ciclo: e multiplicaciones. potenciaRapida es recursiva: con e = 0 devuelve 1; si no, calcula la potencia de e / 2, la eleva al cuadrado (una multiplicación) y, si e es impar, multiplica una vez más por b. Su recurrencia es T(e) = T(e / 2) + 1 o 2, así que hace a lo sumo 2 · (⌊log2 e⌋ + 1) multiplicaciones: Θ(log e). En main.cpp, un menú: calcular b^e con la base de -9 a 9 y el exponente de 0 a 19 (9 elevado a 19 todavía cabe en un long long), o contar con base 1 y el exponente hasta 1000000; en los dos, escribe el resultado y las multiplicaciones de cada función. Vuelve a pedir lo que no sea un número o esté fuera de rango.",
+  "archivos": ["Potencia.h", "Potencia.cpp", "main.cpp"],
+  "nucleo": ["potenciaLenta", "potenciaRapida"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "2^10 (10 frente a 6 multiplicaciones), (-3)^4 (4 y 4), 9^19, el tope (19 frente a 8) y base 1 con e = 1000 (1000 frente a 16)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Exponente 0 (ninguna multiplicación), (-9)^1, donde la rápida hace 2 y la lenta 1, y base 1 con e = 0, 1 y 1000000 (1000000 frente a 27); la entrada se acaba en el menú.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Texto y valores fuera de rango que se vuelven a pedir (opción 5, base 10 y -10, exponente 20 y -1, 1000001); 2^3, donde la rápida hace 4 y la lenta 3; la entrada se acaba al pedir el exponente.",
+      "borde": true
+    }
+  ]
+}

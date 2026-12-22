@@ -1,0 +1,14 @@
+{
+  "titulo": "Primera victoria: contar las vueltas de un for",
+  "nivel": "basico",
+  "ejemplo": true,
+  "enunciado": "Ejemplo de la teoría de 3.2.2: con n = 4, ops empieza en 0 y el cuerpo del for le suma 1 en cada vuelta, con i de 0 a 3. La condición i < n se mira 5 veces: la última da falso y el for termina. Imprime 4.",
+  "archivos": ["main.cpp"],
+  "nucleo": [],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Sin entrada: imprime 4."
+    }
+  ]
+}

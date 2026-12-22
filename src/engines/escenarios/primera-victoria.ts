@@ -135,6 +135,54 @@ export const PRIMERAS_VICTORIAS = {
       ],
     },
   },
+  'contar-vueltas': {
+    titulo: 'Cuenta las vueltas de un for sin reloj',
+    codigo: {
+      ejercicio: 'estructura-de-datos/3-2-analisis/primera-victoria',
+      archivo: 'main.cpp',
+      desde: 7,
+      hasta: 11,
+    },
+    pasos: [
+      {
+        linea: 'int n = 4;',
+        pregunta: '¿Qué aparece en la pila?',
+        idea: 'n es el tamaño de la entrada: lo que, al crecer, hace crecer el trabajo.',
+      },
+      {
+        linea: 'int ops = 0;',
+        pregunta: '¿Para qué sirve ops?',
+        idea: 'Para contar: cada vez que corra el cuerpo del for, sumará 1. Así se mide un algoritmo sin reloj.',
+      },
+      {
+        linea: 'for (int i = 0; i < n; i++) {',
+        pregunta: '¿Cuántas veces se mira la condición i < n?',
+        idea: 'Con i = 0, 1, 2 y 3 da sí, y con i = 4 da no y el for termina: 5 veces, n + 1.',
+      },
+      {
+        linea: 'ops = ops + 1;',
+        pregunta: 'Cuando el for termina, ¿cuánto vale ops?',
+        idea: 'El cuerpo corrió una vez por cada i de 0 a 3: n = 4 veces. Con n = 1000 serían 1000: el trabajo crece al mismo ritmo que n.',
+      },
+      {
+        linea: '}',
+        pregunta: '¿Qué queda al cerrar el for?',
+        idea: 'i deja de existir; queda la cuenta. El cuerpo corrió n veces y la condición se miró n + 1: eso es contar un ciclo. Imprime 4.',
+      },
+    ],
+    escenario: {
+      lineas: 5,
+      funcion: 'main',
+      operaciones: [
+        { op: 'declarar', linea: 1, nombre: 'n', tipo: 'int', valor: { entero: 4 } },
+        { op: 'declarar', linea: 2, nombre: 'ops', tipo: 'int', valor: { entero: 0 } },
+        { op: 'declarar', linea: 3, nombre: 'i', tipo: 'int', valor: { entero: 0 } },
+        { op: 'asignar', linea: 4, nombre: 'i', valor: { entero: 3 }, agrupar: true },
+        { op: 'asignar', linea: 4, nombre: 'ops', valor: { entero: 4 } },
+        { op: 'fuera', linea: 5, nombre: 'i' },
+      ],
+    },
+  },
 } as const satisfies Readonly<Record<string, PrimeraVictoria>>;
 
 export type IdPrimeraVictoria = keyof typeof PRIMERAS_VICTORIAS;

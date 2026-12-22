@@ -11,7 +11,7 @@ idea:
   - 'Cómo lo ejecuta la computadora: cada nodo vive en el heap, con su dato y dos punteros, izq y der. El árbol solo guarda la raíz; las operaciones bajan por los punteros, de la raíz hacia las hojas.'
   - 'La regla del ABB: menores a la izquierda, mayores a la derecha. Cada comparación descarta un subárbol entero, como la binaria descarta media lista; si se tuerce, es una lista y se pierde la ventaja.'
   - 'El AVL es un ABB que no se tuerce: si un nodo queda con fe ±2, rota. Los árboles B y B+ guardan varias claves por nodo, dividen al llenarse y crecen por la raíz: todas sus hojas quedan al mismo nivel.'
-  - 'Costo: buscar, insertar y eliminar miran un nodo por nivel, O(h). En un ABB, h va de log₂ n a n (con claves al azar, O(log n) en promedio); en el AVL, el B y el B+, h es O(log n) siempre. Los recorridos visitan todos: O(n).'
+  - 'Costo: buscar, insertar y eliminar miran un nodo por nivel, O(h). En un ABB, h va de ⌈log₂(n + 1)⌉ (unos log₂ n) a n; con claves al azar, O(log n) en promedio. En el AVL, el B y el B+, h es O(log n) siempre. Recorrer todo: O(n).'
 sinChips: 'Son cuatro árboles con costos distintos: el ABB es O(log n) si está equilibrado (y en promedio, con claves al azar) y O(n) si se tuerce; el AVL, el B y el B+ son O(log n) siempre. La tabla de 2.4.3 los compara con la misma entrada.'
 trampas:
   - error: 'Llamar insertar(r->getIzq(), x); sin guardar lo que devuelve.'
@@ -541,7 +541,8 @@ derecho, y = 40, y el lado alto de y es el izquierdo, x = 30: derecha y después
 RL. Tras las dos rotaciones, el 30 queda arriba con el 20 y el 40 a los lados, y el 25, que era su
 hijo izquierdo, pasa a ser el hijo derecho del 20.
 
-**Por qué basta una rotación al insertar.** Después de la rotación, el subárbol de z vuelve a
+**Por qué basta rebalancear un nodo al insertar.** Después de rebalancear z, con una rotación
+simple o una doble, su subárbol vuelve a
 tener la altura que tenía **antes** de insertar. Para los nodos de más arriba no cambió nada:
 ninguno puede quedar desequilibrado.
 
@@ -836,8 +837,8 @@ los mismos, con una diferencia en cada punta:
 - **y puede tener fe 0.** Al eliminar, el lado alto puede tener sus dos ramas iguales. Entonces no
   hay codo y basta una rotación simple: el código solo hace la doble si fe(y) tiene el signo
   **contrario**, `< 0` o `> 0`, nunca con 0.
-- **Puede hacer falta rotar más de una vez.** Al insertar, la rotación devolvía el subárbol a su
-  altura de antes. Al eliminar, la rama ya era más corta, y la rotación puede dejar el subárbol
+- **Puede hacer falta rebalancear más de un nodo.** Al insertar, rebalancear devolvía el subárbol
+  a su altura de antes. Al eliminar, la rama ya era más corta, y la rotación puede dejar el subárbol
   **un nivel más bajo**: eso puede desequilibrar a un nodo de más arriba. Por eso la revisión sigue
   hasta la raíz.
 
@@ -1004,8 +1005,8 @@ h la altura. Lo que cambia entre los árboles es cuánto puede valer h.
 - **ABB:** O(log n) si está equilibrado, pero **O(n) en el peor caso**, cuando se tuerce: con las
   claves en orden, h = n.
 - **AVL:** O(log n) **siempre**: el fe lo mantiene bajo (su altura nunca pasa de 1,44 · log₂(n + 2)).
-  Cada rotación cambia unos pocos punteros, O(1). Al insertar se rota a lo sumo una vez; al
-  eliminar, a lo sumo una vez por nivel.
+  Cada rotación cambia unos pocos punteros, O(1). Al insertar se rebalancea a lo sumo un nodo
+  (con una rotación simple o una doble); al eliminar, a lo sumo uno por nivel.
 - **Árbol B y B+:** O(log n) siempre: crecen por la raíz y todas las hojas están al mismo nivel. En
   cada nodo se comparan hasta m − 1 claves, pero se leen muy pocos nodos.
 - **Recorridos:** O(n): visitan cada nodo una vez. El de por niveles del C++ baja desde la raíz

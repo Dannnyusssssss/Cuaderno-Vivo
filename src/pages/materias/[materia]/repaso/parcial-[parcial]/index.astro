@@ -6,7 +6,7 @@
 import { getCollection } from 'astro:content';
 import EjercicioNucleo from '../../../../../components/EjercicioNucleo.astro';
 import Abierto from '../../../../../layouts/Abierto.astro';
-import { parcialesDe, unidadesDeHoja } from '../../../../../lib/hoja-parcial.ts';
+import { equivalencias, parcialesDe, unidadesDeHoja } from '../../../../../lib/hoja-parcial.ts';
 import { indiceDeMateria } from '../../../../../lib/indice.ts';
 import { listaDeMaterias } from '../../../../../lib/materias.ts';
 import { tapaDe } from '../../../../../lib/tapas-materias.ts';
@@ -39,6 +39,11 @@ type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
 type Props = Rutas[number]['props'];
 
 const { materia, parcial, otros, unidades } = Astro.props;
+// La nota de la notación solo si algún tramo tiene líneas con *(a + i): el código
+// del 3.er parcial, por ejemplo, no usa arreglos.
+const hayPares = unidades.some((u) =>
+  u.ejercicios.some((e) => e.fragmentos.some((f) => equivalencias(f).length > 0)),
+);
 ---
 
 <Abierto
@@ -106,9 +111,14 @@ const { materia, parcial, otros, unidades } = Astro.props;
         Código núcleo
       </h2>
       <p class="parcial__guia">
-        Lo que suelen pedir escribir en el examen, tal como compila y sin los comentarios. Va con{' '}
-        <code>*(a + i)</code>; donde cambia algo, debajo están las mismas líneas con{' '}
-        <code>a[i]</code>.
+        Lo que suelen pedir escribir en el examen, tal como compila y sin los comentarios.
+        {hayPares && (
+          <>
+            {' '}
+            Va con <code>*(a + i)</code>; donde cambia algo, debajo están las mismas líneas con{' '}
+            <code>a[i]</code>.
+          </>
+        )}
       </p>
       {unidades.map((u) => (
         <section

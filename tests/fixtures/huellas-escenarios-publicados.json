@@ -59,5 +59,6 @@
   "simulador:cola-prioridad:sin-mover-frente": "8627bcdee6fb53c5a68df41dfeb7a3056f262aa3b499d30a07b3a1e2e9caf5cc",
   "simulador:contar-ciclos:lineal": "03f2ef17b42522ede98394ef431537e9ac332c01512b53c322442f3233ff55c3",
   "simulador:contar-ciclos:cuadratica": "b7c564f817dca9f3c5f411be85981043117027129d51866020483fe9377b90f3",
-  "simulador:contar-ciclos:mitades": "405de6d9e6a0a52813ec2b82fc17c9f7d910dfb600444b9fad0a3503af549eb2"
+  "simulador:contar-ciclos:mitades": "405de6d9e6a0a52813ec2b82fc17c9f7d910dfb600444b9fad0a3503af549eb2",
+  "primera-victoria:contar-vueltas": "6561e5c45e1d6837679267bdccc6782e19d31b7759f76d664d86dbc484f20c04"
 }
