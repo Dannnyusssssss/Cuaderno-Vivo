@@ -15,7 +15,7 @@ idea:
 sinChips: 'La 3.2 enseña a calcular los chips de las demás unidades: no es un algoritmo con una complejidad propia.'
 trampas:
   - error: 'Decir que O es el peor caso, Ω el mejor y Θ el promedio.'
-    explicacion: 'Síntoma: se dice «la binaria es O(log n) por su peor caso y Ω(1) por su mejor caso». El caso dice qué entrada se mira; la cota, qué tan ajustado es lo que se afirma de ella. El peor caso de la binaria es Θ(log n) y su mejor caso, Θ(1): cada caso tiene su O, su Ω y su Θ.'
+    explicacion: 'Síntoma: como la binaria es O(log n) y Ω(1), se concluye que su peor caso es «el O» y su mejor caso, «el Ω». El caso dice qué entrada se mira; la cota, qué tan ajustado es lo que se afirma de ella. El peor caso de la binaria es Θ(log n) y su mejor caso, Θ(1): cada caso tiene su O, su Ω y su Θ.'
   - error: 'Contar solo las vueltas de un for y olvidar la comparación que sale del ciclo.'
     explicacion: 'Síntoma: el T(n) a mano no coincide con el de la convención. for (int i = 0; i < n; i++) hace 1 asignación, n + 1 comparaciones (la última da falso) y n incrementos. Cambia la constante, no el Θ, pero en un ejercicio que pide T(n) exacto el número sale mal.'
   - error: 'Multiplicar los ciclos que van uno después del otro.'
@@ -29,11 +29,11 @@ trampas:
   - error: 'Aplicar el teorema maestro a T(n) = 2T(n − 1) + 1.'
     explicacion: 'Síntoma: se obtiene un Θ polinómico para Hanói, que es Θ(2ⁿ). El teorema solo sirve si el problema se divide entre b (T(n/b)); si se resta (T(n − 1)), se expande o se dibuja el árbol.'
   - error: 'Decir que ordenar cuesta como mínimo O(n log n).'
-    explicacion: 'Síntoma: se usa O para un piso. Lo correcto es Ω(n log n) comparaciones en el peor caso, y solo para métodos que comparan: distribución y radix (2.1) no comparan y bajan a O(n + k).'
+    explicacion: 'Síntoma: se usa O para un piso. Lo correcto es Ω(n log n) comparaciones en el peor caso, y solo para métodos que comparan: distribución y radix (2.1) no comparan y bajan a O(n + k) y O(d · (n + 10)).'
 papel:
   - 'Para un ciclo, escribe al lado tres números: cuántas veces se inicializa, cuántas se compara y cuántas se incrementa. Después, cuántas veces corre el cuerpo.'
   - 'Para ciclos anidados, escribe las vueltas de cada uno al costado y multiplica de afuera hacia adentro. Si el de adentro depende de i, haz una tabla con i y sus vueltas, y súmala.'
-  - 'Para un ciclo que parte a la mitad, escribe los valores de k en fila (16, 8, 4, 2, 1) y cuenta las flechas: son ⌊log₂ n⌋.'
+  - 'Para un ciclo que parte a la mitad, escribe los valores de k en fila (16, 8, 4, 2, 1) y cuenta las flechas: mientras k > 1, son ⌊log₂ n⌋.'
   - 'Para comprobar una cota, haz una tabla con n, f(n) y c · g(n), y marca desde qué fila se cumple: esa fila es n₀.'
   - 'Para una recurrencia de divide y vencerás, dibuja la tabla por niveles: nivel, llamadas, tamaño, costo de cada una y costo del nivel. Suma la última columna.'
   - 'Antes del teorema maestro, escribe a, b y p por separado y calcula bᵖ. Después compara a con bᵖ.'
@@ -76,9 +76,9 @@ practica:
     - ejercicio: estructura-de-datos/3-2-analisis/recurrencias
       archivo: Recurrencias.cpp
       desde: 15
-      hasta: 21
-      titulo: 'Mezclar no es gratis'
-      pregunta: 'tMezcla de Recurrencias.cpp. Con n = 8 la forma cerrada da 24, pero la recurrencia da 7 y el programa dice «No coinciden». ¿Qué línea falla?'
+      hasta: 24
+      titulo: 'La recurrencia no coincide'
+      pregunta: 'tMezcla y cerradaMezcla de Recurrencias.cpp. Con n = 8 la forma cerrada da 24, pero la recurrencia da 7 y el programa dice «No coinciden». ¿Qué línea falla?'
       causa: 'La línea 20 suma 1 en vez de n: cuenta un paso por llamada y no los n pasos de mezclar las dos mitades. Esa recurrencia, T(n) = 2 · T(n/2) + 1 con T(1) = 0, da n − 1 (7 con n = 8): es Θ(n), no Θ(n log n). Tiene que ser return 2 * tMezcla(n / 2) + n;.'
       lineas:
         - linea: 15
@@ -87,11 +87,15 @@ practica:
           que: 'El caso base: con un solo dato… Es correcta.'
         - linea: 17
           que: '…no hay nada que mezclar: T(1) = 0. Es correcta.'
+        - linea: 23
+          que: 'La forma cerrada recibe el mismo n, potencia de 2. Es correcta.'
+        - linea: 24
+          que: 'n · log₂ n: con n = 8, 8 · 3 = 24, el costo de la mezcla de la 2.2. Es correcta.'
 propuestos:
   - ejercicio: estructura-de-datos/3-2-analisis/potencia-rapida
     pistas:
       papel: 'Antes de escribir, calcula 2¹⁰ a mano con la idea de la mitad: 2¹⁰ = (2⁵)², 2⁵ = (2²)² · 2, 2² = (2¹)² y 2¹ = (2⁰)² · 2. Cuenta las multiplicaciones. ¿Por qué son 6 y no 10?'
-      memoria: 'No hace falta el heap. Cada llamada de potenciaRapida es un marco en la pila con b, e, mitad y resultado: con e = 1000000 hay 21, uno por cada vez que e se parte a la mitad más el de e = 0. mult llega por referencia: todos los marcos suman en la misma variable de main.'
+      memoria: 'No hace falta el heap. Cada llamada de potenciaRapida es un marco en la pila con b, e, mitad y resultado: con e = 1000000 hay 21: uno por cada valor de e (1000000, 500000, …, 1, que son 20) y el de 0. mult llega por referencia: todos los marcos suman en la misma variable, multRapida de comparar.'
       estructura: 'La lenta: un for de e vueltas con resultado = resultado * b y mult++. La rápida: si e == 0, devuelve 1; si no, se llama con e / 2, eleva al cuadrado lo que vuelve (mult++) y, si e es impar, multiplica una vez más por b (mult++). T(e) = T(e / 2) + 1 o 2, como la binaria: Θ(log e).'
 quiz:
   - pregunta: '¿Por qué este cuaderno prefiere contar operaciones (a priori) a medir con reloj (a posteriori) para comparar algoritmos?'
@@ -161,7 +165,7 @@ quiz:
 recordar:
   - 'Lo que interesa es cómo crece el costo con n, no un número suelto. Contar operaciones (a priori) no depende de la máquina; medir con reloj (a posteriori), sí.'
   - 'Un for de 0 a n − 1: el cuerpo corre n veces y la condición se mira n + 1. Los ciclos anidados se multiplican; los que van uno después del otro se suman.'
-  - 'Un ciclo que parte a la mitad da ⌊log₂ n⌋ vueltas: duplicar n solo le suma una.'
+  - 'Un ciclo que parte k a la mitad mientras k > 1 da ⌊log₂ n⌋ vueltas: duplicar n solo le suma una.'
   - 'Peor, mejor y promedio son entradas distintas del mismo tamaño n. El promedio necesita decir qué entradas se esperan.'
   - 'O es un techo, Ω un piso y Θ las dos cosas, con alguna constante c y desde algún n₀. Cada caso tiene su O, su Ω y su Θ.'
   - 'Se quitan las constantes y los términos menores: 3n² + 5n + 2 es Θ(n²). La base del logaritmo no importa; la de la exponencial, sí.'
@@ -172,7 +176,7 @@ tarjetas:
     respuesta: 'La cantidad de operaciones elementales que hace el algoritmo con una entrada de tamaño n. No son segundos: es una función de n.'
   - pregunta: '¿Por qué la condición de un for se cuenta n + 1 veces?'
     respuesta: 'Porque da sí en las n vueltas y una vez más da no: esa última es la que saca del ciclo.'
-  - pregunta: '¿Cuántas vueltas da un ciclo que parte k a la mitad desde n?'
+  - pregunta: '¿Cuántas vueltas da un ciclo que parte k a la mitad desde n mientras k > 1?'
     respuesta: '⌊log₂ n⌋. Con n = 16, k pasa por 16, 8, 4 y 2: cuatro vueltas. Duplicar n solo agrega una.'
   - pregunta: '¿Cuándo se suman y cuándo se multiplican los costos de dos ciclos?'
     respuesta: 'Uno después del otro, se suman, y gana el mayor. Uno dentro del otro, se multiplican.'
@@ -189,7 +193,7 @@ tarjetas:
   - pregunta: '¿Por qué 3ⁿ no es O(2ⁿ)?'
     respuesta: 'Porque 3ⁿ / 2ⁿ = 1,5ⁿ crece sin tope: ninguna constante c alcanza.'
   - pregunta: '¿Qué es la complejidad de un problema?'
-    respuesta: 'Lo mínimo que cuesta cualquier método que lo resuelva: un piso, y por eso va con Ω. Ordenar comparando es Ω(n log n).'
+    respuesta: 'Lo que cuesta, en el peor caso, el mejor método posible. Un piso (Ω) dice que ninguno baja de ahí; si un método lo alcanza, es Θ. Ordenar comparando es Θ(n log n).'
   - pregunta: '¿Qué cuenta la complejidad espacial?'
     respuesta: 'La memoria extra además de la entrada, incluida la pila de la recursión: la binaria iterativa usa O(1) y la recursiva, O(log n).'
   - pregunta: '¿Cómo se usa el teorema maestro simplificado?'
@@ -201,7 +205,7 @@ tarjetas:
 ## 3.2.1 Eficiencia de los algoritmos
 
 Para un mismo problema suele haber varios algoritmos. En la 2.3, la búsqueda secuencial y la
-binaria dan la misma respuesta, pero una puede hacer un millón de comparaciones y la otra veinte.
+binaria (con los datos ordenados) dan la misma respuesta, pero una puede hacer un millón de comparaciones y la otra veinte.
 Esta unidad da las herramientas para decir cuál conviene **antes** de programarlo, y para calcular
 los costos que las demás unidades dan en sus chips.
 
@@ -223,11 +227,13 @@ con n = 10 y un millón con n = 1000: lo que se compara es **cómo crece** ese c
 
 <Esencial>
 
-Hay dos maneras de saber cuánto tarda un algoritmo:
+Hay dos maneras de saber cuánto tarda un algoritmo. **Medir** con reloj mientras corre (a posteriori)
+da segundos, que dependen de la máquina y de la entrada. **Contar** las operaciones sin ejecutarlo
+(a priori) da una función de n que vale en cualquier máquina. Aquí se cuenta.
 
 </Esencial>
 
-<Figura pie="A posteriori y a priori: medir después de ejecutar o contar antes." esencial>
+<Figura pie="A posteriori y a priori: medir después de ejecutar o contar antes.">
 
 | Manera           | Qué se hace                                           | Qué da                                    | Depende de                                       |
 | ---------------- | ----------------------------------------------------- | ----------------------------------------- | ------------------------------------------------ |
@@ -236,14 +242,10 @@ Hay dos maneras de saber cuánto tarda un algoritmo:
 
 </Figura>
 
-<Esencial>
-
 Medir sirve: es la única forma de saber cuánto tarda **de verdad** un programa en **una** máquina.
 Pero ese número no se puede comparar con el de otra computadora ni predice lo que pasará con otra
 entrada. Contar da una función que vale en cualquier máquina. Los ejercicios de esta unidad cuentan:
 su salida es la misma en todas partes (no usan reloj).
-
-</Esencial>
 
 ### Contar comparaciones: secuencial frente a binaria
 
@@ -319,14 +321,14 @@ En `cuadratica`, el `for` de dentro (con su cuerpo) cuesta 3n + 2 y se repite un
 vuelta de fuera: n · (3n + 2). Sumando el `for` de fuera, el contador y el `return`, sale
 3n² + 4n + 4.
 
-**Otra convención cambia las constantes y los términos menores, pero no el término que más crece.**
+**Otra convención cambia las constantes y los términos menores, pero no cómo crece (el Θ).**
 Si tu docente cuenta el `for` de otra manera, lineal dará otro número delante de n, pero seguirá
 creciendo como n. Por eso el programa de `Conteo.cpp` cuenta solo el cuerpo: la operación que más se
 repite basta para saber cómo crece.
 
 </Esencial>
 
-<Figura pie="Vueltas del cuerpo en cada función de Conteo.cpp: lo que imprime el programa." esencial>
+<Figura pie="Vueltas del cuerpo en cada función de Conteo.cpp: lo que calcula cada función (el programa acepta n hasta 200)." esencial>
 
 | n    | lineal | cuadratica | mitades | nLogN | cubica        |
 | ---- | ------ | ---------- | ------- | ----- | ------------- |
@@ -340,7 +342,8 @@ repite basta para saber cómo crece.
 
 Duplicar n duplica `lineal`, multiplica por 4 `cuadratica` y por 8 `cubica`, pero a `mitades` solo
 le suma una vuelta. En el simulador, mira cómo `ops` sube una vez por vuelta y cómo, en
-`mitades(n)`, k se parte a la mitad hasta llegar a 1. En «Tus datos» puedes cambiar n.
+`mitades(n)`, k se parte a la mitad hasta llegar a 1. En «Tus datos» puedes cambiar n. Y en «¿Y si multiplico dos
+ciclos seguidos?», mira cuánto da ops con dos `for` de n uno después del otro.
 
 </Esencial>
 
@@ -380,7 +383,7 @@ ordenado hace una pasada y para; con uno al revés, hace todas.
 | Entrada     | Caso          | Pasadas | Comparaciones | Intercambios |
 | ----------- | ------------- | ------- | ------------- | ------------ |
 | 1 2 3 4 5 6 | Mejor         | 1       | 5             | 0            |
-| 2 1 3 4 5   | Casi ordenado | 2       | 7             | 1            |
+| 2 1 3 4 5 6 | Casi ordenado | 2       | 9             | 1            |
 | 6 5 4 3 2 1 | Peor          | 5       | 15            | 15           |
 
 </Figura>
@@ -388,8 +391,8 @@ ordenado hace una pasada y para; con uno al revés, hace todas.
 <Esencial>
 
 Con n datos, el mejor caso hace n − 1 comparaciones (una pasada sin cambios) y el peor,
-n(n − 1)/2: con n = 6, 15. En el bloque vivo, compara «Casi ordenado» con «Inverso (peor caso)», y
-escribe 1 2 3 4 5 6 en «Tus datos» para ver el mejor.
+n(n − 1)/2: con n = 6, 15. En el bloque vivo, escribe en «Tus datos» 2 1 3 4 5 6 y compáralo con
+«Inverso (peor caso)»; con 1 2 3 4 5 6 ves el mejor. (Su ejemplo «Casi ordenado» trae 5 datos, no 6.)
 
 </Esencial>
 
@@ -461,12 +464,14 @@ con precisión, para n grande.
 
 <Esencial>
 
-¿Es 3n² + 5n + 2 un O(n²)? Hay que encontrar c y n₀. Con c = 4, la tabla dice desde dónde se
-cumple:
+¿Es 3n² + 5n + 2 un O(n²)? Hay que encontrar c y n₀. Con c = 4, en n = 5 todavía
+no se cumple (102 > 100) y en n = 6 ya sí (140 ≤ 144).
 
 </Esencial>
 
-<Figura pie="3n² + 5n + 2 frente a 4n²: desde n = 6 queda siempre debajo." esencial>
+Fila por fila, desde n = 1:
+
+<Figura pie="3n² + 5n + 2 frente a 4n²: desde n = 6 queda siempre debajo.">
 
 | n   | 3n² + 5n + 2 | 4n²    | ¿Cumple? |
 | --- | ------------ | ------ | -------- |
@@ -510,7 +515,7 @@ n = O(n²) es verdad, y O(n²) = n no tiene sentido.
 | Cuando el cuaderno dice                    | Quiere decir                                                         |
 | ------------------------------------------ | -------------------------------------------------------------------- |
 | «O(f) en el peor caso» (o mejor, promedio) | La cota ajustada de ese caso: Θ(f)                                   |
-| «O(f) siempre», «en todos los casos»       | Los tres casos cuestan lo mismo: Θ(f)                                |
+| «O(f) siempre», «en todos los casos»       | Ningún caso pasa de f: el peor caso es Θ(f)                          |
 | «Memoria O(f)»                             | El espacio extra, contando la pila de la recursión                   |
 | «log n», sin base                          | Cualquier base mayor que 1: el Θ es el mismo (3.2.4)                 |
 | log₂ con ⌊ ⌋ o ⌈ ⌉                         | Una cuenta exacta, como las ⌊log₂ n⌋ + 1 comparaciones de la binaria |
@@ -519,8 +524,8 @@ n = O(n²) es verdad, y O(n²) = n no tiene sentido.
 
 <Esencial>
 
-Desde aquí, el cuaderno escribe **Θ** cuando la cota es ajustada, **O** cuando solo se sabe el
-techo y **Ω** para los pisos, sobre todo para la complejidad de un problema (3.2.5).
+Desde aquí, el cuaderno prefiere **Θ** cuando la cota es ajustada y lo importa, **O** cuando basta
+el techo y **Ω** para los pisos, sobre todo para la complejidad de un problema (3.2.5).
 
 </Esencial>
 
@@ -586,8 +591,9 @@ O(2ⁿ), pero 2²ⁿ = 4ⁿ no.
 ## 3.2.5 Complejidad algorítmica
 
 <Definicion termino="Complejidad de un algoritmo y de un problema" esencial>
-  La complejidad de un **algoritmo** es lo que cuesta ese método. La de un **problema** es lo mínimo
-  que cuesta cualquier método que lo resuelva: un piso, y por eso se escribe con Ω.
+  La complejidad de un **algoritmo** es lo que cuesta ese método. La de un **problema** es lo que
+  cuesta, en el peor caso, el mejor método posible: un piso (Ω) dice que ninguno baja de ahí y, si
+  un método lo alcanza, la complejidad del problema es Θ.
 </Definicion>
 
 <Esencial>
@@ -608,11 +614,13 @@ a lo sumo d dígitos.
 <Esencial>
 
 Suponiendo **mil millones de operaciones elementales por segundo** (una cifra redonda: una máquina
-real hace más o menos según la operación), así crecen las funciones de 3.2.4:
+real hace más o menos según la operación), se puede calcular cuánto tardaría cada función de 3.2.4.
 
 </Esencial>
 
-<Figura pie="Cuántas operaciones hace cada función de n." esencial>
+Primero, cuántas operaciones son; después, cuánto tiempo es eso:
+
+<Figura pie="Cuántas operaciones hace cada función de n.">
 
 | n    | log₂ n | n         | n log₂ n    | n²        | n³        | 2ⁿ               | n!                |
 | ---- | ------ | --------- | ----------- | --------- | --------- | ---------------- | ----------------- |
@@ -641,7 +649,7 @@ real hace más o menos según la operación), así crecen las funciones de 3.2.4
 <Esencial>
 
 Hasta n³, un millón de datos se procesa en minutos o, como mucho, años; con 2ⁿ, ya con n = 50 son
-13 días. Con n!, n = 20 ya tarda 77 años, y n = 50, unos 10⁴⁷ años: mucho más que la edad del
+13 días. Con n!, n = 20 ya tarda 77 años, y n = 50, casi 10⁴⁸ años: mucho más que la edad del
 universo (unos 1,4 · 10¹⁰ años). Por eso se
 separan los algoritmos **polinomiales** (O(nᵈ) para algún d fijo: tratables en la práctica) de los
 **exponenciales** (2ⁿ, n!), que solo sirven para n pequeños.
@@ -650,8 +658,8 @@ separan los algoritmos **polinomiales** (O(nᵈ) para algún d fijo: tratables e
 
 <Margen titulo="Pseudo-polinomial">
   Un costo como O(k · m), donde m es el valor de un monto (como el cambio de monedas de la 3.1),
-  parece polinomial, pero depende del valor de m y no de cuántos dígitos tiene: agregar un dígito a
-  m lo multiplica por 10. Se llama pseudo-polinomial.
+  parece polinomial, pero es proporcional al valor de m, no a sus dígitos: con un dígito más, m y el
+  costo se multiplican por unas 10. Se llama pseudo-polinomial.
 </Margen>
 
 ### Complejidad espacial
@@ -805,7 +813,7 @@ maestro. Contando, sale **2 · fib(n + 1) − 1 llamadas**:
   T(n) = 2 · fib(n + 1) − 1
 </Formula>
 
-<Figura pie="Llamadas de fib(n) recursivo: 2 · fib(n + 1) − 1." esencial>
+<Figura pie="Llamadas de fib(n) recursivo: 2 · fib(n + 1) − 1.">
 
 | n        | 5   | 10  | 20     | 25      | 30        |
 | -------- | --- | --- | ------ | ------- | --------- |
@@ -816,7 +824,7 @@ maestro. Contando, sale **2 · fib(n + 1) − 1 llamadas**:
 <Esencial>
 
 Eso es Θ(φⁿ), con φ = (1 + √5)/2 ≈ 1,618: cada n más multiplica las llamadas por 1,6 más o menos.
-O(2ⁿ) también es una cota válida, pero no ajustada: es la que se ve en el [árbol de la 1.2](../1-2/#1-2-2).
+O(2ⁿ) también es una cota válida, pero no ajustada. Las llamadas se ven en el [árbol de la 1.2](../1-2/#1-2-2).
 
 </Esencial>
 

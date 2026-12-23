@@ -1934,8 +1934,8 @@ export const TRAZAS = {
         'Rodea la fila en la que k > 1 da no: ahí termina el for, y su k ya no suma.',
       ],
       comprobaciones: [
-        'ops es ⌊log₂ 20⌋: 2⁴ = 16 cabe en 20 y 2⁵ = 32 no, así que son 4 vueltas.',
-        'La condición se miró una vez más que las vueltas: 5 veces, la última con k = 1.',
+        '¿ops coincide con ⌊log₂ 20⌋? Busca la potencia de 2 más grande que cabe en 20.',
+        '¿La condición se miró una vez más que las vueltas, y la última vez con k = 1?',
       ],
     },
     preguntas: [
@@ -1944,7 +1944,7 @@ export const TRAZAS = {
         vez: 3,
         consulta: { tipo: 'valor', variable: 'k' },
         pista:
-          'En la primera vuelta k vale 20, en la segunda 10 y en la tercera 5: ops++ corre antes de partir k.',
+          'Cuenta las filas desde k = 20: ops++ corre antes de partir k, así que en cada vuelta se ve el k de antes de dividir.',
         errores: [
           {
             respuesta: '2',
@@ -1961,7 +1961,7 @@ export const TRAZAS = {
         despuesDeLinea: 24,
         vez: 4,
         consulta: { tipo: 'valor', variable: 'k' },
-        pista: '5 / 2 entre enteros da 2, no 2,5: se descarta el resto.',
+        pista: 'k es un int: ¿qué pasa con el resto cuando se divide un número impar entre 2?',
         errores: [
           {
             respuesta: '2.5',
@@ -1978,7 +1978,7 @@ export const TRAZAS = {
         despuesDeLinea: 26,
         consulta: { tipo: 'valor', variable: 'vueltas' },
         pista:
-          'k pasa por 20, 10, 5 y 2, que suman 1 cada uno; con k = 1 la condición da no. mitades(20) devuelve 4, que llega a vueltas en main.',
+          'Cada k con el que la condición k > 1 da sí suma una vuelta; el k con el que da no, no suma. Lo que devuelve mitades(20) llega a vueltas en main.',
         errores: [
           {
             respuesta: '5',

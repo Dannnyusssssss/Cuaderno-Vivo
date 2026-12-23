@@ -74,10 +74,6 @@ export const ESTUDIO_RECURRENCIAS_CPP: DefinicionEstudioCodigo = {
       tipo: 'sentencia',
       corta:
         'Las dos mitades cuestan lo mismo, por eso el `2 *`. El `+ n` es el trabajo del nivel: mezclar las dos mitades.',
-      mas: {
-        error:
-          'Con `+ 1` en vez de `+ n` la recurrencia sería la de recorrer un árbol, 2n − 1, y ya no coincide con n log₂ n.',
-      },
     },
     {
       lineas: [

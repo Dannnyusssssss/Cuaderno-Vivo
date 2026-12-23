@@ -301,3 +301,72 @@ export function escenarioConteo(forma: FormaConteo, n: number, lineas: LineasCon
   );
   return { lineas: lineas.total, funcion: 'main', operaciones: ops };
 }
+
+// ---------------------------------------------------------------------------
+// «¿Y si multiplico dos ciclos seguidos?» (la trampa de la 3.2: dos ciclos de n
+// en secuencia se dan por n · n). El código es propio, con n fijo: la cuenta
+// muestra que en secuencia los costos se suman.
+
+/** Dos ciclos de n, uno después del otro; la llamada de main va en un comentario. */
+export const CODIGO_SECUENCIA = [
+  '// Dos ciclos de n, uno despues del otro (no uno dentro del otro)',
+  'int secuencia(int n) {',
+  '    int ops = 0;',
+  '    for (int i = 0; i < n; i++) {',
+  '        ops++;',
+  '    }',
+  '    for (int j = 0; j < n; j++) {',
+  '        ops++;',
+  '    }',
+  '    return ops;',
+  '}',
+  '// en main: int vueltas = secuencia(4);',
+] as const;
+
+/** El n de la trampa: 4 + 4 = 8 vueltas frente a las 16 de n · n. */
+export const N_SECUENCIA = 4;
+
+/** secuencia(4): cada ciclo suma n a ops; al final, 2n = 8, no n · n = 16. */
+export function escenarioSecuencia(): Escenario {
+  const n = N_SECUENCIA;
+  const N = String(n);
+  const ops: Operacion[] = [
+    {
+      op: 'nota',
+      linea: 2,
+      mensaje: `main llama a secuencia(${N}). Tiene dos ciclos de n vueltas: ¿son n · n = ${String(n * n)}? Cuenta y lo ves.`,
+    },
+    {
+      op: 'llamar',
+      linea: 2,
+      funcion: 'secuencia',
+      etiqueta: `secuencia(${N})`,
+      vuelveA: 12,
+      parametros: [{ nombre: 'n', tipo: 'int', valor: { entero: n } }],
+    },
+    { op: 'declarar', linea: 3, nombre: 'ops', tipo: 'int', valor: { entero: 0 } },
+  ];
+  let cuenta = 0;
+  const sumarEn = (linea: number) => () => {
+    cuenta++;
+    ops.push({ op: 'asignar', linea, nombre: 'ops', valor: { entero: cuenta } });
+  };
+  cicloHastaN(ops, 'i', n, 4, sumarEn(5), 'de arriba ');
+  ops.push({
+    op: 'nota',
+    linea: 7,
+    mensaje: `El for de arriba ya terminó con ops = ${String(cuenta)}. El de abajo empieza después, no dentro: no se repite por cada vuelta del primero.`,
+  });
+  cicloHastaN(ops, 'j', n, 7, sumarEn(8), 'de abajo ');
+  if (cuenta !== 2 * n) throw new ErrorEscenario('secuencia: la cuenta no cuadra.');
+  ops.push(
+    {
+      op: 'devolver',
+      linea: 10,
+      valor: { variable: 'ops' },
+      mensaje: `secuencia(${N}) devuelve ops = ${String(cuenta)}: ${N} + ${N} = 2n, no n · n = ${String(n * n)}. Uno después del otro, los costos se suman: Θ(n). Solo se multiplican si uno va dentro del otro.`,
+    },
+    { op: 'volver', linea: 10, declara: 'vueltas' },
+  );
+  return { lineas: CODIGO_SECUENCIA.length, funcion: 'main', operaciones: ops };
+}

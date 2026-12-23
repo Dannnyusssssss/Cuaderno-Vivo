@@ -6,10 +6,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { ErrorEscenario, TOPES, generarPasos, type Paso } from '../src/engines/memoria.ts';
-import { ESCENARIOS_MEMORIA } from '../src/engines/escenarios/index.ts';
+import { ESCENARIOS_MEMORIA, type Variante } from '../src/engines/escenarios/index.ts';
+
+/** Las variantes de contar-ciclos con su tipo común (la trampa no trae datos). */
+const VARIANTES: readonly Variante[] = ESCENARIOS_MEMORIA['contar-ciclos'].variantes;
 import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
 import {
+  CODIGO_SECUENCIA,
   EJERCICIO_CONTEO,
+  N_SECUENCIA,
   FORMAS_CONTEO,
   LINEAS_CONTEO,
   codigoConteo,
@@ -182,10 +187,10 @@ describe('contar-ciclos: atado a Conteo.cpp y main.cpp reales', () => {
     expect(main[l.llamadaMain - 1]?.trim()).toBe(`int ${l.variable} = ${forma}(n);`);
   });
 
-  it('está registrado con sus tres variantes, cada una con su tramo y su n', () => {
+  it('está registrado con sus tres formas, cada una con su tramo y su n, y la trampa', () => {
     const def = ESCENARIOS_MEMORIA['contar-ciclos'];
-    expect(def.variantes.map((v) => v.id)).toEqual([...FORMAS_CONTEO]);
-    for (const v of def.variantes) {
+    expect(def.variantes.map((v) => v.id)).toEqual([...FORMAS_CONTEO, 'secuencia']);
+    for (const v of VARIANTES.filter((x) => x.id !== 'secuencia')) {
       const forma = v.id as FormaConteo;
       expect(v.codigo).toEqual(codigoConteo(forma));
       expect(v.datos).toEqual(datosConteo(forma));
@@ -199,8 +204,29 @@ describe('contar-ciclos: atado a Conteo.cpp y main.cpp reales', () => {
     }
   });
 
+  it('la trampa de dos ciclos seguidos suma 2n, no n · n, y no sale de su código', () => {
+    const v = VARIANTES.find((x) => x.id === 'secuencia');
+    expect(v?.codigo).toEqual({ tipo: 'trampa', lineas: CODIGO_SECUENCIA });
+    expect(v?.datos).toBeUndefined();
+    const pasos = generarPasos(v?.construir([]) ?? { lineas: 0, funcion: 'main', operaciones: [] });
+    expect(enMain(pasos, 'vueltas')).toBe(2 * N_SECUENCIA);
+    for (const p of pasos) {
+      expect(p.linea).toBeGreaterThanOrEqual(1);
+      expect(p.linea).toBeLessThanOrEqual(CODIGO_SECUENCIA.length);
+    }
+    // Las líneas que nombra el escenario dicen lo que el escenario hace en ellas.
+    expect(CODIGO_SECUENCIA[3]).toContain('for (int i = 0; i < n; i++) {');
+    expect(CODIGO_SECUENCIA[4]).toContain('ops++;');
+    expect(CODIGO_SECUENCIA[6]).toContain('for (int j = 0; j < n; j++) {');
+    expect(CODIGO_SECUENCIA[7]).toContain('ops++;');
+    expect(CODIGO_SECUENCIA[9]).toContain('return ops;');
+    expect(CODIGO_SECUENCIA[11]).toContain(`secuencia(${String(N_SECUENCIA)})`);
+    const final = pasos.at(-2)?.mensaje ?? '';
+    expect(final).toContain('2n, no n · n = 16');
+  });
+
   it('rechaza «tus datos» fuera de rango desde el registro', () => {
-    for (const v of ESCENARIOS_MEMORIA['contar-ciclos'].variantes) {
+    for (const v of VARIANTES.filter((x) => x.id !== 'secuencia')) {
       const max = v.datos?.max ?? 0;
       expect(() => v.construir([max + 1])).toThrow(ErrorEscenario);
       expect(() => v.construir([])).toThrow(ErrorEscenario);

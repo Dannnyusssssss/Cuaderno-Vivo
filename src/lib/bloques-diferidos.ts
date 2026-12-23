@@ -68,14 +68,27 @@ export function estaCerca(caja: { top: number; bottom: number }, altoPantalla: n
 }
 
 /**
+ * Cuánto desplazar la página tras soltar un bloque, dado su borde inferior antes y
+ * después (relativo a la pantalla). Solo cuenta si estaba entero por encima: ahí
+ * crecer empuja lo que se lee. Con anclaje de scroll el navegador ya lo compensó y
+ * el borde no se movió (da 0); sin anclaje (Safari) se compensa a mano.
+ */
+export function compensarPorEncima(bordeAntes: number, bordeDespues: number): number {
+  return bordeAntes <= 0 ? bordeDespues - bordeAntes : 0;
+}
+
+/**
  * Marca y suelta bloques; `cancelar` suelta ya lo pendiente y deja sin efecto los
  * turnos programados, para que otro cambio de modo no compita con uno a medias.
  * `marcar`, `soltar` y `turno` se inyectan para probarlo sin navegador.
+ * `soltarEnTurno` suelta lo lejano, de a uno: ahí puede medir y compensar el
+ * scroll (en el clic, medir entre bloque y bloque obligaría a maquetar cada vez).
  */
 export function crearReanudacion<T>(
   marcar: (bloque: T) => void,
   soltar: (bloque: T) => void,
   turno: (continuar: () => void) => void,
+  soltarEnTurno: (bloque: T) => void = soltar,
 ): {
   marcar: (bloques: readonly T[]) => void;
   soltar: (esCercano: (bloque: T) => boolean) => void;
@@ -112,7 +125,10 @@ export function crearReanudacion<T>(
       marcados = [];
       cercanos.forEach(quitar);
       const propia = generacion;
-      dibujarPorTurnos(lejanos, quitar, (continuar) => {
+      const quitarEnTurno = (bloque: T): void => {
+        if (pendientes.delete(bloque)) soltarEnTurno(bloque);
+      };
+      dibujarPorTurnos(lejanos, quitarEnTurno, (continuar) => {
         turno(() => {
           if (propia === generacion) continuar();
         });

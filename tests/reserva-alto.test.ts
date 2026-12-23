@@ -7,6 +7,7 @@ import {
   BLOQUES_DIFERIDOS,
   SELECTOR_DIFERIDOS,
   SELECTOR_REANUDAR,
+  compensarPorEncima,
   crearReanudacion,
   dibujarPorTurnos,
   estaCerca,
@@ -220,6 +221,37 @@ describe('vuelta a «Completo» (crearReanudacion)', () => {
     expect(ISLA).toContain("bloque.dataset['reanuda'] = '';");
     expect(ISLA).toContain("delete bloque.dataset['reanuda'];");
     expect(CSS).toContain('[data-reanuda] {');
+  });
+
+  it('lo lejano se suelta con soltarEnTurno; lo cercano y cancelar, con soltar', () => {
+    const registro: string[] = [];
+    const turnos: (() => void)[] = [];
+    const r = crearReanudacion<string>(
+      () => undefined,
+      (b) => registro.push(`ya ${b}`),
+      (continuar) => turnos.push(continuar),
+      (b) => registro.push(`turno ${b}`),
+    );
+    r.marcar(['a', 'b', 'c']);
+    r.soltar((b) => b === 'a');
+    turnos.shift()?.();
+    r.cancelar();
+    expect(registro).toEqual(['ya a', 'turno b', 'ya c']);
+  });
+
+  it('compensa solo lo que crece entero por encima de la pantalla', () => {
+    // Sin anclaje: el borde bajó 300 px y se compensan 300.
+    expect(compensarPorEncima(-500, -200)).toBe(300);
+    // Con anclaje, el navegador ya lo dejó en su sitio.
+    expect(compensarPorEncima(-500, -500)).toBe(0);
+    expect(compensarPorEncima(0, 120)).toBe(120);
+    // Visible o por debajo: crecer no empuja lo que se lee desde arriba.
+    expect(compensarPorEncima(10, 400)).toBe(0);
+  });
+
+  it('la isla compensa en los turnos y sin animar el scroll', () => {
+    expect(ISLA).toContain('compensarPorEncima(antes, bloque.getBoundingClientRect().bottom)');
+    expect(ISLA).toContain("window.scrollBy({ top: desplazar, behavior: 'instant' })");
   });
 
   it('soltar decide con todas las posiciones antes de quitar ninguna marca', () => {

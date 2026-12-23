@@ -43,10 +43,11 @@ export function sinPropsDesconocidas(
  * Símbolos que una descripción en palabras no lleva (la de `Formula`, que es lo
  * único que oye el lector de pantalla): superíndices y subíndices, letras
  * griegas (Σ, Θ, Ω, φ), operadores matemáticos (≤, ≥, ≈, ∈, ∞, √, −, ≡), ⌊ ⌋ ⌈ ⌉,
- * flechas (⇒), · × ÷ y los de teclado ^ / = + < > *.
+ * flechas (⇒), · × ÷ ± °, los de teclado ^ / = + < > * y el guion entre
+ * espacios usado como menos («n - 1»; el de «pseudo-polinomial» sí pasa).
  */
 export const SIMBOLO_MATEMATICO =
-  /[\u00B2\u00B3\u00B9\u1D2C-\u1D6A\u1D9B-\u1DBF\u2070-\u209F\u0370-\u03FF\u2200-\u22FF\u2308-\u230B\u2190-\u21FF\u00B7\u00D7\u00F7^/=+<>*]/u;
+  /[\u00B0\u00B1\u00B2\u00B3\u00B9\u1D2C-\u1D6A\u1D9B-\u1DBF\u2070-\u209F\u0370-\u03FF\u2200-\u22FF\u2308-\u230B\u2190-\u21FF\u00B7\u00D7\u00F7^/=+<>*]|(?<=\s)-(?=\s)/u;
 
 /**
  * Como `textoDeProp`, y además en palabras: sin símbolos matemáticos

@@ -4,10 +4,12 @@
 
 import type { Escenario } from '../memoria.ts';
 import {
+  CODIGO_SECUENCIA,
   LINEAS_CONTEO,
   codigoConteo,
   datosConteo,
   escenarioConteo,
+  escenarioSecuencia,
   type FormaConteo,
 } from './conteo.ts';
 import {
@@ -688,7 +690,17 @@ export const ESCENARIOS_MEMORIA = {
   },
   'contar-ciclos': {
     titulo: 'Contar vueltas: un ciclo, dos anidados y uno que parte a la mitad',
-    variantes: [varianteConteo('lineal'), varianteConteo('cuadratica'), varianteConteo('mitades')],
+    variantes: [
+      varianteConteo('lineal'),
+      varianteConteo('cuadratica'),
+      varianteConteo('mitades'),
+      {
+        id: 'secuencia',
+        titulo: '¿Y si multiplico dos ciclos seguidos?',
+        codigo: { tipo: 'trampa', lineas: CODIGO_SECUENCIA },
+        construir: () => escenarioSecuencia(),
+      },
+    ],
   },
 } as const satisfies Record<string, DefinicionEscenario>;
 

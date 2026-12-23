@@ -177,7 +177,8 @@ export const PRIMERAS_VICTORIAS = {
         { op: 'declarar', linea: 1, nombre: 'n', tipo: 'int', valor: { entero: 4 } },
         { op: 'declarar', linea: 2, nombre: 'ops', tipo: 'int', valor: { entero: 0 } },
         { op: 'declarar', linea: 3, nombre: 'i', tipo: 'int', valor: { entero: 0 } },
-        { op: 'asignar', linea: 4, nombre: 'i', valor: { entero: 3 }, agrupar: true },
+        // Al terminar el for, i ya vale 4 (la condición dio no): se ve antes de salir de su ámbito.
+        { op: 'asignar', linea: 4, nombre: 'i', valor: { entero: 4 }, agrupar: true },
         { op: 'asignar', linea: 4, nombre: 'ops', valor: { entero: 4 } },
         { op: 'fuera', linea: 5, nombre: 'i' },
       ],

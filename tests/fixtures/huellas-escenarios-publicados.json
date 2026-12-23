@@ -60,5 +60,6 @@
   "simulador:contar-ciclos:lineal": "03f2ef17b42522ede98394ef431537e9ac332c01512b53c322442f3233ff55c3",
   "simulador:contar-ciclos:cuadratica": "b7c564f817dca9f3c5f411be85981043117027129d51866020483fe9377b90f3",
   "simulador:contar-ciclos:mitades": "405de6d9e6a0a52813ec2b82fc17c9f7d910dfb600444b9fad0a3503af549eb2",
-  "primera-victoria:contar-vueltas": "6561e5c45e1d6837679267bdccc6782e19d31b7759f76d664d86dbc484f20c04"
+  "simulador:contar-ciclos:secuencia": "590d42bfbe993a87e0604ddcf762a698fb77f9884ef95bfc00b85c7b81c1e369",
+  "primera-victoria:contar-vueltas": "f6162627822fe11ec466fc9f6a641c6cf00a2c74fa428b2b010c60e44102c65d"
 }

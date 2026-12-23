@@ -145,8 +145,17 @@ describe('bloques', () => {
     ['phi φ'],
     ['x ∈ A'],
     ['nᵏ'],
+    ['n - 1'],
+    ['más o menos ± 2'],
+    ['un ángulo de 90°'],
   ])('Formula rechaza una descripción con símbolos: «%s»', async (descripcion) => {
     await expect(pintar(Formula, { descripcion }, 'x')).rejects.toThrow(/en palabras/u);
+  });
+
+  it('el guion de una palabra compuesta no es un menos', () => {
+    expect(textoEnPalabras('un costo pseudo-polinomial', 200, 'x')).toBe(
+      'un costo pseudo-polinomial',
+    );
   });
 
   it('las descripciones de todas las fórmulas del contenido van en palabras', () => {

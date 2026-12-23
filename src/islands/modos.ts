@@ -29,6 +29,7 @@ import {
   ESPERA_MAXIMA_MS,
   SELECTOR_DIFERIDOS,
   SELECTOR_REANUDAR,
+  compensarPorEncima,
   crearReanudacion,
   dibujarPorTurnos,
   estaCerca,
@@ -73,6 +74,15 @@ const reanudacion = crearReanudacion<HTMLElement>(
     delete bloque.dataset['reanuda'];
   },
   ratoLibre,
+  // Lo lejano por encima de la pantalla crece al soltarlo: sin anclaje de scroll
+  // (Safari) empujaría el texto que se lee; se compensa lo que se movió su borde.
+  (bloque) => {
+    const antes = bloque.getBoundingClientRect().bottom;
+    delete bloque.dataset['reanuda'];
+    if (antes > 0) return;
+    const desplazar = compensarPorEncima(antes, bloque.getBoundingClientRect().bottom);
+    if (desplazar !== 0) window.scrollBy({ top: desplazar, behavior: 'instant' });
+  },
 );
 
 const modoActual = (): string => raiz.dataset['modo'] ?? 'completo';

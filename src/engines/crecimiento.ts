@@ -257,6 +257,19 @@ function unidadPara(log10ns: number): Unidad {
   return elegida;
 }
 
+/**
+ * Como `unidadPara`, pero si el valor redondeado ya llega a la unidad siguiente,
+ * pasa a ella: 999 950 884 ns sale «≈ 1,0 s», no «≈ 1000 ms».
+ */
+function unidadConRedondeo(log10ns: number): Unidad {
+  const u = unidadPara(log10ns);
+  const siguiente = UNIDADES[UNIDADES.indexOf(u) + 1];
+  if (siguiente === undefined) return u;
+  const x = 10 ** (log10ns - Math.log10(Number(u.ns)));
+  const mostrado = x < 9.95 ? Math.round(x * 10) / 10 : Math.round(x);
+  return mostrado >= Number(siguiente.ns) / Number(u.ns) ? siguiente : u;
+}
+
 /** Un valor en su unidad: «≈ 3,3», «17», «≈ 77», «≈ 9,6 · 10⁴⁷». */
 function formatoEnUnidad(x: number, exacto: boolean): string {
   if (x >= 10 ** EXPONENTE_CIENTIFICO) return cientificaDeLog(Math.log10(x));
@@ -272,7 +285,7 @@ function formatoEnUnidad(x: number, exacto: boolean): string {
  */
 export function tiempoA1e9(c: Cantidad): string {
   // El 0 (log₂ 1) tiene log10 = −∞: cae en ns y sale exacto, «0 ns».
-  const u = unidadPara(c.log10);
+  const u = unidadConRedondeo(c.log10);
   const log10EnUnidad = c.log10 - Math.log10(Number(u.ns));
   if (c.entero !== null && c.entero % u.ns === 0n && log10EnUnidad < EXPONENTE_CIENTIFICO) {
     const enUnidad = Number(c.entero / u.ns);

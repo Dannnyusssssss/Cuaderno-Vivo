@@ -147,6 +147,8 @@ describe('tiempoA1e9', () => {
     ['exp', 100, '≈ 4,0 · 10¹³ años'],
     ['log', 1, '0 ns'],
     ['log', 10, '≈ 3,3 ns'],
+    // 999 950 884 ns: redondeado ya es un segundo, así que sube de unidad.
+    ['n2', 31_622, '≈ 1,0 s'],
   ] as const)('%s con n = %i tarda %s', (f, n, esperado) => {
     expect(tiempoA1e9(operaciones(f, n))).toBe(esperado);
   });

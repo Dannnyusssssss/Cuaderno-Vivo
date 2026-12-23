@@ -91,9 +91,9 @@ describe('3.2.5: la tabla de crecimiento sale del motor', () => {
       filas.find((x) => x.n === n)?.celdas.find((c) => c.funcion === f)?.tiempo;
     expect(CUERPO).toContain(`con n = 50 son ${(celda(50, 'exp') ?? '?').replace('≈ ', '')}`);
     expect(CUERPO).toContain(`n = 20 ya tarda ${(celda(20, 'fact') ?? '?').replace('≈ ', '')}`);
-    // «unos 10⁴⁷ años» redondea ≈ 9,6 · 10⁴⁷ hacia abajo: el exponente es el de la tabla.
-    expect(celda(50, 'fact')).toMatch(/· 10⁴⁷ años$/);
-    expect(CUERPO).toContain('n = 50, unos 10⁴⁷ años');
+    // «casi 10⁴⁸ años» es ≈ 9,6 · 10⁴⁷: la mantisa de la tabla pasa de 9.
+    expect(celda(50, 'fact')).toMatch(/≈ 9,\d · 10⁴⁷ años$/);
+    expect(CUERPO).toContain('n = 50, casi 10⁴⁸ años');
   });
 });
 
@@ -121,6 +121,13 @@ describe('3.2.3: 3n² + 5n + 2 frente a 4n²', () => {
     expect(menorN0(f, n2, 10, 10_000)).toBe(1);
     expect(menorN0(f, n2, 3, 10_000)).toBeNull();
     expect(CUERPO).toContain('Con c = 4, n₀ = 6');
+    // Los dos lados del cambio, escritos en el texto: en Esencial la tabla no se ve.
+    const lados = (n: number) => [evaluarPolinomio(f, n), 4n * evaluarPolinomio(n2, n)] as const;
+    const [f5, g5] = lados(5);
+    const [f6, g6] = lados(6);
+    expect(f5 > g5 && f6 <= g6).toBe(true);
+    expect(CUERPO).toContain(`en n = 5 todavía no se cumple (${String(f5)} > ${String(g5)})`);
+    expect(CUERPO).toContain(`en n = 6 ya sí (${String(f6)} ≤ ${String(g6)})`);
     expect(CUERPO).toContain('con c = 10 se cumple desde n₀ = 1 (3 + 5 + 2 = 10)');
     expect(CUERPO).toContain('Con c = 3 no se cumple nunca');
     expect(CUERPO_MDX).toContain('3n² + 5n + 2 frente a 4n²: desde n = 6 queda siempre debajo.');
@@ -256,8 +263,13 @@ describe('3.2.1 y 3.2.2: búsqueda y burbuja con sus motores', () => {
     expect(cmp([1, 2, 3, 4, 5, 6])).toBe(5);
     expect(cmp([6, 5, 4, 3, 2, 1])).toBe(15);
     expect(CUERPO).toContain('n(n − 1)/2: con n = 6, 15');
-    // Las pastillas que el texto nombra existen en el bloque.
-    expect(CUERPO).toContain('«Casi ordenado» con «Inverso (peor caso)»');
+    // Lo que el texto pide escribir en «Tus datos» es la fila de la tabla, y lo
+    // que dice del ejemplo «Casi ordenado» (5 datos) es lo que trae el bloque.
+    expect(CUERPO).toContain(
+      'escribe en «Tus datos» 2 1 3 4 5 6 y compáralo con «Inverso (peor caso)»',
+    );
+    expect(CUERPO).toContain('(Su ejemplo «Casi ordenado» trae 5 datos, no 6.)');
+    expect(cmp([2, 1, 3, 4, 5, 6])).toBe(9);
   });
 });
 

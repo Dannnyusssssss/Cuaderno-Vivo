@@ -63,7 +63,7 @@ export const CATALOGO_RECURRENCIAS = {
   hanoi: { forma: 'resta', a: 2, c: 1, p: 0, t1: 1 },
   /** factorial(n): n llamadas. */
   factorial: { forma: 'resta', a: 1, c: 1, p: 0, t1: 1 },
-  /** Selección e intercambio: 1 + 2 + … + n = n(n + 1)/2 comparaciones (con T(1) = 1). */
+  /** Modelo de la suma 1 + 2 + … + n = n(n + 1)/2 (con T(1) = 1). */
   suma: { forma: 'resta', a: 1, c: 1, p: 1, t1: 1 },
   /** fib(n) recursivo: 2 · fib(n + 1) − 1 llamadas. */
   fibonacci: { forma: 'fibonacci', c: 1, t1: 1 },

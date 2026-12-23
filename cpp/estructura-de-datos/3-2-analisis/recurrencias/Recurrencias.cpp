@@ -57,7 +57,7 @@ int tFibonacci(int n) {
 }
 
 int cerradaFibonacci(int n) {
-    // 2 * fib(n + 1) - 1, con fib(n + 1) calculado sin recursion.
+    // Las llamadas de fib(n), con fib(n + 1) calculado sin recursion.
     int anterior = 0;
     int actual = 1;
     for (int k = 1; k <= n; k++) {

@@ -88,10 +88,6 @@ export const ESTUDIO_CONTEO_CPP: DefinicionEstudioCodigo = {
       tipo: 'sentencia',
       corta:
         'El de dentro da `n` vueltas por cada vuelta de fuera: `n` veces `n`. Es la regla del producto.',
-      mas: {
-        error:
-          'Si el de dentro empezara en `j = i` o terminara en `j < i`, ya no serían `n · n` vueltas sino `n(n − 1)/2` o parecido. Cambian las constantes, pero sigue siendo Θ(n²).',
-      },
     },
     {
       lineas: [{ n: 15, texto: '            ops++;' }],
