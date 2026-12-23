@@ -112,6 +112,11 @@ describe('las islas no importan módulos de Node', () => {
     expect(camino?.map((x) => (x.startsWith(RAIZ) ? relative(RAIZ, x) : x)) ?? null).toBeNull();
   });
 
+  // Motores que ya están listos para una isla, aunque ninguna los importe todavía.
+  it.each(['cambio-monedas.ts', 'escenarios/cambio.ts'])('engines/%s', (motor) => {
+    expect(problema(join(RAIZ, 'src', 'engines', motor))).toBeNull();
+  });
+
   it('la guardia caza un import de Node a través de otro módulo', () => {
     // lineas-grafos.ts lee el .cpp con ejercicios-cpp.ts (node:fs).
     const camino = problema(join(RAIZ, 'src', 'lib', 'lineas-grafos.ts'));

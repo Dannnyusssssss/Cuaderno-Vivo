@@ -2,7 +2,8 @@
 // «Árbol de llamadas»): todas las llamadas de fib(n) recursivo, en el orden en
 // que ocurren, con las repetidas marcadas (las que calculan un n que ya se había
 // calculado, también los casos base), los pasos (cada llamada entra y, tras sus
-// hijos, vuelve) y la geometría del dibujo en las dos orientaciones.
+// hijos, vuelve) y la geometría del dibujo en las dos orientaciones. El recorrido
+// por pasos (`recorridoEn`) lo comparte el árbol del cambio de monedas.
 //
 // Lógica pura: sin DOM, sin azar, sin reloj. La entrada se valida aquí (lista
 // blanca de enteros y tope): fuera de 1..6 lanza ErrorArbol antes de generar
@@ -122,27 +123,57 @@ export interface EstadoArbol {
   readonly mensaje: string;
 }
 
-/** El estado tras `paso` eventos (se recorta a 0..total). */
-export function estadoDelArbol(arbol: Arbol, pasoEntrada: number): EstadoArbol {
-  const total = arbol.eventos.length;
+/** Lo que sale solo de los eventos: sirve para cualquier árbol de llamadas. */
+export interface Recorrido {
+  readonly paso: number;
+  readonly total: number;
+  readonly estados: readonly EstadoLlamada[];
+  /** Las llamadas ya hechas, hayan vuelto o no. */
+  readonly entraron: ReadonlySet<number>;
+  /** Las que siguen en la pila, de la primera a la de arriba. */
+  readonly enPila: readonly number[];
+  readonly ultimo: Evento | undefined;
+}
+
+/**
+ * El recorrido tras `paso` eventos (se recorta a 0..total) de un árbol de
+ * `llamadas` llamadas, numeradas en el orden en que entran.
+ */
+export function recorridoEn(
+  llamadas: number,
+  eventos: readonly Evento[],
+  pasoEntrada: number,
+): Recorrido {
+  const total = eventos.length;
   const paso = Number.isSafeInteger(pasoEntrada) ? Math.min(Math.max(pasoEntrada, 0), total) : 0;
-  const hechos = arbol.eventos.slice(0, paso);
-  const entradas = new Set(hechos.filter((e) => e.tipo === 'llamar').map((e) => e.id));
+  const hechos = eventos.slice(0, paso);
+  const entraron = new Set(hechos.filter((e) => e.tipo === 'llamar').map((e) => e.id));
   const vueltas = new Set(hechos.filter((e) => e.tipo === 'volver').map((e) => e.id));
   const ultimo = hechos.at(-1);
-  const estados = arbol.llamadas.map((l): EstadoLlamada => {
-    if (!entradas.has(l.id)) return 'pendiente';
-    if (ultimo?.id === l.id) return ultimo.tipo === 'llamar' ? 'activa' : 'vuelve';
-    return vueltas.has(l.id) ? 'hecha' : 'en-pila';
+  const estados = Array.from({ length: llamadas }, (_, id): EstadoLlamada => {
+    if (!entraron.has(id)) return 'pendiente';
+    if (ultimo?.id === id) return ultimo.tipo === 'llamar' ? 'activa' : 'vuelve';
+    return vueltas.has(id) ? 'hecha' : 'en-pila';
   });
-  const enPila = arbol.llamadas.filter((l) => entradas.has(l.id) && !vueltas.has(l.id));
+  // Los ids van en orden de entrada: el conjunto ya sale de abajo arriba.
+  const enPila = [...entraron].filter((id) => !vueltas.has(id));
+  return { paso, total, estados, entraron, enPila, ultimo };
+}
+
+/** El estado tras `paso` eventos (se recorta a 0..total). */
+export function estadoDelArbol(arbol: Arbol, pasoEntrada: number): EstadoArbol {
+  const { paso, total, estados, entraron, enPila, ultimo } = recorridoEn(
+    arbol.llamadas.length,
+    arbol.eventos,
+    pasoEntrada,
+  );
   return {
     paso,
     total,
     estados,
-    enPila: enPila.map((l) => l.id),
-    llamadasHechas: entradas.size,
-    repetidas: arbol.llamadas.filter((l) => entradas.has(l.id) && l.vecesAntes > 0).length,
+    enPila,
+    llamadasHechas: entraron.size,
+    repetidas: arbol.llamadas.filter((l) => entraron.has(l.id) && l.vecesAntes > 0).length,
     mensaje: mensajeDe(arbol, ultimo),
   };
 }

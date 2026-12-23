@@ -7,7 +7,7 @@
 import { getCollection } from 'astro:content';
 import DibujoMemoria from '../components/DibujoMemoria.astro';
 import PaginaUnidad from '../components/PaginaUnidad.astro';
-import { generarPasos, type Paso } from '../engines/memoria.ts';
+import { generarPasos } from '../engines/memoria.ts';
 import { construirTemarios, crearEsquemaUnidad } from '../lib/esquemas-contenido.ts';
 import { listaDeMaterias } from '../lib/materias.ts';
 import '../styles/expresiones.css';
@@ -15,15 +15,15 @@ import '../styles/recursion.css';
 import '../styles/vivo.css';
 import { frontmatter } from '../../tests/fixtures/contenido/unidad-completa.mdx';
 import {
-  CONJUNTOS,
-  FORMAS,
-  crearArbol,
-  descripcionDe,
-  estadoEn,
-  pintar,
+  CONJUNTOS_CAMBIO,
+  FORMAS_CAMBIO,
+  arbolDeCambio,
+  descripcionDelCambio,
+  estadoDelCambio,
+  pinturaDelCambio,
   tablaDeCambio,
-  type Forma,
-} from './arbol-cambio.ts';
+  type FormaCambio,
+} from '../engines/cambio-monedas.ts';
 
 const esquema = crearEsquemaUnidad(
   construirTemarios(
@@ -36,10 +36,10 @@ const materia = listaDeMaterias(await getCollection('materias')).find(
 );
 if (materia === undefined) throw new Error('Maqueta del cambio: materia no encontrada.');
 
-const [conjunto] = CONJUNTOS;
+const [conjunto] = CONJUNTOS_CAMBIO;
 const monto = 6;
 const dp = tablaDeCambio(conjunto.monedas, monto);
-const formas = Object.keys(FORMAS) as Forma[];
+const formas = Object.keys(FORMAS_CAMBIO) as FormaCambio[];
 const bloques = (
   [
     { id: 'todas', forma: 'todas', titulo: 'c(6): probar todas las monedas' },
@@ -47,38 +47,27 @@ const bloques = (
     { id: 'poda', forma: 'poda', titulo: 'c(6): dejar lo que no mejora' },
   ] as const
 ).map((b) => {
-  const arbol = crearArbol(b.forma, conjunto.id, monto);
+  const arbol = arbolDeCambio(b.forma, conjunto.id, monto);
   return {
     ...b,
     arbol,
     caras: [
-      { cara: 'vivo', estado: estadoEn(arbol, 0) },
-      { cara: 'estatico', estado: estadoEn(arbol, arbol.eventos.length) },
+      { cara: 'vivo', estado: estadoDelCambio(arbol, 0) },
+      { cara: 'estatico', estado: estadoDelCambio(arbol, arbol.eventos.length) },
     ] as const,
   };
 });
 
-// INF: el motor de hoy pinta 100000. Aquí se cambia solo el texto de la celda,
-// para ver el dibujo real con el rótulo; el cambio de verdad va en el motor.
+// Cómo se lee INF en un arreglo del heap: el rótulo lo pone el motor de memoria.
 const INF = 100000;
 const pasosInf = generarPasos({
   lineas: 3,
   funcion: 'main',
+  infinito: INF,
   operaciones: [
     { op: 'nuevoArreglo', linea: 1, nombre: 'dp', valores: [0, 1, 2, 1, INF, INF, INF] },
     { op: 'escribir', linea: 2, puntero: 'dp', indice: 4, valor: 1 },
   ],
-});
-const conRotulo = (paso: Paso): Paso => ({
-  ...paso,
-  heap: paso.heap.map((b) => ({
-    ...b,
-    campos: b.campos.map((k) =>
-      k.valor.tipo === 'entero' && k.valor.n === INF
-        ? { ...k, valor: { ...k.valor, n: 'INF' as unknown as number } }
-        : k,
-    ),
-  })),
 });
 const mensajesInf = [
   'new reserva 7 int en el heap. dp[4], dp[5] y dp[6] guardan INF (infinito: 100000, un monto que todavía no se sabe pagar).',
@@ -119,7 +108,7 @@ const mensajesInf = [
                     aria-disabled="true"
                     tabindex="-1"
                   >
-                    {FORMAS[f]}
+                    {FORMAS_CAMBIO[f]}
                   </button>
                 ))}
               </div>
@@ -165,7 +154,7 @@ const mensajesInf = [
                     tabindex="-1"
                     data-cambio-conjunto
                   >
-                    {CONJUNTOS.map((k) => (
+                    {CONJUNTOS_CAMBIO.map((k) => (
                       <option value={k.id} selected={k.id === conjunto.id}>
                         {k.monedas.join(', ')}
                       </option>
@@ -206,7 +195,7 @@ const mensajesInf = [
             </>
           ) : (
             <p class="cambio__estatico-datos">
-              Monedas de {conjunto.monedas.join(', ')} · monto {monto} · {FORMAS[b.forma]}
+              Monedas de {conjunto.monedas.join(', ')} · monto {monto} · {FORMAS_CAMBIO[b.forma]}
             </p>
           )}
           <p class="rec__cuenta" data-rec-cuenta>
@@ -220,7 +209,7 @@ const mensajesInf = [
             {estado.mensaje}
           </p>
           {(['vertical', 'lateral'] as const).map((o) => {
-            const p = pintar(b.arbol, estado, o);
+            const p = pinturaDelCambio(b.arbol, estado, o);
             return (
               <div class={`arbol__lienzo arbol__lienzo--${o}`}>
                 <svg
@@ -229,7 +218,7 @@ const mensajesInf = [
                   width={p.ancho}
                   height={p.alto}
                   role="img"
-                  aria-label={descripcionDe(b.arbol, estado)}
+                  aria-label={descripcionDelCambio(b.arbol, estado)}
                   data-arbol-svg={o}
                 >
                   {p.piezas.map((x) => {
@@ -312,7 +301,7 @@ const mensajesInf = [
   {pasosInf.map((paso, i) => (
     <div data-inf={i}>
       <p>{mensajesInf[i]}</p>
-      <DibujoMemoria paso={conRotulo(paso)} regiones={false} encabezados={false} />
+      <DibujoMemoria paso={paso} regiones={false} encabezados={false} />
     </div>
   ))}
 </PaginaUnidad>

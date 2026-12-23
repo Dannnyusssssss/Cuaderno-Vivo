@@ -24,6 +24,8 @@ export type Valor =
       readonly n: number;
       /** Basura: `new int[n]` no limpia el bloque. Se muestra «?» y leerlo es un error. */
       readonly sinIniciar?: true;
+      /** El «infinito» del escenario: se lee «INF»; `n` sigue siendo su número. */
+      readonly rotulo?: 'INF';
     }
   | {
       readonly tipo: 'puntero';
@@ -398,6 +400,11 @@ export interface Escenario {
   /** Función del primer marco: «main». */
   readonly funcion: string;
   readonly operaciones: readonly Operacion[];
+  /**
+   * La constante que hace de infinito (`const int INF = 100000;`): todo int que
+   * valga eso se lee «INF». Solo cambia cómo se escribe: las cuentas usan el número.
+   */
+  readonly infinito?: number;
 }
 
 export class ErrorEscenario extends Error {
@@ -596,6 +603,9 @@ export function validarEscenario(escenario: unknown): Escenario {
     falla('El escenario necesita «lineas» entre 1 y el tope.');
   }
   comprobarFuncion(e.funcion, 'funcion');
+  const infinito: unknown = (e as { infinito?: unknown }).infinito;
+  if (infinito !== undefined && comprobarEntero(infinito, 'infinito') < 1)
+    falla('infinito: es un entero positivo.');
   if (!Array.isArray(e.operaciones)) falla('Faltan las operaciones.');
   if (e.operaciones.length === 0 || e.operaciones.length > TOPES.operaciones) {
     falla(`Hace falta entre 1 y ${String(TOPES.operaciones)} operaciones.`);
@@ -664,6 +674,10 @@ function ejecutar(escenario: Escenario): Paso[] {
   let series = 0;
   let siguienteHeap: number = DIRECCIONES.heapInicio;
   const pasos: Paso[] = [];
+
+  /** Un int con su valor; si es el infinito del escenario, con su rótulo. */
+  const entero = (n: number): Valor =>
+    n === escenario.infinito ? { tipo: 'entero', n, rotulo: 'INF' } : { tipo: 'entero', n };
 
   const marcoActual = (): MarcoMut => {
     const m = pila[pila.length - 1];
@@ -910,7 +924,7 @@ function ejecutar(escenario: Escenario): Paso[] {
 
   const leerFuente = (f: Fuente, donde: string): Valor => {
     if (typeof f !== 'object' || (f as unknown) === null) falla(`${donde}: valor mal formado.`);
-    if ('entero' in f) return { tipo: 'entero', n: comprobarEntero(f.entero, donde) };
+    if ('entero' in f) return entero(comprobarEntero(f.entero, donde));
     if ('nulo' in f) return { tipo: 'puntero', dir: null };
     if ('variable' in f) return lugar(f.variable, donde).ranura.valor;
     if ('apuntado' in f) {
@@ -1172,7 +1186,7 @@ function ejecutar(escenario: Escenario): Paso[] {
       celdas = (valores as unknown[]).map((n) =>
         n === null
           ? { tipo: 'entero' as const, n: 0, sinIniciar: true as const }
-          : { tipo: 'entero' as const, n: comprobarCelda(n, donde) },
+          : entero(comprobarCelda(n, donde)),
       );
     }
     return {
@@ -1232,7 +1246,7 @@ function ejecutar(escenario: Escenario): Paso[] {
       valor:
         n === null
           ? { tipo: 'entero' as const, n: 0, sinIniciar: true as const }
-          : { tipo: 'entero' as const, n: comprobarEntero(n, donde) },
+          : entero(comprobarEntero(n, donde)),
     }));
     return reservar(`int[${String(campos.length)}]`, true, campos, donde);
   };
@@ -1824,25 +1838,25 @@ function ejecutar(escenario: Escenario): Paso[] {
             );
             break;
           }
-          celda.valor = { tipo: 'entero', n: valor };
+          celda.valor = entero(valor);
           const dir = a.campo.dir + indice * DIRECCIONES.bytesEntero;
           registrar(
             op.linea,
-            `${a.texto}[${String(indice)}], en ${hex(dir)}, ahora vale ${String(valor)}.`,
+            `${a.texto}[${String(indice)}], en ${hex(dir)}, ahora vale ${textoValor(celda.valor)}.`,
             [celda.id],
           );
           break;
         }
         const e = elementoApuntado(op.puntero, op.indice, 'escribe', donde);
-        const valor = comprobarEntero(op.valor, donde);
-        e.celda.valor = { tipo: 'entero', n: valor };
+        e.celda.valor = entero(comprobarEntero(op.valor, donde));
+        const valor = textoValor(e.celda.valor);
         registrar(
           op.linea,
           !e.enHeap
-            ? `*${e.texto} es la variable de ${hex(e.dir)}, ${e.celda.nombre}: ahora vale ${String(valor)}.`
+            ? `*${e.texto} es la variable de ${hex(e.dir)}, ${e.celda.nombre}: ahora vale ${valor}.`
             : e.suelto
-              ? `*${e.texto} es el int del heap en ${hex(e.dir)}: ahora vale ${String(valor)}.`
-              : `*(${e.texto} + ${String(e.indice)}) es el elemento ${String(e.indice)}, en ${hex(e.dir)}: ahora vale ${String(valor)}.`,
+              ? `*${e.texto} es el int del heap en ${hex(e.dir)}: ahora vale ${valor}.`
+              : `*(${e.texto} + ${String(e.indice)}) es el elemento ${String(e.indice)}, en ${hex(e.dir)}: ahora vale ${valor}.`,
           [e.celda.id],
         );
         break;
@@ -1951,6 +1965,8 @@ function ejecutar(escenario: Escenario): Paso[] {
         const valor = leerFuente(op.valor, donde);
         if (valor.tipo !== 'entero' || valor.sinIniciar === true)
           falla(`${donde}: solo se devuelve un int con valor.`);
+        // El marco guarda el número devuelto, sin rótulo: mejor fallar que mostrar 100000 a secas.
+        if (valor.rotulo !== undefined) falla(`${donde}: el infinito no se devuelve.`);
         marco.devuelve = valor.n;
         const mensajeOp: unknown = op.mensaje;
         if (mensajeOp !== undefined && (typeof mensajeOp !== 'string' || mensajeOp.length === 0))
@@ -2145,7 +2161,7 @@ function fotoDeArreglo(c: CampoArregloMut, campos: readonly CampoObjetoMut[]): C
     const estructura = vista === 'pila' ? 'la pila' : 'la cola';
     const escritos = fuera.flatMap((k) => {
       const v = c.celdas[k]?.valor;
-      return v?.tipo === 'entero' && v.sinIniciar !== true ? [`el ${String(v.n)}`] : [];
+      return v?.tipo === 'entero' && v.sinIniciar !== true ? [`el ${textoDeValor(v)}`] : [];
     });
     const queda =
       escritos.length === 0
@@ -2159,9 +2175,9 @@ function fotoDeArreglo(c: CampoArregloMut, campos: readonly CampoObjetoMut[]): C
   return { id: c.id, nombre: c.nombre, tipo: c.tipo, celdas, vista, marcas, fuera, notas };
 }
 
-/** Texto de un valor para mostrarlo («5», «0x120», «NULL»). */
+/** Texto de un valor para mostrarlo («5», «INF», «0x120», «NULL»). */
 export function textoDeValor(v: Valor): string {
-  if (v.tipo === 'entero') return v.sinIniciar === true ? '?' : String(v.n);
+  if (v.tipo === 'entero') return v.sinIniciar === true ? '?' : (v.rotulo ?? String(v.n));
   return v.dir === null ? 'NULL' : hex(v.dir);
 }
 

@@ -11,6 +11,8 @@ import {
   estadoDelArbol,
   textoVez,
 } from '../src/engines/arbol-llamadas.ts';
+import { huellasFibonacci } from './fixtures/huellas-arbol-fibonacci.ts';
+import lineaBase from './fixtures/huellas-arbol-fibonacci.json';
 
 const fib = (n: number): number => (n <= 1 ? n : fib(n - 1) + fib(n - 2));
 /** Llamadas de fib(n) recursivo: L(n) = 1 + L(n − 1) + L(n − 2), con L(0) = L(1) = 1. */
@@ -122,5 +124,11 @@ describe('dibujoDelArbol', () => {
         expect(x.y + m.nodoAlto).toBeLessThanOrEqual(d.alto);
       }
     }
+  });
+});
+
+describe('regresión de la 1.2 publicada', () => {
+  it('fib(1) a fib(6): árbol, pasos, mensajes y dibujos, idénticos a la línea base', () => {
+    expect(huellasFibonacci()).toEqual(lineaBase);
   });
 });

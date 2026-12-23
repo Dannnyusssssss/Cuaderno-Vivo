@@ -5,15 +5,15 @@
 
 import { prepararControles } from '../islands/controles-recursion.ts';
 import {
-  FORMAS,
-  conjuntoDe,
-  crearArbol,
-  descripcionDe,
-  estadoEn,
-  pintar,
-  type Forma,
+  arbolDeCambio,
+  conjuntoDeCambio,
+  descripcionDelCambio,
+  esFormaCambio,
+  estadoDelCambio,
+  pinturaDelCambio,
+  type FormaCambio,
   type Pieza,
-} from './arbol-cambio.ts';
+} from '../engines/cambio-monedas.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -25,9 +25,6 @@ function crear(pieza: Pieza): SVGElement {
   return nodo;
 }
 
-const esForma = (texto: string | undefined): texto is Forma =>
-  texto !== undefined && Object.hasOwn(FORMAS, texto);
-
 export function montarCambio(raiz: HTMLElement): void {
   const vivo = raiz.querySelector<HTMLElement>('[data-arbol-cara="vivo"]');
   const cuenta = vivo?.querySelector<HTMLElement>('[data-rec-cuenta]');
@@ -38,12 +35,12 @@ export function montarCambio(raiz: HTMLElement): void {
   const tope = vivo?.querySelector<HTMLElement>('[data-cambio-tope]');
   const formaInicial = raiz.dataset['forma'];
   if (!vivo || !cuenta || !mensaje || !pila || !selConjunto || !selMonto || !tope) return;
-  if (!esForma(formaInicial)) return;
+  if (!esFormaCambio(formaInicial)) return;
   const svgs = [...vivo.querySelectorAll<SVGSVGElement>('svg[data-arbol-svg]')];
   const pastillas = [...vivo.querySelectorAll<HTMLButtonElement>('[data-cambio-forma]')];
-  let forma: Forma = formaInicial;
+  let forma: FormaCambio = formaInicial;
   let datos = { conjunto: selConjunto.value, monto: Number(selMonto.value) };
-  let arbol = crearArbol(forma, datos.conjunto, datos.monto);
+  let arbol = arbolDeCambio(forma, datos.conjunto, datos.monto);
 
   const leyenda = () => {
     for (const li of raiz.querySelectorAll<HTMLElement>('[data-leyenda]')) {
@@ -54,17 +51,17 @@ export function montarCambio(raiz: HTMLElement): void {
   const controles = prepararControles(raiz, vivo, {
     total: () => arbol.eventos.length,
     pintar: (paso) => {
-      const e = estadoEn(arbol, paso);
+      const e = estadoDelCambio(arbol, paso);
       cuenta.textContent = e.cuenta;
       mensaje.textContent = e.mensaje;
       pila.textContent = e.pila;
       for (const svg of svgs) {
         const o = svg.dataset['arbolSvg'] === 'lateral' ? 'lateral' : 'vertical';
-        const p = pintar(arbol, e, o);
+        const p = pinturaDelCambio(arbol, e, o);
         svg.setAttribute('viewBox', `0 0 ${String(p.ancho)} ${String(p.alto)}`);
         svg.setAttribute('width', String(p.ancho));
         svg.setAttribute('height', String(p.alto));
-        svg.setAttribute('aria-label', descripcionDe(arbol, e));
+        svg.setAttribute('aria-label', descripcionDelCambio(arbol, e));
         svg.replaceChildren(...p.piezas.map(crear));
       }
     },
@@ -72,7 +69,7 @@ export function montarCambio(raiz: HTMLElement): void {
       leer: () => `${selConjunto.value}|${selMonto.value}`,
       validar: (texto) => {
         const [id = '', monto = ''] = texto.split('|');
-        const conjunto = conjuntoDe(id);
+        const conjunto = conjuntoDeCambio(id);
         const m = Number(monto);
         if (conjunto === undefined || !/^[1-9]$/.test(monto) || m > conjunto.montoMax) {
           return { ok: false, error: 'Elige un conjunto y un monto de la lista.' };
@@ -82,7 +79,7 @@ export function montarCambio(raiz: HTMLElement): void {
       campoConError: () => selMonto,
       usar: (valor) => {
         datos = valor;
-        arbol = crearArbol(forma, datos.conjunto, datos.monto);
+        arbol = arbolDeCambio(forma, datos.conjunto, datos.monto);
       },
     },
   });
@@ -90,7 +87,7 @@ export function montarCambio(raiz: HTMLElement): void {
 
   // Cada conjunto ofrece solo los montos cuyo árbol cabe.
   selConjunto.addEventListener('change', () => {
-    const conjunto = conjuntoDe(selConjunto.value);
+    const conjunto = conjuntoDeCambio(selConjunto.value);
     if (conjunto === undefined) return;
     const antes = Number(selMonto.value);
     selMonto.replaceChildren(
@@ -107,10 +104,10 @@ export function montarCambio(raiz: HTMLElement): void {
   for (const pastilla of pastillas) {
     pastilla.addEventListener('click', () => {
       const nueva = pastilla.dataset['cambioForma'];
-      if (!esForma(nueva) || nueva === forma) return;
+      if (!esFormaCambio(nueva) || nueva === forma) return;
       controles.parar();
       forma = nueva;
-      arbol = crearArbol(forma, datos.conjunto, datos.monto);
+      arbol = arbolDeCambio(forma, datos.conjunto, datos.monto);
       for (const p of pastillas) p.setAttribute('aria-pressed', String(p === pastilla));
       leyenda();
       controles.irA(0);
