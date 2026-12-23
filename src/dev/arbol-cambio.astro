@@ -1,0 +1,393 @@
+---
+// Vista solo para desarrollo (la inyecta src/integraciones/pagina-estilos.ts con
+// `astro dev`; no existe en el build): maqueta del árbol de llamadas del cambio
+// de monedas (Hito 11 A0) dentro de la página de unidad real, con sus anchos.
+// Tres bloques, uno por cada forma con que puede abrir, y cómo se lee INF en un
+// arreglo del heap.
+import { getCollection } from 'astro:content';
+import DibujoMemoria from '../components/DibujoMemoria.astro';
+import PaginaUnidad from '../components/PaginaUnidad.astro';
+import { generarPasos, type Paso } from '../engines/memoria.ts';
+import { construirTemarios, crearEsquemaUnidad } from '../lib/esquemas-contenido.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import '../styles/expresiones.css';
+import '../styles/recursion.css';
+import '../styles/vivo.css';
+import { frontmatter } from '../../tests/fixtures/contenido/unidad-completa.mdx';
+import {
+  CONJUNTOS,
+  FORMAS,
+  crearArbol,
+  descripcionDe,
+  estadoEn,
+  pintar,
+  tablaDeCambio,
+  type Forma,
+} from './arbol-cambio.ts';
+
+const esquema = crearEsquemaUnidad(
+  construirTemarios(
+    import.meta.glob<unknown>('../content/materias/*.json', { eager: true, import: 'default' }),
+  ),
+);
+const unidad = esquema.parse(frontmatter);
+const materia = listaDeMaterias(await getCollection('materias')).find(
+  (m) => m.slug === unidad.materia,
+);
+if (materia === undefined) throw new Error('Maqueta del cambio: materia no encontrada.');
+
+const [conjunto] = CONJUNTOS;
+const monto = 6;
+const dp = tablaDeCambio(conjunto.monedas, monto);
+const formas = Object.keys(FORMAS) as Forma[];
+const bloques = (
+  [
+    { id: 'todas', forma: 'todas', titulo: 'c(6): probar todas las monedas' },
+    { id: 'tabla', forma: 'tabla', titulo: 'c(6): guardar lo calculado' },
+    { id: 'poda', forma: 'poda', titulo: 'c(6): dejar lo que no mejora' },
+  ] as const
+).map((b) => {
+  const arbol = crearArbol(b.forma, conjunto.id, monto);
+  return {
+    ...b,
+    arbol,
+    caras: [
+      { cara: 'vivo', estado: estadoEn(arbol, 0) },
+      { cara: 'estatico', estado: estadoEn(arbol, arbol.eventos.length) },
+    ] as const,
+  };
+});
+
+// INF: el motor de hoy pinta 100000. Aquí se cambia solo el texto de la celda,
+// para ver el dibujo real con el rótulo; el cambio de verdad va en el motor.
+const INF = 100000;
+const pasosInf = generarPasos({
+  lineas: 3,
+  funcion: 'main',
+  operaciones: [
+    { op: 'nuevoArreglo', linea: 1, nombre: 'dp', valores: [0, 1, 2, 1, INF, INF, INF] },
+    { op: 'escribir', linea: 2, puntero: 'dp', indice: 4, valor: 1 },
+  ],
+});
+const conRotulo = (paso: Paso): Paso => ({
+  ...paso,
+  heap: paso.heap.map((b) => ({
+    ...b,
+    campos: b.campos.map((k) =>
+      k.valor.tipo === 'entero' && k.valor.n === INF
+        ? { ...k, valor: { ...k.valor, n: 'INF' as unknown as number } }
+        : k,
+    ),
+  })),
+});
+const mensajesInf = [
+  'new reserva 7 int en el heap. dp[4], dp[5] y dp[6] guardan INF (infinito: 100000, un monto que todavía no se sabe pagar).',
+  'dp[4] pasa de INF (infinito) a 1: con la moneda de 4, dp[0] + 1 = 1.',
+];
+---
+
+<PaginaUnidad materia={materia} unidad={unidad} publicadas={[unidad.unidad]}>
+  <h2>Maqueta: el árbol del cambio de monedas</h2>
+  <p>Los tres bloques son el mismo: solo cambia la forma de buscar con que abre.</p>
+  {bloques.map((b) => (
+    <section
+      class="arbol vivo cambio"
+      data-cambio={b.id}
+      data-forma={b.forma}
+      aria-labelledby={`cambio-${b.id}-titulo`}
+    >
+      <header class="vivo__cabecera">
+        <p class="arbol__etiqueta vivo__etiqueta">Experimenta · Árbol de llamadas</p>
+        <h3 class="arbol__titulo" id={`cambio-${b.id}-titulo`}>
+          {b.titulo}
+        </h3>
+      </header>
+      {b.caras.map(({ cara, estado }) => (
+        <div class={`arbol__cara arbol__${cara}`} data-arbol-cara={cara}>
+          {cara === 'vivo' ? (
+            <>
+              <div class="pexp__pastillas" role="group" aria-label="Cómo buscar">
+                <span class="pexp__rotulo" aria-hidden="true">
+                  Cómo buscar:
+                </span>
+                {formas.map((f) => (
+                  <button
+                    class="pexp__pastilla"
+                    type="button"
+                    data-cambio-forma={f}
+                    aria-pressed={f === b.forma ? 'true' : 'false'}
+                    aria-disabled="true"
+                    tabindex="-1"
+                  >
+                    {FORMAS[f]}
+                  </button>
+                ))}
+              </div>
+              <div class="rec__controles">
+                <div class="rec__pasos" role="group" aria-label="Paso a paso">
+                  <button
+                    class="rec__boton"
+                    type="button"
+                    data-rec-accion="anterior"
+                    aria-disabled="true"
+                    tabindex="-1"
+                  >
+                    <span aria-hidden="true">←</span> Anterior
+                  </button>
+                  <button
+                    class="rec__boton rec__boton--principal"
+                    type="button"
+                    data-rec-accion="siguiente"
+                    aria-disabled="true"
+                    tabindex="-1"
+                  >
+                    Siguiente <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <button
+                  class="rec__boton rec__boton--reproducir"
+                  type="button"
+                  data-rec-accion="reproducir"
+                  aria-disabled="true"
+                  tabindex="-1"
+                >
+                  Reproducir
+                </button>
+                <form class="rec__datos" data-rec-datos novalidate>
+                  <label class="rec__datos-rotulo" for={`cambio-${b.id}-conjunto`}>
+                    Monedas
+                  </label>
+                  <select
+                    class="rec__entrada cambio__conjunto"
+                    id={`cambio-${b.id}-conjunto`}
+                    autocomplete="off"
+                    aria-disabled="true"
+                    tabindex="-1"
+                    data-cambio-conjunto
+                  >
+                    {CONJUNTOS.map((k) => (
+                      <option value={k.id} selected={k.id === conjunto.id}>
+                        {k.monedas.join(', ')}
+                      </option>
+                    ))}
+                  </select>
+                  <label class="rec__datos-rotulo" for={`cambio-${b.id}-monto`}>
+                    Monto{' '}
+                    <span class="rec__tope" data-cambio-tope>
+                      (de 1 a {conjunto.montoMax})
+                    </span>
+                  </label>
+                  <select
+                    class="rec__entrada"
+                    id={`cambio-${b.id}-monto`}
+                    autocomplete="off"
+                    aria-describedby={`cambio-${b.id}-error`}
+                    aria-disabled="true"
+                    tabindex="-1"
+                    data-cambio-monto
+                  >
+                    {Array.from({ length: conjunto.montoMax }, (_, i) => (
+                      <option value={String(i + 1)} selected={i + 1 === monto}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                  <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+                    Usar
+                  </button>
+                  <p
+                    class="rec__error"
+                    id={`cambio-${b.id}-error`}
+                    data-rec-error
+                    aria-live="polite"
+                  />
+                </form>
+              </div>
+            </>
+          ) : (
+            <p class="cambio__estatico-datos">
+              Monedas de {conjunto.monedas.join(', ')} · monto {monto} · {FORMAS[b.forma]}
+            </p>
+          )}
+          <p class="rec__cuenta" data-rec-cuenta>
+            {estado.cuenta}
+          </p>
+          <p
+            class="rec__mensaje"
+            data-rec-mensaje
+            aria-live={cara === 'vivo' ? 'polite' : undefined}
+          >
+            {estado.mensaje}
+          </p>
+          {(['vertical', 'lateral'] as const).map((o) => {
+            const p = pintar(b.arbol, estado, o);
+            return (
+              <div class={`arbol__lienzo arbol__lienzo--${o}`}>
+                <svg
+                  class="arbol__svg"
+                  viewBox={`0 0 ${String(p.ancho)} ${String(p.alto)}`}
+                  width={p.ancho}
+                  height={p.alto}
+                  role="img"
+                  aria-label={descripcionDe(b.arbol, estado)}
+                  data-arbol-svg={o}
+                >
+                  {p.piezas.map((x) => {
+                    const Etiqueta = x.etiqueta;
+                    return (
+                      <Etiqueta {...x.atributos}>
+                        {x.hijos?.map((h) => {
+                          const Hijo = h.etiqueta;
+                          return <Hijo {...h.atributos}>{h.texto}</Hijo>;
+                        })}
+                      </Etiqueta>
+                    );
+                  })}
+                </svg>
+              </div>
+            );
+          })}
+          <p class="rec__pila">
+            <span class="rec__pila-rotulo">En la pila ahora: </span>
+            <span data-rec-pila>{estado.pila}</span>
+          </p>
+          {cara === 'estatico' && (
+            <table class="cambio__tabla">
+              <caption>La tabla de c(0) a c({monto})</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">m</th>
+                  {dp.map((_, i) => (
+                    <td>{i}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">c(m)</th>
+                  {dp.map((v) => (
+                    <td>{v}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </div>
+      ))}
+      <ul class="arbol__leyenda">
+        <li>
+          <span class="arbol__muestra" data-estado="activa" /> la llamada de este paso
+        </li>
+        <li>
+          <span class="arbol__muestra" data-estado="en-pila" /> espera a sus hijos (sigue en la
+          pila)
+        </li>
+        <li data-leyenda="todas tabla" hidden={b.forma === 'poda'}>
+          <span class="arbol__muestra" data-estado="hecha" /> ya devolvió su valor
+        </li>
+        <li data-leyenda="todas" hidden={b.forma !== 'todas'}>
+          <span class="arbol__muestra" data-estado="hecha" data-repetida /> repetida: ese monto ya
+          se había calculado («2.ª vez», «3.ª vez»…)
+        </li>
+        <li data-leyenda="tabla" hidden={b.forma !== 'tabla'}>
+          <span class="arbol__muestra" data-estado="hecha" data-repetida /> «tabla»: ya estaba
+          guardado, no se vuelve a calcular
+        </li>
+        <li data-leyenda="poda" hidden={b.forma !== 'poda'}>
+          <span class="cambio__clave">u=2</span> monedas usadas en este camino
+        </li>
+        <li data-leyenda="poda" hidden={b.forma !== 'poda'}>
+          <span class="cambio__clave">✓</span> solución completa: ya no falta nada por pagar
+        </li>
+        <li data-leyenda="poda" hidden={b.forma !== 'poda'}>
+          <span class="cambio__clave">mejor</span> la solución con menos monedas hasta este paso
+        </li>
+        <li data-leyenda="poda" hidden={b.forma !== 'poda'}>
+          <span class="arbol__muestra cambio__muestra-poda" /> «poda»: no puede mejorar la mejor
+          solución; no se sigue
+        </li>
+      </ul>
+    </section>
+  ))}
+
+  <h2>Maqueta: cómo se lee INF</h2>
+  {pasosInf.map((paso, i) => (
+    <div data-inf={i}>
+      <p>{mensajesInf[i]}</p>
+      <DibujoMemoria paso={conRotulo(paso)} regiones={false} encabezados={false} />
+    </div>
+  ))}
+</PaginaUnidad>
+
+<script>
+  import { montarCambio } from './arbol-cambio-isla.ts';
+  document.querySelectorAll<HTMLElement>('[data-cambio]').forEach(montarCambio);
+</script>
+
+<style is:global>
+  .cambio .arbol__rama {
+    fill: none;
+  }
+
+  .cambio .rec__entrada.cambio__conjunto {
+    inline-size: 7rem;
+  }
+
+  /* Podada: filete de puntos, sin relleno de tarjeta y con su rama discontinua. */
+  .cambio .arbol__nodo[data-clase='podada'] rect {
+    stroke: var(--color-muted-paper);
+    stroke-dasharray: 2 3;
+  }
+
+  .cambio .arbol__nodo[data-clase='podada'][data-estado='hecha'] rect {
+    fill: var(--color-panel);
+  }
+
+  .cambio
+    .arbol__nodo[data-clase='podada']:is([data-estado='activa'], [data-estado='vuelve'])
+    rect {
+    stroke: var(--materia-texto);
+    stroke-dasharray: none;
+  }
+
+  .cambio .arbol__rama[data-podada] {
+    stroke-dasharray: 4 3;
+  }
+
+  /* Solución completa: el ✓ con el color de la etiqueta y más peso. */
+  .cambio .arbol__nodo[data-clase='solucion'] .arbol__vez {
+    font-size: 14px;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .cambio__muestra-poda {
+    border: 1.5px dotted var(--color-muted-paper);
+    background: var(--color-panel);
+  }
+
+  .cambio__clave {
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+  }
+
+  .cambio__estatico-datos {
+    margin: 0;
+  }
+
+  .cambio__tabla {
+    border-collapse: collapse;
+    font-family: var(--fuente-codigo);
+    font-size: 0.875rem;
+  }
+
+  .cambio__tabla caption {
+    text-align: start;
+    font-family: var(--fuente-texto);
+  }
+
+  /* Ocho columnas a 320 px: la celda va ajustada (gana al relleno de las tablas de la teoría). */
+  .cambio.cambio .cambio__tabla :is(th, td) {
+    min-inline-size: 0;
+    padding: var(--espacio-1);
+    border: 1px solid var(--color-paper-line);
+    text-align: center;
+  }
+</style>
