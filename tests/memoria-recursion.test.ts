@@ -268,6 +268,9 @@ describe('los escenarios sin recursión no cambian', () => {
       // (int vueltas = lineal(n);) con el mismo mecanismo: marco con nombre, «↩ devuelve»
       // y el valor que llega (tests/escenarios-unidad32.test.ts).
       if (nombre === 'contar-ciclos') continue;
+      // Lo mismo las dos funciones del cambio de monedas (3.1): int total = voraz(monedas, k, m);
+      // (tests/escenarios-unidad31.test.ts).
+      if (nombre === 'cambio-voraz' || nombre === 'cambio-pd') continue;
       for (const v of def.variantes) {
         // factorialRecursivo de la 1.4 también es recursión (tests/escenarios-unidad14.test.ts).
         if (nombre === 'factorial-pila' && v.id === 'recursivo') continue;

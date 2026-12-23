@@ -1,0 +1,22 @@
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Entrada invalida: escribe un numero entero.
+Opcion (0 a 1): Fuera de rango: va de 0 a 1.
+Opcion (0 a 1): Reinas (1 a 8): Fuera de rango: va de 1 a 8.
+Reinas (1 a 8): Fuera de rango: va de 1 a 8.
+Reinas (1 a 8): 
+Con n = 1: 1 solucion, 2 llamadas.
+La primera:
+ R
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Reinas (1 a 8): 
+Con n = 2: 0 soluciones, 3 llamadas.
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Reinas (1 a 8): 
+Con n = 3: 0 soluciones, 6 llamadas.
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Reinas (1 a 8): 
+No hay mas datos.

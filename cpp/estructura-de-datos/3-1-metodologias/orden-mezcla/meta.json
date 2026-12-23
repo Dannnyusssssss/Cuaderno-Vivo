@@ -1,0 +1,23 @@
+{
+  "titulo": "Ordenación por mezcla",
+  "nivel": "intermedio",
+  "enunciado": "En OrdenMezcla.h y OrdenMezcla.cpp, ordena un arreglo de enteros de menor a mayor con divide y vencerás: ordenarPorMezcla(a, n) crea un solo arreglo auxiliar, llama a ordenarTramo y lo libera; ordenarTramo parte su tramo por la mitad, ordena cada mitad con una llamada recursiva y las une; mezclar une dos tramos vecinos ya ordenados, sin cambiar el orden de los valores iguales. ordenarPorMezcla devuelve cuántos elementos pasaron por la mezcla en total. En main.cpp, un menú pide de 1 a 20 números de -999 a 999 y muestra el arreglo antes y después. Vuelve a pedir lo inválido.",
+  "archivos": ["OrdenMezcla.h", "OrdenMezcla.cpp", "main.cpp"],
+  "nucleo": ["ordenarPorMezcla", "ordenarTramo", "mezclar"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Ocho números desordenados: 24 elementos pasan por la mezcla (8 por log2 de 8)."
+    },
+    {
+      "id": "2",
+      "descripcion": "Texto y valores fuera de rango que se vuelven a pedir; un solo número, dos al revés, repetidos y los valores extremos; la entrada se acaba a mitad de los números.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "El tope: 20 números al revés; y 7 que ya estaban en orden.",
+      "borde": true
+    }
+  ]
+}

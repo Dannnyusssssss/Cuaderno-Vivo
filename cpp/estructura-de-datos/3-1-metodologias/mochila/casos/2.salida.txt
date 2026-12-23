@@ -1,0 +1,37 @@
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Entrada invalida: escribe un numero entero.
+Opcion (0 a 1): Capacidad (0 a 50): Fuera de rango: va de 0 a 50.
+Capacidad (0 a 50): Cuantos objetos (1 a 10): Fuera de rango: va de 1 a 10.
+Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50): Fuera de rango: va de 1 a 50.
+  Peso (1 a 50):   Valor (0 a 99): 
+   0
+   0
+Valor maximo: 0, con peso 0.
+Objetos: ninguno.
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Capacidad (0 a 50): Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50):   Valor (0 a 99): Objeto 2
+  Peso (1 a 50):   Valor (0 a 99): Objeto 3
+  Peso (1 a 50):   Valor (0 a 99): 
+   0   0   0   0
+   0   0   0   0
+   0   0   0   0
+   0   0   0   0
+Valor maximo: 0, con peso 0.
+Objetos: ninguno.
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Capacidad (0 a 50): Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50):   Valor (0 a 99): 
+   0   0   0   0   0
+   0   0   5   5   5
+Valor maximo: 5, con peso 2.
+Objetos: 1.
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Capacidad (0 a 50): Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50):   Valor (0 a 99): 
+No hay mas datos.

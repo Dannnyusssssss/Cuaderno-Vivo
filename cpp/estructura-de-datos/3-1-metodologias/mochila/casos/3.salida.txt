@@ -1,0 +1,26 @@
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Capacidad (0 a 50): Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50):   Valor (0 a 99): Objeto 2
+  Peso (1 a 50):   Valor (0 a 99): Objeto 3
+  Peso (1 a 50):   Valor (0 a 99): Objeto 4
+  Peso (1 a 50):   Valor (0 a 99): Objeto 5
+  Peso (1 a 50):   Valor (0 a 99): Objeto 6
+  Peso (1 a 50):   Valor (0 a 99): Objeto 7
+  Peso (1 a 50):   Valor (0 a 99): Objeto 8
+  Peso (1 a 50):   Valor (0 a 99): Objeto 9
+  Peso (1 a 50):   Valor (0 a 99): Objeto 10
+  Peso (1 a 50):   Valor (0 a 99): 
+Valor maximo: 266, con peso 50.
+Objetos: 1 4 5 8 9 10.
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Capacidad (0 a 50): Cuantos objetos (1 a 10): Objeto 1
+  Peso (1 a 50):   Valor (0 a 99): 
+   0   0   0   0   0   0   0   0   0   0   0
+   0   0   7   7   7   7   7   7   7   7   7
+Valor maximo: 7, con peso 2.
+Objetos: 1.
+
+1. Llenar la mochila  0. Salir
+Opcion (0 a 1): Fin.

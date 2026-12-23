@@ -1,14 +1,21 @@
-// Escenarios «cambio-voraz» y «cambio-pd» de la 3.1, con líneas de prueba: corren
-// en el motor de memoria con todo monto de su rango, dan lo mismo que el motor del
-// cambio, dejan margen en los topes y rechazan las entradas hostiles.
+// Escenarios «cambio-voraz» y «cambio-pd» de la 3.1: corren en el motor de memoria
+// con todo monto de su rango, dan lo mismo que el motor del cambio, dejan margen en
+// los topes y rechazan las entradas hostiles (con líneas de prueba); después, atados
+// a CambioMonedas.cpp y main.cpp reales y registrados en ESCENARIOS_MEMORIA.
 
 import { describe, expect, it } from 'vitest';
 import { pagoMinimo, tablaDeCambio, vorazDeCambio } from '../src/engines/cambio-monedas.ts';
 import {
   DINAMICA,
+  EJERCICIO_CAMBIO,
   FORMAS_VORAZ,
   INF_CAMBIO,
+  LINEAS_DINAMICA,
+  LINEAS_VORAZ,
+  TEXTO_DINAMICA,
+  TEXTO_VORAZ,
   VORAZ,
+  codigoCambio,
   datosCambio,
   escenarioDinamica,
   escenarioVoraz,
@@ -16,6 +23,7 @@ import {
   type LineasDinamica,
   type LineasVoraz,
 } from '../src/engines/escenarios/cambio.ts';
+import { ESCENARIOS_MEMORIA, type Variante } from '../src/engines/escenarios/index.ts';
 import {
   ErrorEscenario,
   TOPES,
@@ -24,6 +32,7 @@ import {
   type Escenario,
   type Paso,
 } from '../src/engines/memoria.ts';
+import { leerArchivo } from '../src/lib/ejercicios-cpp.ts';
 
 const LINEAS_V: LineasVoraz = {
   total: 11,
@@ -244,5 +253,63 @@ describe('los topes', () => {
     });
     expect(datosCambio(VORAZ.falla).porDefecto).toEqual([6]);
     expect(datosCambio(DINAMICA)).toMatchObject({ max: 10, porDefecto: [6] });
+  });
+});
+
+describe('atados a CambioMonedas.cpp y main.cpp reales', () => {
+  /** La línea sin sangría ni el comentario del final (la vista con corchetes). */
+  const codigo = (linea: string | undefined) => (linea ?? '').replace(/\s*\/\/.*$/u, '').trim();
+  const lineas = (archivo: string) => leerArchivo(EJERCICIO_CAMBIO, archivo).split('\n');
+  const cpp = lineas('CambioMonedas.cpp');
+  const main = lineas('main.cpp');
+  const FUNCIONES = [
+    ['voraz', LINEAS_VORAZ, TEXTO_VORAZ],
+    ['dinamica', LINEAS_DINAMICA, TEXTO_DINAMICA],
+  ] as const;
+
+  it.each(FUNCIONES)('%s: cada línea citada dice lo esperado', (funcion, l, textos) => {
+    const numeros = new Map<string, unknown>(Object.entries(l));
+    for (const [rol, texto] of Object.entries(textos)) {
+      const n = Number(numeros.get(rol));
+      expect(codigo(cpp[n - 1]), `${funcion}.${rol}`).toBe(texto);
+    }
+    // El tramo es una sola función: su primera llave de cierre es la última línea.
+    expect(cpp.indexOf('}', l.cabecera - 1)).toBe(l.total - 1);
+    expect(codigo(main[l.llamadaMain - 1])).toBe(`int ${l.variable} = ${funcion}(monedas, k, m);`);
+  });
+
+  it('el for de los montos es el segundo: el primero solo pone INF', () => {
+    const { infinito, montos, prueba } = LINEAS_DINAMICA;
+    expect(codigo(cpp[infinito - 2])).toBe(TEXTO_DINAMICA.montos);
+    expect(montos).toBeGreaterThan(infinito);
+    expect(prueba).toBe(montos + 1);
+  });
+
+  it('INF vale lo mismo en CambioMonedas.h', () => {
+    expect(leerArchivo(EJERCICIO_CAMBIO, 'CambioMonedas.h')).toContain(
+      `const int INF = ${String(INF_CAMBIO)};`,
+    );
+  });
+
+  it('registrados con su tramo y su monto; todo paso cae dentro del código que se muestra', () => {
+    const voraz: readonly Variante[] = ESCENARIOS_MEMORIA['cambio-voraz'].variantes;
+    const pd: readonly Variante[] = ESCENARIOS_MEMORIA['cambio-pd'].variantes;
+    expect(voraz.map((v) => v.id)).toEqual([...FORMAS_VORAZ]);
+    expect(voraz.map((v) => v.datos)).toEqual(FORMAS_VORAZ.map((f) => datosCambio(VORAZ[f])));
+    expect(pd.map((v) => v.datos)).toEqual([datosCambio(DINAMICA)]);
+    const resultados = [
+      ...voraz.map((v) => ({ v, l: LINEAS_VORAZ })),
+      ...pd.map((v) => ({ v, l: LINEAS_DINAMICA })),
+    ].map(({ v, l }) => {
+      expect(v.codigo).toEqual(codigoCambio(l));
+      const pasos = correr(v.construir(v.datos?.porDefecto ?? []));
+      for (const p of pasos) {
+        expect(p.linea).toBeGreaterThanOrEqual(l.cabecera);
+        expect(p.linea).toBeLessThanOrEqual(l.total);
+      }
+      expect(() => v.construir([])).toThrow(ErrorEscenario);
+      return variable(pasos.at(-1), 0, 'total');
+    });
+    expect(resultados).toEqual(['4', '3', '2']);
   });
 });

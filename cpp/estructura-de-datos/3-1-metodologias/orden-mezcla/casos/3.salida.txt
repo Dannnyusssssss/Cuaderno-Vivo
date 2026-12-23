@@ -1,0 +1,15 @@
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Cuantos numeros (1 a 20): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): 
+Antes:   20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1
+Despues: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Elementos que pasaron por la mezcla: 88.
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Cuantos numeros (1 a 20): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): 
+Antes:   1 2 3 4 5 6 7
+Despues: 1 2 3 4 5 6 7
+Elementos que pasaron por la mezcla: 20.
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Fin.

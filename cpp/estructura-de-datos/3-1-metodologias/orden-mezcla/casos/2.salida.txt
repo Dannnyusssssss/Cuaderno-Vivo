@@ -1,0 +1,27 @@
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Entrada invalida: escribe un numero entero.
+Opcion (0 a 1): Fuera de rango: va de 0 a 1.
+Opcion (0 a 1): Cuantos numeros (1 a 20): Fuera de rango: va de 1 a 20.
+Cuantos numeros (1 a 20): Fuera de rango: va de 1 a 20.
+Cuantos numeros (1 a 20): Numero (-999 a 999): 
+Antes:   7
+Despues: 7
+Elementos que pasaron por la mezcla: 0.
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Cuantos numeros (1 a 20): Numero (-999 a 999): Numero (-999 a 999): Fuera de rango: va de -999 a 999.
+Numero (-999 a 999): 
+Antes:   5 -5
+Despues: -5 5
+Elementos que pasaron por la mezcla: 2.
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Cuantos numeros (1 a 20): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): Numero (-999 a 999): 
+Antes:   3 3 -999 3 999
+Despues: -999 3 3 3 999
+Elementos que pasaron por la mezcla: 12.
+
+1. Ordenar por mezcla  0. Salir
+Opcion (0 a 1): Cuantos numeros (1 a 20): Numero (-999 a 999): Numero (-999 a 999): 
+No hay mas datos.

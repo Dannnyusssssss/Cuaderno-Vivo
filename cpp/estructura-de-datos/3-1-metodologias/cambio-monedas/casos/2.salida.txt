@@ -1,0 +1,48 @@
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Entrada invalida: escribe un numero entero.
+Opcion (0 a 5): Fuera de rango: va de 0 a 5.
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): Fuera de rango: va de 1 a 3.
+Conjunto (1 a 3): Fuera de rango: va de 1 a 3.
+Conjunto (1 a 3): El monto va de 0 a 30.
+Monto: Fuera de rango: va de 0 a 30.
+Monto: Fuera de rango: va de 0 a 30.
+Monto: exhaustiva(6): 2 monedas, 36 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 30.
+Monto: exhaustiva(10): 1 moneda, 34 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: voraz(0): 0 monedas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: memoizacion(0): 0 monedas, 1 llamada.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: dinamica(1): 1 moneda.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: vuelta atras(0): 0 monedas, 1 llamada.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: Entrada invalida: escribe un numero entero.
+Monto: vuelta atras(5): 1 moneda, 3 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 30.
+Monto: 
+No hay mas datos.

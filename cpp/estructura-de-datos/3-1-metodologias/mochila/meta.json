@@ -1,0 +1,23 @@
+{
+  "titulo": "La mochila 0/1",
+  "nivel": "examen",
+  "enunciado": "Hay n objetos, cada uno con su peso y su valor, y una mochila con capacidad limitada. Cada objeto se lleva entero o no se lleva, una sola vez. En Mochila.h y Mochila.cpp, encuentra el mayor valor que cabe con programación dinámica: crearTabla reserva una tabla de dos dimensiones en el heap, llenarTabla deja en la fila i y la columna w el mayor valor con los primeros i objetos y capacidad w, elegirObjetos la recorre de abajo hacia arriba para saber qué objetos se llevan, y liberarTabla libera cada fila y después el arreglo de filas. En main.cpp, un menú pide la capacidad (0 a 50), de 1 a 10 objetos con peso de 1 a 50 y valor de 0 a 99, y muestra la tabla (si la capacidad es 10 o menos), el valor máximo y los objetos elegidos. Vuelve a pedir lo inválido y libera todo.",
+  "archivos": ["Mochila.h", "Mochila.cpp", "main.cpp"],
+  "nucleo": ["crearTabla", "llenarTabla", "elegirObjetos", "liberarTabla"],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Capacidad 7 con cuatro objetos: se llevan los dos primeros, valor 9 y peso 7; el último no entra en la mejor elección."
+    },
+    {
+      "id": "2",
+      "descripcion": "Texto y valores fuera de rango; capacidad 0; objetos que no caben o que valen 0; un objeto liviano que entra una sola vez aunque sobre lugar; la entrada se acaba antes del valor.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Los topes: 10 objetos y capacidad 50, sin mostrar la tabla; y capacidad 10, la mayor que la muestra.",
+      "borde": true
+    }
+  ]
+}

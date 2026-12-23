@@ -6,8 +6,10 @@
 // - dinamica: llena en el heap la tabla dp, celda por celda, desde dp[0]. Lo que
 //   todavía no se sabe pagar guarda INF (el `infinito` del motor de memoria).
 //
-// Las líneas del código llegan como parámetro; TEXTO_VORAZ y TEXTO_DINAMICA dicen
-// lo que contiene cada una. Los topes de «tus datos» dejan margen en las 200
+// El código que se muestra es la función de CambioMonedas.cpp (ejercicio
+// «3-1-metodologias/cambio-monedas»); la llamada está en su main.cpp. Las líneas
+// llegan como parámetro: un test comprueba, con el archivo real, que cada una dice
+// lo de TEXTO_VORAZ o TEXTO_DINAMICA (sin contar el comentario del final). Los topes de «tus datos» dejan margen en las 200
 // operaciones del motor con cualquier monto permitido (hay un test que los recorre).
 
 import { pagoMinimo, tablaDeCambio, vorazDeCambio } from '../cambio-monedas.ts';
@@ -81,6 +83,53 @@ export const TEXTO_DINAMICA: Textos<LineasDinamica> = {
   libera: 'delete[] dp;',
   retorno: 'return minimo;',
 };
+
+/** El ejercicio de cpp/ que muestran los dos escenarios. */
+export const EJERCICIO_CAMBIO = 'estructura-de-datos/3-1-metodologias/cambio-monedas';
+
+/** Líneas de `voraz` en CambioMonedas.cpp y de su llamada en main.cpp. */
+export const LINEAS_VORAZ: LineasVoraz = {
+  total: 31,
+  cabecera: 21,
+  contador: 22,
+  queda: 23,
+  ciclo: 24,
+  cabe: 25,
+  resta: 26,
+  suma: 27,
+  retorno: 30,
+  llamadaMain: 94,
+  variable: 'total',
+};
+
+/** Líneas de `dinamica` en CambioMonedas.cpp y de su llamada en main.cpp. */
+export const LINEAS_DINAMICA: LineasDinamica = {
+  total: 82,
+  cabecera: 65,
+  reserva: 66,
+  base: 67,
+  infinito: 69,
+  montos: 71,
+  prueba: 72,
+  compara: 74,
+  guarda: 75,
+  resultado: 79,
+  libera: 80,
+  retorno: 81,
+  llamadaMain: 104,
+  variable: 'total',
+};
+
+/** El tramo de CambioMonedas.cpp que se muestra: la función entera. */
+export function codigoCambio(lineas: LineasFuncion) {
+  return {
+    tipo: 'archivo',
+    ejercicio: EJERCICIO_CAMBIO,
+    archivo: 'CambioMonedas.cpp',
+    desde: lineas.cabecera,
+    hasta: lineas.total,
+  } as const;
+}
 
 /** `const int INF = 100000;`: más que cualquier cantidad de monedas posible. */
 export const INF_CAMBIO = 100_000;

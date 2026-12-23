@@ -1,0 +1,20 @@
+{
+  "titulo": "Las n reinas",
+  "nivel": "reto",
+  "enunciado": "Pon n reinas en un tablero de n por n sin que ninguna ataque a otra: ni en la misma columna ni en diagonal (va una por fila). En Reinas.h y Reinas.cpp, con vuelta atrás: esSegura dice si la reina de una fila puede ir en una columna sin que la ataquen las de arriba; colocar prueba cada columna de su fila, sigue con la fila siguiente y, al volver, prueba la próxima; y contarSoluciones crea el arreglo de columnas, devuelve cuántas soluciones hay, deja la primera y cuenta las llamadas de colocar. En main.cpp, un menú pide n de 1 a 8 y muestra cuántas soluciones hay, las llamadas y el primer tablero, si existe. Vuelve a pedir lo inválido.",
+  "archivos": ["Reinas.h", "Reinas.cpp", "main.cpp"],
+  "nucleo": ["contarSoluciones", "colocar", "esSegura"],
+  "casos": [
+    { "id": "1", "descripcion": "Con 4 reinas, 2 soluciones y 17 llamadas; con 5, 10 soluciones." },
+    {
+      "id": "2",
+      "descripcion": "Texto y valores fuera de rango; una reina (1 solución); 2 y 3 reinas, sin solución; la entrada se acaba antes de n.",
+      "borde": true
+    },
+    {
+      "id": "3",
+      "descripcion": "Con 6 reinas, 4 soluciones; con el tope de 8, 92 soluciones y 2057 llamadas.",
+      "borde": true
+    }
+  ]
+}

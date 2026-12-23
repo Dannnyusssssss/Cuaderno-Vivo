@@ -1,0 +1,34 @@
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: voraz(99): 25 monedas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: memoizacion(99): 25 monedas, 293 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: Fuera de rango: va de 0 a 99.
+Monto: dinamica(99): 21 monedas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: vuelta atras(99): 25 monedas, 2927 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: vuelta atras(94): 9 monedas, 388 llamadas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Monedas: 1) 1 3 4  2) 1 2 5  3) 1 5 10 25
+Conjunto (1 a 3): El monto va de 0 a 99.
+Monto: dinamica(94): 9 monedas.
+
+1. exhaustiva  2. voraz  3. memoizacion  4. dinamica  5. vuelta atras  0. Salir
+Opcion (0 a 5): Fin.

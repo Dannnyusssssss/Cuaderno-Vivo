@@ -1,0 +1,22 @@
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Reinas (1 a 8): 
+Con n = 4: 2 soluciones, 17 llamadas.
+La primera:
+ . R . .
+ . . . R
+ R . . .
+ . . R .
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Reinas (1 a 8): 
+Con n = 5: 10 soluciones, 54 llamadas.
+La primera:
+ R . . . .
+ . . R . .
+ . . . . R
+ . R . . .
+ . . . R .
+
+1. Colocar las reinas  0. Salir
+Opcion (0 a 1): Fin.

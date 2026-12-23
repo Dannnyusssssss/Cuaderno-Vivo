@@ -4,6 +4,17 @@
 
 import type { Escenario } from '../memoria.ts';
 import {
+  DINAMICA,
+  LINEAS_DINAMICA,
+  LINEAS_VORAZ,
+  VORAZ,
+  codigoCambio,
+  datosCambio,
+  escenarioDinamica,
+  escenarioVoraz,
+  type FormaVoraz,
+} from './cambio.ts';
+import {
   CODIGO_SECUENCIA,
   LINEAS_CONTEO,
   codigoConteo,
@@ -276,6 +287,17 @@ function varianteConteo(forma: FormaConteo): Variante {
     codigo: codigoConteo(forma),
     datos: datosConteo(forma),
     construir: ([n]) => escenarioConteo(forma, n ?? Number.NaN, LINEAS_CONTEO[forma]),
+  };
+}
+
+/** Las dos variantes de `voraz` (3.1): el mismo código con otro conjunto de monedas. */
+function varianteVoraz(forma: FormaVoraz, titulo: string): Variante {
+  return {
+    id: forma,
+    titulo,
+    codigo: codigoCambio(LINEAS_VORAZ),
+    datos: datosCambio(VORAZ[forma]),
+    construir: ([m]) => escenarioVoraz(forma, m ?? Number.NaN, LINEAS_VORAZ),
   };
 }
 
@@ -699,6 +721,25 @@ export const ESCENARIOS_MEMORIA = {
         titulo: '¿Y si multiplico dos ciclos seguidos?',
         codigo: { tipo: 'trampa', lineas: CODIGO_SECUENCIA },
         construir: () => escenarioSecuencia(),
+      },
+    ],
+  },
+  'cambio-voraz': {
+    titulo: 'Cambio de monedas: siempre la mayor que cabe',
+    variantes: [
+      varianteVoraz('acierta', 'Con 1, 5, 10 y 25'),
+      varianteVoraz('falla', '¿Y si son 1, 3 y 4?'),
+    ],
+  },
+  'cambio-pd': {
+    titulo: 'Cambio de monedas: la tabla, celda por celda',
+    variantes: [
+      {
+        id: 'dinamica',
+        titulo: 'Con 1, 3 y 4',
+        codigo: codigoCambio(LINEAS_DINAMICA),
+        datos: datosCambio(DINAMICA),
+        construir: ([m]) => escenarioDinamica(m ?? Number.NaN, LINEAS_DINAMICA),
       },
     ],
   },
