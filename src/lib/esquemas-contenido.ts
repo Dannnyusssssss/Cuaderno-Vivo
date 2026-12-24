@@ -806,3 +806,21 @@ export const esquemaTrabajo = z.strictObject(
 );
 
 export type Trabajo = z.infer<typeof esquemaTrabajo>;
+
+// ---------------------------------------------------------------------------
+// Piezas comunes para los esquemas de unidad de otras materias (por ejemplo,
+// src/lib/estadistica/esquema-unidad.ts). Se reexportan tal cual: cambiarlas
+// aquí cambia también esos esquemas.
+export {
+  tipo,
+  LISTA,
+  OBJETO,
+  cuandoValidos,
+  sinRepetidos,
+  motivo,
+  numeroUnidad,
+  numeroSubtema,
+  fecha,
+  slugMateria,
+  preguntaQuiz,
+};

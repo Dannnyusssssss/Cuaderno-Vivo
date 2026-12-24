@@ -5,5 +5,118 @@
   "semestre": 3,
   "area": "ciencias-exactas",
   "tapa": "mostaza",
-  "unidades": []
+  "unidades": [
+    {
+      "numero": "1.1",
+      "titulo": "Análisis exploratorio de datos",
+      "subtemas": [
+        {
+          "numero": "1.1.1",
+          "titulo": "Introducción; medidas de tendencia central, de dispersión, de posición y de forma"
+        },
+        {
+          "numero": "1.1.2",
+          "titulo": "Software estadístico: objetos, importación, tablas de frecuencias, gráficos y medidas"
+        }
+      ]
+    },
+    {
+      "numero": "1.2",
+      "titulo": "Teoría de probabilidad",
+      "subtemas": [
+        {
+          "numero": "1.2.1",
+          "titulo": "Axiomas y reglas, independencia, Bayes, conteo, tablas de contingencia y árboles"
+        },
+        { "numero": "1.2.2", "titulo": "Variables aleatorias, esperanza matemática y varianza" },
+        {
+          "numero": "1.2.3",
+          "titulo": "Distribuciones discretas: binomial, geométrica, hipergeométrica y Poisson"
+        },
+        {
+          "numero": "1.2.4",
+          "titulo": "Distribuciones continuas: uniforme, normal y exponencial"
+        },
+        { "numero": "1.2.5", "titulo": "Aplicación con software estadístico" }
+      ]
+    },
+    {
+      "numero": "2.1",
+      "titulo": "Introducción al muestreo probabilístico",
+      "subtemas": [
+        {
+          "numero": "2.1.1",
+          "titulo": "Diseños muestrales: aleatorio simple, sistemático, estratificado y por conglomerados"
+        }
+      ]
+    },
+    {
+      "numero": "2.2",
+      "titulo": "Estimación",
+      "subtemas": [
+        { "numero": "2.2.1", "titulo": "Distribución muestral de la media" },
+        { "numero": "2.2.2", "titulo": "Teorema central del límite" },
+        { "numero": "2.2.3", "titulo": "Estimación puntual y por intervalos" },
+        { "numero": "2.2.4", "titulo": "Cálculo de tamaños de muestra" }
+      ]
+    },
+    {
+      "numero": "2.3",
+      "titulo": "Contrastes de hipótesis",
+      "subtemas": [
+        { "numero": "2.3.1", "titulo": "Prueba de hipótesis para la media" },
+        { "numero": "2.3.2", "titulo": "Prueba de hipótesis para la proporción" },
+        { "numero": "2.3.3", "titulo": "Prueba de hipótesis para la varianza" },
+        { "numero": "2.3.4", "titulo": "Prueba de hipótesis para dos medias" },
+        { "numero": "2.3.5", "titulo": "Prueba de hipótesis para la razón de varianzas" },
+        { "numero": "2.3.6", "titulo": "Prueba de hipótesis para dos proporciones" },
+        { "numero": "2.3.7", "titulo": "Aplicación con software estadístico" }
+      ]
+    },
+    {
+      "numero": "3.1",
+      "titulo": "Modelos de regresión simple",
+      "subtemas": [
+        { "numero": "3.1.1", "titulo": "Definiciones básicas" },
+        { "numero": "3.1.2", "titulo": "Estimación por mínimos cuadrados" },
+        { "numero": "3.1.3", "titulo": "Modelo lineal, exponencial, logarítmico y potencial" },
+        { "numero": "3.1.4", "titulo": "Inferencia, predicción y diagnosis" },
+        { "numero": "3.1.5", "titulo": "Aplicación con software estadístico" }
+      ]
+    },
+    {
+      "numero": "3.2",
+      "titulo": "Modelos de regresión lineal múltiple",
+      "subtemas": [
+        { "numero": "3.2.1", "titulo": "Matriz de varianzas-covarianzas y de correlaciones" },
+        { "numero": "3.2.2", "titulo": "Modelo matricial" },
+        { "numero": "3.2.3", "titulo": "Inferencia, predicción y diagnosis" },
+        { "numero": "3.2.4", "titulo": "Aplicación con software estadístico" }
+      ]
+    },
+    {
+      "numero": "3.3",
+      "titulo": "Análisis de varianza (ANOVA)",
+      "subtemas": [
+        { "numero": "3.3.1", "titulo": "ANOVA de un factor" },
+        { "numero": "3.3.2", "titulo": "Pruebas de homogeneidad y post hoc" },
+        {
+          "numero": "3.3.3",
+          "titulo": "Aplicación con software estadístico: contraste de homogeneidad y normalidad"
+        }
+      ]
+    },
+    {
+      "numero": "3.4",
+      "titulo": "Pruebas no paramétricas",
+      "subtemas": [
+        { "numero": "3.4.1", "titulo": "Prueba de Wilcoxon" },
+        { "numero": "3.4.2", "titulo": "Prueba de Mann-Whitney" },
+        { "numero": "3.4.3", "titulo": "Prueba de Kruskal-Wallis" },
+        { "numero": "3.4.4", "titulo": "Correlación de rangos de Spearman" },
+        { "numero": "3.4.5", "titulo": "Pruebas chi cuadrado" },
+        { "numero": "3.4.6", "titulo": "Aplicación con software estadístico" }
+      ]
+    }
+  ]
 }

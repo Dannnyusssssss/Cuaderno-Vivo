@@ -1,0 +1,78 @@
+---
+// Histograma con los cortes dados: intervalos (a, b] y el primero cerrado, como
+// hist() de R. Eje y: frecuencia absoluta.
+import {
+  LIENZO,
+  contarClases,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+  numerosValidos,
+} from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  datos: number[];
+  cortes: number[];
+  nombreX?: string;
+  nombreY?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['datos', 'cortes'], 'Histograma');
+const datos = numerosValidos(Astro.props.datos, 'Histograma', 'datos');
+const cortes = numerosValidos(Astro.props.cortes, 'Histograma', 'cortes', 31);
+const clases = contarClases(datos, cortes);
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+const maximo = Math.max(...clases.map((c) => c.frecuencia));
+const marcasY = marcasEje(0, Math.max(1, maximo), 4).filter((m) => Number.isInteger(m));
+const x = escalaLineal([cortes[0] ?? 0, cortes.at(-1) ?? 1], [izquierda, ancho - derecha]);
+const y = escalaLineal([0, marcasY.at(-1) ?? 1], [base, arriba]);
+const rango = (c: { desde: number; hasta: number }, i: number) =>
+  `${i === 0 ? '[' : '('}${formatoNumero(c.desde)}; ${formatoNumero(c.hasta)}]`;
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Histograma de ${String(datos.length)} datos en ${String(clases.length)} clases; la más alta tiene ${String(maximo)}.`}
+  marcasX={cortes.map((c) => ({ posicion: x(c), texto: formatoNumero(c) }))}
+  marcasY={marcasY.map((m) => ({ posicion: y(m), texto: formatoNumero(m) }))}
+  nombreX={comunes.nombreX}
+  nombreY={comunes.nombreY ?? 'Frecuencia'}
+  esencial={comunes.esencial}
+>
+  {clases.map((c, i) =>
+    c.frecuencia === 0 ? null : (
+      <rect
+        class="grafico__relleno"
+        x={f(x(c.desde))}
+        y={f(y(c.frecuencia))}
+        width={f(x(c.hasta) - x(c.desde))}
+        height={f(base - y(c.frecuencia))}
+      >
+        <title>{`${rango(c, i)}: ${String(c.frecuencia)}`}</title>
+      </rect>
+    ),
+  )}
+  <table slot="tabla">
+    <thead>
+      <tr>
+        <th scope="col">Clase</th>
+        <th scope="col">Frecuencia</th>
+      </tr>
+    </thead>
+    <tbody>
+      {clases.map((c, i) => (
+        <tr>
+          <td>{rango(c, i)}</td>
+          <td>{c.frecuencia}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>

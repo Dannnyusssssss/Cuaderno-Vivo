@@ -1,0 +1,39 @@
+---
+// Un nodo del árbol MathML de src/lib/estadistica/mathml.ts, pintado por Astro
+// (el texto se escapa). Vuelve a comprobar la etiqueta y los atributos contra la
+// lista blanca: un árbol que no salga del analizador no pinta nada ajeno.
+import {
+  ATRIBUTOS_PERMITIDOS,
+  ETIQUETAS_CAJA,
+  ETIQUETAS_HOJA,
+  type NodoMat,
+} from '../../lib/estadistica/mathml.ts';
+
+interface Props {
+  nodo: NodoMat;
+}
+
+const { nodo } = Astro.props;
+const esHoja = (ETIQUETAS_HOJA as readonly string[]).includes(nodo.tipo);
+const esCaja = (ETIQUETAS_CAJA as readonly string[]).includes(nodo.tipo);
+if (!esHoja && !esCaja) throw new Error(`MathML: etiqueta no permitida «${nodo.tipo}».`);
+
+const atributos: Record<string, string> = {};
+for (const [nombre, valor] of Object.entries(nodo.atributos ?? {})) {
+  if (!(ATRIBUTOS_PERMITIDOS as readonly string[]).includes(nombre) || typeof valor !== 'string') {
+    throw new Error(`MathML: atributo no permitido «${nombre}».`);
+  }
+  atributos[nombre] = valor;
+}
+const Etiqueta = nodo.tipo;
+---
+
+{'texto' in nodo ? (
+  <Etiqueta {...atributos}>{nodo.texto}</Etiqueta>
+) : (
+  <Etiqueta {...atributos}>
+    {nodo.hijos.map((hijo) => (
+      <Astro.self nodo={hijo} />
+    ))}
+  </Etiqueta>
+)}

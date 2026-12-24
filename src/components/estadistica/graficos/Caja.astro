@@ -1,0 +1,118 @@
+---
+// Diagrama de caja horizontal como boxplot() de R: bisagras de Tukey (fivenum),
+// bigotes hasta el dato más extremo dentro de 1,5 × (Q3 − Q1) y atípicos como
+// círculos huecos.
+import {
+  LIENZO,
+  datosCaja,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+  numerosValidos,
+} from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  datos: number[];
+  nombreX?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['datos'], 'Caja');
+if (comunes.nombreY !== undefined) throw new Error('Caja: no tiene eje y («nombreY»).');
+const datos = numerosValidos(Astro.props.datos, 'Caja', 'datos');
+const caja = datosCaja(datos);
+const [bigoteBajo, q1, mediana, q3, bigoteAlto] = caja.estadisticos;
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+const marcas = marcasEje(Math.min(...datos), Math.max(...datos), 6);
+const x = escalaLineal([marcas[0] ?? 0, marcas.at(-1) ?? 1], [izquierda, ancho - derecha]);
+const centro = (arriba + base) / 2;
+const mitad = 30;
+const filas: [string, string][] = [
+  ['Bigote inferior', formatoNumero(bigoteBajo)],
+  ['Bisagra inferior (Q1)', formatoNumero(q1)],
+  ['Mediana', formatoNumero(mediana)],
+  ['Bisagra superior (Q3)', formatoNumero(q3)],
+  ['Bigote superior', formatoNumero(bigoteAlto)],
+  [
+    'Atípicos',
+    caja.atipicos.length === 0 ? 'ninguno' : caja.atipicos.map((a) => formatoNumero(a)).join('; '),
+  ],
+];
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Caja de ${String(datos.length)} datos: mediana ${formatoNumero(mediana)}, caja de ${formatoNumero(q1)} a ${formatoNumero(q3)}, ${String(caja.atipicos.length)} atípicos.`}
+  marcasX={marcas.map((m) => ({ posicion: x(m), texto: formatoNumero(m) }))}
+  nombreX={comunes.nombreX}
+  esencial={comunes.esencial}
+>
+  <line class="grafico__trazo" x1={f(x(bigoteBajo))} x2={f(x(q1))} y1={centro} y2={centro} />
+  <line class="grafico__trazo" x1={f(x(q3))} x2={f(x(bigoteAlto))} y1={centro} y2={centro} />
+  <line
+    class="grafico__trazo"
+    x1={f(x(bigoteBajo))}
+    x2={f(x(bigoteBajo))}
+    y1={centro - mitad / 2}
+    y2={centro + mitad / 2}
+  />
+  <line
+    class="grafico__trazo"
+    x1={f(x(bigoteAlto))}
+    x2={f(x(bigoteAlto))}
+    y1={centro - mitad / 2}
+    y2={centro + mitad / 2}
+  />
+  <rect
+    class="grafico__suave"
+    x={f(x(q1))}
+    y={centro - mitad}
+    width={f(x(q3) - x(q1))}
+    height={mitad * 2}
+  >
+    <title>{`Caja de ${formatoNumero(q1)} a ${formatoNumero(q3)}`}</title>
+  </rect>
+  <rect
+    class="grafico__trazo"
+    x={f(x(q1))}
+    y={centro - mitad}
+    width={f(x(q3) - x(q1))}
+    height={mitad * 2}
+  />
+  <line
+    class="grafico__trazo grafico__mediana"
+    x1={f(x(mediana))}
+    x2={f(x(mediana))}
+    y1={centro - mitad}
+    y2={centro + mitad}
+  >
+    <title>{`Mediana: ${formatoNumero(mediana)}`}</title>
+  </line>
+  {caja.atipicos.map((a) => (
+    <circle class="grafico__hueco" cx={f(x(a))} cy={centro} r="5">
+      <title>{`Atípico: ${formatoNumero(a)}`}</title>
+    </circle>
+  ))}
+  <table slot="tabla">
+    <tbody>
+      {filas.map(([nombre, valor]) => (
+        <tr>
+          <th scope="row">{nombre}</th>
+          <td>{valor}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>
+
+<style>
+  line.grafico__trazo.grafico__mediana {
+    stroke-width: 4;
+  }
+</style>

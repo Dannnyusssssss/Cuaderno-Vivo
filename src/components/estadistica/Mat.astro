@@ -1,0 +1,72 @@
+---
+// Fórmula en MathML (decisiones-estadistica.md, A1): `expr` en la sintaxis corta
+// de src/lib/estadistica/mathml.ts. En línea por defecto; con `bloque`, centrada
+// y con pie opcional (`descripcion`) y marca `esencial`, como el bloque Formula.
+// Una expresión mal escrita o una prop desconocida detienen el build.
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../../lib/bloques.ts';
+import { analizarMat } from '../../lib/estadistica/mathml.ts';
+import NodoMat from './NodoMat.astro';
+
+interface Props {
+  expr: string;
+  bloque?: boolean;
+  descripcion?: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(Astro.props, ['expr', 'bloque', 'descripcion', 'esencial'], 'Mat');
+// En MDX no hay tipos: se valida el valor tal como llega.
+const bloqueProp: unknown = Astro.props.bloque;
+if (bloqueProp !== undefined && bloqueProp !== true && bloqueProp !== false) {
+  throw new Error('Mat: «bloque» va sin valor.');
+}
+const bloque = bloqueProp === true;
+const descripcion =
+  Astro.props.descripcion === undefined
+    ? undefined
+    : textoDeProp(Astro.props.descripcion, 200, 'Mat: «descripcion»');
+const esencial = marcaEsencial(Astro.props.esencial, 'Mat');
+if (!bloque && (descripcion !== undefined || esencial !== undefined)) {
+  throw new Error('Mat: «descripcion» y «esencial» solo van con «bloque».');
+}
+const raiz = analizarMat(textoDeProp(Astro.props.expr, 400, 'Mat: «expr»'), { bloque });
+---
+
+{bloque ? (
+  <figure class="mat" data-esencial={esencial}>
+    <div class="mat__expresion">
+      <math display="block">
+          <NodoMat nodo={raiz} />
+        </math>
+    </div>
+    {descripcion !== undefined && <figcaption class="mat__descripcion">{descripcion}</figcaption>}
+  </figure>
+) : (
+  <math class="mat-linea">
+      <NodoMat nodo={raiz} />
+    </math>
+)}
+
+<style>
+  .mat {
+    margin-inline: 0;
+    padding: var(--espacio-4) var(--espacio-5);
+    border-block: 1px solid var(--color-paper-line);
+    text-align: center;
+  }
+
+  .mat__expresion {
+    overflow-x: auto;
+    font-size: 1.125em;
+  }
+
+  .mat__descripcion {
+    margin-block-start: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .mat-linea {
+    font-size: 1.05em;
+  }
+</style>

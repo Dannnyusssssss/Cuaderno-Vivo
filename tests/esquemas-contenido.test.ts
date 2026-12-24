@@ -100,6 +100,8 @@ describe('materias (src/content/materias)', () => {
     const temarios = construirTemarios(archivos);
     for (const [slug, materia] of temarios) {
       if (slug === 'estructura-de-datos') continue;
+      // Estadística ya tiene su temario (lo prueba tests/estadistica/esquema-unidad.test.ts).
+      if (slug === 'estadistica') continue;
       expect(materia.estado, slug).toBe('en-preparacion');
       expect(materia.unidades, slug).toEqual([]);
       expect(Object.keys(materia).sort(), slug).toEqual([
