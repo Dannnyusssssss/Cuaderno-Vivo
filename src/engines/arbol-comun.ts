@@ -1,6 +1,6 @@
 // Piezas comunes de los motores de árboles (Hito 7, Unidad 2.4): ABB, AVL,
 // árbol B y árbol B+, portados del «MOTOR DE ÁRBOLES» del HTML «Ordenamientos a
-// lápiz y papel» (DOMAIN.md §13). Aquí viven los topes (DESIGN.md §5, filas
+// lápiz y papel». Aquí viven los topes (DESIGN.md §5, filas
 // «Árbol binario» y «Árbol B y B+»: hasta 12 claves de 0 a 99), las operaciones
 // que se piden tras construir el árbol, el error propio y los estados de un nodo.
 //

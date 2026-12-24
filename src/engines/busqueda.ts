@@ -1,4 +1,4 @@
-// Motores de búsqueda secuencial y binaria (DOMAIN.md §3, 2.3; DESIGN.md §5,
+// Motores de búsqueda secuencial y binaria (2.3; DESIGN.md §5,
 // «Tira del arreglo»), portados de los generadores del HTML «Ordenamientos a
 // lápiz y papel» con los mismos pasos. Cada paso trae el estado de cada celda
 // (vista, comparada, encontrada o fuera del tramo), los marcadores (i; izq, med

@@ -4,7 +4,7 @@
 //    exactamente las salidas de casos/, así que si cada «Pasada k» de esas
 //    salidas coincide con F al cerrar la pasada k del motor (y el número de
 //    pasadas, los tramos y el resultado), el C++ y el bloque vivo hacen lo mismo.
-// 2) La guardia de archivos (SECURITY.md §20.1): en todo cpp/, los programas solo
+// 2) La guardia de archivos: en todo cpp/, los programas solo
 //    abren F.txt, F1.txt y F2.txt, por su nombre fijo y relativo, sin modos, sin
 //    rutas y sin borrar, renombrar ni ejecutar nada.
 
@@ -207,14 +207,14 @@ describe('mezcla: los casos del C++ contra el motor, pasada a pasada', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Guardia de archivos (SECURITY.md §20.1): lista blanca, no lista negra.
+// Guardia de archivos: lista blanca, no lista negra.
 // El C++ de cpp/ es nuestro; la guardia atrapa un descuido nuestro antes de que
 // un ejercicio que el estudiante descarga y corre toque otros archivos.
 // ---------------------------------------------------------------------------
 
 /** Los únicos archivos que un ejercicio puede abrir, por su nombre fijo y relativo. */
 const NOMBRES_PERMITIDOS = new Set(['"F.txt"', '"F1.txt"', '"F2.txt"']);
-/** Cabeceras del sistema permitidas (DOMAIN.md §7); <fstream>, solo en la 2.2. */
+/** Cabeceras del sistema permitidas; <fstream>, solo en la 2.2. */
 const CABECERAS = new Set(['iostream', 'fstream', 'string', 'cstddef', 'iomanip', 'cstdlib']);
 /** Flujos que se pueden nombrar: los de consola en todo cpp/; los de archivo, solo en la 2.2. */
 const FLUJOS_CONSOLA = new Set(['cin', 'cout', 'cerr', 'istream', 'ostream']);
@@ -293,7 +293,7 @@ function revisarArchivosCpp(
   return problemas;
 }
 
-describe('guardia de archivos (SECURITY.md §20.1)', () => {
+describe('guardia de archivos', () => {
   const ejercicios = listarEjercicios();
   const revisar = (ruta: string) => {
     const meta = leerMeta(ruta);

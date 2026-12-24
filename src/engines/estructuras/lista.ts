@@ -1,4 +1,4 @@
-// Modelos de las listas enlazadas de la 1.3 (DOMAIN.md §3): simple, doble y
+// Modelos de las listas enlazadas de la 1.3: simple, doble y
 // circular con puntero `ultimo`. Una lista es la
 // secuencia de sus datos en el orden de los enlaces `sig`: en la simple y la
 // doble, de `primero` a `ultimo`; en la circular, de `ultimo->sig` (el primero)

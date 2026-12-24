@@ -1,4 +1,4 @@
-// Modelos de las pilas de la 1.4 (DOMAIN.md §3): la estática (arreglo `datos`
+// Modelos de las pilas de la 1.4: la estática (arreglo `datos`
 // y `tope`, como `int datos[5]` dentro del objeto: lo desapilado sigue escrito
 // en su celda, pero ya no cuenta) y la dinámica (nodos; la cima es el último
 // dato de la lista).

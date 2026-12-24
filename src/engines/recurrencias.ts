@@ -1,4 +1,4 @@
-// Motor de recurrencias (DOMAIN.md §3, 3.2.6): el valor exacto de T(n) por su
+// Motor de recurrencias (3.2.6): el valor exacto de T(n) por su
 // definición, el mismo valor por su forma cerrada (otro camino: un test
 // comprueba que coinciden en todo el dominio), la tabla por niveles del árbol de
 // llamadas, la cota Θ y el caso del teorema maestro.

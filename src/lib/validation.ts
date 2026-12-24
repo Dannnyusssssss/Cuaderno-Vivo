@@ -262,7 +262,7 @@ export function validarMontoCambio(entrada: unknown, maximo: number): Resultado<
 }
 
 // ---------------------------------------------------------------------------
-// Expresiones de la pila (infija, postfija y paréntesis; SECURITY.md §20.2).
+// Expresiones de la pila (infija, postfija y paréntesis).
 // Texto libre corto: tipo → tope de largo ANTES de recorrer → lista blanca por
 // carácter y por modo. Sin regex sobre la entrada: se recorre carácter por
 // carácter. Lo que no se admite se nombra con su posición; un carácter invisible

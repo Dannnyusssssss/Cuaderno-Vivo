@@ -1,4 +1,4 @@
-// Motor de la tabla de crecimiento (DOMAIN.md §3, 3.2.3 y 3.2.5): cuántas
+// Motor de la tabla de crecimiento (3.2.3 y 3.2.5): cuántas
 // operaciones hacen log₂ n, n, n log₂ n, n², n³, 2ⁿ y n! para un n dado, y
 // cuánto tardarían a 10⁹ operaciones por segundo (una cifra redonda: una
 // máquina real hace más o menos según la operación).

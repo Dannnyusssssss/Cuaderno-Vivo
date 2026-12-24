@@ -1,10 +1,10 @@
 ---
-// Dibujo de la memoria en un paso (DOMAIN.md §6): la pila (marcos con sus
+// Dibujo de la memoria en un paso: la pila (marcos con sus
 // variables) y el heap (bloques con dirección, tipo y campos). Lo usa la
 // versión estática del simulador (sin JS: estado inicial y final). La isla
 // (src/islands/dibujo-memoria.ts) pinta el mismo marcado, con las mismas clases.
 //
-// Estados sin depender del color (UI.md §7): cada uno lleva además texto, borde
+// Estados sin depender del color: cada uno lleva además texto, borde
 // o patrón: «liberado», «fuga», «colgante», «NULL», y lo que cambió en el paso.
 // En la pila: variables simples, objetos (con sus campos) y referencias («a es xr»,
 // sin dirección propia). Un arreglo dentro de un objeto (`int datos[5]`) va en su

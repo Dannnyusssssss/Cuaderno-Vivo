@@ -1,4 +1,4 @@
-// Recursión en el motor de memoria (DOMAIN.md §6; DESIGN.md §5, «Recursión»):
+// Recursión en el motor de memoria (DESIGN.md §5, «Recursión»):
 // etiqueta y línea de retorno del marco, «↩ devuelve», el valor que llega al
 // marco que llamó, el compactado desde 5 marcos, factorial y potencia con sus
 // topes, y que los escenarios sin recursión no cambian.

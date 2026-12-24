@@ -1,4 +1,4 @@
-// Archivos de huecos (DOMAIN.md §9): `<archivo>.huecos` junto al archivo real de
+// Archivos de huecos: `<archivo>.huecos` junto al archivo real de
 // cpp/, con `⟦…⟧` (hueco del nivel 1) y `⟪…⟫` (hueco del nivel 2). Sin las marcas
 // debe ser idéntico al archivo real: así lo que se practica es lo que se compila.
 // No se compila ni se publica; lo leen el build (componente Huecos) y check-cpp.

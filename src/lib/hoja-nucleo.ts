@@ -1,4 +1,4 @@
-// Hoja del código núcleo de una unidad (modo Repaso rápido, DOMAIN.md §5 y
+// Hoja del código núcleo de una unidad (modo Repaso rápido;
 // DESIGN.md §5): lo que suelen pedir escribir en el examen, sacado en el build
 // de los archivos reales de cpp/ (nada se escribe a mano) y sin comentarios.
 //

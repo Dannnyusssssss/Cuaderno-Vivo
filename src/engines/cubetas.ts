@@ -1,4 +1,4 @@
-// Motores de ordenación por distribución y por radix (DOMAIN.md §3, 2.1;
+// Motores de ordenación por distribución y por radix (2.1;
 // DESIGN.md §5, «Cubetas»), portados de los generadores del HTML «Ordenamientos
 // a lápiz y papel» con los mismos pasos. Cada cubeta es una cola: entra por el
 // final y sale por el frente. Cada paso trae el arreglo, las diez cubetas, la

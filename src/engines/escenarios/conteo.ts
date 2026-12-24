@@ -1,4 +1,4 @@
-// Escenario «contar-ciclos» del simulador de memoria (3.2.2; DOMAIN.md §3): una
+// Escenario «contar-ciclos» del simulador de memoria (3.2.2): una
 // función que cuenta en `ops` cuántas veces corre el cuerpo de su ciclo, paso a
 // paso, para ver crecer la cuenta con n. Tres formas: un ciclo (n vueltas), dos
 // anidados (n · n) y uno que parte k a la mitad (⌊log₂ n⌋ vueltas).

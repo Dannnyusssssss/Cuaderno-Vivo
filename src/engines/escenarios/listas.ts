@@ -1,4 +1,4 @@
-// Escenarios del simulador de memoria de la Unidad 1.3 (listas; DOMAIN.md §3 y §6):
+// Escenarios del simulador de memoria de la Unidad 1.3 (listas):
 // - «lista-simple»: insertarInicio, insertarEnPosicion y eliminar de
 //   ListaSimple.cpp, y la trampa de re-enlazar en el orden equivocado (el nuevo
 //   se apunta a sí mismo, se pierde el resto y queda una fuga).

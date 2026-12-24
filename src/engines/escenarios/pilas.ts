@@ -1,4 +1,4 @@
-// Escenarios del simulador de memoria de la Unidad 1.4 (pilas; DOMAIN.md §3 y §6):
+// Escenarios del simulador de memoria de la Unidad 1.4 (pilas):
 // - «pila-estatica»: apilar y desapilar de PilaEstatica.cpp (el arreglo datos
 //   dentro del objeto, con tope y las celdas que quedan fuera), y la trampa de
 //   apilar sin mirar si está llena (desbordamiento).

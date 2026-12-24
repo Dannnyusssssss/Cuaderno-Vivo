@@ -1,4 +1,4 @@
-// Motor de la ordenación externa por mezcla (DOMAIN.md §3, 2.2; DESIGN.md §5,
+// Motor de la ordenación externa por mezcla (2.2; DESIGN.md §5,
 // «Cintas de mezcla»): mezcla directa y mezcla natural con tres archivos, F, F1
 // y F2. Cada pasada reparte F en F1 y F2 y luego mezcla F1 y F2 de vuelta en F.
 //

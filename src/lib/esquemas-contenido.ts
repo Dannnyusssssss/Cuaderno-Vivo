@@ -633,7 +633,7 @@ const camposUnidad = z.strictObject(
                 'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
               ),
             /**
-             * Escalera de pistas (DOMAIN.md §9): tres niveles fijos y en este orden;
+             * Escalera de pistas: tres niveles fijos y en este orden;
              * cada resumen dice qué ayuda da antes de abrirla.
              */
             pistas: z.strictObject(

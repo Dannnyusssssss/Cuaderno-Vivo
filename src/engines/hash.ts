@@ -1,4 +1,4 @@
-// Motor de la tabla hash (DOMAIN.md §3, 2.3; DESIGN.md §5, «Tabla hash»), por
+// Motor de la tabla hash (2.3; DESIGN.md §5, «Tabla hash»), por
 // encadenamiento y por sondeo lineal, portado del generador del HTML
 // «Ordenamientos a lápiz y papel» con los mismos pasos: se insertan las claves en
 // orden (posicion = clave % m) y después se busca una. Cada paso trae la tabla

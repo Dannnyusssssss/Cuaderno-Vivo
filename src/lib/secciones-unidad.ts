@@ -1,4 +1,4 @@
-// Secciones fijas de la página de unidad (DOMAIN.md §4, DESIGN.md §4.4): una sola
+// Secciones fijas de la página de unidad (DESIGN.md §4.4): una sola
 // fuente para su id, el nombre corto que muestra el índice lateral y los modos de
 // lectura en que se ven. PaginaUnidad pone estos modos en cada sección y en su
 // entrada del índice: así el índice nunca enlaza a una sección que el modo oculta.

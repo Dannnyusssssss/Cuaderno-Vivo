@@ -1,4 +1,4 @@
-// Motor de memoria (DOMAIN.md §6): convierte un escenario (una lista de
+// Motor de memoria: convierte un escenario (una lista de
 // operaciones, cada una ligada a una línea de código) en la lista completa de
 // pasos. Cada paso trae el estado entero que se dibuja: la pila con sus marcos
 // y variables, el heap con sus bloques, la línea activa, el mensaje en lenguaje
@@ -134,7 +134,7 @@ export interface VariableReferencia extends VariableComun {
 
 export type Variable = VariableSimple | VariableObjeto | VariableReferencia;
 
-/** A dónde vuelve una llamada (recursión, DOMAIN.md §6): la función que llamó y su línea. */
+/** A dónde vuelve una llamada (recursión): la función que llamó y su línea. */
 export interface Retorno {
   /** La etiqueta (o el nombre) del marco que llamó: «main», «factorial(3)». */
   readonly funcion: string;

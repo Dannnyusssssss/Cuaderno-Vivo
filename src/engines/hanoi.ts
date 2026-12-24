@@ -1,4 +1,4 @@
-// Motor de las Torres de Hanói (DOMAIN.md §3, 1.2; DESIGN.md §5, «Torres de
+// Motor de las Torres de Hanói (1.2; DESIGN.md §5, «Torres de
 // Hanói»): los 2ⁿ − 1 movimientos de hanoi(n, A, C, B) en orden, cada uno con
 // las llamadas que siguen en la pila cuando ocurre, y el estado de los postes
 // tras k movimientos.

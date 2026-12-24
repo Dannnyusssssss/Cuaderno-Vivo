@@ -1,4 +1,4 @@
-// Corrección de la práctica (DOMAIN.md §9): huecos de los niveles 1 y 2 y
+// Corrección de la práctica: huecos de los niveles 1 y 2 y
 // código escrito de memoria (nivel 3).
 //
 // El texto del lector nunca se interpreta ni se convierte: se normaliza con un

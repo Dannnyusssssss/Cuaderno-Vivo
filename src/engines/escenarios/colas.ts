@@ -1,4 +1,4 @@
-// Escenarios del simulador de memoria de la Unidad 1.5 (colas; DOMAIN.md §3 y §6):
+// Escenarios del simulador de memoria de la Unidad 1.5 (colas):
 // - «cola-estatica»: desencolar de ColaLineal.cpp (frente avanza y la celda que
 //   deja ya no se usa: el espacio perdido) y encolar de ColaCircular.cpp (fin da
 //   la vuelta con el módulo), con la misma partida; la trampa avanza fin sin el

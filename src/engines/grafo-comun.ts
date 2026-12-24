@@ -1,5 +1,5 @@
 // Piezas comunes de los motores de grafos (Hito 7, Unidad 2.5), portados del
-// HTML «Grafos a lápiz y papel» (DOMAIN.md §13): el grafo normalizado, los topes
+// HTML «Grafos a lápiz y papel»: el grafo normalizado, los topes
 // del editor (DESIGN.md §5, fila «Tu grafo»: 1 a 8 vértices de 1 a 3 letras,
 // hasta 20 aristas, pesos enteros de 1 a 99, sin lazos ni aristas repetidas), la
 // comprobación defensiva de la entrada, los vecinos en orden y los ejemplos.

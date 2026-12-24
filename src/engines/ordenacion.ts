@@ -1,8 +1,8 @@
-// Motores de ordenación con barras (DOMAIN.md §3, 2.1; DESIGN.md §5, «Barras
+// Motores de ordenación con barras (2.1; DESIGN.md §5, «Barras
 // de ordenación»): intercambio, burbuja, quicksort y shellsort, portados de los
-// generadores del HTML «Ordenamientos a lápiz y papel» (DOMAIN.md §13) con los
+// generadores del HTML «Ordenamientos a lápiz y papel» con los
 // mismos pasos y en el mismo orden. Cada paso trae el estado entero que se
-// dibuja (ARCHITECTURE.md §3, regla 8): el arreglo, la línea del programa (su
+// dibuja: el arreglo, la línea del programa (su
 // nombre, que la unidad traduce a la línea real del .cpp), el mensaje y qué se
 // compara, qué se movió, qué ya quedó fijo, los marcadores y las variables.
 //

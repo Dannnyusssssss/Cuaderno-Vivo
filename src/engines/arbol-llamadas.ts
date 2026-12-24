@@ -1,4 +1,4 @@
-// Motor del árbol de llamadas de Fibonacci (DOMAIN.md §3, 1.2; DESIGN.md §5,
+// Motor del árbol de llamadas de Fibonacci (1.2; DESIGN.md §5,
 // «Árbol de llamadas»): todas las llamadas de fib(n) recursivo, en el orden en
 // que ocurren, con las repetidas marcadas (las que calculan un n que ya se había
 // calculado, también los casos base), los pasos (cada llamada entra y, tras sus

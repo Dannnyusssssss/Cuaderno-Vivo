@@ -1,4 +1,4 @@
-// Práctica de la unidad (DOMAIN.md §9): monta sobre el HTML del build y solo
+// Práctica de la unidad: monta sobre el HTML del build y solo
 // mejora lo que ya se lee sin JavaScript.
 //
 // - Huecos (src/components/Huecos.astro): arma el código de cada nivel clonando el

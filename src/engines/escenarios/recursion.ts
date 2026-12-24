@@ -1,4 +1,4 @@
-// Escenarios de recursión del simulador de memoria (1.2; DOMAIN.md §6): la pila
+// Escenarios de recursión del simulador de memoria (1.2): la pila
 // de llamadas con un marco por llamada, su línea de retorno y el valor devuelto
 // que viaja al marco que llamó. Factorial y potencia, con sus topes (decisión del
 // usuario, Hito 4: n ≤ 8, para que la pila quepa y los valores no se desborden),

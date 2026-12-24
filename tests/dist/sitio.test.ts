@@ -871,7 +871,7 @@ describe('páginas de unidad', () => {
   });
 
   // Modo Esencial: en la teoría quedan los títulos y los bloques marcados. Un subtema
-  // sin ningún bloque esencial dejaría su título solo (DOMAIN.md §5: cada modo se lee solo).
+  // sin ningún bloque esencial dejaría su título solo (cada modo se lee solo).
   it.each(unidades)('%s: cada subtema tiene al menos un bloque esencial', (p) => {
     const html = leerTexto(DIST, p);
     const teoria = etiquetas(html).find((e) => e.atributos.get('id') === 'teoria');

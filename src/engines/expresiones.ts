@@ -1,9 +1,9 @@
-// Motor de la pila de expresiones (DOMAIN.md §3, 1.4.3; DESIGN.md §5, «Pila de
+// Motor de la pila de expresiones (1.4.3; DESIGN.md §5, «Pila de
 // expresiones»): convierte una infija a postfija o a prefija, evalúa una
 // postfija y comprueba paréntesis balanceados, paso a paso, con la pila y la
 // salida de cada símbolo.
 //
-// Seguridad (SECURITY.md §20.2): la entrada es texto libre corto. Primero pasa
+// Seguridad: la entrada es texto libre corto. Primero pasa
 // por el borde de src/lib/validation.ts (tipo, tope de 60 antes de recorrer,
 // lista blanca por modo); después, un tokenizador propio carácter por carácter
 // (sin regex sobre la entrada) con topes de símbolos, profundidad, valor y

@@ -1,4 +1,4 @@
-// Registro cerrado de trazas a mano (DOMAIN.md §9): «¿cómo queda la memoria
+// Registro cerrado de trazas a mano: «¿cómo queda la memoria
 // después de…?». Cada traza usa un escenario del simulador de memoria; la
 // respuesta esperada la calcula el motor (generarPasos), nunca se escribe a mano.
 //

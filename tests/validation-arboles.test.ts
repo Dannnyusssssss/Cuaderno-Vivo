@@ -1,4 +1,4 @@
-// Borde de validación de los simuladores de árboles (Hito 7, SECURITY.md §20.2):
+// Borde de validación de los simuladores de árboles (Hito 7):
 // las claves con los topes del motor (hasta 12 de 0 a 99), la clave de una
 // operación, el orden del árbol B (lista blanca 3 o 4) y la operación elegida
 // (lista blanca), también ante entradas hostiles. Lo que pasa el borde lo

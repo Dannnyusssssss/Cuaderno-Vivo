@@ -1,4 +1,4 @@
-// Editor «Tu grafo» (Hito 7 C1; SECURITY.md \u00A720.2): el borde de validación
+// Editor «Tu grafo» (Hito 7 C1): el borde de validación
 // (etiqueta, peso, vértice elegido, interruptor) y las operaciones del editor.
 // Unitarios, entradas hostiles (prototipos, getters, iteradores, Unicode y
 // caracteres de control, colisiones, límites) y fuzz contra un modelo de

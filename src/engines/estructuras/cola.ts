@@ -1,4 +1,4 @@
-// Modelos de las colas de la 1.5 (DOMAIN.md §3): lineal con arreglo (`frente` y
+// Modelos de las colas de la 1.5: lineal con arreglo (`frente` y
 // `fin`, los dos incluidos: al llegar `fin` al final dice «llena» aunque haya
 // celdas libres delante), circular con arreglo (`frente`, `fin` y `cantidad`,
 // con módulo), dinámica (nodos), bicola (con NodoDoble) y de prioridad (número
