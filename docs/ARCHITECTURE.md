@@ -11,9 +11,11 @@ páginas legales, navegación, simulador de memoria, bloque de código y prácti
 ```text
 cpp/                  Ejercicios de C++: un .h y un .cpp por clase (o por grupo de funciones), main.cpp, casos y meta.json por ejercicio (y, si se
                       practica con huecos o con «Encuentra el bug», <archivo>.huecos y <archivo>.bug o .bug2, que no se compilan ni se publican)
+r/                    Ejercicios de R de Estadística: script.R, su salida exacta, meta.json y los CSV que lee; cada unidad con datos sintéticos
+                      tiene en _datos/ el generador con su semilla
 docs/                 Documentos públicos del proyecto
 public/               Archivos que se copian tal cual al sitio (favicon e imagen de vista previa al compartir)
-scripts/              Comprobaciones que se corren con npm (C++, publicación, secretos) y generadores de CSS
+scripts/              Comprobaciones que se corren con npm (C++, R, publicación, secretos) y generadores de CSS
   lib/                Su lógica, en funciones puras que prueban los tests
 src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
@@ -128,13 +130,14 @@ flowchart LR
   de cada cambio se vuelve a leer, para no revivir lo que se acaba de borrar ni pisar otra pestaña;
   al volver atrás también: si se borró todo, la ronda empieza de nuevo.
 
-- **Hojas por parcial.** `src/pages/materias/[materia]/repaso/parcial-[parcial]/index.astro` genera
-  una hoja por parcial con unidades publicadas; el parcial es el primer número de la unidad y la
+- **Hojas por parcial.** `src/pages/materias/[materia]/repaso/parcial-[parcial]/index.astro` genera,
+  con `HojaParcial.astro`, una hoja por parcial con unidades publicadas; el parcial es el primer número de la unidad y la
   Unidad 0 no entra en ninguno (`src/lib/hoja-parcial.ts`). Trae la frase y lo que hay que recordar
   de cada unidad y, después, su código núcleo con `*(a + i)`; debajo de cada tramo, las líneas que
   cambian junto a su forma con `a[i]`. No usa JavaScript propio. Al imprimir, el código empieza en
   una página aparte y va en dos columnas, en tinta y sin fondos. El repaso y el cuaderno abierto
-  las enlazan.
+  las enlazan. La de Estadística (`src/pages/materias/estadistica/repaso/parcial-[parcial]/`) usa el
+  mismo componente y, en lugar del código, lleva las fórmulas y las funciones de R de cada unidad.
 - **Simulacros.** `src/pages/materias/[materia]/repaso/simulacro-[parcial]/index.astro` genera uno por
   cada archivo de la colección `simulacros` (`src/content/simulacros/<materia>/parcial-<n>.yaml`):
   10 preguntas de teoría, 4 trazas y 2 códigos a completar, de las unidades de ese parcial. El
@@ -150,6 +153,32 @@ flowchart LR
   identificadores, acertadas y falladas, en `cuaderno:v1:simulacro:<materia>:<parcial>`
   (`src/lib/simulacro.ts`). Si cambia alguna pregunta, ese intento ya no se muestra. Al imprimir
   queda un examen en papel, sin respuestas.
+
+## Estadística
+
+- **Contenido.** Las unidades son MDX en `src/content/estadistica/unidades/`, en su propia colección
+  (`unidadesEstadistica`) y con su propio esquema (`src/lib/estadistica/esquema-unidad.ts`):
+  funciones de R, fórmulas y ejercicios propuestos con tres pistas en lugar de lo propio de C++.
+  `src/lib/unidades-publicadas.ts` une las dos colecciones para la portada, la ficha, el índice y el
+  menú. La página de cada unidad la pinta la misma `PaginaUnidad.astro`, que recibe esas partes por
+  ranuras.
+- **Ejercicios de R.** El código que se muestra y se descarga es el archivo de `r/` que
+  `npm run check:r` ejecuta con los warnings convertidos en errores. Ese control exige que la salida
+  sea la guardada y que cada CSV sea el que produce su generador con semilla, y rechaza los scripts que usan
+  la red, el sistema o paquetes fuera de la lista.
+- **Números de la teoría.** Un test compara cada decimal escrito en una unidad con las salidas de R de
+  sus ejercicios, y los datos de los gráficos de la 1.1 con sus CSV.
+- **Cálculo.** `src/engines/estadistica/` calcula en TypeScript las medidas descriptivas y las
+  distribuciones de la unidad 1. `check:r` lo contrasta con R en miles de casos.
+- **Bloques vivos.** `CalculadoraDescriptiva.astro` resume los datos del lector y
+  `ExploradorDistribuciones.astro` dibuja las barras o el área bajo la curva de siete distribuciones.
+  La lógica es pura (`calculadora.ts` y `explorador.ts` en `src/lib/estadistica/`) y la usan el build
+  y la isla: sin JavaScript se lee el ejemplo. Lo que se escribe pasa por una lista blanca con topes,
+  se pinta con `textContent` y `createElementNS`, y no se guarda. Los dos muestran la llamada de R
+  equivalente, que `check:r` también evalúa.
+- **Fórmulas y gráficos.** `Mat.astro` convierte una sintaxis corta en MathML con etiquetas de una
+  lista cerrada, y los gráficos de `src/components/estadistica/graficos/` son SVG del build, cada uno
+  con su nombre accesible y su tabla de datos. Ninguno usa librerías.
 
 ## Trabajos
 

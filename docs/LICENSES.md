@@ -70,3 +70,7 @@ commit. No se distribuyen con el sitio: solo lo construyen y lo publican.
 
 Los ejercicios de C++ se compilan con g++ (en el CI y en local) o con MSVC (en local). Los
 compiladores no se distribuyen con el proyecto.
+
+Los ejercicios de Estadística se ejecutan en local con [R](https://www.r-project.org/) 4.6 (GPL-2 o
+GPL-3) y el paquete `psych` (GPL-2 o posterior). Tampoco se distribuyen: el sitio solo muestra scripts
+y salidas propios. Los datos de esos ejercicios son sintéticos, generados para el proyecto.

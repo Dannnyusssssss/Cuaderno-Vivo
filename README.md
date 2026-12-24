@@ -1,8 +1,9 @@
 # Cuaderno Vivo
 
 Mis materias de la universidad como cuadernos interactivos: apuntes, simuladores que muestran
-paso a paso lo que pasa en memoria y ejercicios de C++ que se compilan y prueban de verdad. El
-primer cuaderno es **Estructura de Datos**, desde cero hasta nivel de examen.
+paso a paso lo que pasa en memoria y ejercicios de C++ y de R que se ejecutan y comprueban de
+verdad. El primer cuaderno es **Estructura de Datos**, desde cero hasta nivel de examen; el segundo,
+**Estadística**, tiene publicado el primer parcial.
 
 Es un sitio estático: no tiene servidor, cuentas, formularios ni analítica, y solo carga recursos
 propios. Está publicado en GitHub Pages: <https://dannnyusssssss.github.io/Cuaderno-Vivo/>.
@@ -24,13 +25,19 @@ propios. Está publicado en GitHub Pages: <https://dannnyusssssss.github.io/Cuad
 > abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas, 1.5 Colas, 2.1 Ordenación interna, 2.2
 > Ordenación externa, 2.3 Búsqueda, 2.4 Árboles, 2.5 Grafos, 3.1 Metodologías de solución
 > algorítmica y 3.2 Técnicas de análisis de algoritmos, con sus 52 programas en C++. Cada uno de los
-> tres parciales tiene su hoja para imprimir y su simulacro.
+> tres parciales tiene su hoja para imprimir y su simulacro. De Estadística están publicadas la 1.1
+> Análisis exploratorio de datos y la 1.2 Teoría de probabilidad, con 36 ejercicios en R, fórmulas en
+> MathML, gráficos en SVG, una calculadora descriptiva, un explorador de distribuciones, el repaso y
+> la hoja del primer parcial.
 
 ## Requisitos
 
 - **Node.js 26.13.1** (la versión exacta está en `.nvmrc`) y npm.
 - **Para los ejercicios de C++** (opcional si no se tocan): g++ (en Windows, MinGW-w64) o MSVC
   (`cl`, desde «Developer PowerShell for VS»).
+- **Para los ejercicios de R** (opcional si no se tocan): R 4.6 con el paquete `psych`. En Windows,
+  `check:r` encuentra la instalación por defecto; en otro lugar, usa el `Rscript` del PATH o el de la
+  variable `RSCRIPT`.
 
 ## Cómo correrlo
 
@@ -49,11 +56,13 @@ colores, las tipografías y los componentes base. Esa página no se incluye en e
 | `npm run verify`        | Lint y formato, comprobación de tipos, tests y compilación y casos del C++.           |
 | `npm run build:publish` | Build y controles de publicación: sin datos pendientes ni cargas externas en `dist/`. |
 | `npm run check:cpp`     | Compila cada ejercicio de `cpp/` sin warnings y corre sus casos de prueba.            |
+| `npm run check:r`       | Corre cada ejercicio de `r/`, compara su salida y contrasta los cálculos con R.       |
 | `npm run check:secrets` | Busca secretos en los archivos del repositorio y en `dist/`.                          |
 
 Cada push y cada pull request pasan por la misma verificación en el CI
 (`.github/workflows/verify.yml`), que además compila el C++ con los sanitizers de g++ para
-detectar fugas de memoria y comportamiento indefinido. En un push a `main` que pasa todo, un
+detectar fugas de memoria y comportamiento indefinido. `check:r` no corre en el CI: se corre en local
+antes de publicar cambios en Estadística. En un push a `main` que pasa todo, un
 segundo job publica en GitHub Pages ese mismo `dist/` ya verificado; nada se publica desde otras
 ramas ni desde pull requests.
 
