@@ -57,6 +57,8 @@ const quiz = Array.from({ length: 5 }, (_, i) => ({
   explicacion: 'Porque sí, y las otras tientan por un motivo.',
 }));
 
+const PISTAS = { identifica: 'Datos y pedido.', planteo: 'La regla.', enR: 'La función.' };
+
 const base = {
   materia: 'estadistica',
   unidad: '1.1',
@@ -77,7 +79,7 @@ const base = {
   ],
   papel: ['P1', 'P2'],
   quiz,
-  propuestos: [{ ejercicio: 'estadistica/1-1/medidas-centrales', nivel: 'basico' }],
+  propuestos: [{ ejercicio: 'estadistica/1-1/medidas-centrales', pistas: PISTAS }],
   recordar: ['R1', 'R2', 'R3', 'R4', 'R5'],
   tarjetas: Array.from({ length: 8 }, (_, i) => ({
     pregunta: `T${String(i)}`,
@@ -231,17 +233,36 @@ describe('esquema de unidad de Estadística', () => {
     expect(problemas(esquema, con({ frase: 'Oculto‮texto' }))[0]?.campo).toBe('frase');
   });
 
-  it('propuestos: ruta y nivel', () => {
+  it('propuestos: ruta y las tres pistas', () => {
     expect(
-      problemas(esquema, con({ propuestos: [{ ejercicio: '../cpp/x', nivel: 'basico' }] }))[0]
+      problemas(esquema, con({ propuestos: [{ ejercicio: '../cpp/x', pistas: PISTAS }] }))[0]
         ?.campo,
     ).toBe('propuestos.0.ejercicio');
     expect(
       problemas(
         esquema,
-        con({ propuestos: [{ ejercicio: 'estadistica/1-1/a', nivel: 'facil' }] }),
+        con({
+          propuestos: [
+            { ejercicio: 'estadistica/1-1/a', pistas: { identifica: 'a', planteo: 'b' } },
+          ],
+        }),
       )[0]?.campo,
-    ).toBe('propuestos.0.nivel');
+    ).toBe('propuestos.0.pistas.enR');
+    expect(
+      problemas(
+        esquema,
+        con({ propuestos: [{ ejercicio: 'estadistica/1-1/a', pistas: PISTAS, nivel: 'basico' }] }),
+      )[0]?.mensaje,
+    ).toMatch(/Campo desconocido/);
+  });
+
+  it('fórmulas de la hoja: opcionales, en la sintaxis de Mat', () => {
+    const formulas = [{ expr: '\\bar{x} = \\frac{\\sum x}{n}', descripcion: 'Media muestral' }];
+    expect(problemas(esquema, con({ formulas }))).toEqual([]);
+    const mala = problemas(esquema, con({ formulas: [{ expr: '\\foo', descripcion: 'X' }] }));
+    expect(mala[0]?.campo).toBe('formulas.0.expr');
+    expect(mala[0]?.mensaje).toMatch(/comando desconocido/);
+    expect(problemas(esquema, con({ formulas: [] }))[0]?.campo).toBe('formulas');
   });
 });
 

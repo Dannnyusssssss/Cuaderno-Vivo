@@ -30,3 +30,21 @@ export const COMPONENTES_MDX = [
 ] as const;
 
 export type NombreComponenteMdx = (typeof COMPONENTES_MDX)[number];
+
+// Componentes que además pueden usar las unidades de Estadística (fórmulas en
+// MathML, gráficos SVG del build y el código R de los ejercicios de r/). Van en
+// su propio mapa (src/components/estadistica/mdx.ts), que solo cargan sus
+// páginas: así sus estilos no llegan a las demás. El plugin los admite solo en
+// el contenido de Estadística.
+export const COMPONENTES_MDX_ESTADISTICA = [
+  'Mat',
+  'Histograma',
+  'Caja',
+  'Puntos',
+  'Barras',
+  'Sectores',
+  'GraficoFuncion',
+  'CodigoR',
+] as const;
+
+export type NombreComponenteMdxEstadistica = (typeof COMPONENTES_MDX_ESTADISTICA)[number];

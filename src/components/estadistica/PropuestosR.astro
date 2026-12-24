@@ -1,0 +1,110 @@
+---
+// Ejercicios propuestos de una unidad de Estadística (va por la ranura
+// «practica» de PaginaUnidad, tras el quiz): por nivel, cada uno con su
+// enunciado, las tres pistas que se abren de a una y la solución: el script de R
+// real con su salida (lo que ejecuta check:r). Nivel, título y enunciado salen de
+// su meta.json. Sin JS propio. Misma forma que los propuestos de C++.
+import CodigoR from './CodigoR.astro';
+import PistasR from './PistasR.astro';
+import { leerMetaR } from '../../lib/estadistica/ejercicios-r.ts';
+import type { UnidadEstadistica } from '../../lib/estadistica/esquema-unidad.ts';
+import { NOMBRE_NIVEL, idPropuesto, ordenarPorNivel } from '../../lib/propuestos.ts';
+import '../../styles/vivo.css';
+
+interface Props {
+  propuestos: UnidadEstadistica['propuestos'];
+}
+
+const ejercicios = ordenarPorNivel(
+  Astro.props.propuestos.map((p) => {
+    const meta = leerMetaR(p.ejercicio);
+    if (meta.nivel === 'ejemplo') {
+      throw new Error(`PropuestosR: ${p.ejercicio} es un ejemplo de la teoría, no un ejercicio.`);
+    }
+    return {
+      ejercicio: p.ejercicio,
+      pistas: p.pistas,
+      titulo: meta.titulo,
+      enunciado: meta.enunciado,
+      nivel: meta.nivel,
+      id: idPropuesto(p.ejercicio),
+    };
+  }),
+);
+---
+
+<section class="propuestos" aria-labelledby="propuestos-titulo">
+  <h3 class="propuestos__titulo" id="propuestos-titulo">
+    Ejercicios propuestos
+  </h3>
+  <p class="propuestos__guia">
+    Resuélvelo primero a mano y después en RStudio. Abre una pista solo si te atascas y compara con
+    la solución al final.
+  </p>
+  {ejercicios.map((e) => (
+    <article class="propuesto vivo" aria-labelledby={e.id}>
+      <header class="vivo__cabecera">
+        <p class="propuesto__nivel vivo__etiqueta">{`Nivel: ${NOMBRE_NIVEL[e.nivel]}`}</p>
+        <h4 class="propuesto__titulo" id={e.id}>
+          {e.titulo}
+        </h4>
+      </header>
+      <p class="propuesto__enunciado">{e.enunciado}</p>
+      <PistasR pistas={e.pistas} />
+      <details class="propuesto__solucion">
+        <summary class="propuesto__ver">Solución · script de R y su salida</summary>
+        <CodigoR ejercicio={e.ejercicio} />
+      </details>
+    </article>
+  ))}
+</section>
+
+<style>
+  .propuestos {
+    margin-block-start: var(--espacio-6);
+  }
+
+  .propuestos__titulo {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  .propuestos__guia {
+    margin: 0 0 var(--espacio-4);
+    color: var(--color-muted-paper);
+  }
+
+  .propuesto {
+    --vivo-relleno: var(--espacio-4);
+    --vivo-tras-cabecera: var(--espacio-3);
+    margin-block-end: var(--espacio-5);
+    padding: var(--vivo-relleno);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .propuesto__nivel {
+    margin: 0;
+    color: var(--materia-cabecera-texto);
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .propuesto__titulo {
+    margin: 0;
+  }
+
+  .propuesto__enunciado {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  .propuesto__solucion {
+    margin-block-start: var(--espacio-3);
+  }
+
+  .propuesto__ver {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    font-weight: var(--peso-texto-fuerte);
+  }
+</style>

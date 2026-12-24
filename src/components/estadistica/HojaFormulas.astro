@@ -1,0 +1,100 @@
+---
+// Hoja de fórmulas de una unidad de Estadística (va por la ranura «repaso» de
+// PaginaUnidad, tras las tarjetas): solo en Repaso rápido, como la hoja del
+// código núcleo de C++. Las fórmulas clave (MathML) y las funciones de R de la
+// unidad, para repasar o imprimir.
+import Mat from './Mat.astro';
+import type { UnidadEstadistica } from '../../lib/estadistica/esquema-unidad.ts';
+
+interface Props {
+  formulas: NonNullable<UnidadEstadistica['formulas']>;
+  funciones?: UnidadEstadistica['funcionesR'];
+}
+
+const { formulas, funciones } = Astro.props;
+---
+
+<section
+  class="bloque hoja-formulas"
+  id="hoja-formulas"
+  aria-labelledby="hoja-formulas-titulo"
+  data-modos="repaso"
+>
+  <h2 class="hoja-formulas__titulo" id="hoja-formulas-titulo">
+    Hoja de fórmulas
+  </h2>
+  <dl class="hoja-formulas__lista">
+    {formulas.map((f) => (
+      <div class="hoja-formulas__item">
+        <dt>{f.descripcion}</dt>
+        <dd>
+          <Mat expr={f.expr} />
+        </dd>
+      </div>
+    ))}
+  </dl>
+  {funciones !== undefined && (
+    <>
+      <h3 class="hoja-formulas__subtitulo">En R</h3>
+      <ul class="hoja-formulas__funciones">
+        {funciones.map((f) => (
+          <li>
+            <code>{`${f.funcion}()`}</code>
+            {` ${f.uso}`}
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</section>
+
+<style>
+  .hoja-formulas__titulo {
+    margin: 0 0 var(--espacio-4);
+  }
+
+  .hoja-formulas__lista {
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+  }
+
+  .hoja-formulas__item {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) 1fr;
+    gap: var(--espacio-3);
+    align-items: baseline;
+    padding-block-end: var(--espacio-2);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  .hoja-formulas__item dd {
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .hoja-formulas__subtitulo {
+    margin: var(--espacio-5) 0 var(--espacio-2);
+  }
+
+  .hoja-formulas__funciones {
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .hoja-formulas__funciones code {
+    font-family: var(--fuente-codigo);
+  }
+
+  @media (max-width: 30rem) {
+    .hoja-formulas__item {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .hoja-formulas {
+      break-before: page;
+    }
+  }
+</style>

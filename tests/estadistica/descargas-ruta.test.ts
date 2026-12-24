@@ -29,10 +29,11 @@ describe('ruta materias/estadistica/descargas', () => {
     process.chdir(FIXTURE);
     const lista = rutas();
     expect(lista.map((r) => r.params.archivo)).toEqual([
+      '1-1/rango-notas/script.R',
       '1-1/tiempos-espera/script.R',
       '1-1/tiempos-espera/tiempos.csv',
     ]);
-    const script = lista[0];
+    const script = lista[1];
     expect(script?.props.contenido).toMatch(/^# Tiempos de espera/);
     const respuesta = await GET({ props: script?.props } as never);
     expect(await respuesta.text()).toBe(script?.props.contenido);

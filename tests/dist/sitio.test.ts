@@ -507,6 +507,12 @@ describe('cuaderno abierto', () => {
 const PAGINA_UNIDAD = /^materias\/([a-z0-9-]+)\/(0|[1-9][0-9]?-[1-9][0-9]?)\/index\.html$/;
 const normalizarRuta = (p: string): string => p.split(/[\\/]/).join('/');
 const paginasDeUnidad = paginas.map(normalizarRuta).filter((p) => PAGINA_UNIDAD.test(p));
+// Contrato de C++ (huecos, trazas, hoja del código núcleo): solo las unidades de las
+// materias con ejercicios en cpp/. Las demás (Estadística) cumplen el contrato común.
+const MATERIAS_CPP = new Set(listarEjercicios().map((e) => e.split('/')[0] ?? ''));
+const paginasDeUnidadCpp = paginasDeUnidad.filter((p) =>
+  MATERIAS_CPP.has(PAGINA_UNIDAD.exec(p)?.[1] ?? ''),
+);
 
 describe('páginas de unidad', () => {
   const unidades = paginasDeUnidad;
@@ -1040,6 +1046,12 @@ describe('práctica', () => {
     );
     expect(comprobar.length).toBe(quiz.length);
     expect(comprobar.every((e) => e.atributos.get('aria-disabled') === 'true')).toBe(true);
+    // Sin JS, las respuestas y las preguntas del quiz se leen.
+    expect(todas.filter((e) => e.atributos.has('data-quiz-respuesta')).length).toBeGreaterThan(4);
+  });
+
+  it.each(paginasDeUnidadCpp)('%s: práctica de C++ con huecos y trazas listos', (p) => {
+    const todas = etiquetas(leerTexto(DIST, p));
     for (const vivo of ['data-huecos-vivo', 'data-traza-vivo']) {
       const partes = todas.filter((e) => e.atributos.has(vivo));
       expect(partes.length, vivo).toBeGreaterThan(0);
@@ -1180,13 +1192,21 @@ describe('archivos de descarga del código', () => {
   });
 
   it('cada enlace de descarga de las páginas lleva a uno de esos archivos, con su nombre', () => {
+    // Las páginas de Estadística enlazan a sus propias descargas (ejercicios de R);
+    // las demás, a las de C++.
+    const descargasEstadistica = listarArchivos(DIST).filter((a) =>
+      a.startsWith('materias/estadistica/descargas/'),
+    );
     for (const p of paginas) {
+      const disponibles = normalizarRuta(p).startsWith('materias/estadistica/')
+        ? descargasEstadistica
+        : descargas;
       for (const enlace of etiquetas(leerTexto(DIST, p)).filter((e) =>
         e.atributos.has('download'),
       )) {
         const href = enlace.atributos.get('href') ?? '';
         const relativa = href.replace(/^\/Cuaderno-Vivo\//, '');
-        expect(descargas, `${p}: ${href}`).toContain(relativa);
+        expect(disponibles, `${p}: ${href}`).toContain(relativa);
         expect(relativa.endsWith(`/${enlace.atributos.get('download') ?? '?'}`), href).toBe(true);
       }
     }
@@ -1223,7 +1243,7 @@ describe('escaneabilidad de la página de unidad', () => {
 // en Repaso rápido (Completo, también sin JS, la oculta), con el código sacado del
 // archivo real, sin comentarios, sin guardas ni #include, y sin controles.
 describe('hoja del código núcleo', () => {
-  it.each(paginasDeUnidad)('%s: tras las tarjetas, solo en Repaso, sin comentarios', (p) => {
+  it.each(paginasDeUnidadCpp)('%s: tras las tarjetas, solo en Repaso, sin comentarios', (p) => {
     const html = leerTexto(DIST, p);
     const todas = etiquetas(html);
     const secciones = todas.filter((e) => e.atributos.get('id') === 'hoja-nucleo');

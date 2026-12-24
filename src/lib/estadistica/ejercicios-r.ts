@@ -120,6 +120,22 @@ export function validarMetaR(datos: unknown): { meta?: MetaR; errores: string[] 
   };
 }
 
+/** Lee y valida el meta.json de un ejercicio que existe; un error detiene el build. */
+export function leerMetaR(ruta: string, raiz?: string): MetaR {
+  if (!RUTA_EJERCICIO_R.test(ruta) || !listarEjerciciosR(raiz).includes(ruta)) {
+    throw new Error(`No existe el ejercicio de R «${ruta}».`);
+  }
+  let datos: unknown;
+  try {
+    datos = JSON.parse(readFileSync(join(carpetaR(raiz), ruta, 'meta.json'), 'utf8'));
+  } catch {
+    throw new Error(`${ruta}: meta.json no es JSON válido.`);
+  }
+  const { meta, errores } = validarMetaR(datos);
+  if (meta === undefined) throw new Error(`${ruta}: ${errores.join(' ')}`);
+  return meta;
+}
+
 /**
  * Llamadas que un script de ejercicio no puede hacer: red, sistema, instalar
  * paquetes, cambiar de carpeta, borrar archivos o ejecutar texto como código.

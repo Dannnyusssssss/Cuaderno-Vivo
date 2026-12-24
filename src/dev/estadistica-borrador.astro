@@ -1,0 +1,67 @@
+---
+// Vista solo para desarrollo (/estadistica-borrador, la inyecta
+// src/integraciones/pagina-estilos.ts con `astro dev`; no existe en el build):
+// el borrador de la unidad de Estadística en curso, pintado con la página de
+// unidad real, antes de publicarlo. Si no hay borrador en
+// src/content/estadistica/borradores/, muestra la unidad de prueba de los tests.
+// El temario se finge «abierto» (la materia sigue en preparación hasta publicar).
+// Los propuestos y el código R solo aparecen si sus ejercicios ya existen en r/.
+import { getCollection } from 'astro:content';
+import PaginaUnidad from '../components/PaginaUnidad.astro';
+import FuncionesR from '../components/estadistica/FuncionesR.astro';
+import HojaFormulas from '../components/estadistica/HojaFormulas.astro';
+import PropuestosR from '../components/estadistica/PropuestosR.astro';
+import { componentesMdxEstadistica } from '../components/estadistica/mdx.ts';
+import { esquemaMateria } from '../lib/esquemas-contenido.ts';
+import { listarEjerciciosR } from '../lib/estadistica/ejercicios-r.ts';
+import { crearEsquemaUnidadEstadistica } from '../lib/estadistica/esquema-unidad.ts';
+import { listaDeMaterias } from '../lib/materias.ts';
+import datosMateria from '../content/materias/estadistica.json';
+
+interface ModuloMdx {
+  readonly default: (props: { components: typeof componentesMdxEstadistica }) => unknown;
+  readonly frontmatter: unknown;
+}
+
+const borradores = import.meta.glob<ModuloMdx>('../content/estadistica/borradores/*.mdx', {
+  eager: true,
+});
+const prueba = import.meta.glob<ModuloMdx>('../../tests/fixtures/estadistica/unidad-prueba.mdx', {
+  eager: true,
+});
+const [origen, modulo] = Object.entries(borradores)[0] ?? Object.entries(prueba)[0] ?? [];
+if (modulo === undefined)
+  throw new Error('Borrador de Estadística: no hay borrador ni unidad de prueba.');
+
+const abierta = { ...esquemaMateria.parse(datosMateria), estado: 'abierta' as const };
+const unidad = crearEsquemaUnidadEstadistica(new Map([['estadistica', abierta]])).parse(
+  modulo.frontmatter,
+);
+const materia = listaDeMaterias(await getCollection('materias')).find(
+  (m) => m.slug === 'estadistica',
+);
+if (materia === undefined) throw new Error('Borrador de Estadística: falta la materia.');
+const existentes = new Set(listarEjerciciosR());
+const faltan = unidad.propuestos.map((p) => p.ejercicio).filter((e) => !existentes.has(e));
+const Contenido = modulo.default;
+---
+
+<PaginaUnidad
+  materia={{ ...materia, unidades: abierta.unidades }}
+  unidad={unidad}
+  publicadas={[unidad.unidad]}
+>
+  <p>{`Vista de desarrollo: ${origen ?? ''}`}</p>
+  {faltan.length === 0 ? (
+    <Contenido components={componentesMdxEstadistica} />
+  ) : (
+    <p>{`Faltan ejercicios en r/: ${faltan.join(', ')} (la teoría y los propuestos se ven cuando existan).`}</p>
+  )}
+  {unidad.funcionesR !== undefined && (
+    <FuncionesR slot="datos-clave" funciones={unidad.funcionesR} />
+  )}
+  {faltan.length === 0 && <PropuestosR slot="practica" propuestos={unidad.propuestos} />}
+  {unidad.formulas !== undefined && (
+    <HojaFormulas slot="repaso" formulas={unidad.formulas} funciones={unidad.funcionesR} />
+  )}
+</PaginaUnidad>

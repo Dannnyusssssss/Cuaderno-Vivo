@@ -42,7 +42,7 @@ function copia(): string {
 
 describe('estructura de los ejercicios', () => {
   it('lista los ejercicios y sus descargables', () => {
-    expect(listarEjerciciosR(FIXTURE)).toEqual([RUTA]);
+    expect(listarEjerciciosR(FIXTURE)).toEqual(['estadistica/1-1/rango-notas', RUTA]);
     expect(archivosDescargables(RUTA, FIXTURE)).toEqual(['script.R', 'tiempos.csv']);
     expect(listarEjerciciosR(join(FIXTURE, 'no-existe'))).toEqual([]);
   });

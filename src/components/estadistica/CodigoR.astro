@@ -1,0 +1,140 @@
+---
+// Código R de un ejercicio de r/estadistica/ (DOMAIN-estadistica.md §2): el
+// script.R real, el mismo que ejecuta check:r, con su salida exacta debajo
+// (salida.txt) y los enlaces para descargar el script y sus datos. Mismo aspecto
+// que el código de C++ (fondo ink, mono, clases de codigo.css; la CSP bloquea los
+// estilos en línea). En el MDX de Estadística no hay bloques de código escritos a
+// mano: el código siempre llega por aquí.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { sinPropsDesconocidas } from '../../lib/bloques.ts';
+import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
+import {
+  archivosDescargables,
+  carpetaR,
+  listarEjerciciosR,
+  revisarCarpetaR,
+} from '../../lib/estadistica/ejercicios-r.ts';
+import { RUTA_EJERCICIO_R } from '../../lib/estadistica/esquema-unidad.ts';
+import { CLASE_TOKEN_R, tokenizarR } from '../../lib/estadistica/tokenizador-r.ts';
+import { ruta } from '../../lib/url.ts';
+import '../../styles/codigo.css';
+
+interface Props {
+  /** «estadistica/1-1/medidas-centrales». */
+  ejercicio: string;
+  /** Sin la salida (por ejemplo, cuando la teoría la comenta aparte). */
+  sinSalida?: boolean;
+}
+
+sinPropsDesconocidas(sinAtributosDeAlcance(Astro.props), ['ejercicio', 'sinSalida'], 'CodigoR');
+const ejercicio: unknown = Astro.props.ejercicio;
+if (typeof ejercicio !== 'string' || !RUTA_EJERCICIO_R.test(ejercicio)) {
+  throw new Error(`CodigoR: ejercicio inválido «${String(ejercicio)}».`);
+}
+const sinSalidaProp: unknown = Astro.props.sinSalida;
+if (sinSalidaProp !== undefined && sinSalidaProp !== true) {
+  throw new Error('CodigoR: «sinSalida» va sin valor.');
+}
+if (!listarEjerciciosR().includes(ejercicio)) {
+  throw new Error(`CodigoR: no existe el ejercicio r/${ejercicio}.`);
+}
+const errores = revisarCarpetaR(ejercicio);
+if (errores.length > 0) throw new Error(`CodigoR ${ejercicio}: ${errores.join(' ')}`);
+
+const dir = join(carpetaR(), ejercicio);
+const leer = (nombre: string) => readFileSync(join(dir, nombre), 'utf8').replace(/\r\n?/g, '\n');
+const tokens = tokenizarR(leer('script.R').replace(/\n$/, '')).map((t) => ({
+  texto: t.texto,
+  clase: CLASE_TOKEN_R[t.tipo],
+}));
+const salida = sinSalidaProp === true ? undefined : leer('salida.txt').replace(/\n+$/, '');
+const descargas = archivosDescargables(ejercicio).map((archivo) => ({
+  archivo,
+  href: ruta(`materias/estadistica/descargas/${ejercicio.slice('estadistica/'.length)}/${archivo}`),
+}));
+---
+
+<figure class="codigo-r">
+  <figcaption class="codigo-r__archivo">script.R</figcaption>
+  <pre
+    class="codigo-r__bloque"
+    tabindex="0"
+    role="region"
+    aria-label="Código R"
+  ><code>{tokens.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
+  {salida !== undefined && (
+    <>
+      <p class="codigo-r__etiqueta">Salida en R</p>
+      <pre
+        class="codigo-r__salida"
+        tabindex="0"
+        role="region"
+        aria-label="Salida en R"
+      ><samp>{salida}</samp></pre>
+    </>
+  )}
+  <ul class="codigo-r__descargas" aria-label="Descargar">
+    {descargas.map((d) => (
+      <li>
+        <a href={d.href} download={d.archivo}>{`Descargar ${d.archivo}`}</a>
+      </li>
+    ))}
+  </ul>
+</figure>
+
+<style>
+  .codigo-r {
+    margin: var(--espacio-5) 0 0;
+  }
+
+  .codigo-r__archivo,
+  .codigo-r__etiqueta {
+    margin-block-end: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .codigo-r__etiqueta {
+    margin-block: var(--espacio-3) var(--espacio-2);
+  }
+
+  .codigo-r__bloque,
+  .codigo-r__salida {
+    /* Bloques oscuros: foco amarillo, como sobre ink. */
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  /* La salida, más tenue que el código: es lo que R responde, no lo que se escribe. */
+  .codigo-r__salida {
+    padding-block: var(--espacio-3);
+    background: var(--color-ink-soft);
+    color: var(--color-text-light);
+  }
+
+  .codigo-r__descargas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-4);
+    margin: var(--espacio-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .codigo-r__descargas a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+  }
+</style>

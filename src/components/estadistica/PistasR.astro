@@ -1,0 +1,77 @@
+---
+// Escalera de pistas de un propuesto de Estadística (DOMAIN-estadistica.md §5):
+// tres niveles fijos y en orden (identifica, planteo, en R); cada resumen dice
+// qué ayuda da antes de abrirla. Se abren de a una, sin JS: cada pista va dentro
+// de la anterior. Misma forma que las pistas de C++, con sus propios niveles.
+import type { UnidadEstadistica } from '../../lib/estadistica/esquema-unidad.ts';
+
+type PistasR = UnidadEstadistica['propuestos'][number]['pistas'];
+
+interface Props {
+  pistas: PistasR;
+  /** Uso interno de la recursión: índice del nivel que pinta esta llamada. */
+  desde?: number;
+}
+
+const NIVELES = [
+  { nivel: 'identifica', nombre: 'Identifica', ayuda: 'qué datos hay y qué se pide' },
+  { nivel: 'planteo', nombre: 'Planteo', ayuda: 'la regla o la fórmula' },
+  { nivel: 'enR', nombre: 'En R', ayuda: 'la función y sus argumentos' },
+] as const satisfies readonly { nivel: keyof PistasR; nombre: string; ayuda: string }[];
+
+const { pistas, desde = 0 } = Astro.props;
+const nivel = NIVELES[desde];
+const total = NIVELES.length;
+if (!Number.isSafeInteger(desde) || nivel === undefined) {
+  throw new Error(`PistasR: «desde» debe ser un entero de 0 a ${String(total - 1)}.`);
+}
+const texto: unknown = pistas[nivel.nivel];
+if (typeof texto !== 'string' || texto.trim() === '') {
+  throw new Error(`PistasR: falta la pista «${nivel.nivel}» (hacen falta las tres).`);
+}
+---
+
+<details class="pista" data-nivel={nivel.nivel}>
+  <summary class="pista__resumen">
+    <span class="pista__numero">{`Pista ${String(desde + 1)} de ${String(total)}`}</span>
+    <span class="pista__nivel">{` · ${nivel.nombre}`}</span>
+    <span class="pista__ayuda">{` (${nivel.ayuda})`}</span>
+  </summary>
+  <p class="pista__texto">{texto}</p>
+  {desde + 1 < total && <Astro.self pistas={pistas} desde={desde + 1} />}
+</details>
+
+<style>
+  .pista {
+    margin-block-start: var(--espacio-2);
+    padding-inline-start: var(--espacio-3);
+    border-inline-start: 2px solid var(--color-paper-line);
+  }
+
+  .pista__resumen {
+    min-block-size: var(--zona-tactil);
+    padding-block: var(--espacio-2);
+    cursor: pointer;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .pista__nivel {
+    color: var(--materia-texto);
+  }
+
+  .pista__ayuda {
+    color: var(--color-muted-paper);
+    font-weight: var(--peso-texto);
+  }
+
+  .pista__texto {
+    margin: 0 0 var(--espacio-2);
+  }
+
+  @media print {
+    .pista::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+</style>

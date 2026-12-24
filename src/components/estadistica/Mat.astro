@@ -5,6 +5,7 @@
 // Una expresión mal escrita o una prop desconocida detienen el build.
 import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../../lib/bloques.ts';
 import { analizarMat } from '../../lib/estadistica/mathml.ts';
+import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
 import NodoMat from './NodoMat.astro';
 
 interface Props {
@@ -14,7 +15,11 @@ interface Props {
   esencial?: boolean;
 }
 
-sinPropsDesconocidas(Astro.props, ['expr', 'bloque', 'descripcion', 'esencial'], 'Mat');
+sinPropsDesconocidas(
+  sinAtributosDeAlcance(Astro.props),
+  ['expr', 'bloque', 'descripcion', 'esencial'],
+  'Mat',
+);
 // En MDX no hay tipos: se valida el valor tal como llega.
 const bloqueProp: unknown = Astro.props.bloque;
 if (bloqueProp !== undefined && bloqueProp !== true && bloqueProp !== false) {

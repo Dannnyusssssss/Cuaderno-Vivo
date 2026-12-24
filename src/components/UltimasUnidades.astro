@@ -6,18 +6,12 @@ import { getCollection } from 'astro:content';
 import Tarjeta from './Tarjeta.astro';
 import { listaDeMaterias } from '../lib/materias.ts';
 import { ultimasUnidades } from '../lib/unidades.ts';
+import { unidadesPublicadas } from '../lib/unidades-publicadas.ts';
 
 const nombres = new Map<string, string>(
   listaDeMaterias(await getCollection('materias')).map((m) => [m.slug, m.nombre]),
 );
-const recientes = ultimasUnidades(
-  (await getCollection('unidades')).map((entrada) => ({
-    id: entrada.id,
-    materia: entrada.data.materia,
-    titulo: entrada.data.titulo,
-    revisado: entrada.data.revisado,
-  })),
-);
+const recientes = ultimasUnidades(await unidadesPublicadas());
 ---
 
 <section class="ultimas" aria-labelledby="ultimas-titulo">

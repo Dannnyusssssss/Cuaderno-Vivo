@@ -20,6 +20,7 @@ import {
   tipo,
   type Materia,
 } from '../esquemas-contenido.ts';
+import { analizarMat } from './mathml.ts';
 
 export const SLUG_ESTADISTICA = 'estadistica';
 
@@ -56,7 +57,30 @@ const propuesto = z.strictObject(
         RUTA_EJERCICIO_R,
         'Ruta de ejercicio inválida (ej.: «estadistica/1-1/medidas-centrales»).',
       ),
-    nivel: z.enum(NIVELES, tipo('basico, intermedio, examen o reto')),
+    /**
+     * Escalera de tres pistas, en este orden (DOMAIN-estadistica.md §5): qué datos
+     * hay y qué se pide; qué regla o fórmula aplica; qué función de R y con qué
+     * argumentos. El nivel, el título y el enunciado salen de su meta.json.
+     */
+    pistas: z.strictObject(
+      { identifica: texto(300), planteo: texto(300), enR: texto(300) },
+      OBJETO,
+    ),
+  },
+  OBJETO,
+);
+
+/** Fórmula de la hoja de Repaso: en la sintaxis de Mat (se comprueba al validar). */
+const formula = z.strictObject(
+  {
+    expr: texto(400).superRefine((expr, ctx) => {
+      try {
+        analizarMat(expr, { bloque: true });
+      } catch (e) {
+        ctx.addIssue({ code: 'custom', message: e instanceof Error ? e.message : String(e) });
+      }
+    }),
+    descripcion: texto(200),
   },
   OBJETO,
 );
@@ -92,6 +116,8 @@ const camposUnidadEstadistica = z.strictObject(
       .optional(),
     sinFuncionesR: motivo.optional(),
     sinBloqueVivo: motivo.optional(),
+    /** Fórmulas clave para la hoja de Repaso rápido (opcional). */
+    formulas: z.array(formula, LISTA).min(1).max(20).optional(),
     trampas: z
       .array(z.strictObject({ error: texto(160), explicacion: texto(600) }, OBJETO), LISTA)
       .min(MINIMOS_UNIDAD.trampas, 'Hacen falta al menos 3 errores típicos.')

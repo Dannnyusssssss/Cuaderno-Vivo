@@ -2,6 +2,7 @@
 // MDX no hay tipos): título, nombres de los ejes y marca «esencial».
 
 import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../bloques.ts';
+import { sinAtributosDeAlcance } from './props.ts';
 
 export interface PropsComunes {
   readonly titulo: string;
@@ -17,7 +18,7 @@ export function propsComunes(
   propias: readonly string[],
   componente: string,
 ): PropsComunes {
-  const props = entrada as Readonly<Record<string, unknown>>;
+  const props = sinAtributosDeAlcance(entrada);
   sinPropsDesconocidas(props, [...COMUNES, ...propias], componente);
   const opcional = (campo: 'nombreX' | 'nombreY') =>
     props[campo] === undefined

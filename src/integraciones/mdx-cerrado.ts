@@ -16,7 +16,7 @@
 
 import { fileURLToPath } from 'node:url';
 import type { SatteriProcessorOptions } from '@astrojs/markdown-satteri';
-import { COMPONENTES_MDX } from '../config/mdx.ts';
+import { COMPONENTES_MDX, COMPONENTES_MDX_ESTADISTICA } from '../config/mdx.ts';
 
 interface Posicion {
   readonly start?: { readonly line?: number; readonly column?: number };
@@ -278,9 +278,20 @@ export function mensajeDeProblemas(ruta: string, problemas: readonly ProblemaMdx
   return `Contenido MDX no permitido en ${ruta}:\n${detalle}`;
 }
 
+/**
+ * Componentes que admite un archivo: el registro común y, en el contenido de
+ * Estadística (sus unidades, su borrador y su unidad de prueba), también los suyos.
+ */
+export function permitidosPara(archivo: URL | undefined): ReadonlySet<string> {
+  const ruta = archivo === undefined ? '' : fileURLToPath(archivo).replaceAll('\\', '/');
+  return /\/(src\/content|tests\/fixtures)\/estadistica\//.test(ruta)
+    ? new Set<string>([...COMPONENTES_MDX, ...COMPONENTES_MDX_ESTADISTICA])
+    : new Set<string>(COMPONENTES_MDX);
+}
+
 /** Revisa un documento y, si hay problemas, lanza un error con todos ellos. */
 export function exigirMdxCerrado(raiz: NodoMdx, archivo: URL | undefined): void {
-  const problemas = revisarArbolMdx(raiz);
+  const problemas = revisarArbolMdx(raiz, permitidosPara(archivo));
   if (problemas.length === 0) return;
   const ruta = archivo === undefined ? '(archivo MDX)' : fileURLToPath(archivo);
   throw new Error(mensajeDeProblemas(ruta, problemas));

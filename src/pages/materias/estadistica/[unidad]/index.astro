@@ -1,0 +1,46 @@
+---
+// Página de cada unidad publicada de Estadística: /materias/estadistica/<1-1…>/.
+// Una por archivo de la colección `unidadesEstadistica` (su esquema propio ya
+// comprobó la anatomía y el sílabo). La pinta la misma PaginaUnidad que las de
+// C++, con las partes de Estadística por sus ranuras. Ruta estática: gana a la
+// dinámica [materia]/[unidad], que solo genera las de la colección de C++.
+import { getCollection, render } from 'astro:content';
+import PaginaUnidad from '../../../../components/PaginaUnidad.astro';
+import FuncionesR from '../../../../components/estadistica/FuncionesR.astro';
+import HojaFormulas from '../../../../components/estadistica/HojaFormulas.astro';
+import PropuestosR from '../../../../components/estadistica/PropuestosR.astro';
+import { componentesMdxEstadistica } from '../../../../components/estadistica/mdx.ts';
+import { slugUnidad } from '../../../../lib/indice.ts';
+import { listaDeMaterias } from '../../../../lib/materias.ts';
+
+export async function getStaticPaths() {
+  const materia = listaDeMaterias(await getCollection('materias')).find(
+    (m) => m.slug === 'estadistica',
+  );
+  if (materia === undefined) throw new Error('Unidades de Estadística: falta la materia.');
+  const unidades = await getCollection('unidadesEstadistica');
+  const publicadas = unidades.map((u) => u.data.unidad);
+  return unidades.map((entrada) => ({
+    params: { unidad: slugUnidad(entrada.data.unidad) },
+    props: { materia, entrada, publicadas },
+  }));
+}
+
+type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
+type Props = Rutas[number]['props'];
+
+const { materia, entrada, publicadas } = Astro.props;
+const { Content } = await render(entrada);
+const unidad = entrada.data;
+---
+
+<PaginaUnidad materia={materia} unidad={unidad} publicadas={publicadas}>
+  <Content components={componentesMdxEstadistica} />
+  {unidad.funcionesR !== undefined && (
+    <FuncionesR slot="datos-clave" funciones={unidad.funcionesR} />
+  )}
+  <PropuestosR slot="practica" propuestos={unidad.propuestos} />
+  {unidad.formulas !== undefined && (
+    <HojaFormulas slot="repaso" formulas={unidad.formulas} funciones={unidad.funcionesR} />
+  )}
+</PaginaUnidad>

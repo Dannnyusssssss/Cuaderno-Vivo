@@ -14,6 +14,7 @@ import { ordinalSemestre, textoEstado } from '../../../lib/estante.ts';
 import { listaDeMaterias, type MateriaConSlug } from '../../../lib/materias.ts';
 import { progresoMateria } from '../../../lib/progreso.ts';
 import { ruta } from '../../../lib/url.ts';
+import { unidadesPublicadas } from '../../../lib/unidades-publicadas.ts';
 
 export async function getStaticPaths() {
   const materias = listaDeMaterias(await getCollection('materias'));
@@ -28,9 +29,9 @@ const { materia } = Astro.props;
 const area = SITE.areas.find((a) => a.slug === materia.area);
 if (area === undefined) throw new Error(`Ficha: área desconocida «${materia.area}».`);
 
-const publicadas = (await getCollection('unidades'))
-  .filter((entrada) => entrada.data.materia === materia.slug)
-  .map((entrada) => ({ unidad: entrada.data.unidad }));
+const publicadas = (await unidadesPublicadas())
+  .filter((u) => u.materia === materia.slug)
+  .map((u) => ({ unidad: u.unidad }));
 const progreso = progresoMateria(materia, publicadas);
 const abierta = materia.estado === 'abierta';
 ---

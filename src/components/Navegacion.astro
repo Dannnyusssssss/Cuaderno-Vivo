@@ -12,6 +12,7 @@ import { listaDeMaterias, type MateriaConSlug } from '../lib/materias.ts';
 import { progresoMateria } from '../lib/progreso.ts';
 import { tapaDe } from '../lib/tapas-materias.ts';
 import { ruta } from '../lib/url.ts';
+import { unidadesPublicadas } from '../lib/unidades-publicadas.ts';
 
 interface Props {
   /** Materia de la página actual (marca su fila con aria-current). */
@@ -20,7 +21,7 @@ interface Props {
 
 const { actual } = Astro.props;
 const materias = listaDeMaterias(await getCollection('materias'));
-const unidades = await getCollection('unidades');
+const unidades = await unidadesPublicadas();
 
 // Las materias ya vienen ordenadas por semestre: se agrupan las consecutivas.
 const grupos: { semestre: number; materias: MateriaConSlug[] }[] = [];
@@ -39,9 +40,7 @@ const nombreArea = (slug: string): string => {
 const detalle = (materia: MateriaConSlug): string => {
   const progreso = progresoMateria(
     materia,
-    unidades
-      .filter((entrada) => entrada.data.materia === materia.slug)
-      .map((entrada) => ({ unidad: entrada.data.unidad })),
+    unidades.filter((u) => u.materia === materia.slug).map((u) => ({ unidad: u.unidad })),
   );
   return progreso === null
     ? textoEstado(materia.estado)

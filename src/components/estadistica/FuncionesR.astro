@@ -1,0 +1,69 @@
+---
+// Funciones de R de la unidad (va por la ranura «datos-clave» de PaginaUnidad,
+// tras la idea: ocupa el lugar de los chips de complejidad de C++). Cada una con
+// su nombre en mono y para qué sirve aquí.
+import type { UnidadEstadistica } from '../../lib/estadistica/esquema-unidad.ts';
+
+interface Props {
+  funciones: NonNullable<UnidadEstadistica['funcionesR']>;
+}
+
+const { funciones } = Astro.props;
+---
+
+<div class="funciones-r">
+  <p class="funciones-r__titulo" id="funciones-r-titulo">
+    En R
+  </p>
+  <dl class="funciones-r__lista" aria-labelledby="funciones-r-titulo">
+    {funciones.map((f) => (
+      <div class="funciones-r__item">
+        <dt>
+          <code>{`${f.funcion}()`}</code>
+        </dt>
+        <dd>{f.uso}</dd>
+      </div>
+    ))}
+  </dl>
+</div>
+
+<style>
+  .funciones-r {
+    margin-block-start: var(--espacio-4);
+  }
+
+  .funciones-r__titulo {
+    margin: 0 0 var(--espacio-2);
+    color: var(--materia-texto);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .funciones-r__lista {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+  }
+
+  .funciones-r__item {
+    display: grid;
+    grid-template-columns: minmax(9rem, max-content) 1fr;
+    gap: var(--espacio-3);
+    align-items: baseline;
+  }
+
+  .funciones-r__item dt {
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .funciones-r__item dd {
+    margin: 0;
+  }
+
+  @media (max-width: 30rem) {
+    .funciones-r__item {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
