@@ -1,5 +1,6 @@
 ---
-// Términos de uso. La excepción del código C++ descargable también está en LICENSE.
+// Términos de uso. El permiso para los archivos descargables (C++, R y CSV) también está en
+// LICENSE; si cambian, cambia SITE.terminosDesde.
 import ContactoLegal from '../../components/ContactoLegal.astro';
 import PaginaLegal from '../../components/PaginaLegal.astro';
 import { SITE } from '../../config/site.ts';
@@ -9,7 +10,8 @@ import { ruta } from '../../lib/url.ts';
 <PaginaLegal
   titulo="Términos"
   descripcion="Qué puedes hacer con los apuntes y el código de Cuaderno Vivo, qué no, y hasta dónde llega lo que ofrezco."
-  resumen="Úsalo gratis para estudiar. El código C++ lo puedes descargar y modificar para ti; no lo vuelvas a publicar."
+  resumen="Úsalo gratis para estudiar. El código C++, los scripts de R y sus datos los puedes descargar y modificar para ti; no los vuelvas a publicar."
+  desde={SITE.terminosDesde}
 >
   <h2>Qué es este sitio</h2>
   <p>
@@ -25,15 +27,15 @@ import { ruta } from '../../lib/url.ts';
       comerciales.
     </li>
     <li>
-      Descargar el código C++ de los ejercicios, compilarlo, usarlo y modificarlo para tu estudio
-      personal.
+      Descargar el código C++, los scripts de R y los datos CSV de los ejercicios, compilarlos,
+      ejecutarlos, usarlos y modificarlos para tu estudio personal.
     </li>
     <li>Compartir el enlace a cualquier página.</li>
   </ul>
 
   <h2>Qué no</h2>
   <ul>
-    <li>Volver a publicar o repartir el código descargado, tal cual o modificado.</li>
+    <li>Volver a publicar o repartir los archivos descargados, tal cual o modificados.</li>
     <li>
       Copiar los textos, los diagramas, las ilustraciones o el diseño en otro sitio o material.
     </li>

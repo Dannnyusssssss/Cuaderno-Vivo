@@ -12,9 +12,11 @@ interface Props {
   resumen: string;
   /** ¿Dice desde cuándo vale? Créditos no: no fija ninguna regla. */
   conVigencia?: boolean;
+  /** Desde cuándo vale (AAAA-MM-DD), si no es la fecha de publicación del sitio. */
+  desde?: string;
 }
 
-const { titulo, descripcion, resumen, conVigencia = true } = Astro.props;
+const { titulo, descripcion, resumen, conVigencia = true, desde } = Astro.props;
 const PAGINAS = [
   { titulo: 'Privacidad', destino: 'privacidad/' },
   { titulo: 'Términos', destino: 'terminos/' },
@@ -28,7 +30,7 @@ const otras = PAGINAS.filter((p) => p.titulo !== titulo);
     <header class="legal__cabecera">
       <h1 class="legal__titulo">{titulo}</h1>
       <p class="legal__resumen">{resumen}</p>
-      {conVigencia && <p class="legal__vigencia">{vigencia()}</p>}
+      {conVigencia && <p class="legal__vigencia">{vigencia(desde)}</p>}
     </header>
     <slot />
     <nav class="legal__otras" aria-label="Otras páginas legales">

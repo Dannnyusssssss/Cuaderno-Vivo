@@ -1,8 +1,9 @@
 # Licencias de terceros
 
 El código y el contenido propios de Cuaderno Vivo tienen todos los derechos reservados, con un
-permiso de estudio personal para el C++ de los ejercicios (ver [LICENSE](../LICENSE)). Este documento lista lo que viene de terceros y su licencia. Las versiones
-son exactas y están fijadas en `package-lock.json`.
+permiso de estudio personal, sin redistribuir, para el C++, los scripts de R y los datos CSV de los
+ejercicios (ver [LICENSE](../LICENSE)). Este documento lista lo que viene de terceros y su licencia.
+Las versiones son exactas y están fijadas en `package-lock.json`.
 
 ## Se distribuye con el sitio
 

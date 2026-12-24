@@ -41,8 +41,10 @@ interface ConfiguracionSitio {
   readonly contacto?: string;
   /** Repositorio público del sitio (https, sin barra final). */
   readonly repositorio: string;
-  /** Día desde el que valen las páginas legales (AAAA-MM-DD): el de la publicación. */
+  /** Día desde el que vale Privacidad (AAAA-MM-DD): el de la publicación del sitio. */
   readonly legalesDesde: string;
+  /** Día desde el que valen los Términos (AAAA-MM-DD): el de su último cambio. */
+  readonly terminosDesde: string;
 }
 
 export const SITE: ConfiguracionSitio = {
@@ -72,6 +74,7 @@ export const SITE: ConfiguracionSitio = {
   contacto: 'https://github.com/Dannnyusssssss',
   repositorio: 'https://github.com/Dannnyusssssss/Cuaderno-Vivo',
   legalesDesde: '2026-12-19',
+  terminosDesde: '2026-12-24',
 };
 
 /** ¿Es el slug de una materia visible? Única comprobación (esquemas, componentes, listas). */

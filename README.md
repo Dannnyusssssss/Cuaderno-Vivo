@@ -86,6 +86,7 @@ unidades (clave `cuaderno:v1:modo`), la notación del código, `*(a + i)` o `a[i
 
 ## Licencia
 
-Todos los derechos reservados. Titular: Danny Sivinta. El código C++ de los ejercicios se puede
-descargar y modificar para estudio personal, sin redistribuirlo. Ver [LICENSE](LICENSE). Los componentes de
-terceros conservan sus propias licencias ([docs/LICENSES.md](docs/LICENSES.md)).
+Todos los derechos reservados. Titular: Danny Sivinta. El código C++, los scripts de R y los datos CSV
+de los ejercicios se pueden descargar y modificar para estudio personal, sin redistribuirlos. Ver
+[LICENSE](LICENSE). Los componentes de terceros conservan sus propias licencias
+([docs/LICENSES.md](docs/LICENSES.md)).

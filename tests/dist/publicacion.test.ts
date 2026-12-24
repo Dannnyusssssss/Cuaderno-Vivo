@@ -81,11 +81,34 @@ describe('páginas legales', () => {
     }
   });
 
-  it('Privacidad y Términos dicen desde cuándo valen, con la fecha de publicación', () => {
-    expect(vigencia()).toMatch(/^Vale desde el \d{1,2} de [a-z]+ de \d{4}\.$/);
-    for (const p of ['privacidad/index.html', 'terminos/index.html']) {
-      expect(textoDe(leerTexto(DIST, p)), p).toContain(vigencia());
+  it('Privacidad y Términos dicen desde cuándo valen, cada una con su fecha', () => {
+    for (const [p, frase] of [
+      ['privacidad/index.html', vigencia()],
+      ['terminos/index.html', vigencia(SITE.terminosDesde)],
+    ] as const) {
+      expect(frase).toMatch(/^Vale desde el \d{1,2} de [a-z]+ de \d{4}\.$/);
+      expect(textoDe(leerTexto(DIST, p)).match(/Vale desde el [^.]*\./g), p).toEqual([frase]);
     }
+  });
+
+  it('Términos da permiso de estudio para todo tipo de archivo que se descarga', () => {
+    const texto = textoDe(leerTexto(DIST, 'terminos/index.html'));
+    const permiso = /Descargar el código (.*?) para tu estudio personal/.exec(texto)?.[1] ?? '';
+    const nombres: Readonly<Record<string, string>> = {
+      h: 'C++',
+      cpp: 'C++',
+      R: 'scripts de R',
+      csv: 'datos CSV',
+    };
+    const tipos = new Set(
+      archivos.filter((a) => /(?:^|\/)descargas\//.test(a)).map((a) => a.split('.').at(-1) ?? ''),
+    );
+    expect([...tipos].sort()).toEqual(Object.keys(nombres).sort());
+    for (const tipo of tipos) expect(permiso, tipo).toContain(nombres[tipo]);
+    const resumen = /class="legal__resumen"[^>]*>([^<]*)</.exec(
+      leerTexto(DIST, 'terminos/index.html'),
+    );
+    expect(resumen?.[1]).toMatch(/C\+\+.*scripts de R.*datos/);
   });
 
   it('Privacidad lista exactamente las claves que se guardan', () => {

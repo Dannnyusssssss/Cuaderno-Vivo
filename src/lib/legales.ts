@@ -21,14 +21,15 @@ const MESES = [
 ] as const;
 
 /**
- * «Vale desde el 5 de enero de 2027.» La fecha es la de publicación
- * (`SITE.legalesDesde`); una fecha mal escrita o que no existe detiene el build.
+ * «Vale desde el 5 de enero de 2027.» Sin fecha, la de publicación
+ * (`SITE.legalesDesde`); los Términos llevan la suya (`SITE.terminosDesde`). Una
+ * fecha mal escrita o que no existe detiene el build.
  */
 export function vigencia(fecha: string = SITE.legalesDesde): string {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
   const dia = new Date(`${fecha}T00:00:00Z`);
   if (partes === null || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha) {
-    throw new Error(`legalesDesde: «${fecha}» no es una fecha AAAA-MM-DD válida.`);
+    throw new Error(`Página legal: «${fecha}» no es una fecha AAAA-MM-DD válida.`);
   }
   const mes = MESES[dia.getUTCMonth()] ?? '';
   return `Vale desde el ${String(dia.getUTCDate())} de ${mes} de ${String(dia.getUTCFullYear())}.`;
