@@ -1,0 +1,46 @@
+---
+// Hoja de repaso de un parcial de Estadística: el resumen, las fórmulas y las
+// funciones de R de sus unidades. La pinta HojaParcial, igual que las de C++. Ruta
+// estática: gana a la dinámica [materia]/repaso, que solo genera las de C++.
+import { getCollection } from 'astro:content';
+import HojaParcial from '../../../../../components/HojaParcial.astro';
+import { parcialesDe, unidadesDeHojaR } from '../../../../../lib/hoja-parcial.ts';
+import { indiceDeMateria } from '../../../../../lib/indice.ts';
+import { listaDeMaterias } from '../../../../../lib/materias.ts';
+
+export async function getStaticPaths() {
+  const materia = listaDeMaterias(await getCollection('materias')).find(
+    (m) => m.slug === 'estadistica',
+  );
+  if (materia?.estado !== 'abierta') return [];
+  const unidades = (await getCollection('unidadesEstadistica')).map((entrada) => entrada.data);
+  const indice = indiceDeMateria(
+    materia.slug,
+    materia.unidades,
+    unidades.map((u) => u.unidad),
+  );
+  const parciales = parcialesDe(materia.slug, indice);
+  return parciales.map((parcial) => ({
+    params: { parcial: String(parcial.numero) },
+    props: {
+      materia,
+      parcial,
+      otros: parciales.filter((p) => p !== parcial),
+      unidades: unidadesDeHojaR(parcial, unidades),
+    },
+  }));
+}
+
+type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
+type Props = Rutas[number]['props'];
+
+const { materia, parcial, otros, unidades } = Astro.props;
+---
+
+<HojaParcial
+  materia={materia}
+  parcial={parcial}
+  otros={otros}
+  segunda="formulas"
+  unidades={unidades}
+/>

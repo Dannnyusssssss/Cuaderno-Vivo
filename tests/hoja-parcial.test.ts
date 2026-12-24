@@ -3,7 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { hojaDeEjercicio, type FragmentoHoja } from '../src/lib/hoja-nucleo.ts';
-import { equivalencias, parcialesDe, unidadesDeHoja } from '../src/lib/hoja-parcial.ts';
+import {
+  equivalencias,
+  parcialesDe,
+  unidadesDeHoja,
+  unidadesDeHojaR,
+} from '../src/lib/hoja-parcial.ts';
 import { indiceDeMateria } from '../src/lib/indice.ts';
 import { aCorchetes } from '../src/lib/notacion-cpp.ts';
 
@@ -41,6 +46,19 @@ describe('parciales de una materia', () => {
     expect(() => unidadesDeHoja(parcial, [])).toThrow(/no trae su contenido/);
     const vacia = { unidad: '1.1', frase: 'f', recordar: ['r'], propuestos: [] };
     expect(() => unidadesDeHoja(parcial, [vacia])).toThrow(/no tiene código núcleo/);
+  });
+
+  it('la hoja de Estadística lleva fórmulas y funciones de R; si faltan, detiene el build', () => {
+    const [parcial] = de(['1.1']);
+    if (parcial === undefined) throw new Error('falta el parcial');
+    const base = { unidad: '1.1', frase: 'f', recordar: ['r'] };
+    const formulas = [{ expr: 'x', descripcion: 'd' }];
+    const funcionesR = [{ funcion: 'mean', uso: 'u' }];
+    expect(unidadesDeHojaR(parcial, [{ ...base, formulas, funcionesR }])).toMatchObject([
+      { numero: '1.1', formulas, funciones: funcionesR },
+    ]);
+    expect(() => unidadesDeHojaR(parcial, [{ ...base, funcionesR }])).toThrow(/no tiene fórmulas/);
+    expect(() => unidadesDeHojaR(parcial, [])).toThrow(/no trae su contenido/);
   });
 });
 

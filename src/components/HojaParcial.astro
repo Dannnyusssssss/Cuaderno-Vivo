@@ -1,0 +1,343 @@
+---
+// Hoja de repaso de un parcial, para leer o imprimir: primero, la frase y lo que hay
+// que recordar de cada unidad; después, en página aparte, la segunda parte. En las
+// materias de C++ es el código núcleo, con *(a + i) y las líneas equivalentes con
+// a[i]; en Estadística, las fórmulas y las funciones de R. Todo sale del contenido de
+// las unidades (src/lib/hoja-parcial.ts). Sin JavaScript propio.
+import EjercicioNucleo from './EjercicioNucleo.astro';
+import ListaFormulas from './estadistica/ListaFormulas.astro';
+import Abierto from '../layouts/Abierto.astro';
+import {
+  equivalencias,
+  type Parcial,
+  type UnidadDeHoja,
+  type UnidadDeHojaR,
+} from '../lib/hoja-parcial.ts';
+import type { MateriaConSlug } from '../lib/materias.ts';
+import { tapaDe } from '../lib/tapas-materias.ts';
+import { ruta } from '../lib/url.ts';
+
+interface Comunes {
+  materia: MateriaConSlug;
+  parcial: Parcial;
+  /** Los demás parciales de la materia, para enlazar sus hojas. */
+  otros: readonly Parcial[];
+}
+type Props = Comunes &
+  (
+    | { segunda: 'codigo'; unidades: readonly UnidadDeHoja[] }
+    | { segunda: 'formulas'; unidades: readonly UnidadDeHojaR[] }
+  );
+
+const { materia, parcial, otros } = Astro.props;
+const { segunda, unidades } = Astro.props;
+const deCodigo = Astro.props.segunda === 'codigo' ? Astro.props.unidades : [];
+const deFormulas = Astro.props.segunda === 'formulas' ? Astro.props.unidades : [];
+const nombreParte = segunda === 'codigo' ? 'Código' : 'Fórmulas';
+// La nota de la notación solo si algún tramo tiene líneas con *(a + i): un parcial
+// cuyo código no usara arreglos no la necesitaría.
+const hayPares = deCodigo.some((u) =>
+  u.ejercicios.some((e) => e.fragmentos.some((f) => equivalencias(f).length > 0)),
+);
+---
+
+<Abierto
+  titulo={`Hoja del ${parcial.nombre} · ${materia.nombre}`}
+  descripcion={`Resumen para imprimir del ${parcial.nombre} de ${materia.nombre}: lo que hay que recordar y ${segunda === 'codigo' ? 'el código núcleo' : 'las fórmulas y funciones de R'}.`}
+>
+  <article class="parcial" data-tapa={tapaDe(materia.slug)}>
+    <header class="parcial__cabecera">
+      <p class="parcial__contexto">{`${materia.nombre} · Hoja de repaso`}</p>
+      <h1 class="parcial__titulo">{parcial.nombre}</h1>
+      <p class="parcial__guia">
+        {segunda === 'codigo'
+          ? 'Para llevarla en papel, usa Imprimir en tu navegador (Ctrl + P). El código empieza en una página aparte: si solo quieres el resumen, imprime las páginas de antes.'
+          : 'Para llevarla en papel, usa Imprimir en tu navegador (Ctrl + P). Las fórmulas empiezan en una página aparte: si solo quieres el resumen, imprime las páginas de antes.'}
+      </p>
+      <nav aria-label="Partes de la hoja y otras páginas">
+        <ul class="parcial__enlaces">
+          <li>
+            <a href="#resumen">Lo que tienes que recordar</a>
+          </li>
+          {unidades.map((u) => (
+            <li>
+              <a href={`#${segunda}-${u.slug}`}>{`${nombreParte} de ${u.numero}`}</a>
+            </li>
+          ))}
+          {otros.map((p) => (
+            <li>
+              <a href={ruta(p.ruta)}>{`Hoja del ${p.nombre}`}</a>
+            </li>
+          ))}
+          <li>
+            <a href={ruta(`materias/${materia.slug}/repaso/`)}>Preguntas y tarjetas</a>
+          </li>
+          <li>
+            <a href={ruta(`materias/${materia.slug}/abrir/`)}>Volver al índice del cuaderno</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <section id="resumen" aria-labelledby="resumen-titulo">
+      <h2 class="parcial__parte" id="resumen-titulo">
+        Lo que tienes que recordar
+      </h2>
+      {unidades.map((u) => (
+        <section
+          class="parcial__unidad"
+          aria-labelledby={`resumen-${u.slug}`}
+          data-resumen={u.numero}
+        >
+          <h3 class="parcial__nombre" id={`resumen-${u.slug}`}>
+            <a href={ruta(u.ruta)}>{`${u.numero} ${u.titulo}`}</a>
+          </h3>
+          <p class="parcial__frase">{u.frase}</p>
+          <ul class="parcial__puntos">
+            {u.recordar.map((punto) => (
+              <li>{punto}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
+
+    {segunda === 'codigo' ? (
+      <section class="parcial__codigo" id="codigo" aria-labelledby="codigo-titulo">
+        <h2 class="parcial__parte" id="codigo-titulo">
+          Código núcleo
+        </h2>
+        <p class="parcial__guia">
+          Lo que suelen pedir escribir en el examen, tal como compila y sin los comentarios.
+          {hayPares && (
+            <>
+              {' '}
+              Va con <code>*(a + i)</code>; donde cambia algo, debajo están las mismas líneas con{' '}
+              <code>a[i]</code>.
+            </>
+          )}
+        </p>
+        {deCodigo.map((u) => (
+          <section
+            class="parcial__unidad"
+            aria-labelledby={`codigo-${u.slug}`}
+            data-codigo={u.numero}
+          >
+            <h3 class="parcial__nombre" id={`codigo-${u.slug}`}>{`${u.numero} ${u.titulo}`}</h3>
+            {u.ejercicios.map((e, i) => (
+              <EjercicioNucleo
+                ejercicio={e}
+                id={`codigo-${u.slug}-e${String(i + 1)}`}
+                nivel={4}
+                ambas
+              />
+            ))}
+          </section>
+        ))}
+      </section>
+    ) : (
+      <section class="parcial__formulas" id="formulas" aria-labelledby="formulas-titulo">
+        <h2 class="parcial__parte" id="formulas-titulo">
+          Fórmulas y funciones de R
+        </h2>
+        {deFormulas.map((u) => (
+          <section
+            class="parcial__unidad"
+            aria-labelledby={`formulas-${u.slug}`}
+            data-formulas={u.numero}
+          >
+            <h3 class="parcial__nombre" id={`formulas-${u.slug}`}>{`${u.numero} ${u.titulo}`}</h3>
+            <ListaFormulas formulas={u.formulas} funciones={u.funciones} nivel={4} />
+          </section>
+        ))}
+      </section>
+    )}
+  </article>
+</Abierto>
+
+<style>
+  .parcial {
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    /* Arriba, sitio para la barra superior (que no ocupa lugar en el flujo). */
+    padding: var(--espacio-9) var(--espacio-5) var(--espacio-8);
+    line-height: 1.6;
+  }
+
+  .parcial__cabecera {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .parcial__cabecera > * {
+    margin: 0;
+  }
+
+  .parcial__contexto {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .parcial__titulo {
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: clamp(var(--texto-unidad), 8vw, var(--texto-materia));
+    line-height: 1;
+  }
+
+  .parcial__guia {
+    max-inline-size: 68ch;
+    color: var(--color-muted-paper);
+  }
+
+  .parcial__guia code {
+    font-family: var(--fuente-codigo);
+    font-size: 0.875em;
+    white-space: nowrap;
+  }
+
+  .parcial__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1) var(--espacio-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .parcial__enlaces a,
+  .parcial__nombre a {
+    /* Zona táctil de 44 px: el relleno de un enlace en línea no mueve el renglón. */
+    padding-block: 0.7rem;
+    color: var(--materia-texto);
+    text-underline-offset: 0.2em;
+  }
+
+  .parcial__enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--zona-tactil);
+  }
+
+  .parcial__parte {
+    margin: var(--espacio-8) 0 var(--espacio-4);
+    font-family: var(--fuente-display);
+    font-weight: var(--peso-texto);
+    font-size: var(--texto-unidad);
+    line-height: 1.1;
+  }
+
+  .parcial__unidad {
+    margin-block-start: var(--espacio-6);
+  }
+
+  .parcial__nombre {
+    margin: 0 0 var(--espacio-2);
+    font-size: 1.25rem;
+    font-weight: var(--peso-texto-fuerte);
+    line-height: 1.3;
+  }
+
+  .parcial__frase {
+    max-inline-size: 68ch;
+    margin: 0 0 var(--espacio-3);
+    font-family: var(--fuente-display);
+    font-size: 1.25rem;
+    line-height: 1.35;
+  }
+
+  .parcial__puntos {
+    display: grid;
+    gap: var(--espacio-2);
+    max-inline-size: 68ch;
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  @media (max-width: 48rem) {
+    .parcial {
+      padding-inline: var(--espacio-4);
+    }
+  }
+
+  /* En papel: solo la hoja, en tinta; el código empieza en una página aparte. */
+  @media print {
+    .parcial {
+      max-inline-size: none;
+      padding: 0;
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+
+    .parcial__cabecera nav,
+    .parcial__cabecera .parcial__guia {
+      display: none;
+    }
+
+    .parcial__titulo {
+      font-size: 24pt;
+    }
+
+    .parcial__parte {
+      margin-block: 12pt 6pt;
+      font-size: 18pt;
+      break-after: avoid;
+    }
+
+    .parcial__unidad {
+      margin-block-start: 12pt;
+    }
+
+    .parcial__nombre {
+      font-size: 12pt;
+      break-after: avoid;
+    }
+
+    .parcial__nombre a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .parcial__frase {
+      font-size: 12pt;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+
+    .parcial__frase,
+    .parcial__puntos,
+    .parcial__guia {
+      max-inline-size: none;
+    }
+
+    .parcial__puntos {
+      gap: 2pt;
+    }
+
+    .parcial__puntos li {
+      break-inside: avoid;
+    }
+
+    .parcial__codigo,
+    .parcial__formulas {
+      break-before: page;
+    }
+
+    /* El código, en dos columnas: la mitad de páginas. */
+    .parcial__codigo .parcial__unidad {
+      columns: 2;
+      column-gap: 12pt;
+    }
+
+    .parcial__codigo .parcial__nombre {
+      column-span: all;
+    }
+
+    .parcial__codigo > .parcial__parte,
+    .parcial__formulas > .parcial__parte {
+      margin-block-start: 0;
+    }
+  }
+</style>

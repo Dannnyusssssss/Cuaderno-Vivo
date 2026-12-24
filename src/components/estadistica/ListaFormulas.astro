@@ -1,0 +1,100 @@
+---
+// Las fórmulas (MathML) y las funciones de R de una unidad, en una lista para
+// repasar o imprimir. La usan la hoja de fórmulas de la unidad (HojaFormulas) y la
+// hoja del parcial (HojaParcial). `nivel` es el del título «En R».
+import Mat from './Mat.astro';
+import type { UnidadEstadistica } from '../../lib/estadistica/esquema-unidad.ts';
+
+interface Props {
+  formulas: NonNullable<UnidadEstadistica['formulas']>;
+  funciones?: UnidadEstadistica['funcionesR'];
+  nivel: 3 | 4;
+}
+
+const { formulas, funciones, nivel } = Astro.props;
+const Titulo = nivel === 3 ? 'h3' : 'h4';
+---
+
+<dl class="formulas">
+  {formulas.map((f) => (
+    <div class="formulas__item">
+      <dt>{f.descripcion}</dt>
+      <dd>
+        <Mat expr={f.expr} />
+      </dd>
+    </div>
+  ))}
+</dl>
+{funciones !== undefined && (
+  <>
+    <Titulo class="formulas__subtitulo">En R</Titulo>
+    <ul class="formulas__funciones">
+      {funciones.map((f) => (
+        <li>
+          <code>{`${f.funcion}()`}</code>
+          {` ${f.uso}`}
+        </li>
+      ))}
+    </ul>
+  </>
+)}
+
+<style>
+  .formulas {
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+  }
+
+  .formulas__item {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) 1fr;
+    gap: var(--espacio-3);
+    align-items: baseline;
+    padding-block-end: var(--espacio-2);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  .formulas__item dd {
+    margin: 0;
+    padding-block: 0.4em;
+    overflow-x: auto;
+    /* Sin barra vertical: el relleno da sitio a las fracciones. */
+    overflow-y: hidden;
+    font-size: 1.125em;
+  }
+
+  .formulas__subtitulo {
+    margin: var(--espacio-5) 0 var(--espacio-2);
+  }
+
+  .formulas__funciones {
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+  }
+
+  .formulas__funciones code {
+    font-family: var(--fuente-codigo);
+  }
+
+  @media (max-width: 30rem) {
+    .formulas__item {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .formulas {
+      gap: 3pt;
+    }
+
+    .formulas__item,
+    .formulas__funciones li {
+      break-inside: avoid;
+    }
+
+    .formulas__subtitulo {
+      break-after: avoid;
+    }
+  }
+</style>

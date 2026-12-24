@@ -15,7 +15,10 @@ import { tapaDe } from '../../../../lib/tapas-materias.ts';
 import { ruta } from '../../../../lib/url.ts';
 
 export async function getStaticPaths() {
-  const unidades = (await getCollection('unidades')).map((entrada) => entrada.data);
+  const unidades = [
+    ...(await getCollection('unidades')),
+    ...(await getCollection('unidadesEstadistica')),
+  ].map((entrada) => entrada.data);
   const simulacros = (await getCollection('simulacros')).map((entrada) => entrada.data);
   return listaDeMaterias(await getCollection('materias')).flatMap((materia) => {
     const propias = unidades.filter((u) => u.materia === materia.slug);

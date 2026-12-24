@@ -5,6 +5,7 @@
 // Unidad 0 está fuera del sílabo y no entra en ninguno.
 
 import type { Unidad } from './esquemas-contenido.ts';
+import type { UnidadEstadistica } from './estadistica/esquema-unidad.ts';
 import {
   hojaDeUnidad,
   type EjercicioHoja,
@@ -43,39 +44,73 @@ export function parcialesDe(materia: string, indice: readonly EntradaIndice[]): 
     }));
 }
 
-export interface UnidadDeHoja {
+/** Lo que lleva la primera parte de la hoja, en cualquier materia. */
+export interface ResumenDeHoja {
   readonly numero: string;
   readonly slug: string;
   readonly titulo: string;
   readonly ruta: string;
   readonly frase: string;
   readonly recordar: readonly string[];
+}
+
+export interface UnidadDeHoja extends ResumenDeHoja {
   readonly ejercicios: readonly EjercicioHoja[];
 }
 
-/** Lo que muestra la hoja de un parcial. Lanza si una unidad no trae su contenido o su núcleo. */
+/** Una unidad de Estadística en la hoja: sus fórmulas y sus funciones de R. */
+export interface UnidadDeHojaR extends ResumenDeHoja {
+  readonly formulas: NonNullable<UnidadEstadistica['formulas']>;
+  readonly funciones: NonNullable<UnidadEstadistica['funcionesR']>;
+}
+
+/** Cada unidad del parcial con su contenido. Lanza si a alguna le falta. */
+function conContenido<U extends Pick<Unidad, 'unidad' | 'frase' | 'recordar'>>(
+  parcial: Parcial,
+  unidades: readonly U[],
+): { resumen: ResumenDeHoja; unidad: U }[] {
+  return parcial.unidades.map((entrada) => {
+    const unidad = unidades.find((u) => u.unidad === entrada.numero);
+    if (unidad === undefined || entrada.ruta === undefined) {
+      throw new Error(`Hoja de parcial: la unidad ${entrada.numero} no trae su contenido.`);
+    }
+    const { numero, slug, titulo, ruta } = entrada;
+    return {
+      resumen: { numero, slug, titulo, ruta, frase: unidad.frase, recordar: unidad.recordar },
+      unidad,
+    };
+  });
+}
+
+/** Lo que muestra la hoja de un parcial de C++. Lanza si una unidad no tiene código núcleo. */
 export function unidadesDeHoja(
   parcial: Parcial,
   unidades: readonly Pick<Unidad, 'unidad' | 'frase' | 'recordar' | 'nucleo' | 'propuestos'>[],
 ): UnidadDeHoja[] {
-  return parcial.unidades.map((entrada) => {
-    const unidad = unidades.find((u) => u.unidad === entrada.numero);
-    if (unidad === undefined || entrada.ruta === undefined) {
-      throw new Error(`unidadesDeHoja: la unidad ${entrada.numero} no trae su contenido.`);
-    }
+  return conContenido(parcial, unidades).map(({ resumen, unidad }) => {
     const ejercicios = hojaDeUnidad(unidad);
     if (ejercicios.length === 0) {
-      throw new Error(`unidadesDeHoja: la unidad ${entrada.numero} no tiene código núcleo.`);
+      throw new Error(`unidadesDeHoja: la unidad ${resumen.numero} no tiene código núcleo.`);
     }
-    return {
-      numero: entrada.numero,
-      slug: entrada.slug,
-      titulo: entrada.titulo,
-      ruta: entrada.ruta,
-      frase: unidad.frase,
-      recordar: unidad.recordar,
-      ejercicios,
-    };
+    return { ...resumen, ejercicios };
+  });
+}
+
+/** Lo que muestra la hoja de un parcial de Estadística. Lanza si una unidad no trae fórmulas. */
+export function unidadesDeHojaR(
+  parcial: Parcial,
+  unidades: readonly Pick<
+    UnidadEstadistica,
+    'unidad' | 'frase' | 'recordar' | 'formulas' | 'funcionesR'
+  >[],
+): UnidadDeHojaR[] {
+  return conContenido(parcial, unidades).map(({ resumen, unidad }) => {
+    if (unidad.formulas === undefined || unidad.funcionesR === undefined) {
+      throw new Error(
+        `unidadesDeHojaR: la unidad ${resumen.numero} no tiene fórmulas o funciones de R.`,
+      );
+    }
+    return { ...resumen, formulas: unidad.formulas, funciones: unidad.funcionesR };
   });
 }
 
