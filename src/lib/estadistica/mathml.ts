@@ -215,7 +215,7 @@ export function analizarMat(expresion: string, opciones: Opciones = {}): NodoMat
       }
       hijos.push(conIndices(atomo(profundidad), profundidad));
     }
-    return contar({ tipo: 'mrow', hijos });
+    return contar({ tipo: 'mrow', hijos: ajustarParentesis(hijos) });
   }
 
   function conIndices(base: NodoMat, profundidad: number): NodoMat {
@@ -347,7 +347,11 @@ export function analizarMat(expresion: string, opciones: Opciones = {}): NodoMat
             atributos: { accent: 'true' },
           });
         case 'text':
-          return contar({ tipo: 'mtext', texto: leerTextoEntreLlaves(nombre) });
+          // El navegador recorta los espacios de los bordes: «a \text{ y } b» saldría «ayb».
+          return contar({
+            tipo: 'mtext',
+            texto: leerTextoEntreLlaves(nombre).replace(/^ +| +$/g, '\u00a0'),
+          });
         case 'op':
           return contar({
             tipo: 'mi',
@@ -366,6 +370,53 @@ export function analizarMat(expresion: string, opciones: Opciones = {}): NodoMat
   const raiz = secuencia(0, false);
   if (raiz.tipo === 'mrow' && raiz.hijos.length === 0) fallar('la fórmula no tiene contenido.');
   return raiz;
+}
+
+// Un intervalo semiabierto, «[0, 1)», abre con uno y cierra con el otro.
+const ABREN: readonly string[] = ['(', '['];
+const CIERRAN: readonly string[] = [')', ']'];
+
+/** El operador de un nodo, también si lleva un exponente o un subíndice encima. */
+function operadorDe(nodo: NodoMat): string | undefined {
+  if (nodo.tipo === 'mo') return nodo.texto;
+  if (!['msup', 'msub', 'msubsup'].includes(nodo.tipo) || !('hijos' in nodo)) return undefined;
+  const base = nodo.hijos[0];
+  return base?.tipo === 'mo' ? base.texto : undefined;
+}
+
+/** ¿Hay dentro algo más alto que un renglón (fracción, binomio, sumatoria)? */
+const esAlto = (nodo: NodoMat): boolean =>
+  nodo.tipo === 'mfrac' ||
+  nodo.atributos?.largeop === 'true' ||
+  ('hijos' in nodo && nodo.hijos.some(esAlto));
+
+function sinEstirar(nodo: NodoMat): NodoMat {
+  if ('texto' in nodo) return { ...nodo, atributos: { ...nodo.atributos, stretchy: 'false' } };
+  const [base, ...resto] = nodo.hijos;
+  return base === undefined ? nodo : { ...nodo, hijos: [sinEstirar(base), ...resto] };
+}
+
+/**
+ * MathML estira los paréntesis hasta lo más alto de su fila: en «f(x) = a/b», los
+ * de f(x) crecerían como la fracción. Aquí solo crecen los que encierran algo alto.
+ */
+function ajustarParentesis(hijos: readonly NodoMat[]): NodoMat[] {
+  const salida = [...hijos];
+  const abiertos: number[] = [];
+  hijos.forEach((nodo, i) => {
+    const operador = operadorDe(nodo);
+    if (operador === undefined) return;
+    if (ABREN.includes(operador)) {
+      abiertos.push(i);
+      return;
+    }
+    if (!CIERRAN.includes(operador)) return;
+    const inicio = abiertos.pop();
+    if (inicio === undefined) return;
+    if (hijos.slice(inicio + 1, i).some(esAlto)) return;
+    for (const k of [inicio, i]) salida[k] = sinEstirar(hijos[k] ?? nodo);
+  });
+  return salida;
 }
 
 /** Texto plano equivalente (para tests y para un aria-label si hiciera falta). */

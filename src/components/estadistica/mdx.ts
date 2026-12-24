@@ -6,9 +6,12 @@ import type { NombreComponenteMdx, NombreComponenteMdxEstadistica } from '../../
 import { componentesMdx } from '../mdx.ts';
 import CalculadoraDescriptiva from './CalculadoraDescriptiva.astro';
 import CodigoR from './CodigoR.astro';
+import ExploradorDistribuciones from './ExploradorDistribuciones.astro';
 import Mat from './Mat.astro';
+import ArbolProbabilidad from './graficos/ArbolProbabilidad.astro';
 import Barras from './graficos/Barras.astro';
 import Caja from './graficos/Caja.astro';
+import Dispersion from './graficos/Dispersion.astro';
 import GraficoFuncion from './graficos/Funcion.astro';
 import Histograma from './graficos/Histograma.astro';
 import Puntos from './graficos/Puntos.astro';
@@ -23,6 +26,9 @@ export const componentesMdxEstadistica = {
   Barras,
   Sectores,
   GraficoFuncion,
+  Dispersion,
+  ArbolProbabilidad,
   CodigoR,
   CalculadoraDescriptiva,
+  ExploradorDistribuciones,
 } as const satisfies Record<NombreComponenteMdx | NombreComponenteMdxEstadistica, unknown>;

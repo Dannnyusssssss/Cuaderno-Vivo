@@ -1,0 +1,123 @@
+---
+// Árbol de probabilidad de dos etapas: el evento previo, el posterior y, al final
+// de cada camino, su probabilidad conjunta (regla del producto). La tabla de abajo
+// lleva los caminos y la probabilidad total de cada evento posterior.
+import { ramasValidas, totales } from '../../../lib/estadistica/arbol.ts';
+import { f, formatoNumero } from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  ramas: { evento: string; p: number; hojas: { evento: string; p: number }[] }[];
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['ramas'], 'ArbolProbabilidad');
+if (comunes.nombreX !== undefined || comunes.nombreY !== undefined) {
+  throw new Error('ArbolProbabilidad: no tiene ejes («nombreX», «nombreY»).');
+}
+const ramas = ramasValidas(Astro.props.ramas);
+const sumas = totales(ramas);
+
+// Lienzo de 480 × 260: raíz, previos y posteriores en tres columnas.
+const X = { raiz: 14, previo: 158, posterior: 316 };
+const alto = 260;
+const paso = alto / (ramas.length * 2);
+const nodos = ramas.map((r, i) => {
+  const hojas = r.hojas.map((h, j) => ({ ...h, y: paso * (i * 2 + j + 0.5) }));
+  return { ...r, hojas, y: paso * (i * 2 + 1) };
+});
+const num = (v: number) => formatoNumero(v, 4);
+/** Donde sigue la línea tras el nombre del evento previo (ancho aproximado). */
+const trasPrevio = (evento: string) => X.previo + 12 + evento.length * 8;
+/** Altura del texto de una rama: encima si sube o es plana, debajo si baja. */
+const yRotulo = (y1: number, y2: number, ancho: number) => {
+  const inclinacion = (Math.abs(y2 - y1) / ancho) * 13;
+  return (y1 + y2) / 2 + (y2 > y1 ? 15 + inclinacion : -6 - inclinacion);
+};
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Árbol con ${String(ramas.length)} eventos previos: ${ramas.map((r) => `${r.evento}, ${num(r.p)}`).join('; ')}. Total: ${sumas.map((s) => `P(${s.evento}) = ${num(s.p)}`).join('; ')}.`}
+  marcasX={[]}
+  sinEjes
+  esencial={comunes.esencial}
+>
+  {nodos.map((r) => (
+    <g>
+      <line class="grafico__trazo" x1={X.raiz} y1={alto / 2} x2={X.previo - 8} y2={f(r.y)} />
+      <text
+        class="grafico__texto"
+        x={f((X.raiz + X.previo) / 2)}
+        y={f(yRotulo(alto / 2, r.y, X.previo - X.raiz))}
+        text-anchor="middle"
+      >
+        {num(r.p)}
+      </text>
+      <text class="grafico__texto arbol__evento" x={X.previo} y={f(r.y + 5)}>
+        {r.evento}
+      </text>
+      {r.hojas.map((h) => (
+        <g>
+          <line
+            class="grafico__trazo"
+            x1={trasPrevio(r.evento)}
+            y1={f(r.y)}
+            x2={X.posterior - 8}
+            y2={f(h.y)}
+          />
+          <text
+            class="grafico__texto"
+            x={f((trasPrevio(r.evento) + X.posterior) / 2)}
+            y={f(yRotulo(r.y, h.y, X.posterior - trasPrevio(r.evento)))}
+            text-anchor="middle"
+          >
+            {num(h.p)}
+          </text>
+          <text class="grafico__texto arbol__evento" x={X.posterior} y={f(h.y + 5)}>
+            {h.evento}
+          </text>
+          <text class="grafico__texto" x="472" y={f(h.y + 5)} text-anchor="end">
+            {h.evento.length <= 3 ? `${num(r.p)} · ${num(h.p)} = ${num(h.camino)}` : num(h.camino)}
+          </text>
+        </g>
+      ))}
+    </g>
+  ))}
+  <circle class="grafico__relleno" cx={X.raiz} cy={alto / 2} r="5" />
+  <table slot="tabla" tabindex="0">
+    <thead>
+      <tr>
+        <th scope="col">Camino</th>
+        <th scope="col">Cuenta</th>
+        <th scope="col">Probabilidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      {ramas.flatMap((r) =>
+        r.hojas.map((h) => (
+          <tr>
+            <td>{`${r.evento} y ${h.evento}`}</td>
+            <td>{`${num(r.p)} · ${num(h.p)}`}</td>
+            <td>{num(h.camino)}</td>
+          </tr>
+        )),
+      )}
+      {sumas.map((s) => (
+        <tr>
+          <td>{`Total de ${s.evento}`}</td>
+          <td>suma de sus caminos</td>
+          <td>{num(s.p)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>
+
+<style>
+  .arbol__evento {
+    font-weight: var(--peso-texto-fuerte);
+  }
+</style>

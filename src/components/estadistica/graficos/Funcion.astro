@@ -2,7 +2,9 @@
 // Gráfico de una f.d.p.: «masa» (variable discreta: bastones con su punto) o
 // «densidad» (variable continua: curva). `resaltar: [a, b]` marca la región
 // cuya probabilidad se calcula: en masa, los bastones con a ≤ x ≤ b; en
-// densidad, el área bajo la curva entre a y b.
+// densidad, el área bajo la curva entre a y b. Los puntos se dan con «tipo», «x» e
+// «y», o salen de una distribución notable con sus parámetros («distribucion» y
+// «parametros»): los calcula el motor, que check:r compara con R.
 import {
   ErrorGrafico,
   LIENZO,
@@ -13,27 +15,57 @@ import {
   marcasEje,
   numerosValidos,
 } from '../../../lib/estadistica/graficos.ts';
+import {
+  CATALOGO,
+  esDistribucion,
+  parametrosValidos,
+  puntosDeGrafico,
+} from '../../../lib/estadistica/distribuciones.ts';
 import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
 import MarcoGrafico from './MarcoGrafico.astro';
 
 interface Props {
   titulo: string;
-  tipo: 'masa' | 'densidad';
-  x: number[];
-  y: number[];
+  tipo?: 'masa' | 'densidad';
+  x?: number[];
+  y?: number[];
+  distribucion?: string;
+  parametros?: number[];
   resaltar?: [number, number];
   nombreX?: string;
   nombreY?: string;
   esencial?: boolean;
 }
 
-const comunes = propsComunes(Astro.props, ['tipo', 'x', 'y', 'resaltar'], 'Funcion');
-const tipoProp: unknown = Astro.props.tipo;
+const comunes = propsComunes(
+  Astro.props,
+  ['tipo', 'x', 'y', 'distribucion', 'parametros', 'resaltar'],
+  'Funcion',
+);
+
+/** Los puntos de una distribución notable, o los que da el contenido. */
+function origen(): { tipo: unknown; x: unknown; y: unknown } {
+  const { tipo, x, y, parametros } = Astro.props;
+  const distribucion: unknown = Astro.props.distribucion;
+  if (distribucion === undefined) return { tipo, x, y };
+  if (!esDistribucion(distribucion) || !Array.isArray(parametros)) {
+    throw new ErrorGrafico('Funcion', '«distribucion» desconocida o sin sus «parametros».');
+  }
+  if (tipo !== undefined || x !== undefined || y !== undefined) {
+    throw new ErrorGrafico('Funcion', 'con «distribucion» sobran «tipo», «x» e «y».');
+  }
+  return {
+    tipo: CATALOGO[distribucion].tipo === 'discreta' ? 'masa' : 'densidad',
+    ...puntosDeGrafico(distribucion, parametrosValidos(distribucion, parametros)),
+  };
+}
+const datos = origen();
+const tipoProp = datos.tipo;
 if (tipoProp !== 'masa' && tipoProp !== 'densidad')
   throw new ErrorGrafico('Funcion', '«tipo» es «masa» o «densidad».');
 const tipo: 'masa' | 'densidad' = tipoProp;
-const xs = numerosValidos(Astro.props.x, 'Funcion', 'x', PUNTOS_CURVA_MAXIMOS);
-const ys = numerosValidos(Astro.props.y, 'Funcion', 'y', PUNTOS_CURVA_MAXIMOS);
+const xs = numerosValidos(datos.x, 'Funcion', 'x', PUNTOS_CURVA_MAXIMOS);
+const ys = numerosValidos(datos.y, 'Funcion', 'y', PUNTOS_CURVA_MAXIMOS);
 if (xs.length !== ys.length)
   throw new ErrorGrafico('Funcion', '«x» e «y» deben tener el mismo largo.');
 if (ys.some((v) => v < 0))
@@ -64,7 +96,8 @@ const margen = tipo === 'masa' ? Math.max(0.5, (maxX - minX) * 0.05) : 0;
 const marcasX =
   tipo === 'masa' && xs.length <= 16 && xs.every((v) => Number.isInteger(v))
     ? xs
-    : marcasEje(minX, maxX, 6);
+    : // marcasEje redondea hacia fuera: las que pasan del borde no se dibujan.
+      marcasEje(minX, maxX, 6).filter((m) => m >= minX && m <= maxX);
 const x = escalaLineal([minX - margen, maxX + margen], [izquierda, ancho - derecha]);
 const marcasY = marcasEje(0, Math.max(...ys) > 0 ? Math.max(...ys) : 1, 4);
 const y = escalaLineal([0, marcasY.at(-1) ?? 1], [base, arriba]);
@@ -122,7 +155,7 @@ const nombre = tipo === 'masa' ? 'masa' : 'densidad';
       </g>
     ))
   )}
-  <table slot="tabla">
+  <table slot="tabla" tabindex="0">
     <thead>
       <tr>
         <th scope="col">x</th>

@@ -1,0 +1,69 @@
+---
+// Diagrama de dispersión (dos variables numéricas): un punto por dato. Los pares
+// van en «x» e «y», en el mismo orden. Debajo, la tabla con todos los pares.
+import {
+  ErrorGrafico,
+  LIENZO,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+  numerosValidos,
+} from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  x: number[];
+  y: number[];
+  nombreX?: string;
+  nombreY?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['x', 'y'], 'Dispersion');
+const xs = numerosValidos(Astro.props.x, 'Dispersion', 'x', 200);
+const ys = numerosValidos(Astro.props.y, 'Dispersion', 'y', 200);
+if (xs.length !== ys.length || xs.length < 2) {
+  throw new ErrorGrafico('Dispersion', '«x» e «y» llevan la misma cantidad de datos (2 o más).');
+}
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const marcasX = marcasEje(Math.min(...xs), Math.max(...xs), 6);
+const marcasY = marcasEje(Math.min(...ys), Math.max(...ys), 5);
+const x = escalaLineal([marcasX[0] ?? 0, marcasX.at(-1) ?? 1], [izquierda, ancho - derecha]);
+const y = escalaLineal([marcasY[0] ?? 0, marcasY.at(-1) ?? 1], [alto - abajo, arriba]);
+const nombreX = comunes.nombreX ?? 'x';
+const nombreY = comunes.nombreY ?? 'y';
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Diagrama de dispersión de ${String(xs.length)} pares: ${nombreX} de ${formatoNumero(Math.min(...xs))} a ${formatoNumero(Math.max(...xs))}, ${nombreY} de ${formatoNumero(Math.min(...ys))} a ${formatoNumero(Math.max(...ys))}.`}
+  marcasX={marcasX.map((m) => ({ posicion: x(m), texto: formatoNumero(m) }))}
+  marcasY={marcasY.map((m) => ({ posicion: y(m), texto: formatoNumero(m) }))}
+  nombreX={nombreX}
+  nombreY={nombreY}
+  esencial={comunes.esencial}
+>
+  {xs.map((vx, i) => (
+    <circle class="grafico__relleno" cx={f(x(vx))} cy={f(y(ys[i] ?? 0))} r="3.5" />
+  ))}
+  <table slot="tabla" tabindex="0">
+    <thead>
+      <tr>
+        <th scope="col">{nombreX}</th>
+        <th scope="col">{nombreY}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {xs.map((vx, i) => (
+        <tr>
+          <td>{formatoNumero(vx)}</td>
+          <td>{formatoNumero(ys[i] ?? 0)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>

@@ -4,8 +4,10 @@
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import ArbolProbabilidad from '../../src/components/estadistica/graficos/ArbolProbabilidad.astro';
 import Barras from '../../src/components/estadistica/graficos/Barras.astro';
 import Caja from '../../src/components/estadistica/graficos/Caja.astro';
+import Dispersion from '../../src/components/estadistica/graficos/Dispersion.astro';
 import Funcion from '../../src/components/estadistica/graficos/Funcion.astro';
 import Histograma from '../../src/components/estadistica/graficos/Histograma.astro';
 import Puntos from '../../src/components/estadistica/graficos/Puntos.astro';
@@ -275,5 +277,78 @@ describe('componentes de gráficos', () => {
     expect(nombres).not.toContain('b');
     expect(nombres).not.toContain('i');
     expect(html).toContain('&lt;i&gt;x&lt;/i&gt;');
+  });
+});
+
+describe('gráficos de probabilidad y de dos variables', () => {
+  let contenedor: AstroContainer;
+  beforeAll(async () => {
+    contenedor = await AstroContainer.create();
+  });
+  type Componente = Parameters<AstroContainer['renderToString']>[0];
+  const pintar = (c: Componente, props: Record<string, unknown>) =>
+    contenedor.renderToString(c, { props });
+
+  it('Funcion toma los puntos de una distribución notable', async () => {
+    const html = await pintar(Funcion, {
+      titulo: 'Binomial',
+      distribucion: 'binomial',
+      parametros: [4, 0.5],
+    });
+    expect(html).toContain('0,375');
+    const normal = await pintar(Funcion, {
+      titulo: 'Normal',
+      distribucion: 'normal',
+      parametros: [0, 1],
+      resaltar: [-1, 1],
+    });
+    expect(etiquetas(normal).some((e) => e.nombre === 'path')).toBe(true);
+    expect(normal).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('Funcion no mezcla la distribución con puntos propios ni admite una desconocida', async () => {
+    const base = { titulo: 'X', parametros: [4, 0.5] };
+    await expect(pintar(Funcion, { ...base, distribucion: 'beta' })).rejects.toThrow(/desconocida/);
+    await expect(
+      pintar(Funcion, { ...base, distribucion: 'binomial', x: [0], y: [1] }),
+    ).rejects.toThrow(/sobran/);
+    await expect(
+      pintar(Funcion, { titulo: 'X', distribucion: 'binomial', parametros: [4, 2] }),
+    ).rejects.toThrow(RangeError);
+  });
+
+  it('Dispersion: un punto por par, nombre accesible y tabla', async () => {
+    const html = await pintar(Dispersion, {
+      titulo: 'Pares',
+      x: [1, 2, 3],
+      y: [2, 4, 5],
+      nombreX: 'Horas',
+      nombreY: 'Nota',
+    });
+    const todas = etiquetas(html);
+    expect(todas.filter((e) => e.nombre === 'circle')).toHaveLength(3);
+    expect(todas.filter((e) => e.nombre === 'td')).toHaveLength(6);
+    expect(html).toContain('Diagrama de dispersión de 3 pares: Horas de 1 a 3');
+    expect(todas.some((e) => e.atributos.has('style'))).toBe(false);
+    await expect(pintar(Dispersion, { titulo: 'X', x: [1, 2], y: [1] })).rejects.toThrow(
+      /misma cantidad/,
+    );
+  });
+
+  it('ArbolProbabilidad: caminos, total y tabla', async () => {
+    const hojas = (p: number) => [
+      { evento: 'E', p },
+      { evento: 'E′', p: 1 - p },
+    ];
+    const html = await pintar(ArbolProbabilidad, {
+      titulo: 'Rutas',
+      ramas: [
+        { evento: 'A', p: 0.6, hojas: hojas(0.1) },
+        { evento: 'B', p: 0.4, hojas: hojas(0.2) },
+      ],
+    });
+    expect(html).toContain('P(E) = 0,14');
+    expect(html).toContain('0,6 · 0,1');
+    expect(etiquetas(html).some((e) => e.atributos.has('style'))).toBe(false);
   });
 });

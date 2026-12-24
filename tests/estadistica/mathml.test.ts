@@ -179,3 +179,35 @@ describe('componente Mat', () => {
     await expect(pintar({})).rejects.toThrow(/debe ser un texto/);
   });
 });
+
+it('conserva los espacios de los bordes de \\text', () => {
+  expect(textoDeMat(analizarMat('a \\text{ y } b'))).toBe('a\u00a0y\u00a0b');
+  expect(textoDeMat(analizarMat('\\text{dos palabras}'))).toBe('dos palabras');
+});
+
+describe('paréntesis', () => {
+  const estirables = (expr: string): boolean[] => {
+    const lista: boolean[] = [];
+    const recorrer = (n: NodoMat): void => {
+      if ('texto' in n) {
+        if (n.tipo === 'mo' && '()[]'.includes(n.texto)) {
+          lista.push(n.atributos?.stretchy !== 'false');
+        }
+      } else n.hijos.forEach(recorrer);
+    };
+    recorrer(analizarMat(expr));
+    return lista;
+  };
+
+  it('solo crecen los que encierran algo alto', () => {
+    expect(estirables('f(x) = \\frac{a}{b}')).toEqual([false, false]);
+    expect(estirables('(\\frac{a}{b})^2 + V[X]')).toEqual([true, true, false, false]);
+    expect(estirables('(1 - p)^{n - x}')).toEqual([false, false]);
+    expect(estirables('([0, 1)) + \\frac{a}{b}')).toEqual([false, false, false, false]);
+    expect(estirables('((\\frac{a}{b}) + (c))')).toEqual([true, true, true, false, false, true]);
+  });
+
+  it('uno sin pareja queda como estaba', () => {
+    expect(estirables('a) + (b')).toEqual([true, true]);
+  });
+});

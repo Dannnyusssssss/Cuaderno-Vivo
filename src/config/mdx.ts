@@ -53,8 +53,11 @@ export const COMPONENTES_MDX_ESTADISTICA = [
   'Barras',
   'Sectores',
   'GraficoFuncion',
+  'Dispersion',
+  'ArbolProbabilidad',
   'CodigoR',
   'CalculadoraDescriptiva',
+  'ExploradorDistribuciones',
 ] as const;
 
 export type NombreComponenteMdxEstadistica = (typeof COMPONENTES_MDX_ESTADISTICA)[number];

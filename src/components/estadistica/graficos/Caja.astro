@@ -35,9 +35,9 @@ const centro = (arriba + base) / 2;
 const mitad = 30;
 const filas: [string, string][] = [
   ['Bigote inferior', formatoNumero(bigoteBajo)],
-  ['Bisagra inferior (Q1)', formatoNumero(q1)],
+  ['Bisagra inferior', formatoNumero(q1)],
   ['Mediana', formatoNumero(mediana)],
-  ['Bisagra superior (Q3)', formatoNumero(q3)],
+  ['Bisagra superior', formatoNumero(q3)],
   ['Bigote superior', formatoNumero(bigoteAlto)],
   [
     'Atípicos',
@@ -99,7 +99,7 @@ const filas: [string, string][] = [
       <title>{`Atípico: ${formatoNumero(a)}`}</title>
     </circle>
   ))}
-  <table slot="tabla">
+  <table slot="tabla" tabindex="0">
     <tbody>
       {filas.map(([nombre, valor]) => (
         <tr>
