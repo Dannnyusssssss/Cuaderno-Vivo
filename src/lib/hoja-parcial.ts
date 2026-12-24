@@ -56,14 +56,14 @@ export interface UnidadDeHoja {
 /** Lo que muestra la hoja de un parcial. Lanza si una unidad no trae su contenido o su núcleo. */
 export function unidadesDeHoja(
   parcial: Parcial,
-  unidades: readonly Pick<Unidad, 'unidad' | 'frase' | 'recordar' | 'propuestos'>[],
+  unidades: readonly Pick<Unidad, 'unidad' | 'frase' | 'recordar' | 'nucleo' | 'propuestos'>[],
 ): UnidadDeHoja[] {
   return parcial.unidades.map((entrada) => {
     const unidad = unidades.find((u) => u.unidad === entrada.numero);
     if (unidad === undefined || entrada.ruta === undefined) {
       throw new Error(`unidadesDeHoja: la unidad ${entrada.numero} no trae su contenido.`);
     }
-    const ejercicios = hojaDeUnidad(unidad.propuestos.map((p) => p.ejercicio));
+    const ejercicios = hojaDeUnidad(unidad);
     if (ejercicios.length === 0) {
       throw new Error(`unidadesDeHoja: la unidad ${entrada.numero} no tiene código núcleo.`);
     }

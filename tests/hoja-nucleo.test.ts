@@ -10,6 +10,7 @@ import { leerArchivo, leerMeta } from '../src/lib/ejercicios-cpp.ts';
 import {
   elementosDeNivelSuperior,
   hojaDeEjercicio,
+  hojaDeEjercicios,
   hojaDeUnidad,
   lineasDe,
   lineasMostradas,
@@ -422,13 +423,13 @@ function comprobarCobertura(hoja: readonly EjercicioHoja[], raiz?: string): numb
 
 describe('lo que se muestra es lo que compila, sin dejarse nada', () => {
   it('ejercicios de prueba: mismos tokens y todas sus definiciones', () => {
-    const hoja = hojaDeUnidad([LISTA, SUMA], RAIZ);
+    const hoja = hojaDeEjercicios([LISTA, SUMA], RAIZ);
     expect(comprobarTokens(hoja, RAIZ)).toBeGreaterThan(0);
     expect(comprobarCobertura(hoja, RAIZ)).toBeGreaterThan(5);
   });
 
   it('Unidad 0: intercambio, nodo-cadena y arreglo-copia, en su orden', () => {
-    const hoja = hojaDeUnidad([...UNIDAD_0, UNIDAD_0[0] ?? '']);
+    const hoja = hojaDeEjercicios([...UNIDAD_0, UNIDAD_0[0] ?? '']);
     expect(hoja.map((e) => e.ruta)).toEqual(UNIDAD_0);
     expect(hoja.map((e) => e.titulo)).toEqual(UNIDAD_0.map((r) => leerMeta(r).titulo));
     expect(hoja[0]?.nucleo).toBe(
@@ -442,7 +443,7 @@ describe('lo que se muestra es lo que compila, sin dejarse nada', () => {
 
   it('Unidad 1.1: plantillas enteras en el .h y operadores libres, sin dejarse nada', () => {
     const rutas = ['fraccion', 'conjunto', 'vector'].map((e) => `estructura-de-datos/1-1-tda/${e}`);
-    const hoja = hojaDeUnidad(rutas);
+    const hoja = hojaDeEjercicios(rutas);
     expect(hoja[0]?.nucleo).toBe('Núcleo: la clase Fraccion, operator<<() y operator>>().');
     expect(comprobarTokens(hoja)).toBeGreaterThanOrEqual(4);
     // Toda definición «Vector<T>::…» y «Conjunto<T>::…» del .h sale en la hoja.
@@ -451,6 +452,26 @@ describe('lo que se muestra es lo que compila, sin dejarse nada', () => {
     const texto = vector?.fragmentos.map((f) => textoDe(f.vistas[0])).join('\n') ?? '';
     expect(texto).toContain('void Vector<T>::crecer() {');
     expect(texto).toContain('Vector<T>::~Vector() {');
+  });
+
+  it('los declarados en «nucleo» entran con los propuestos, por nivel y primero dentro del suyo', () => {
+    const de = (e: string) => `estructura-de-datos/3-1-metodologias/${e}`;
+    const pistas = { papel: 'a', memoria: 'b', estructura: 'c' };
+    const propuestos = [{ ejercicio: de('seleccion-actividades'), pistas }];
+    const rutas = (nucleo?: string[]) => hojaDeUnidad({ propuestos, nucleo }).map((e) => e.ruta);
+    expect(rutas()).toEqual([de('seleccion-actividades')]);
+    const hoja = hojaDeUnidad({
+      propuestos,
+      nucleo: ['reinas', 'mochila', 'cambio-monedas', 'orden-mezcla'].map(de),
+    });
+    expect(hoja.map((e) => e.ruta)).toEqual(
+      ['cambio-monedas', 'orden-mezcla', 'mochila', 'seleccion-actividades', 'reinas'].map(de),
+    );
+    expect(comprobarTokens(hoja)).toBeGreaterThanOrEqual(10);
+    expect(comprobarCobertura(hoja)).toBeGreaterThanOrEqual(19);
+    // Uno declarado tiene que existir y traer núcleo: no se salta en silencio.
+    expect(() => rutas([de('primera-victoria')])).toThrow(/no declara ninguno/);
+    expect(() => rutas([de('no-existe')])).toThrow(/no-existe, en «nucleo» de la unidad: /);
   });
 
   it('un ejemplo (sin núcleo) no sale', () => {

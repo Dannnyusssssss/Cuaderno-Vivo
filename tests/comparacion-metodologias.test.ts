@@ -676,6 +676,19 @@ describe('práctica: el motor manda', () => {
     expect(caben((a) => a[1] ?? 0)).toBe(3);
   });
 
+  it('«recordar» define INF como el programa: la hoja del código núcleo lo usa sin declararlo', () => {
+    const cabecera = leerArchivo(
+      'estructura-de-datos/3-1-metodologias/cambio-monedas',
+      'CambioMonedas.h',
+    );
+    const linea = /const int INF = \d+;/u.exec(cabecera)?.[0] ?? 'sin INF';
+    const recordar = FRENTE_MDX.slice(
+      FRENTE_MDX.indexOf('\nrecordar:'),
+      FRENTE_MDX.indexOf('\ntarjetas:'),
+    );
+    expect(recordar).toContain(`INF (${linea})`);
+  });
+
   it('las cuentas del quiz', () => {
     expect(correcta('Una clave tiene 4 dígitos')).toBe(cifra(10 ** 4));
     expect(pregunta('Una clave tiene 4 dígitos')).toContain(cifra(4 ** 10));

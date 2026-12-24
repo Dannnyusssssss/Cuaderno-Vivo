@@ -312,4 +312,16 @@ describe('página de unidad: ancho y navegación (Hito 3.1 B)', () => {
       /\.propuesto \{[^}]*--vivo-relleno: var\(--espacio-4\);[^}]*padding: var\(--vivo-relleno\);[^}]*border: 1px solid/,
     );
   });
+
+  it('en la columna del propuesto, el dibujo pone la pila encima del heap', () => {
+    const propuestos = leer('components/Propuestos.astro');
+    // Solo lo de dentro de la consulta: fuera, la regla alcanzaría al celular y a la tableta.
+    const ancho =
+      /@container \(min-width: 56rem\) \{\n[^]*?\n {2}\}\n/u.exec(propuestos)?.[0] ?? '';
+    // Lado a lado no caben en 22rem: el heap tapaba el final de la pila.
+    expect(ancho).toContain('minmax(0, 1fr) minmax(0, 22rem)');
+    expect(ancho).toMatch(
+      /\.propuesto > :global\(\.antes \.memoria\.memoria\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/,
+    );
+  });
 });

@@ -145,6 +145,11 @@ const ejercicios = ordenarPorNivel(
       margin-block-start: 0;
     }
 
+    /* En esa columna, la pila y el heap no caben lado a lado sin taparse: uno debajo del otro. */
+    .propuesto > :global(.antes .memoria.memoria) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .propuesto:not(:has(> :global(.antes))) > :not(.vivo__cabecera, .propuesto__solucion) {
       max-inline-size: var(--ancho-lectura);
     }

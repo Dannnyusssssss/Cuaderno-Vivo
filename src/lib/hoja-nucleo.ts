@@ -20,6 +20,7 @@
 // build se detiene.
 
 import { leerArchivo, leerMeta } from './ejercicios-cpp.ts';
+import type { Unidad } from './esquemas-contenido.ts';
 import { lineasResaltadas, sangriaDe, type Fragmento } from './lineas-cpp.ts';
 import { SIMBOLO_NUCLEO } from './meta-ejercicio.ts';
 import { aCorchetes } from './notacion-cpp.ts';
@@ -403,14 +404,38 @@ export function hojaDeEjercicio(ruta: string, raiz?: string): EjercicioHoja | un
   return { ruta, titulo: meta.titulo, nucleo: `Núcleo: ${unirConY(partes)}.`, fragmentos };
 }
 
-/**
- * La hoja de una unidad: un apartado por ejercicio propuesto con núcleo, sin
- * repetir y en el orden de «Propuestos» (por nivel y, dentro de un nivel, el
- * del frontmatter).
- */
-export function hojaDeUnidad(rutas: readonly string[], raiz?: string): EjercicioHoja[] {
+/** Un apartado por ejercicio con núcleo, sin repetir: por nivel y, dentro de un nivel, en el orden dado. */
+export function hojaDeEjercicios(rutas: readonly string[], raiz?: string): EjercicioHoja[] {
   const ordenados = ordenarPorNivel(
     [...new Set(rutas)].map((ruta) => ({ ruta, nivel: leerMeta(ruta, raiz).nivel })),
   );
   return ordenados.flatMap(({ ruta }) => hojaDeEjercicio(ruta, raiz) ?? []);
+}
+
+/**
+ * La hoja de una unidad: los ejercicios que declara en «nucleo» y sus propuestos.
+ * Un propuesto sin núcleo no sale; uno declarado tiene que traerlo.
+ */
+export function hojaDeUnidad(
+  unidad: Pick<Unidad, 'nucleo' | 'propuestos'>,
+  raiz?: string,
+): EjercicioHoja[] {
+  const declarados = unidad.nucleo ?? [];
+  for (const ruta of declarados) {
+    let simbolos: readonly string[];
+    try {
+      simbolos = leerMeta(ruta, raiz).nucleo;
+    } catch (e) {
+      const motivo = e instanceof Error ? e.message : String(e);
+      throw new Error(`Hoja del núcleo: ${ruta}, en «nucleo» de la unidad: ${motivo}`, {
+        cause: e,
+      });
+    }
+    if (simbolos.length === 0) {
+      throw new Error(
+        `Hoja del núcleo: ${ruta} está en «nucleo» y su meta.json no declara ninguno.`,
+      );
+    }
+  }
+  return hojaDeEjercicios([...declarados, ...unidad.propuestos.map((p) => p.ejercicio)], raiz);
 }

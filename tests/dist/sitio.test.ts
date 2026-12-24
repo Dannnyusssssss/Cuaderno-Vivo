@@ -26,7 +26,7 @@ import {
   listarEjercicios,
   tieneHuecos,
 } from '../../src/lib/ejercicios-cpp.ts';
-import { hojaDeUnidad } from '../../src/lib/hoja-nucleo.ts';
+import { hojaDeEjercicios } from '../../src/lib/hoja-nucleo.ts';
 import {
   camposDeNivel,
   esperadasDeVistas,
@@ -1847,6 +1847,25 @@ describe('hojas de repaso por parcial', () => {
     }
   });
 
+  it('la hoja de la 3.1 lleva sus cuatro ejercicios principales y el propuesto, en las dos páginas', () => {
+    const titulos = [
+      'Cambio de monedas por cinco caminos',
+      'Ordenación por mezcla',
+      'La mochila 0/1',
+      'Una sala para muchas actividades',
+      'Las n reinas',
+    ];
+    const enHoja = (html: string) =>
+      [...html.matchAll(/<h\d[^>]*class="hoja__nombre"[^>]*>([^]*?)<\/h\d>/g)].map((m) =>
+        sinEtiquetas(m[1] ?? '').trim(),
+      );
+    const base = 'materias/estructura-de-datos';
+    expect(enHoja(leerTexto(DIST, `${base}/3-1/index.html`))).toEqual(titulos);
+    expect(enHoja(leerTexto(DIST, `${base}/repaso/parcial-3/index.html`)).slice(0, 5)).toEqual(
+      titulos,
+    );
+  });
+
   it.each(hojas)('%s: su código es el núcleo real y trae las líneas con a[i]', (p) => {
     const html = leerTexto(DIST, p);
     const codigos = [
@@ -1857,7 +1876,7 @@ describe('hojas de repaso por parcial', () => {
     for (const u of unidadesDe(p)) expect(ids.has(`codigo-${u.split('/')[2] ?? ''}`), u).toBe(true);
     const reales = listarEjercicios()
       .filter((ruta) => ruta.startsWith(`${materia}/${parcial}-`))
-      .flatMap((ruta) => hojaDeUnidad([ruta]))
+      .flatMap((ruta) => hojaDeEjercicios([ruta]))
       .flatMap((e) => e.fragmentos)
       .map((f) => {
         const vista = f.vistas.find((v) => v.vista !== 'corchetes');

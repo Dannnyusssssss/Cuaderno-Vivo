@@ -72,8 +72,8 @@ const prerrequisitos = unidad.prerrequisitos.map((numero) => {
   return entrada;
 });
 const fecha = unidad.revisado.toISOString().slice(0, 10);
-// Hoja del código núcleo: de los propuestos con núcleo (un error detiene el build).
-const hoja = hojaDeUnidad(unidad.propuestos.map((p) => p.ejercicio));
+// Hoja del código núcleo: los propuestos y los que declara la unidad (un error detiene el build).
+const hoja = hojaDeUnidad(unidad);
 
 const CASO: Readonly<Record<'mejor' | 'promedio' | 'peor' | 'siempre', string>> = {
   mejor: 'Mejor caso',

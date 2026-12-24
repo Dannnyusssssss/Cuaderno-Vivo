@@ -365,6 +365,64 @@ describe('unidades', () => {
     expect(conPropuestos([{ ejercicio, pistas }])).toEqual([]);
   });
 
+  it('nucleo: opcional, solo ejercicios de la unidad, sin repetir ni sumar un propuesto', () => {
+    const carpeta = 'estructura-de-datos/1-3-listas';
+    const pistas = { papel: 'a', memoria: 'b', estructura: 'c' };
+    const propuestos = [{ ejercicio: `${carpeta}/intercambio`, pistas }];
+    const conNucleo = (nucleo: unknown) => problemas(esquema, con({ propuestos, nucleo }));
+    expect(conNucleo([`${carpeta}/nodo-cadena`, `${carpeta}/arreglo-copia`])).toEqual([]);
+    expect(conNucleo([])[0]?.mensaje).toContain('Quita «nucleo»');
+    expect(conNucleo('nodo-cadena')[0]?.campo).toBe('nucleo');
+    const varios = (n: number) => Array.from({ length: n }, (_, i) => `${carpeta}/e${String(i)}`);
+    expect(conNucleo(varios(6))).toEqual([]);
+    expect(conNucleo(varios(7))).toEqual([
+      { campo: 'nucleo', mensaje: 'Como mucho 6 ejercicios además de los propuestos.' },
+    ]);
+    expect(conNucleo([`${carpeta}/nodo-cadena`, `${carpeta}/nodo-cadena`])).toEqual([
+      { campo: 'nucleo.1', mensaje: 'Ejercicio repetido.' },
+    ]);
+    expect(conNucleo([`${carpeta}/intercambio`])).toEqual([
+      { campo: 'nucleo.0', mensaje: 'Ya es un ejercicio propuesto: entra solo en la hoja.' },
+    ]);
+    // De otra unidad o de otra materia, aunque la ruta esté bien escrita.
+    for (const ajena of [
+      'estructura-de-datos/1-1-tda/fraccion',
+      'estructura-de-datos/1-31-otra/nodo-cadena',
+      'estadistica/1-3-listas/nodo-cadena',
+    ]) {
+      expect(conNucleo([ajena]), ajena).toEqual([
+        { campo: 'nucleo.0', mensaje: `El ejercicio «${ajena}» no es de la unidad 1.3.` },
+      ]);
+    }
+    // La carpeta de la Unidad 0 empieza con «00-».
+    const enCero = (ruta: string) =>
+      problemas(esquema, con({ unidad: '0', propuestos, nucleo: [ruta] })).filter((p) =>
+        p.campo.startsWith('nucleo'),
+      );
+    expect(enCero('estructura-de-datos/00-bases/nodo-cadena')).toEqual([]);
+    expect(enCero(`${carpeta}/nodo-cadena`)).toHaveLength(1);
+    // Nada que salga de cpp/ ni que no sea una ruta de ejercicio.
+    for (const mala of [
+      '../../package.json',
+      `${carpeta}/../../../package.json`,
+      `${carpeta}/..`,
+      `${carpeta}\\nodo-cadena`,
+      `/${carpeta}/nodo-cadena`,
+      `C:/${carpeta}/nodo-cadena`,
+      `${carpeta}/nodo-cadena/`,
+      `${carpeta}/nodo-cadena\n`,
+      `${carpeta}/nodo-cadena\0`,
+      `${carpeta}/%2e%2e`,
+      'https://example.com/a/b',
+      '',
+      7,
+      null,
+      {},
+    ]) {
+      expect(conNucleo([mala])[0]?.campo, JSON.stringify(mala)).toBe('nucleo.0');
+    }
+  });
+
   it('propuestos: «antes» opcional, con sus cuatro respuestas y una figura conocida', () => {
     const ejercicio = 'estructura-de-datos/00-bases/intercambio';
     const pistas = { papel: 'a', memoria: 'b', estructura: 'c' };

@@ -652,6 +652,25 @@ const camposUnidad = z.strictObject(
       .superRefine(
         sinRepetidos((p: { ejercicio: string }) => p.ejercicio, 'Ejercicio propuesto repetido.'),
       ),
+    /**
+     * Ejercicios de la unidad que van en la «Hoja del código núcleo» además de los
+     * propuestos (que entran solos). Que existan y tengan núcleo lo comprueba el
+     * build (src/lib/hoja-nucleo.ts).
+     */
+    nucleo: z
+      .array(
+        z
+          .string(tipo('un texto'))
+          .regex(
+            RUTA_EJERCICIO,
+            'Ruta de ejercicio inválida (ej.: «estructura-de-datos/00-bases/nodo-cadena»).',
+          ),
+        LISTA,
+      )
+      .min(1, 'Quita «nucleo» si la hoja solo lleva los propuestos.')
+      .max(6, 'Como mucho 6 ejercicios además de los propuestos.')
+      .superRefine(sinRepetidos((r: string) => r, 'Ejercicio repetido.'))
+      .optional(),
     /** Lo que tienes que recordar. */
     recordar: z
       .array(texto(240), LISTA)
@@ -680,6 +699,31 @@ function revisarChips(unidad: Pick<Unidad, 'chips' | 'sinChips'>, ctx: Contexto)
         'Pon los chips (complejidad, estable, memoria) o «sinChips» con el motivo, uno de los dos.',
     });
   }
+}
+
+/** Los de «nucleo» son de esta unidad (su carpeta de cpp/) y no están ya en los propuestos. */
+function revisarNucleo(
+  unidad: Pick<Unidad, 'materia' | 'unidad' | 'nucleo' | 'propuestos'>,
+  ctx: Contexto,
+): void {
+  const numero = unidad.unidad === '0' ? '00' : unidad.unidad.replaceAll('.', '-');
+  const propuestos = new Set(unidad.propuestos.map((p) => p.ejercicio));
+  (unidad.nucleo ?? []).forEach((ruta, i) => {
+    if (!ruta.startsWith(`${unidad.materia}/${numero}-`)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nucleo', i],
+        message: `El ejercicio «${ruta}» no es de la unidad ${unidad.unidad}.`,
+      });
+    }
+    if (propuestos.has(ruta)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nucleo', i],
+        message: 'Ya es un ejercicio propuesto: entra solo en la hoja.',
+      });
+    }
+  });
 }
 
 function revisarContraSilabo(
@@ -764,6 +808,12 @@ export function crearEsquemaUnidad(temarios: ReadonlyMap<string, Materia>) {
         revisarChips(unidad, ctx);
       },
       cuandoValidos('chips', 'sinChips'),
+    )
+    .superRefine(
+      (unidad, ctx) => {
+        revisarNucleo(unidad, ctx);
+      },
+      cuandoValidos('materia', 'unidad', 'nucleo', 'propuestos'),
     )
     .superRefine(
       (unidad, ctx) => {

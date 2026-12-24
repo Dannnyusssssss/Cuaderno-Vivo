@@ -107,6 +107,11 @@ propuestos:
       papel: 'Usa estas cinco: 8 a 20, 9 a 12, 11 a 13, 12 a 16 y 16 a 19. Prueba tres reglas: tomar siempre la que empieza antes, la más corta o la que termina antes. ¿Con cuál llegas a 3? Para las otras dos, señala qué actividad estorba.'
       memoria: 'Si reordenas inicio, tienes que mover fin a la par, y ya no sabes cuál era cada actividad. Es más simple no tocarlos: ordena un arreglo de posiciones, de 0 a n − 1, creado y liberado dentro de la función.'
       estructura: 'Ordena las posiciones por hora de fin y recórrelas con una variable libre, que empieza en 0: si inicio >= libre, la eliges y libre pasa a su fin. Da lo mejor porque, en cualquier elección, puedes cambiar la primera por la que termina antes: no choca con las demás y la cantidad no baja.'
+nucleo:
+  - estructura-de-datos/3-1-metodologias/cambio-monedas
+  - estructura-de-datos/3-1-metodologias/orden-mezcla
+  - estructura-de-datos/3-1-metodologias/mochila
+  - estructura-de-datos/3-1-metodologias/reinas
 quiz:
   - pregunta: 'Una clave tiene 4 dígitos, del 0 al 9, y se pueden repetir. ¿Cuántas prueba, en el peor caso, una búsqueda exhaustiva?'
     opciones: ['40', '5040', '10 000', '1 048 576']
@@ -191,6 +196,7 @@ recordar:
   - 'Divide y vencerás: dividir, vencer y combinar partes independientes. La mezcla hace el trabajo al combinar: T(n) = 2 · T(n/2) + n, Θ(n log n) siempre, con Θ(n) de memoria extra.'
   - 'La programación dinámica pide dos cosas: subproblemas que se repiten y subestructura óptima. Con recursión y tabla es memoización; desde los casos base hacia arriba, una tabla.'
   - 'Antes de escribir una tabla: qué guarda cada celda, de cuáles sale, cuáles son los casos base y en qué orden se llena.'
+  - 'En el código del cambio, las monedas van de menor a mayor y empiezan en 1. INF (const int INF = 100000;) marca lo que todavía no se sabe pagar: es mayor que cualquier respuesta y deja lugar para sumarle 1.'
   - 'En la mochila 0/1, cada celda es la mayor de dos, sin el objeto o con él, y las dos leen la fila de arriba. Las tablas del cambio y de la mochila son pseudo-polinomiales: su costo depende del valor del monto o de la capacidad.'
   - 'Backtracking: elegir, seguir y volver. Una poda es correcta solo si no puede descartar una solución que se busca.'
 tarjetas:

@@ -595,7 +595,8 @@ flowchart LR
   inicio de la navegación. Así, al cambiar de fuente, el texto de encima no empuja la sección
   elegida.
 - **Hoja del código núcleo.** Al final de Repaso rápido, `HojaNucleo.astro` muestra el núcleo de
-  examen de cada ejercicio de la unidad, sacado del archivo real y sin comentarios:
+  examen de los ejercicios propuestos y de los que la unidad añade en el campo `nucleo` de su
+  frontmatter (solo ejercicios de esa unidad), sacado del archivo real y sin comentarios:
   `src/lib/hoja-nucleo.ts` parte cada `.h` y `.cpp` en sus elementos de primer nivel contando
   llaves sobre el texto sin comentarios ni cadenas, y toma de cada símbolo su declaración y su
   definición (en una plantilla, las que van debajo de la clase en el `.h`). Cada apartado lo pinta

@@ -2141,7 +2141,7 @@ export const TRAZAS = {
         despuesDeLinea: 30,
         consulta: { tipo: 'valor', variable: 'total' },
         pista:
-          'voraz devuelve usadas cuando queda llega a 0, y ese número llega a total en main. No es lo mínimo que se puede pagar: es lo que pagó el voraz.',
+          'voraz devuelve usadas al terminar el for, con queda ya en 0, y ese número llega a total en main. No es lo mínimo que se puede pagar: es lo que pagó el voraz.',
         errores: [
           {
             respuesta: '3',
