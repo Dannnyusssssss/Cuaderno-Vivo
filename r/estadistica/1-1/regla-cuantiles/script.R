@@ -1,4 +1,4 @@
-x <- c(7, 3, 9, 4, 6, 8, 5, 10, 2)
+x <- c(7, 3, 9, 4, 6, 8, 10, 2)
 
 cuantil_clase <- function(x, p) {
   x <- sort(x)
@@ -17,4 +17,4 @@ all.equal(mios, quantile(x, p, type = 6, names = FALSE))
 
 # Dónde difiere de la regla por defecto de R (type = 7).
 por_defecto <- quantile(x, p, names = FALSE)
-data.frame(p, clase = mios, r = por_defecto)[mios != por_defecto, ]
+data.frame(p, clase = mios, r = por_defecto)[abs(mios - por_defecto) > 1e-9, ]

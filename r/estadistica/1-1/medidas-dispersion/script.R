@@ -7,6 +7,8 @@ diff(range(x))           # rango = máximo - mínimo
 
 # Varianza muestral a mano: desviaciones al cuadrado entre n - 1.
 d <- x - mean(x)
+data.frame(x, d, d2 = round(d^2, 6))
+sum(d^2)
 sum(d^2) / (n - 1)
 var(x)                   # var() divide entre n - 1
 

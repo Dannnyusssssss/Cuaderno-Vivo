@@ -1752,8 +1752,11 @@ describe('repaso de la materia', () => {
       expect(deUnidades.length).toBeGreaterThan(0);
       expect([...tarjetas].sort()).toEqual([...deUnidades].sort());
       expect(tarjetas).toHaveLength(conAtributo('data-tarjeta'));
-      // La Unidad 0 entra en las tarjetas.
-      expect(html).toMatch(/data-grupo="0"/);
+      // La Unidad 0, si la materia la tiene, entra en las tarjetas.
+      const conCero = existsSync(join(DIST, 'materias', materiaDe(p), '0', 'index.html'));
+      expect(html.includes('data-grupo="0"')).toBe(
+        conCero || materiaDe(p) === 'estructura-de-datos',
+      );
     }
   });
 
@@ -1804,6 +1807,10 @@ describe('repaso de la materia', () => {
 // Hito 8 B (DESIGN.md §3): una hoja por parcial, para leer e imprimir.
 describe('hojas de repaso por parcial', () => {
   const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
+  // La segunda parte es el código núcleo, salvo en Estadística: fórmulas y funciones
+  // de R (tests/dist/unidades-estadistica.test.ts).
+  const esDeR = (p: string): boolean => p.startsWith('materias/estadistica/');
+  const hojasDeCodigo = hojas.filter((p) => !esDeR(p));
   const partes = (p: string): { materia: string; parcial: string } => {
     const m = PAGINA_PARCIAL.exec(p);
     return { materia: m?.[1] ?? '', parcial: m?.[2] ?? '' };
@@ -1852,7 +1859,10 @@ describe('hojas de repaso por parcial', () => {
   it.each(hojas)('%s: trae lo que hay que recordar de cada unidad', (p) => {
     const html = leerTexto(DIST, p);
     const resumen = sinEtiquetas(
-      html.slice(html.indexOf('id="resumen"'), html.indexOf('id="codigo"')),
+      html.slice(
+        html.indexOf('id="resumen"'),
+        html.indexOf(esDeR(p) ? 'id="formulas"' : 'id="codigo"'),
+      ),
     );
     for (const u of unidadesDe(p)) {
       const unidad = leerTexto(DIST, u);
@@ -1893,7 +1903,11 @@ describe('hojas de repaso por parcial', () => {
     ]);
   });
 
-  it.each(hojas)('%s: su código es el núcleo real y trae las líneas con a[i]', (p) => {
+  it('las tres hojas de Estructura de Datos llevan código', () => {
+    expect(hojasDeCodigo).toHaveLength(3);
+  });
+
+  it.each(hojasDeCodigo)('%s: su código es el núcleo real y trae las líneas con a[i]', (p) => {
     const html = leerTexto(DIST, p);
     const codigos = [
       ...html.matchAll(/<pre class="hoja__codigo[^>]*><code[^>]*>([^]*?)<\/code><\/pre>/g),
@@ -1958,6 +1972,9 @@ describe('hojas de repaso por parcial', () => {
     expect(impresion).toMatch(/\.ambiente-papel[^{}]*\{[^}]*background:\s*(?:none|0 0)/);
     expect(impresion).toMatch(/\.hoja__codigo[^{}]*\{[^}]*background:\s*(?:none|0 0)/);
     expect(impresion).toMatch(/\.parcial__codigo[^{}]*\{[^}]*break-before:\s*page/);
+    if (esDeR(p)) {
+      expect(impresion).toMatch(/\.parcial__formulas[^{}]*\{[^}]*break-before:\s*page/);
+    }
     expect(impresion).toMatch(/\.pie[^{}]*\{\s*display:\s*none/);
   });
 });
@@ -2000,7 +2017,9 @@ describe('simulacros por parcial', () => {
       .map((e) => e.atributos.get('href'));
 
   it('Estructura de Datos tiene uno por cada parcial con hoja, y ninguno más', () => {
-    const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
+    const hojas = paginas
+      .map(normalizarRuta)
+      .filter((p) => PAGINA_PARCIAL.test(p) && p.startsWith('materias/estructura-de-datos/'));
     expect([...simulacros].sort()).toEqual(
       hojas.map((p) => p.replace('/parcial-', '/simulacro-')).sort(),
     );

@@ -3,7 +3,8 @@
 // cuaderno; sin código escrito a mano (solo el de los ejercicios de R); MathML
 // con etiquetas de la lista blanca; las funciones de R tras la idea; los
 // propuestos con sus tres pistas en orden; y la hoja de fórmulas solo en Repaso,
-// tras las tarjetas.
+// tras las tarjetas. También la hoja del parcial, con las fórmulas y las funciones
+// de R de sus unidades.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,7 +42,9 @@ describe('páginas de unidad de Estadística', () => {
     const todas = etiquetas(html);
     const pre = todas.filter((e) => e.nombre === 'pre');
     for (const e of pre) {
-      expect(e.atributos.get('class') ?? '', p).toMatch(/\bcodigo-r__(bloque|salida)\b/);
+      expect(e.atributos.get('class') ?? '', p).toMatch(
+        /\b(codigo-r__(bloque|salida)|calculadora__codigo|explorador__codigo)\b/,
+      );
     }
     const permitidas = new Set<string>(['math', ...ETIQUETAS_HOJA, ...ETIQUETAS_CAJA]);
     const formulas = [...html.matchAll(/<math\b[\s\S]*?<\/math>/g)].map((m) => m[0]);
@@ -74,5 +77,41 @@ describe('páginas de unidad de Estadística', () => {
     // Las partes de C++ no aparecen en una unidad de Estadística.
     expect(todas.some((e) => e.atributos.get('id') === 'hoja-nucleo')).toBe(false);
     expect(todas.some((e) => e.atributos.has('data-huecos-vivo'))).toBe(false);
+  });
+});
+
+describe('hoja de parcial de Estadística', () => {
+  const HOJA = /^materias\/estadistica\/repaso\/parcial-([1-9])\/index\.html$/;
+  const hojas = existsSync(DIST)
+    ? listarArchivos(DIST)
+        .map((p) => p.split(/[\\/]/).join('/'))
+        .filter((p) => HOJA.test(p))
+    : [];
+
+  it('hay al menos una si hay unidades', () => {
+    expect(hojas.length > 0).toBe(archivos.length > 0);
+  });
+
+  it.each(hojas)('%s: las fórmulas y funciones de cada unidad, y nada de C++', (p) => {
+    const html = leerTexto(DIST, p);
+    const parcial = HOJA.exec(p)?.[1] ?? '';
+    const contar = (texto: string, patron: RegExp) => [...texto.matchAll(patron)].length;
+    const deUnidades = paginas.filter((u) => u.startsWith(`materias/estadistica/${parcial}-`));
+    let formulas = 0;
+    let funciones = 0;
+    for (const u of deUnidades) {
+      const unidad = leerTexto(DIST, u);
+      const desde = unidad.indexOf('id="hoja-formulas"');
+      const seccion = unidad.slice(desde, unidad.indexOf('</section>', desde));
+      expect(html, u).toContain(`id="formulas-${u.split('/')[2] ?? ''}"`);
+      formulas += contar(seccion, /<math\b/g);
+      funciones += contar(seccion, /<li\b/g);
+    }
+    expect(formulas).toBeGreaterThan(5);
+    const propia = html.slice(html.indexOf('id="formulas"'), html.indexOf('</article>'));
+    expect(contar(propia, /<math\b/g)).toBe(formulas);
+    expect(contar(propia, /<li\b/g)).toBe(funciones);
+    expect(html.includes('class="hoja__codigo')).toBe(false);
+    expect(html.includes('Código núcleo')).toBe(false);
   });
 });

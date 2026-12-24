@@ -1,0 +1,614 @@
+---
+materia: estadistica
+unidad: '1.1'
+titulo: Análisis exploratorio de datos
+subtemas: ['1.1.1', '1.1.2']
+revisado: 2026-12-24
+prerrequisitos: []
+frase: 'Primero mira los datos: su tipo decide qué medida y qué gráfico sirven.'
+idea:
+  - 'Idea central: resumir una muestra con pocas medidas y un buen gráfico, sin esconder lo importante.'
+  - 'Cuándo: antes de estimar o contrastar nada, para saber cómo son los datos y si hay valores raros.'
+  - 'Cuándo no: una descripción de la muestra no permite, por sí sola, concluir sobre toda la población.'
+  - 'Trampa: con datos atípicos la media y la desviación estándar cambian mucho; la mediana y el RIQ, casi nada.'
+funcionesR:
+  - { funcion: read.csv, uso: 'Lee un archivo CSV y lo guarda como data frame.' }
+  - { funcion: str, uso: 'Muestra las variables, su tipo y los primeros valores.' }
+  - {
+      funcion: table,
+      uso: 'Cuenta cada valor. Con cut() antes, por clases; con cumsum() después, acumuladas.',
+    }
+  - {
+      funcion: prop.table,
+      uso: 'Convierte conteos en proporciones; con margin, por filas o columnas.',
+    }
+  - { funcion: mean, uso: 'Media muestral.' }
+  - { funcion: median, uso: 'Mediana.' }
+  - {
+      funcion: quantile,
+      uso: 'Cuantiles; type = 6 es la regla p·(n + 1), type = 7 la de R por defecto.',
+    }
+  - { funcion: var, uso: 'Varianza muestral: divide entre n − 1.' }
+  - { funcion: sd, uso: 'Desviación estándar muestral. El rango sale con diff(range(x)).' }
+  - { funcion: tapply, uso: 'Una medida por grupo: tapply(datos$y, datos$grupo, mean).' }
+  - { funcion: 'psych::describe', uso: 'Resumen completo, con asimetría (skew) y curtosis.' }
+  - { funcion: hist, uso: 'Histograma de una variable numérica.' }
+  - { funcion: boxplot, uso: 'Diagrama de caja; con y ~ grupo, una caja por grupo.' }
+  - { funcion: barplot, uso: 'Barras de una tabla de frecuencias; pie() dibuja sectores.' }
+  - {
+      funcion: cor,
+      uso: 'Correlación lineal entre dos variables numéricas; plot(x, y) dibuja la dispersión.',
+    }
+formulas:
+  - { expr: '\bar{x} = \frac{\sum x_i}{n}', descripcion: 'Media muestral' }
+  - { expr: 's^2 = \frac{\sum (x_i - \bar{x})^2}{n - 1}', descripcion: 'Varianza muestral' }
+  - { expr: 's = \sqrt{s^2}', descripcion: 'Desviación estándar muestral' }
+  - { expr: 'h = p \cdot (n + 1)', descripcion: 'Posición del percentil p en los datos ordenados' }
+  - { expr: '\op{RIQ} = Q_3 - Q_1', descripcion: 'Rango intercuartílico' }
+  - { expr: 'Q_1 - 1,5 \cdot \op{RIQ}', descripcion: 'Valla inferior: por debajo, atípico' }
+  - { expr: 'Q_3 + 1,5 \cdot \op{RIQ}', descripcion: 'Valla superior: por encima, atípico' }
+trampas:
+  - error: Usar la media sin mirar si hay atípicos.
+    explicacion: Un solo valor muy alejado arrastra la media hacia él. Mira antes la caja; si hay atípicos o mucha asimetría, informa la mediana.
+  - error: Dividir la varianza muestral entre n.
+    explicacion: Con una muestra se divide entre n − 1, que son los grados de libertad. Así lo hace var() en R. Entre n sale un valor menor.
+  - error: Informar la varianza en las unidades de los datos.
+    explicacion: Si los datos están en minutos, la varianza está en minutos al cuadrado. La que vuelve a minutos es la desviación estándar.
+  - error: Creer que Q1 tiene un solo valor posible.
+    explicacion: La regla p·(n + 1), quantile() por defecto y boxplot() usan reglas distintas y pueden dar tres resultados. Di siempre cuál usaste.
+  - error: Buscar la mediana sin ordenar los datos.
+    explicacion: La mediana es el dato del centro de los datos ordenados. Sobre la lista original, el dato del centro no significa nada.
+  - error: Promediar códigos de una variable categórica.
+    explicacion: Si 1 es bus y 2 es auto, un promedio de 1,5 no describe a nadie. Con categorías se usan conteos, proporciones y la moda.
+  - error: Borrar un atípico solo porque es atípico.
+    explicacion: La valla señala un dato que hay que revisar. Se corrige si es un error de registro; si es real, se queda y se explica.
+  - error: Concluir que una variable causa la otra porque la correlación es alta.
+    explicacion: La correlación mide asociación lineal. Las dos variables pueden depender de una tercera, o la relación puede ser casual.
+papel:
+  - Reescribe los datos ordenados y numera las posiciones antes de buscar la mediana o un cuartil.
+  - Arma una tabla con tres columnas, x, x − x̄ y su cuadrado. La segunda debe sumar cero; si no, revisa la media.
+  - Escribe la posición p·(n + 1) aunque salga entera, y muestra la interpolación si tiene decimales.
+  - Cierra cada resultado con una frase que lleve la unidad y el contexto, no solo el número.
+quiz:
+  - pregunta: Registras la marca de celular de 80 personas. ¿Qué medida de centro tiene sentido?
+    opciones: [La media, La mediana, La moda, La desviación estándar]
+    correcta: 2
+    explicacion: La marca es categórica y sin orden. No se puede sumar ni ordenar, pero sí decir cuál se repite más.
+  - pregunta: Un parámetro es…
+    opciones:
+      - Una medida calculada en la muestra.
+      - Una medida de la población, fija y casi siempre desconocida.
+      - La diferencia entre dos muestras.
+      - Cualquier dato numérico.
+    correcta: 1
+    explicacion: El parámetro describe a la población completa. Lo que se calcula con la muestra es un estimador.
+  - pregunta: Para los datos 2, 4, 4, 6 y 9, ¿cuál es la media?
+    opciones: ['4', '4,5', '5', '6']
+    correcta: 2
+    explicacion: La suma es 25 y hay 5 datos, así que la media es 25/5 = 5. El 4 es la mediana y también la moda.
+  - pregunta: A un grupo de sueldos se le añade el de un gerente, veinte veces mayor. ¿Qué cambia menos?
+    opciones: [La mediana, La media, El rango, La varianza]
+    correcta: 0
+    explicacion: La mediana solo depende de los datos del centro. Las otras tres usan el valor extremo directamente.
+  - pregunta: Con n = 15 datos, ¿en qué posición está Q1 con la regla p·(n + 1)?
+    opciones: ['3', '4', '5', '15']
+    correcta: 1
+    explicacion: 'La posición es 0,25 · 16 = 4: el cuarto dato, una vez ordenados.'
+  - pregunta: Los datos están en segundos. ¿En qué unidad está la varianza?
+    opciones: [Segundos, Segundos al cuadrado, No tiene unidad, Porcentaje]
+    correcta: 1
+    explicacion: Las desviaciones se elevan al cuadrado, y su unidad también. La desviación estándar vuelve a segundos.
+  - pregunta: La asimetría de unos datos es 1,95. ¿Qué forma tienen?
+    opciones:
+      - Simétrica.
+      - Cola larga hacia la izquierda.
+      - Dos picos.
+      - Cola larga hacia la derecha.
+    correcta: 3
+    explicacion: Una asimetría positiva indica valores altos que alargan la cola derecha. Suele ir con una media mayor que la mediana.
+  - pregunta: En una caja, ¿qué porcentaje de los datos queda, más o menos, entre Q1 y Q3?
+    opciones: ['25 %', '68 %', '50 %', '95 %']
+    correcta: 2
+    explicacion: Cada cuartil separa un cuarto de los datos. Entre el primero y el tercero queda la mitad central.
+  - pregunta: ¿Qué gráfico muestra la relación entre dos variables numéricas?
+    opciones: [Dispersión, Sectores, Histograma, Barras]
+    correcta: 0
+    explicacion: La dispersión dibuja un punto por individuo, con una variable en cada eje. El histograma sirve para una sola variable.
+  - pregunta: En R, ¿qué hace datos$minutos?
+    opciones:
+      - Borra la columna minutos.
+      - Convierte los datos a minutos.
+      - Toma la columna minutos del data frame datos.
+      - Crea un archivo llamado minutos.
+    correcta: 2
+    explicacion: El signo $ saca una columna del data frame como vector, y ese vector se pasa a mean(), sd() o hist().
+propuestos:
+  - ejercicio: estadistica/1-1/consumo-agua
+    pistas:
+      identifica: Son diez datos numéricos, en litros, sin agrupar. Piden tres medidas de centro y dos de dispersión.
+      planteo: Ordena los datos. Con n par, la mediana es el promedio de los dos centrales. La varianza divide entre 9.
+      enR: Un vector con c() y luego mean(), median(), table(), range(), diff() y sd().
+  - ejercicio: estadistica/1-1/notas-paralelo
+    pistas:
+      identifica: Quince notas sobre 20, sin agrupar. Piden cuartiles con dos reglas, vallas y atípicos.
+      planteo: Ordena las notas y calcula la posición p·(n + 1) de cada cuartil. Las vallas están a 1,5 veces el RIQ de cada uno.
+      enR: quantile() con type = 6 para la regla de clase y sin type para la de R; el atípico, con una condición entre corchetes.
+  - ejercicio: estadistica/1-1/tiempos-entrega
+    pistas:
+      identifica: Una variable numérica (días) y una categórica (zona) con tres grupos. Pide comparar los grupos.
+      planteo: Resume cada zona por separado. Para los atípicos de toda la muestra usa Q1, Q3 y las vallas.
+      enR: tapply(datos$dias, datos$zona, mean), quantile() con type = 6, un filtro con corchetes y boxplot(dias ~ zona).
+  - ejercicio: estadistica/1-1/regla-cuantiles
+    pistas:
+      identifica: Una función que recibe los datos y p, y devuelve un cuantil con la regla p·(n + 1).
+      planteo: Separa la posición en parte entera k y parte decimal. Cuida las posiciones menores que 1 y mayores que n.
+      enR: sort(), floor() y corchetes dentro de function(x, p); sapply() para probar varios valores de p.
+recordar:
+  - El tipo de variable decide la medida y el gráfico.
+  - Parámetro es de la población; estimador, de la muestra.
+  - Sin atípicos, media y desviación estándar. Con atípicos, mediana y RIQ.
+  - La varianza muestral divide entre n − 1 y está en unidades al cuadrado.
+  - La posición de un percentil es p·(n + 1) en los datos ordenados.
+  - Es atípico lo que cae fuera de Q1 − 1,5·RIQ y Q3 + 1,5·RIQ.
+  - Asimetría positiva, cola a la derecha; negativa, cola a la izquierda.
+  - Correlación no es causa.
+tarjetas:
+  - pregunta: ¿Qué diferencia hay entre población y muestra?
+    respuesta: La población son todos los individuos que interesan. La muestra, los que se observan de verdad.
+  - pregunta: ¿Qué es un estimador?
+    respuesta: Una medida calculada con la muestra que aproxima un parámetro, como x̄ para μ.
+  - pregunta: ¿Qué es el error muestral?
+    respuesta: La diferencia entre el estimador y el parámetro, por haber visto solo una muestra. Casi nunca se conoce, porque el parámetro se desconoce.
+  - pregunta: ¿En qué se diferencian una variable discreta y una continua?
+    respuesta: La discreta sale de contar (hijos, fallos). La continua, de medir (peso, tiempo).
+  - pregunta: ¿Cómo se halla la mediana con n par?
+    respuesta: Se ordenan los datos y se promedian los dos del centro.
+  - pregunta: ¿Por qué se divide entre n − 1?
+    respuesta: Porque las desviaciones suman cero y solo n − 1 son libres. Dividir entre n daría, en promedio, un valor demasiado bajo.
+  - pregunta: ¿Qué mide la desviación estándar?
+    respuesta: Cuánto se alejan los datos de la media, en la misma unidad que los datos.
+  - pregunta: ¿Cuál es la posición de P90 con n = 19?
+    respuesta: 0,90 · 20 = 18, el dato número 18 de los ordenados.
+  - pregunta: ¿Qué es el RIQ?
+    respuesta: Q3 − Q1. Es el ancho de la caja y contiene la mitad central de los datos.
+  - pregunta: ¿Cuándo un dato es atípico?
+    respuesta: Cuando es menor que Q1 − 1,5·RIQ o mayor que Q3 + 1,5·RIQ.
+  - pregunta: ¿Qué dice la curtosis?
+    respuesta: Si las colas pesan más que las de la normal (positiva) o menos (negativa). Cerca de 0 se parecen a las de la normal.
+  - pregunta: ¿Qué hace prop.table(tabla, margin = 1)?
+    respuesta: Divide cada conteo entre el total de su fila, así que cada fila suma 1.
+  - pregunta: ¿Qué valores toma la correlación lineal?
+    respuesta: De −1 a 1. El signo da la dirección y el valor absoluto, qué tan cerca están los puntos de una recta.
+---
+
+## 1.1.1 Introducción y medidas descriptivas
+
+La estadística empieza con una pregunta sobre un grupo grande y unos pocos datos de ese grupo. Antes
+de calcular nada, hay que saber de quién son los datos y de qué tipo son.
+
+<Esencial>
+
+- La **estadística** reúne datos, los resume y saca conclusiones de ellos.
+- La parte **descriptiva** resume los datos que tienes. La **inferencial** usa una muestra para decir algo de toda la población, y para eso necesita la probabilidad.
+- Una **variable** es la característica que se anota de cada individuo: su edad, su medio de transporte.
+
+</Esencial>
+
+### Población, muestra y error muestral
+
+<Definicion termino="Población y muestra" esencial>
+  La población es el conjunto de todos los individuos que interesan. La muestra es la parte que de
+  verdad se observa, con n individuos. Si se observa a todos, se hace un censo.
+</Definicion>
+
+<Esencial>
+
+Una medida de la población es un <Clave significa="Medida de toda la población, como μ o σ. Es un número fijo y casi siempre desconocido.">parámetro</Clave>. La misma medida, calculada con la muestra, es un <Clave significa="Medida calculada con la muestra que aproxima un parámetro. Cambia de una muestra a otra.">estimador</Clave>. La diferencia entre los dos es el <Clave significa="Diferencia entre el estimador y el parámetro que se debe a observar solo una muestra.">error muestral</Clave>: no es una equivocación, sino lo que cuesta no haber visto a todos. Casi nunca se puede calcular, porque el parámetro se desconoce.
+
+</Esencial>
+
+<Figura pie="Cada parámetro tiene su estimador." esencial>
+
+| Medida              | Población (parámetro) | Muestra (estimador) |
+| ------------------- | --------------------- | ------------------- |
+| Media               | μ                     | x̄                   |
+| Varianza            | σ²                    | s²                  |
+| Desviación estándar | σ                     | s                   |
+| Proporción          | p                     | p̂                   |
+
+</Figura>
+
+Por ejemplo, para saber cuánto tarda en promedio la atención en una ventanilla se cronometra a 40
+personas. El promedio de todas las atenciones del año es el parámetro; el promedio de esas 40, el
+estimador. Con otras 40 personas saldría un valor algo distinto.
+
+### Tipos de datos
+
+<Figura pie="El tipo de variable decide qué se puede calcular." esencial>
+
+| Tipo               | Qué es                          | Ejemplo                  | Se resume con                    |
+| ------------------ | ------------------------------- | ------------------------ | -------------------------------- |
+| Categórica nominal | Categorías sin orden            | Medio de transporte      | Conteos, proporciones, moda      |
+| Categórica ordinal | Categorías con orden            | Satisfacción baja a alta | Lo anterior y la mediana         |
+| Numérica discreta  | Se cuenta                       | Número de hermanos       | Todas las medidas de esta unidad |
+| Numérica continua  | Se mide, con decimales posibles | Tiempo de espera         | Todas las medidas de esta unidad |
+
+</Figura>
+
+<Critico>
+
+**OJO:** un número no siempre es una variable numérica. Un código postal o una cédula son etiquetas
+escritas con dígitos: sumarlos o promediarlos no dice nada.
+
+</Critico>
+
+### Medidas de tendencia central
+
+<Esencial>
+
+Dicen alrededor de qué valor están los datos.
+
+- La **media** suma todo y divide entre n. Usa todos los datos, y por eso un valor extremo la mueve.
+- La **mediana** es el dato del centro de los datos **ordenados**; si n es par, el promedio de los dos centrales. Casi no nota los extremos.
+- La **moda** es el valor que más se repite. Es la única que sirve para categorías sin orden, y puede haber más de una o ninguna.
+
+</Esencial>
+
+<Mat
+  expr="\bar{x} = \frac{\sum x_i}{n}"
+  bloque
+  descripcion="Media muestral: la suma de los datos dividida entre la cantidad de datos"
+  esencial
+/>
+
+**A mano.** Ocho tiempos de carga de una página, en segundos: 2,1; 1,8; 2,4; 1,8; 3,0; 2,2; 1,9; 1,8.
+
+1. La suma es 17 y n = 8, así que x̄ = 17/8 = 2,125 s.
+2. Ordenados: 1,8; 1,8; 1,8; 1,9; 2,1; 2,2; 2,4; 3,0. Los centrales son 1,9 y 2,1, y la mediana es 2 s.
+3. El 1,8 aparece tres veces: es la moda.
+
+La media queda por encima de la mediana porque el 3,0 tira de ella hacia arriba. En R sale lo mismo:
+
+<CodigoR ejercicio="estadistica/1-1/medidas-centrales" />
+
+La última línea comprueba una propiedad que se usa mucho: las desviaciones respecto de la media
+siempre suman cero.
+
+### ¿Media o mediana?
+
+<Esencial>
+
+Si los datos son más o menos simétricos y sin atípicos, informa la media. Si hay atípicos o una cola
+larga, informa la mediana, porque describe mejor a un individuo típico. Cuando las dos están lejos una
+de otra, dilo: esa diferencia ya cuenta cómo son los datos.
+
+</Esencial>
+
+### Medidas de dispersión
+
+<Esencial>
+
+Dos grupos con la misma media pueden ser muy distintos: en uno todos se parecen y en el otro no. La
+dispersión mide eso.
+
+- El **rango** es el máximo menos el mínimo. Es fácil, pero solo mira dos datos.
+- La **varianza** promedia los cuadrados de las desviaciones respecto de la media.
+- La **desviación estándar** es la raíz de la varianza y vuelve a la unidad de los datos.
+
+</Esencial>
+
+<Mat
+  expr="s^2 = \frac{\sum (x_i - \bar{x})^2}{n - 1}"
+  bloque
+  descripcion="Varianza muestral: la suma de las desviaciones al cuadrado dividida entre n menos uno"
+  esencial
+/>
+
+**A mano**, con los mismos ocho tiempos y x̄ = 2,125 segundos. El rango es 3,0 − 1,8 = 1,2 segundos. Para
+la varianza ayuda una tabla:
+
+<Figura pie="La segunda columna suma 0; la tercera es la que se divide entre n − 1.">
+
+| x    | x − x̄  | (x − x̄)² |
+| ---- | ------ | -------- |
+| 2,1  | −0,025 | 0,000625 |
+| 1,8  | −0,325 | 0,105625 |
+| 2,4  | 0,275  | 0,075625 |
+| 1,8  | −0,325 | 0,105625 |
+| 3,0  | 0,875  | 0,765625 |
+| 2,2  | 0,075  | 0,005625 |
+| 1,9  | −0,225 | 0,050625 |
+| 1,8  | −0,325 | 0,105625 |
+| Suma | 0      | 1,215    |
+
+</Figura>
+
+Entre 7, la varianza es 0,1736 segundos al cuadrado. Su raíz, la desviación estándar, es 0,4166 segundos:
+los tiempos se alejan de la media, a grandes rasgos, unas cuatro décimas de segundo.
+
+<CodigoR ejercicio="estadistica/1-1/medidas-dispersion" />
+
+<Critico>
+
+**OJO:** con una muestra se divide entre **n − 1**, no entre n. Como las desviaciones suman cero, al
+conocer n − 1 de ellas la última queda fijada: solo hay n − 1 <Clave significa="Cantidad de valores que pueden variar libremente. En la varianza muestral son n − 1, porque las desviaciones suman cero.">grados de libertad</Clave>. `var()` y `sd()` ya dividen entre n − 1.
+
+</Critico>
+
+### Medidas de posición
+
+<Definicion termino="Percentil" esencial>
+  El percentil p es el valor que deja por debajo, más o menos, esa proporción de los datos. Los
+  cuartiles son tres percentiles: Q₁ = P₂₅, Q₂ = P₅₀ (la mediana) y Q₃ = P₇₅. Los deciles son nueve,
+  de D₁ = P₁₀ a D₉ = P₉₀, y D₅ también es la mediana. Todos se ubican con la misma fórmula.
+</Definicion>
+
+<Mat
+  expr="h = p \cdot (n + 1)"
+  bloque
+  descripcion="Posición del percentil en los datos ordenados: p por n más uno"
+  esencial
+/>
+
+<Esencial>
+
+Si h es entera, el percentil es ese dato. Si tiene decimales, se interpola: se avanza desde el dato
+anterior esa fracción de la distancia hasta el siguiente. Si h es menor que 1 se toma el mínimo, y si
+pasa de n, el máximo.
+
+**A mano.** Doce tiempos de espera ya ordenados, en minutos: 12, 15, 15, 17, 18, 19, 21, 22, 22, 22, 25
+y 41. Para Q₁, h = 0,25 · 13 = 3,25. El tercer dato es 15 y el cuarto 17, así que
+Q₁ = 15 + 0,25 · (17 − 15) = 15,5 minutos.
+
+</Esencial>
+
+<NotaAdhesiva esencial>
+
+En R, la regla p·(n + 1) es `quantile(x, 0.25, type = 6)`. Sin `type`, `quantile()` usa la 7, y
+`boxplot()` usa las bisagras de Tukey: pueden dar otro Q₁. Ninguna está mal. Escribe cuál usaste.
+
+</NotaAdhesiva>
+
+<CodigoR ejercicio="estadistica/1-1/tres-q1" />
+
+Con los mismos doce datos salen 15,5 con la regla de clase, 16,5 con `quantile()` y 16 en la caja. Con
+muchos datos la diferencia se vuelve pequeña.
+
+### Atípicos y diagrama de caja
+
+<Esencial>
+
+El **rango intercuartílico**, RIQ = Q₃ − Q₁, mide el ancho de la mitad central. Con él se trazan dos
+vallas. Un dato fuera de ellas es <Clave significa="Dato fuera de las vallas Q1 − 1,5·RIQ y Q3 + 1,5·RIQ. Hay que revisarlo, no borrarlo sin más.">atípico</Clave>.
+
+</Esencial>
+
+<Mat
+  expr="Q_1 - 1,5 \cdot \op{RIQ} \text{ y }  Q_3 + 1,5 \cdot \op{RIQ}"
+  bloque
+  descripcion="Vallas inferior y superior"
+  esencial
+/>
+
+Los tiempos de atención de 40 personas (datos sintéticos) tienen Q₁ = 4,35 y Q₃ = 12,40 minutos, con la
+regla p·(n + 1). Entonces RIQ = 8,05 y las vallas quedan en −7,725 y 24,475. Ningún tiempo baja de la
+primera; dos pasan de la segunda, 31,5 y 36,2 minutos.
+
+{/* prettier-ignore */}
+<Caja
+  titulo="Tiempos de atención de 40 personas"
+  datos={[2.4, 31.5, 4, 1, 7.4, 4.2, 8.4, 21, 7.3, 6.5, 6.6, 5.3, 17.4, 3.1, 5.1, 8.1, 5.8, 4.2, 2.3, 13.3, 9.1, 7.6, 12.7, 5.2, 10.4, 5.2, 14, 11.3, 3.1, 13.6, 11.5, 3.7, 5.6, 13.6, 9.8, 5.9, 14.5, 36.2, 1.8, 4.8]}
+  nombreX="Minutos"
+  esencial
+/>
+
+<Esencial>
+
+La caja va del primer cuartil al tercero, con una línea en la mediana. Los bigotes llegan hasta el último
+dato que no es atípico, y los atípicos se dibujan sueltos.
+
+</Esencial>
+
+Los bordes de esta caja son 4,5 y 12,1, no 4,35 y 12,40, porque se dibuja como `boxplot()`, con las
+bisagras. Los atípicos son los mismos dos.
+
+<CodigoR ejercicio="estadistica/1-1/atipicos" />
+
+### Gráficos para una variable numérica
+
+<Figura pie="Cada gráfico responde una pregunta distinta." esencial>
+
+| Gráfico            | Cómo se lee                                                        | Sirve para                        |
+| ------------------ | ------------------------------------------------------------------ | --------------------------------- |
+| Histograma         | Barras pegadas, una por clase; la altura es cuántos datos caen ahí | Ver la forma, los picos y huecos  |
+| Caja               | Mitad central, mediana, bigotes y atípicos                         | Comparar grupos y ver atípicos    |
+| Diagrama de puntos | Un punto por dato sobre la recta; los repetidos se apilan          | Ver todos los datos, si son pocos |
+
+</Figura>
+
+### Medidas de forma
+
+<Esencial>
+
+- La **asimetría** (CA) dice hacia dónde va la cola larga: positiva, a la derecha; negativa, a la izquierda; cerca de 0, forma simétrica.
+- La **curtosis** (CC) compara las colas con las de la normal, la campana que verás en la 1.2: cerca de 0, parecidas; positiva, colas más pesadas y a menudo un pico más marcado; negativa, colas más ligeras.
+
+</Esencial>
+
+{/* prettier-ignore */}
+<Histograma
+  titulo="Tiempos de atención: cola a la derecha"
+  datos={[2.4, 31.5, 4, 1, 7.4, 4.2, 8.4, 21, 7.3, 6.5, 6.6, 5.3, 17.4, 3.1, 5.1, 8.1, 5.8, 4.2, 2.3, 13.3, 9.1, 7.6, 12.7, 5.2, 10.4, 5.2, 14, 11.3, 3.1, 13.6, 11.5, 3.7, 5.6, 13.6, 9.8, 5.9, 14.5, 36.2, 1.8, 4.8]}
+  cortes={[0, 5, 10, 15, 20, 25, 30, 35, 40]}
+  nombreX="Minutos"
+  nombreY="Personas"
+  esencial
+/>
+
+La mayoría espera menos de 15 minutos y unos pocos esperan mucho más. Los números lo confirman:
+asimetría 1,95 y curtosis 4,17, con una media de 9,11 minutos frente a una mediana de 6,95.
+
+<CodigoR ejercicio="estadistica/1-1/forma" />
+
+`psych::describe` es la función `describe` del paquete psych. Con `paquete::función` no hace falta cargarlo
+antes con `library()`, pero sí tenerlo instalado.
+
+**Interpretación:** la espera típica es de unos 7 minutos. Decir «9 minutos en promedio» es cierto,
+pero más de la mitad esperó menos.
+
+### Pruébalo con tus datos
+
+<Esencial>
+
+Escribe tus propios datos y mira cómo cambian las medidas. Prueba a cambiar el 41 por 141: la media
+salta, la mediana ni se mueve.
+
+</Esencial>
+
+<CalculadoraDescriptiva
+  id="calculadora"
+  datos={[12, 15, 15, 17, 18, 19, 21, 22, 22, 22, 25, 41]}
+  esencial
+/>
+
+## 1.1.2 Software estadístico: de los datos a las medidas
+
+R es un lenguaje para trabajar con datos, y RStudio, el programa donde se escribe y se corre. El
+orden de trabajo es siempre parecido: importar, mirar la estructura, contar, dibujar y medir.
+
+### Objetos e importación
+
+<Esencial>
+
+- Un **objeto** guarda un valor con un nombre: `n <- 5`.
+- Un **vector** guarda varios valores del mismo tipo: `c(4.5, 7.2, 3.8)`. Las operaciones se aplican a cada elemento.
+- Un <Clave significa="Tabla de R: cada fila es un individuo y cada columna, una variable. Una columna se saca con $.">data frame</Clave> es una tabla: cada fila, un individuo; cada columna, una variable.
+
+`read.csv()` lee un archivo CSV y devuelve un data frame. Lo primero después de leer es `str()`, para
+ver si cada variable tiene el tipo que esperabas.
+
+</Esencial>
+
+<CodigoR ejercicio="estadistica/1-1/primeros-pasos" esencial />
+
+<Critico>
+
+**OJO:** en R el decimal es un **punto**, y la coma separa argumentos. `c(4,5)` son dos números, 4 y 5.
+Si tu CSV usa coma decimal y punto y coma como separador, léelo con `read.csv2()`.
+
+</Critico>
+
+### Tablas de frecuencias
+
+<Esencial>
+
+La **frecuencia absoluta** es cuántas veces aparece un valor; la **relativa**, esa cuenta dividida entre
+n. La **acumulada** suma la de esa fila y las de todas las anteriores. Si la variable es continua, primero
+se agrupa en clases.
+
+</Esencial>
+
+<Figura pie="Los 40 tiempos de atención en clases de 5 minutos." esencial>
+
+| Clase (minutos) | f   | f acumulada | Relativa | Relativa acumulada |
+| --------------- | --- | ----------- | -------- | ------------------ |
+| (0, 5]          | 11  | 11          | 0,275    | 0,275              |
+| (5, 10]         | 16  | 27          | 0,400    | 0,675              |
+| (10, 15]        | 9   | 36          | 0,225    | 0,900              |
+| (15, 20]        | 1   | 37          | 0,025    | 0,925              |
+| (20, 25]        | 1   | 38          | 0,025    | 0,950              |
+| (25, 30]        | 0   | 38          | 0,000    | 0,950              |
+| (30, 35]        | 1   | 39          | 0,025    | 0,975              |
+| (35, 40]        | 1   | 40          | 0,025    | 1,000              |
+
+</Figura>
+
+El paréntesis deja fuera el extremo y el corchete lo incluye: un tiempo de 5 minutos exactos va en la
+primera clase. La columna acumulada responde preguntas directas: el 67,5 % esperó 10 minutos o menos.
+
+<CodigoR ejercicio="estadistica/1-1/tabla-frecuencias" />
+
+### Variables categóricas: barras y sectores
+
+<Esencial>
+
+Con categorías se cuenta y se comparan proporciones. Las **barras** funcionan siempre. Los
+**sectores**, solo con pocas categorías que suman un todo, porque comparar ángulos es difícil.
+
+</Esencial>
+
+En una encuesta a 120 estudiantes (datos sintéticos), 57 van en bus: 57/120 = 0,475, el 47,50 %.
+
+{/* prettier-ignore */}
+<Barras
+  titulo="Medio de transporte de 120 estudiantes"
+  categorias={[
+    { "nombre": "A pie", "valor": 19 },
+    { "nombre": "Auto", "valor": 30 },
+    { "nombre": "Bicicleta", "valor": 14 },
+    { "nombre": "Bus", "valor": 57 }
+  ]}
+  nombreX="Medio"
+  nombreY="Estudiantes"
+  esencial
+/>
+
+{/* prettier-ignore */}
+<Sectores
+  titulo="Las mismas proporciones en sectores"
+  categorias={[
+    { "nombre": "A pie", "valor": 19 },
+    { "nombre": "Auto", "valor": 30 },
+    { "nombre": "Bicicleta", "valor": 14 },
+    { "nombre": "Bus", "valor": 57 }
+  ]}
+/>
+
+<CodigoR ejercicio="estadistica/1-1/categoricos" />
+
+### Dos variables a la vez
+
+<Figura pie="Qué usar según el tipo de las dos variables." esencial>
+
+| Variables               | Medida                        | Gráfico            |
+| ----------------------- | ----------------------------- | ------------------ |
+| Numérica y numérica     | Correlación, `cor()`          | Dispersión         |
+| Categórica y categórica | Tabla de contingencia         | Barras por grupo   |
+| Numérica y categórica   | Medidas por grupo, `tapply()` | Una caja por grupo |
+
+</Figura>
+
+<Esencial>
+
+La <Clave significa="Número entre −1 y 1 que mide qué tan cerca están los puntos de una recta y si suben o bajan.">correlación lineal</Clave> va de −1 a 1. En una encuesta de transporte a 120 estudiantes, entre la distancia y el tiempo de
+trayecto vale 0,8136: a más distancia, más tiempo, con una relación lineal fuerte.
+
+Una **tabla de contingencia** cuenta cuántos individuos hay en cada combinación de dos categorías. Para
+comparar grupos se pasa a proporciones por fila: entre quienes van a pie, el 52,6 % estudia Sistemas; entre
+quienes van en auto, el 40 %.
+
+</Esencial>
+
+{/* prettier-ignore */}
+<Dispersion
+  titulo="Distancia y tiempo de trayecto"
+  x={[2.4, 1.4, 8.6, 3.4, 3.9, 1.4, 3.5, 5.6, 8.4, 14.5, 11.5, 3.5, 12.6, 2.4, 9.4, 5.8, 12.9, 10.4, 10.6, 5, 1.7, 13.8, 12.3, 11.6, 2.4, 2.7, 5.5, 1.9, 2.4, 13.8, 1.3, 1.8, 2.9, 3.9, 7.4, 2.6, 13.8, 10.3, 12.6, 4, 14.1, 2.9, 8.3, 10.7, 13.3, 8.4, 7.2, 13, 11.8, 10.9, 13, 12.7, 13.4, 1.6, 1.5, 4, 9.2, 7.1, 8.7, 13.1, 14.4, 11.7, 5.7, 1.6, 11.3, 7.9, 9.9, 10.5, 12.2, 6.5, 2.8, 0.7, 11.4, 10, 0.7, 1.8, 14.5, 6, 3.1, 14.7, 7.8, 2.2, 8.4, 7.6, 10.4, 10.5, 5.3, 11.4, 0.5, 1, 7.8, 4.7, 0.9, 14.5, 2.4, 3.2, 7.4, 6.4, 13, 14, 5.3, 14.4, 1.5, 4.1, 11.7, 4.7, 11.3, 4, 6.5, 3.9, 2.2, 9.1, 1.4, 13.8, 14, 1.8, 0.9, 14.8, 8, 9]}
+  y={[39, 28, 36, 25, 13, 12, 19, 29, 34, 54, 24, 20, 67, 19, 40, 26, 35, 31, 45, 21, 26, 52, 54, 26, 39, 13, 33, 26, 14, 52, 11, 29, 20, 17, 30, 10, 56, 35, 53, 14, 59, 13, 32, 48, 38, 21, 21, 32, 46, 44, 33, 57, 66, 25, 21, 21, 27, 26, 22, 50, 51, 58, 28, 12, 43, 37, 42, 31, 46, 18, 13, 9, 44, 36, 14, 28, 53, 26, 20, 40, 20, 33, 42, 21, 28, 35, 25, 27, 13, 6, 22, 12, 17, 54, 20, 16, 23, 28, 51, 56, 21, 57, 24, 11, 55, 25, 45, 24, 32, 12, 32, 49, 24, 56, 52, 26, 13, 73, 25, 36]}
+  nombreX="Distancia (km)"
+  nombreY="Tiempo (minutos)"
+  esencial
+/>
+
+Los puntos suben, pero se abren en abanico: a la misma distancia no se tarda igual en auto que en
+bicicleta. Por eso conviene comparar por grupos. La media de trayecto es de 45,21 minutos en bicicleta y
+de 23,27 en auto.
+
+<CodigoR ejercicio="estadistica/1-1/dos-variables" />
+
+<Critico>
+
+**OJO:** correlación **no es causa**. Que dos variables suban juntas no prueba que una provoque la
+otra: puede haber una tercera detrás. Además, `cor()` solo ve relaciones en línea recta, así que mira
+siempre la dispersión.
+
+</Critico>

@@ -44,10 +44,10 @@ function problemas(
   }));
 }
 
-/** El temario real, pero «abierto» (como quedará al publicar la primera unidad). */
-function temarioAbierto(): Map<string, Materia> {
+/** El temario real con el estado dado: abierto (como está) o en preparación. */
+function temario(estado: Materia['estado']): Map<string, Materia> {
   const materia = esquemaMateria.parse(datosReales);
-  return new Map([['estadistica', { ...materia, estado: 'abierta' as const }]]);
+  return new Map([['estadistica', { ...materia, estado }]]);
 }
 
 const quiz = Array.from({ length: 5 }, (_, i) => ({
@@ -90,9 +90,10 @@ const base = {
 const con = (cambios: Record<string, unknown>) => ({ ...structuredClone(base), ...cambios });
 
 describe('temario de Estadística (JSON real)', () => {
-  it('pasa el esquema de materias, sigue «en preparación» y lista las unidades del sílabo', () => {
+  it('pasa el esquema de materias, está abierta con su descripción y lista las unidades del sílabo', () => {
     const materia = esquemaMateria.parse(datosReales);
-    expect(materia.estado).toBe('en-preparacion');
+    expect(materia.estado).toBe('abierta');
+    expect(materia.descripcion).toMatch(/probabilidad/);
     expect(materia.unidades.map((u) => u.numero)).toEqual([
       '1.1',
       '1.2',
@@ -122,17 +123,15 @@ describe('temario de Estadística (JSON real)', () => {
 });
 
 describe('esquema de unidad de Estadística', () => {
-  const esquema = crearEsquemaUnidadEstadistica(temarioAbierto());
+  const esquema = crearEsquemaUnidadEstadistica(temario('abierta'));
 
   it('una unidad completa pasa', () => {
     expect(problemas(esquema, base)).toEqual([]);
   });
 
-  it('con la materia real «en preparación», un solo error en «materia»', () => {
-    const real = crearEsquemaUnidadEstadistica(
-      construirTemarios({ './content/materias/estadistica.json': datosReales }),
-    );
-    expect(problemas(real, base)).toEqual([
+  it('con la materia «en preparación», un solo error en «materia»', () => {
+    const cerrada = crearEsquemaUnidadEstadistica(temario('en-preparacion'));
+    expect(problemas(cerrada, base)).toEqual([
       {
         campo: 'materia',
         mensaje: 'La materia está «en preparación»: no puede tener unidades publicadas.',

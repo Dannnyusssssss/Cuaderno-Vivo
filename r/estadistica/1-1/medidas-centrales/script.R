@@ -9,9 +9,10 @@ mean(x)
 sort(x)
 median(x)
 
-# Moda: el valor que más se repite.
-table(x)
-names(which.max(table(x)))
+# Moda: el valor que más se repite (si hay empate, salen todos).
+tabla <- table(x)
+tabla
+names(tabla)[tabla == max(tabla)]
 
 # Las desviaciones respecto de la media suman cero (salvo el redondeo de la máquina).
 round(sum(x - mean(x)), 10)

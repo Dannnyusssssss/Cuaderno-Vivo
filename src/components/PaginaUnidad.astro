@@ -607,6 +607,9 @@ const chips = (cpp?.chips ?? []).map((c) => {
    * filete de 3 px, para que la isla no mueva nada al marcarlos.
    */
   .unidad__subtemas a {
+    /* Solo se parten las palabras muy largas («hipergeométrica»), que no caben en la columna. */
+    hyphens: auto;
+    hyphenate-limit-chars: 15;
     display: inline-flex;
     gap: var(--espacio-2);
     align-items: baseline;
@@ -619,6 +622,15 @@ const chips = (cpp?.chips ?? []).map((c) => {
     /* Sin subrayado fijo (se escanea mejor); lo dicen la lista, el color y la zona de 44 px. */
     text-decoration: none;
     text-underline-offset: 0.2em;
+  }
+
+  /* Sin diccionario de guiones, el título se parte igual; el número, nunca. */
+  .unidad__subtemas ol a {
+    overflow-wrap: anywhere;
+  }
+
+  .unidad__subtemas ol .unidad__dato {
+    overflow-wrap: normal;
   }
 
   .unidad__subtemas a:is(:hover, :focus-visible) {

@@ -1,17 +1,17 @@
 [1] 0.8136
-           
+
             Civil Industrial Sistemas
   A pie         4          5       10
   Auto          7         11       12
   Bicicleta     4          4        6
   Bus          15         20       22
-           
+
             Civil Industrial Sistemas
   A pie     0.211      0.263    0.526
   Auto      0.233      0.367    0.400
   Bicicleta 0.286      0.286    0.429
   Bus       0.263      0.351    0.386
-    A pie      Auto Bicicleta       Bus 
-    24.53     23.27     45.21     35.47 
-    A pie      Auto Bicicleta       Bus 
-     26.0      22.5      48.5      36.0 
+    A pie      Auto Bicicleta       Bus
+    24.53     23.27     45.21     35.47
+    A pie      Auto Bicicleta       Bus
+     26.0      22.5      48.5      36.0

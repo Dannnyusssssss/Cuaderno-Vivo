@@ -1,10 +1,11 @@
 {
   "nombre": "Estadística",
   "nombreCorto": "Estadística",
-  "estado": "en-preparacion",
+  "estado": "abierta",
   "semestre": 3,
   "area": "ciencias-exactas",
   "tapa": "mostaza",
+  "descripcion": "Análisis exploratorio de datos y teoría de probabilidad, a mano y en R, con ejercicios comprobados. Después vienen muestreo, estimación, contrastes, regresión y análisis de varianza.",
   "unidades": [
     {
       "numero": "1.1",

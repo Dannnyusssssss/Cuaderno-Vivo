@@ -8,6 +8,7 @@ plot(datos$distancia_km, datos$trayecto_min, xlab = "Distancia (km)", ylab = "Mi
 cruce <- table(datos$medio, datos$carrera)
 cruce
 round(prop.table(cruce, margin = 1), 3)   # proporciones por fila
+barplot(t(cruce), beside = TRUE, legend.text = TRUE, ylab = "Estudiantes")
 
 # Numérica por subgrupos de una categórica.
 round(tapply(datos$trayecto_min, datos$medio, mean), 2)

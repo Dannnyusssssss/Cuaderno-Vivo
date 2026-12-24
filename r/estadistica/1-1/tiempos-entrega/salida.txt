@@ -1,10 +1,10 @@
-Centro  Norte    Sur 
-  3.28   4.58   5.84 
-Centro  Norte    Sur 
-  2.80   3.65   4.80 
-Centro  Norte    Sur 
-  1.44   2.66   3.00 
-[1] 0.925 7.125
+Centro  Norte    Sur
+  3.28   4.58   5.84
+Centro  Norte    Sur
+  2.80   3.65   4.80
+Centro  Norte    Sur
+  1.44   2.66   3.00
+[1] 0.675 7.275
      zona dias
 4   Norte  8.8
 17  Norte 14.5

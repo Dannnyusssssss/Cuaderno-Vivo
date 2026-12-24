@@ -1,5 +1,5 @@
 {
   "titulo": "Tiempos de entrega por zona",
   "nivel": "examen",
-  "enunciado": "Una tienda en línea registró los días de entrega de 60 pedidos de tres zonas (archivo entregas.csv). En R: (a) resume los días por zona con la media, la mediana y la desviación estándar; (b) encuentra los pedidos atípicos de toda la muestra con 1,5 × RIQ; (c) indica qué zona es más variable y qué medida de centro conviene informar. Dibuja la caja por zona."
+  "enunciado": "Una tienda en línea registró los días de entrega de 60 pedidos de tres zonas (archivo entregas.csv). En R: (a) resume los días por zona con la media, la mediana y la desviación estándar; (b) encuentra los pedidos atípicos de toda la muestra con 1,5 × RIQ y los cuartiles de la regla de clase, p·(n + 1); (c) indica qué zona es más variable y qué medida de centro conviene informar. Dibuja la caja por zona."
 }

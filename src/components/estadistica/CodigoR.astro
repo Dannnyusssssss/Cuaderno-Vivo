@@ -7,11 +7,12 @@
 // mano: el código siempre llega por aquí.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sinPropsDesconocidas } from '../../lib/bloques.ts';
+import { marcaEsencial, sinPropsDesconocidas } from '../../lib/bloques.ts';
 import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
 import {
   archivosDescargables,
   carpetaR,
+  leerMetaR,
   listarEjerciciosR,
   revisarCarpetaR,
 } from '../../lib/estadistica/ejercicios-r.ts';
@@ -25,9 +26,16 @@ interface Props {
   ejercicio: string;
   /** Sin la salida (por ejemplo, cuando la teoría la comenta aparte). */
   sinSalida?: boolean;
+  /** Visible también en el modo Esencial. */
+  esencial?: boolean;
 }
 
-sinPropsDesconocidas(sinAtributosDeAlcance(Astro.props), ['ejercicio', 'sinSalida'], 'CodigoR');
+sinPropsDesconocidas(
+  sinAtributosDeAlcance(Astro.props),
+  ['ejercicio', 'sinSalida', 'esencial'],
+  'CodigoR',
+);
+const esencial = marcaEsencial(Astro.props.esencial, 'CodigoR');
 const ejercicio: unknown = Astro.props.ejercicio;
 if (typeof ejercicio !== 'string' || !RUTA_EJERCICIO_R.test(ejercicio)) {
   throw new Error(`CodigoR: ejercicio inválido «${String(ejercicio)}».`);
@@ -42,6 +50,7 @@ if (!listarEjerciciosR().includes(ejercicio)) {
 const errores = revisarCarpetaR(ejercicio);
 if (errores.length > 0) throw new Error(`CodigoR ${ejercicio}: ${errores.join(' ')}`);
 
+const { titulo } = leerMetaR(ejercicio);
 const dir = join(carpetaR(), ejercicio);
 const leer = (nombre: string) => readFileSync(join(dir, nombre), 'utf8').replace(/\r\n?/g, '\n');
 const tokens = tokenizarR(leer('script.R').replace(/\n$/, '')).map((t) => ({
@@ -55,13 +64,13 @@ const descargas = archivosDescargables(ejercicio).map((archivo) => ({
 }));
 ---
 
-<figure class="codigo-r">
+<figure class="codigo-r" data-esencial={esencial}>
   <figcaption class="codigo-r__archivo">script.R</figcaption>
   <pre
     class="codigo-r__bloque"
     tabindex="0"
     role="region"
-    aria-label="Código R"
+    aria-label={`Código R: ${titulo}`}
   ><code>{tokens.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
   {salida !== undefined && (
     <>
@@ -70,7 +79,7 @@ const descargas = archivosDescargables(ejercicio).map((archivo) => ({
         class="codigo-r__salida"
         tabindex="0"
         role="region"
-        aria-label="Salida en R"
+        aria-label={`Salida en R: ${titulo}`}
       ><samp>{salida}</samp></pre>
     </>
   )}

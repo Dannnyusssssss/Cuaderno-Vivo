@@ -1,5 +1,5 @@
 {
   "titulo": "Tu propia función de cuantiles",
   "nivel": "reto",
-  "enunciado": "Escribe una función que calcule cualquier cuantil con la regla de clase (posición p·(n + 1), interpolando y tomando el mínimo o el máximo en los extremos). Compruébala con quantile(type = 6) para p = 0,1; 0,2; …; 0,9 en los datos 7, 3, 9, 4, 6, 8, 5, 10, 2 y muestra en qué valores difiere de quantile() por defecto."
+  "enunciado": "Escribe una función que calcule cualquier cuantil con la regla de clase (posición p·(n + 1), interpolando y tomando el mínimo o el máximo en los extremos). Compruébala con quantile(type = 6) para p = 0,1; 0,2; …; 0,9 en los datos 7, 3, 9, 4, 6, 8, 10, 2 y muestra en qué valores difiere de quantile() por defecto."
 }

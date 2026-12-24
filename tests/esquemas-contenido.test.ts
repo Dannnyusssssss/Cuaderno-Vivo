@@ -618,7 +618,7 @@ describe('unidades', () => {
           'Materia desconocida: usa una de estructura-de-datos, estadistica, metodos-numericos, modelos-discretos, usabilidad, modelos-de-procesos.',
       },
     ]);
-    expect(problemas(esquema, con({ materia: 'estadistica' }))).toEqual([
+    expect(problemas(esquema, con({ materia: 'metodos-numericos' }))).toEqual([
       {
         campo: 'materia',
         mensaje: 'La materia está «en preparación»: no puede tener unidades publicadas.',
