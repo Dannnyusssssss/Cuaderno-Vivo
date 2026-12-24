@@ -19,10 +19,10 @@ src/
   assets/portadas/    Portadas ilustradas de cada materia (1200 × 1800; el build genera WebP)
   components/         Componentes (.astro): Libro, Estante, Navegacion, Pie, Pestana, PaginaUnidad, bloques del MDX…
   config/             Configuración pública del sitio, tapas, movimiento, registro MDX, contraste, claves guardadas, créditos e imagen para compartir
-  content/            Contenido validado por esquema: las materias en JSON y las unidades en MDX
+  content/            Contenido validado por esquema: las materias en JSON, las unidades en MDX y los simulacros en YAML
   content.config.ts   Conecta las colecciones de contenido con sus esquemas
   dev/                Página de estilos, unidad de prueba y prototipos, solo en desarrollo
-  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash; ABB, AVL, árbol B y B+; grafos: representación, BFS, DFS, Dijkstra y bipartito), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
+  engines/            Motores puros de los simuladores (memoria, árbol de llamadas, Torres de Hanói, pila de expresiones; ordenación, cubetas, mezcla en archivos, búsqueda y tabla hash; ABB, AVL, árbol B y B+; grafos: representación, BFS, DFS, Dijkstra y bipartito; cambio de monedas, mochila y reinas; crecimiento y recurrencias), modelos de listas, pilas y colas, sus escenarios y las trazas a mano (registros cerrados)
   explicaciones/      Explicaciones de los Estudios de código y de diagrama, por tramos (registro cerrado, en estudio/)
   integraciones/      Extensiones del build: MDX cerrado, anclas, claves por subtema, color de los bloques de código del Markdown, precarga de los modos y páginas de desarrollo
   islands/            El único JavaScript del navegador (mejora progresiva)
@@ -421,6 +421,11 @@ flowchart LR
   que corre en ese paso, sacada del archivo real en el build (`src/lib/lineas-arboles.ts` y
   `lineas-grafos.ts`); si el código cambia y una línea deja de encontrarse una sola vez en su
   método, el build se detiene. El árbol B+ no tiene programa, así que no muestra línea.
+- **Metodologías.** Además del cambio de monedas, la 3.1 usa dos motores puros, sin DOM:
+  `src/engines/mochila.ts` (la tabla de la mochila 0/1 y los objetos elegidos) y
+  `src/engines/reinas.ts` (las soluciones, las llamadas y el primer tablero, con n de 1 a 8). Ninguno
+  corre en el navegador: las tablas de la unidad son texto del MDX, y
+  `tests/comparacion-metodologias.test.ts` compara sus cifras con las de estos motores.
 - **Análisis de algoritmos.** Dos motores puros, sin DOM, para la 3.2: `src/engines/crecimiento.ts`
   calcula log₂ n, n, n log₂ n, n², n³, 2ⁿ y n! para n de 1 a 10⁶ (exactos con `BigInt` mientras
   caben y, después, por logaritmos) y el tiempo que tardarían a 10⁹ operaciones por segundo;
@@ -760,7 +765,8 @@ las entradas hostiles del borde de validación, el almacenamiento ante valores m
 tokens frente a `DESIGN.md`, el contraste de cada par de colores, los componentes, los motores de
 resorte y de giro, el motor de memoria, el conversor de notación, la corrección de la práctica (con entradas
 hostiles), las trazas, las hojas generadas, las reglas de seguridad de las islas, el tokenizador,
-el diagrama de clases, las reglas de estilo del C++ y el propio workflow del CI. Sobre `dist/` se
+el diagrama de clases, las reglas de estilo del C++, el propio workflow del CI y que todo documento
+`.md` que nombre un archivo del repo exista en él (`tests/citas-documentos.test.ts`). Sobre `dist/` se
 comprueban además la política de seguridad, la ausencia de estilos en línea, el menú y las
 preferencias ocultas sin JavaScript, que todo enlace interno lleve a un archivo existente y, en
 cada unidad, las anclas de los subtemas, los ids únicos y el selector de modo nacido oculto, y que

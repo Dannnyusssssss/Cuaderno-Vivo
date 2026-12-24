@@ -5,7 +5,7 @@
   "semestre": 3,
   "area": "computacion",
   "tapa": "petroleo",
-  "descripcion": "Punteros, memoria dinámica, listas, pilas, colas, ordenación, búsqueda, árboles y grafos en C++ orientado a objetos.",
+  "descripcion": "Punteros, memoria dinámica, listas, pilas, colas, ordenación, búsqueda, árboles, grafos, metodologías de solución y análisis de algoritmos en C++ orientado a objetos.",
   "unidades": [
     {
       "numero": "0",
