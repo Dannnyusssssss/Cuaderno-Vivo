@@ -323,6 +323,157 @@ export const TRAZAS_SIMULACRO = {
       ],
     },
   },
+  // -------------------------------------------------------------------------
+  // 3.er parcial
+  'simulacro-tabla-cambio': {
+    unidad: '3.1',
+    contexto:
+      'main llama a dinamica con las monedas 1, 3 y 4, en ese orden, y el monto 8. La línea 75 corre solo cuando el if de la 74 da sí: la vez 10 es su décima asignación en toda la llamada, contando desde j = 1. Las de la línea 69, que ponen INF, no se cuentan.',
+    definicion: {
+      titulo: 'La tabla dp, a medio llenar',
+      escenario: 'cambio-pd',
+      datos: [8],
+      preguntas: [
+        {
+          despuesDeLinea: 75,
+          vez: 10,
+          consulta: { tipo: 'arreglo', puntero: 'dp' },
+          pista:
+            'Los nueve primeros cambios resuelven dp[1] a dp[6]; dp[3], dp[4] y dp[6] cambian dos veces. El décimo es el primer candidato de dp[7], con la moneda de 1: dp[6] + 1 = 3. La moneda de 3 lo baja a 2 después, y dp[8] sigue en INF.',
+          errores: [
+            {
+              respuesta: '0 1 2 1 1 2 2 INF INF',
+              significa:
+                'Ese es el noveno cambio, el que deja dp[6] en 2. Falta uno: el primer candidato de dp[7].',
+            },
+            {
+              respuesta: '0 1 2 1 1 2 2 2 INF',
+              significa:
+                'Ese es el undécimo cambio. Antes, con la moneda de 1, dp[7] pasa por dp[6] + 1 = 3; la de 3 lo mejora después.',
+            },
+            {
+              respuesta: '0 1 2 1 1 2 2 2 2',
+              significa:
+                'Esa es la tabla terminada. En el décimo cambio dp[7] tiene solo su primer candidato y dp[8] todavía no se tocó.',
+            },
+            {
+              respuesta: '0 1 2 1 1 2 2 3 0',
+              significa:
+                'La celda sin calcular no vale 0: el primer for la llenó con INF. Un 0 diría que 8 se paga sin monedas.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  'simulacro-quicksort': {
+    unidad: '3.1',
+    contexto:
+      'Es el quicksort de la 2.1.3, con el pivote al medio. main lo llama con 7 2 9 4 8 1 6, izq = 0 y der = 6. La vez 2 de la línea 41 es la segunda vez que el do-while mira su condición, todavía en esa primera llamada: antes de las dos llamadas recursivas.',
+    definicion: {
+      titulo: 'Dividir: la primera partición de quicksort',
+      algoritmo: 'quicksort',
+      entrada: [7, 2, 9, 4, 8, 1, 6],
+      preguntas: [
+        {
+          despuesDeLinea: 41,
+          vez: 2,
+          consulta: { tipo: 'arreglo' },
+          pista:
+            'El pivote es el 4, el de la posición 3. Primero se intercambian el 7 y el 1; después, el 9 y el 4. Entonces i = 3 y j = 2: la condición da no y termina la partición. A la izquierda quedan 1 2 4, los que no pasan del pivote, y después no hay nada que combinar.',
+          errores: [
+            {
+              respuesta: '1 2 9 4 8 7 6',
+              significa:
+                'Ese es el arreglo tras el primer intercambio, la vez 1. Con i = 1 y j = 4 la condición da sí, y todavía falta cambiar el 9 con el 4.',
+            },
+            {
+              respuesta: '1 2 4 6 7 8 9',
+              significa:
+                'Ese es el arreglo ordenado, al final de todas las llamadas. Se pregunta por el final de la primera partición: la parte derecha todavía está desordenada.',
+            },
+            {
+              respuesta: '6 2 1 4 8 9 7',
+              significa:
+                'Usaste de pivote el 7, el primero. Este quicksort toma el del medio: la posición (0 + 6) / 2 = 3, donde está el 4.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  'simulacro-cuadratica': {
+    unidad: '3.2',
+    contexto:
+      'main llama a cuadratica(5). La vez 12 de la línea 15 es la duodécima que corre ops++ desde que empezó la llamada: la cuenta no vuelve a empezar cuando cambia i. Se pregunta por el momento en que ese ops++ acaba de correr, antes de cualquier otro paso.',
+    definicion: {
+      titulo: 'Dónde va el for de dentro',
+      escenario: 'contar-ciclos',
+      variante: 'cuadratica',
+      datos: [5],
+      preguntas: [
+        {
+          despuesDeLinea: 15,
+          vez: 12,
+          consulta: { tipo: 'valor', variable: 'j' },
+          pista:
+            'Cada vuelta de i da 5 de j: con i = 0 y con i = 1 van 10. La 11 es i = 2 con j = 0, y la 12, i = 2 con j = 1.',
+          errores: [
+            {
+              respuesta: '2',
+              significa:
+                'Ese es i, o contaste j desde 1. Las dos variables empiezan en 0: la segunda vuelta de j es j = 1.',
+            },
+            {
+              respuesta: '0',
+              significa: 'Ese es el j de la vuelta 11, la primera con i = 2. Falta una.',
+            },
+            {
+              respuesta: '12',
+              significa: 'Ese es ops, que cuenta todas las vueltas. j vuelve a 0 con cada i.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  'simulacro-mitades': {
+    unidad: '3.2',
+    contexto:
+      'main llama a mitades(50). La vez 5 de la línea 24 es la quinta que corre ops++; la primera es con k = 50. Se pregunta por el momento en que ese ops++ acaba de correr, antes de cualquier otro paso.',
+    definicion: {
+      titulo: 'Partir 50 a la mitad',
+      escenario: 'contar-ciclos',
+      variante: 'mitades',
+      datos: [50],
+      preguntas: [
+        {
+          despuesDeLinea: 24,
+          vez: 5,
+          consulta: { tipo: 'valor', variable: 'k' },
+          pista:
+            'k vale 50, 25, 12, 6 y 3 en las cinco vueltas: 25 / 2 da 12, sin decimales. Después k pasa a 1 y el for termina: son ⌊log₂ 50⌋ = 5 vueltas.',
+          errores: [
+            {
+              respuesta: '1',
+              significa:
+                'Ese es k después de la quinta vuelta. En la línea 24 todavía no se partió: ops++ corre antes que k = k / 2.',
+            },
+            {
+              respuesta: '6',
+              significa:
+                'Ese es el k de la cuarta vuelta. La primera corre con k = 50, sin partir.',
+            },
+            {
+              respuesta: '3.125',
+              significa:
+                'k es un int: cada división descarta el resto. 25 / 2 da 12, no 12.5, y así hasta 3.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 } as const satisfies Record<string, TrazaSimulacro>;
 
 export type IdTrazaSimulacro = keyof typeof TRAZAS_SIMULACRO;

@@ -1,0 +1,182 @@
+# Simulacro del 3.er parcial. Mismas reglas que el del 1.er parcial.
+materia: estructura-de-datos
+parcial: 3
+teoria:
+  - unidad: '3.1'
+    pregunta: 'Hay que visitar 6 lugares, una vez cada uno y empezando por cualquiera. Una búsqueda exhaustiva prueba todos los órdenes y se queda con el de recorrido más corto. Si un orden y ese mismo al revés cuentan como dos, ¿cuántos órdenes prueba?'
+    opciones:
+      - '36'
+      - '64'
+      - '720'
+      - '46 656'
+    correcta: 2
+    explicacion: 'El primero se elige entre 6, el segundo entre los 5 que quedan, y así: 6 · 5 · 4 · 3 · 2 · 1 = 6! = 720. 46 656 = 6⁶ dejaría repetir lugares, 64 = 2⁶ cuenta grupos de lugares sin orden y 36 es 6 · 6.'
+  - unidad: '3.1'
+    pregunta: 'El voraz paga siempre con la mayor moneda que cabe. ¿Con cuál de estos conjuntos hay un monto en el que no da la menor cantidad de monedas?'
+    opciones:
+      - '1, 7 y 10'
+      - '1, 2 y 5'
+      - '1, 5 y 10'
+      - '1, 3 y 9'
+    correcta: 0
+    explicacion: 'Para 14 toma la de 10 y cuatro de 1: 5 monedas, cuando 7 + 7 son 2. En 1, 5 y 10 y en 1, 3 y 9, cada moneda divide a la siguiente, y eso basta para que el voraz dé siempre el mínimo. En 1, 2 y 5 no pasa, porque 2 no divide a 5, y aun así lo da: esa condición basta, pero no hace falta.'
+  - unidad: '3.1'
+    pregunta: 'Para hallar el mayor de n datos con divide y vencerás, se parte el arreglo en dos mitades y se busca el mayor de cada una con el mismo método. ¿Qué se hace al combinar y cuánto cuesta esa parte?'
+    opciones:
+      - 'Mezclar las dos mitades ya ordenadas: Θ(n)'
+      - 'Comparar los dos mayores: Θ(1)'
+      - 'Calcular el medio del arreglo: Θ(1)'
+      - 'Recorrer otra vez los n datos: Θ(n)'
+    correcta: 1
+    explicacion: 'Cada mitad ya devolvió su mayor: queda una sola comparación entre los dos. Calcular el medio es dividir, no combinar. Mezclar hace falta para ordenar, y aquí nadie ordenó las mitades; tampoco hay que volver a mirar los datos.'
+  - unidad: '3.1'
+    pregunta: 'En la tabla de la mochila 0/1, t[2][6] = 10 y t[2][4] = 8. El objeto 3 pesa 2 y vale 7. ¿Cuánto vale t[3][6]?'
+    opciones:
+      - '7'
+      - '10'
+      - '17'
+      - '15'
+    correcta: 3
+    explicacion: 'Sin el objeto 3 queda lo de arriba, 10. Con él quedan 6 − 2 = 4 de capacidad: t[2][4] + 7 = 8 + 7 = 15, y se guarda la mayor. 17 = 10 + 7 olvida descontar su peso, 10 lo deja afuera y 7 olvida lo que cabe con él.'
+  - unidad: '3.1'
+    pregunta: 'En un tablero de 4 × 4, con filas y columnas desde 0, la vuelta atrás puso una reina en la fila 0, columna 0, y otra en la fila 1, columna 2. ¿Qué pasa en la fila 2?'
+    opciones:
+      - 'Pone una reina en la columna 1'
+      - 'Pone una reina en la columna 3'
+      - 'Ninguna columna sirve: vuelve a la fila 1 y sigue con la columna 3'
+      - 'Ninguna columna sirve: el programa termina sin soluciones'
+    correcta: 2
+    explicacion: 'Las columnas 0 y 2 ya tienen reina, y la 1 y la 3 están en diagonal con la reina de la fila 1. Ese camino no sirve, pero no es el final: vuelve a la fila 1 y prueba la columna que falta, la 3. Volver y seguir con la próxima opción es la vuelta atrás.'
+  - unidad: '3.2'
+    pregunta: 'Dentro de for (int i = 0; i < n; i++) hay un for (int j = 0; j < 3; j++) con ops++ en su cuerpo. ¿Cuántas veces corre ops++ y cuál es su orden?'
+    opciones:
+      - 'n² veces: Θ(n²)'
+      - 'n + 3 veces: Θ(n)'
+      - 'n³ veces: Θ(n³)'
+      - '3n veces: Θ(n)'
+    correcta: 3
+    explicacion: 'Uno dentro del otro se multiplica, pero el de dentro da siempre 3 vueltas, no n: son 3n, y la constante no cambia el orden, Θ(n). Dos ciclos anidados no son siempre Θ(n²): hay que mirar hasta dónde llega cada uno. n + 3 los suma, como si fueran uno después del otro.'
+  - unidad: '3.2'
+    pregunta: 'El mejor caso de un algoritmo cuesta Θ(n) y el peor, Θ(n²). ¿Qué se puede afirmar de su tiempo con cualquier entrada de tamaño n?'
+    opciones:
+      - 'Es O(n) y Ω(n²)'
+      - 'Es Ω(n) y O(n²)'
+      - 'Es Θ(n²)'
+      - 'Es Θ(n), porque alguna entrada cuesta eso'
+    correcta: 1
+    explicacion: 'Ninguna entrada baja del mejor caso, así que n es un piso, Ω(n); ninguna pasa del peor, así que n² es un techo, O(n²). No hay un solo Θ para todas las entradas, porque el piso y el techo no crecen igual. La primera opción los pone al revés.'
+  - unidad: '3.2'
+    pregunta: 'Un programa ordena n datos por mezcla, Θ(n log n), y después hace n búsquedas binarias, cada una Θ(log n) en su peor caso. ¿Cuánto cuesta todo en el peor caso?'
+    opciones:
+      - 'Θ(n log n)'
+      - 'Θ(n² log n)'
+      - 'Θ(n² log² n)'
+      - 'Θ(log n)'
+    correcta: 0
+    explicacion: 'Las n búsquedas cuestan n · Θ(log n) = Θ(n log n). Ordenar y buscar van uno después del otro: se suman, y dos partes de Θ(n log n) siguen siendo Θ(n log n). Θ(n² log² n) las multiplica, y Θ(log n) cuenta una sola búsqueda.'
+  - unidad: '3.2'
+    pregunta: 'Un método hace 2ⁿ operaciones, y la máquina, mil millones por segundo. Con n = 30 tarda cerca de 1,1 segundos. ¿Cuánto tarda, más o menos, con n = 40?'
+    opciones:
+      - '1,5 segundos'
+      - '11 segundos'
+      - '18 minutos'
+      - '13 días'
+    correcta: 2
+    explicacion: 'Cada unidad más en n duplica el trabajo: 10 más lo multiplican por 2¹⁰ = 1024, y 1,1 · 1024 son unos 1100 segundos, cerca de 18 minutos. 1,5 segundos sería un método lineal, porque 40 es 1,3 veces 30, y 11 segundos multiplica por 10 en vez de duplicar 10 veces. Con n = 50 se vuelve a multiplicar por 1024, y ahí sí son unos 13 días.'
+  - unidad: '3.2'
+    pregunta: 'Una función recibe n datos. Si hay uno solo, termina; si no, los recorre todos una vez y se llama una sola vez, con la mitad de los datos. ¿Cuál es su recurrencia y cuánto cuesta?'
+    opciones:
+      - 'T(n) = 2 · T(n/2) + n: Θ(n log n)'
+      - 'T(n) = T(n/2) + n: Θ(n)'
+      - 'T(n) = T(n/2) + 1: Θ(log n)'
+      - 'T(n) = T(n/2) + n: Θ(n log n)'
+    correcta: 1
+    explicacion: 'Una sola llamada con la mitad es T(n/2), y recorrer los datos cuesta n. Con a = 1, b = 2 y p = 1, a es menor que bᵖ: manda la raíz, Θ(n). Se ve al sumar: n + n/2 + n/4 + … no llega a 2n. Con dos llamadas sería la mezcla; con un trabajo constante, la búsqueda binaria.'
+trazas:
+  - simulacro-tabla-cambio
+  - simulacro-quicksort
+  - simulacro-cuadratica
+  - simulacro-mitades
+codigo:
+  - unidad: '3.1'
+    titulo: 'Elegir actividades para una sala'
+    consigna: 'La actividad i va de inicio[i] a fin[i], y otra puede empezar justo cuando termina. ordenarPorFin deja en orden las posiciones, de la que termina primero a la última. libre es cuándo se desocupa la sala. Completa seleccionar: marca en elegida la mayor cantidad sin cruces y devuelve cuántas son.'
+    ejercicio: estructura-de-datos/3-1-metodologias/seleccion-actividades
+    archivo: Actividades.cpp
+    texto: |
+      int seleccionar(int* inicio, int* fin, int n, bool* elegida) {
+          int* orden = ⟦new int[n]⟧;
+          ordenarPorFin(fin, orden, n);
+          int cuantas = 0;
+          int libre = 0;
+          for (int p = 0; p < n; p++) {
+              int i = ⟦*(orden + p);                            // orden[p]⟧
+              // Cabe si empieza cuando la sala ya esta libre.
+              *(elegida + i) = ⟦*(inicio + i) >= libre;         // elegida[i] = inicio[i] >= libre;⟧
+              if (*(elegida + i)) {                            // elegida[i]
+                  libre = ⟦*(fin + i);                          // fin[i]⟧
+                  cuantas++;
+              }
+          }
+          ⟦delete[] orden⟧;
+          return cuantas;
+      }
+    tambien:
+      - hueco: 2
+        respuesta: '*(orden + p)'
+      - hueco: 3
+        respuesta: '*(inicio + i) >= libre'
+      - hueco: 3
+        respuesta: 'libre <= *(inicio + i);'
+      - hueco: 3
+        respuesta: 'libre <= *(inicio + i)'
+      - hueco: 3
+        respuesta: '(*(inicio + i) >= libre);'
+      - hueco: 3
+        respuesta: '(*(inicio + i) >= libre)'
+      - hueco: 4
+        respuesta: '*(fin + i)'
+  - unidad: '3.2'
+    titulo: 'Potencia en Θ(log e) multiplicaciones'
+    consigna: 'potenciaRapida calcula b elevado a e, con e ≥ 0, a partir de la potencia con la mitad del exponente, y suma en mult cada multiplicación que hace. Complétala.'
+    ejercicio: estructura-de-datos/3-2-analisis/potencia-rapida
+    archivo: Potencia.cpp
+    texto: |
+      long long potenciaRapida(long long b, int e, int& mult) {
+          if (⟦e == 0⟧) {
+              return ⟦1⟧;
+          }
+          long long mitad = potenciaRapida(b, ⟦e / 2⟧, mult);
+          long long resultado = ⟦mitad * mitad⟧;
+          mult++;
+          if (⟦e % 2 == 1⟧) {
+              resultado = resultado * b;
+              mult++;
+          }
+          return resultado;
+      }
+    tambien:
+      - hueco: 1
+        respuesta: '0 == e'
+      - hueco: 1
+        respuesta: '!e'
+      - hueco: 1
+        respuesta: 'e <= 0'
+      - hueco: 1
+        respuesta: 'e < 1'
+      - hueco: 3
+        respuesta: 'e >> 1'
+      - hueco: 5
+        respuesta: '1 == e % 2'
+      - hueco: 5
+        respuesta: 'e % 2 != 0'
+      - hueco: 5
+        respuesta: '0 != e % 2'
+      - hueco: 5
+        respuesta: '(e % 2) == 1'
+      - hueco: 5
+        respuesta: 'e & 1'
+      - hueco: 5
+        respuesta: 'e % 2 > 0'
+      - hueco: 5
+        respuesta: 'e % 2'

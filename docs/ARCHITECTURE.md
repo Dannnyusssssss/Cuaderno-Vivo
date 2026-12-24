@@ -798,7 +798,7 @@ anterior en cada push y pull request y, en un push a `main` que lo pasa, publica
 
 - El contenido llega por unidades: de Estructura de Datos están publicadas las 12 del sílabo (de la
   1.1 a la 1.5, de la 2.1 a la 2.5, la 3.1 y la 3.2), además de la 0; una unidad sin publicar
-  aparecería en el cuaderno abierto como «en preparación». El tercer parcial todavía no tiene
+  aparecería en el cuaderno abierto como «en preparación». Los tres parciales tienen su hoja y su
   simulacro.
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
   trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo

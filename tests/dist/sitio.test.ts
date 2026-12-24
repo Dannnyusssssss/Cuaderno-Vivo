@@ -1981,17 +1981,10 @@ describe('simulacros por parcial', () => {
 
   it('Estructura de Datos tiene uno por cada parcial con hoja, y ninguno más', () => {
     const hojas = paginas.map(normalizarRuta).filter((p) => PAGINA_PARCIAL.test(p));
-    // El simulacro del 3.er parcial llega en el Hito 12; hasta entonces su hoja va sola
-    // (decisión del usuario, Hito 10 B2). Al publicarlo, esta excepción se quita.
-    const sinSimulacroTodavia = ['materias/estructura-de-datos/repaso/parcial-3/index.html'];
-    expect(hojas).toEqual(expect.arrayContaining(sinSimulacroTodavia));
     expect([...simulacros].sort()).toEqual(
-      hojas
-        .filter((p) => !sinSimulacroTodavia.includes(p))
-        .map((p) => p.replace('/parcial-', '/simulacro-'))
-        .sort(),
+      hojas.map((p) => p.replace('/parcial-', '/simulacro-')).sort(),
     );
-    expect(simulacros).toHaveLength(2);
+    expect(simulacros).toHaveLength(3);
   });
 
   it.each(simulacros)(

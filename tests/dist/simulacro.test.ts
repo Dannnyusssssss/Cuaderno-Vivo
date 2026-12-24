@@ -79,7 +79,7 @@ beforeAll(async () => {
   ({ montarSimulacro } = await import('../../src/islands/simulacro.ts'));
 });
 
-describe.each([1, 2])('la isla del simulacro %i', (parcial) => {
+describe.each([1, 2, 3])('la isla del simulacro %i', (parcial) => {
   const CLAVE = `cuaderno:v1:simulacro:estructura-de-datos:${String(parcial)}`;
   const html = leer(parcial);
   let raiz: Elemento;
@@ -168,7 +168,8 @@ describe.each([1, 2])('la isla del simulacro %i', (parcial) => {
       for (const c of i.querySelectorAll('input')) expect(c.readOnly || c.disabled).toBe(true);
     }
     const cuentas = raiz.querySelectorAll('[data-cuenta]');
-    expect(cuentas).toHaveLength(5);
+    // Una por unidad: el 3.er parcial tiene dos.
+    expect(cuentas).toHaveLength(parcial === 3 ? 2 : 5);
     for (const c of cuentas) {
       const total = c.dataset['total'] ?? '';
       expect(pieza('[data-cuenta-texto]', c).textContent).toBe(`: ${total} de ${total} bien`);
@@ -237,6 +238,33 @@ describe.each([1, 2])('la isla del simulacro %i', (parcial) => {
       `✗ No es eso. ${tipico.textContent.trim()}`,
     );
   });
+
+  // Solo el 3.er parcial tiene una traza con INF.
+  if (parcial === 3) {
+    it('la tabla del cambio acepta INF, inf e infinito como la misma respuesta', () => {
+      const t = items()[10];
+      if (t === undefined) throw new Error('Falta la primera traza');
+      expect(t.dataset['esperada']).toBe('0 1 2 1 1 2 2 3 INF');
+      for (const [inf, bien] of [
+        ['INF', true],
+        ['inf', true],
+        ['infinito', true],
+        ['Infinito', true],
+        ['100000', false],
+      ] as const) {
+        montar();
+        for (const i of items()) responder(i, true);
+        const item = items()[10];
+        if (item === undefined) throw new Error('Falta la primera traza');
+        pieza('[data-campo]', item).value = `0 1 2 1 1 2 2 3 ${inf}`;
+        corregir();
+        expect(texto('[data-panel-titulo]'), inf).toContain(bien ? '16 de 16' : '15 de 16');
+        if (!bien) {
+          expect(pieza('[data-resultado]', item).textContent).toContain('Aquí se escribe INF');
+        }
+      }
+    });
+  }
 
   it('«Empezar otra vez» limpia todo y conserva el último intento', () => {
     for (const i of items()) responder(i, false);
