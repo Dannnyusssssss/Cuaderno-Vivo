@@ -5,25 +5,27 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONJUNTOS_CAMBIO,
-  ErrorCambio,
   FORMAS_CAMBIO,
   MEDIDAS_CAMBIO,
-  TOPES_CAMBIO,
   TOPE_LLAMADAS_CAMBIO,
   arbolDeCambio,
   conjuntoDeCambio,
-  cuentasDeCambio,
   descripcionDelCambio,
   esFormaCambio,
   estadoDelCambio,
   lineasDelNodo,
-  pagoMinimo,
   pinturaDelCambio,
-  tablaDeCambio,
-  vorazDeCambio,
   type ArbolCambio,
   type FormaCambio,
   type Pieza,
+} from '../src/engines/arbol-cambio.ts';
+import {
+  ErrorCambio,
+  TOPES_CAMBIO,
+  cuentasDeCambio,
+  pagoMinimo,
+  tablaDeCambio,
+  vorazDeCambio,
 } from '../src/engines/cambio-monedas.ts';
 
 /** c(m) probando todas las cantidades de cada moneda, sin tabla ni recursión de llamadas. */

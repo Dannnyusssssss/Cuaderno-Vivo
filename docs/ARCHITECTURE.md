@@ -187,7 +187,7 @@ flowchart LR
   `codigo.css`). La rejilla, los anchos y los enlaces van con CSS, sin JavaScript.
 - **Bloques del MDX.** `Esencial`, `Definicion`, `Formula`, `Figura`, `Margen`, `NotaAdhesiva`,
   `Resaltador`, `SimuladorMemoria`, `BloqueCodigo`, `Estudio`, `Uml`, `Clave`, `Critico`,
-  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `Hanoi`, `PilaExpresiones`,
+  `PrimeraVictoria`, `AntesDelTeclado`, `ArbolLlamadas`, `ArbolCambio`, `Hanoi`, `PilaExpresiones`,
   `BarrasOrdenacion`, `Cubetas`, `CintasMezcla`, `TiraBusqueda`, `CasillasHash`,
   `ArbolBinario`, `ArbolMultivia` y `GrafoVivo`, en el registro cerrado. Validan sus props en el
   build; una prop desconocida detiene el build. Los bloques vivos
@@ -254,6 +254,17 @@ flowchart LR
   (`src/islands/arbol-llamadas.ts`, `src/islands/hanoi.ts`) comparten los controles de
   `src/islands/controles-recursion.ts` (paso a paso, reproducir, flechas y «tus datos», validados
   con `validarEnteroEnRango`) y pintan con las mismas clases (`src/styles/recursion.css`).
+- **Árbol de llamadas del cambio de monedas.** `src/engines/arbol-cambio.ts` genera el árbol de c(m)
+  (la menor cantidad de monedas que pagan m) en tres formas: todas las llamadas, con tabla y con
+  poda, para dos conjuntos fijos de monedas cuyos montos caben en 25 llamadas y 7 columnas. Los métodos
+  (voraz, tabla y cuentas de llamadas) están en `src/engines/cambio-monedas.ts`, que también usa el
+  simulador de memoria.
+  `ArbolCambio.astro` y su isla (`src/islands/arbol-cambio.ts`) pintan la misma lista de piezas en
+  las dos caras; cada cara lleva su leyenda, y la estática suma la tabla de c(0) a c(m).
+  `src/lib/eleccion-cambio.ts` separa lo aplicado de lo que marcan los selectores sin confirmar, para
+  que los controles no contradigan al dibujo; los dos selectores se validan con
+  `validarConjuntoMonedas` y `validarMontoCambio`. Sus estilos propios van en
+  `src/styles/arbol-cambio.css`.
 - **Pila de expresiones.** `src/engines/expresiones.ts` convierte una infija a postfija o a
   prefija (leyéndola de derecha a izquierda, con los paréntesis cambiados, e invirtiendo la
   salida), evalúa una postfija con enteros como en C++ (la división trunca; dividir entre cero

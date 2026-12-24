@@ -18,6 +18,7 @@ import Critico from './Critico.astro';
 import PrimeraVictoria from './PrimeraVictoria.astro';
 import AntesDelTeclado from './AntesDelTeclado.astro';
 import ArbolLlamadas from './ArbolLlamadas.astro';
+import ArbolCambio from './ArbolCambio.astro';
 import Hanoi from './Hanoi.astro';
 import PilaExpresiones from './PilaExpresiones.astro';
 import BarrasOrdenacion from './BarrasOrdenacion.astro';
@@ -46,6 +47,7 @@ export const componentesMdx = {
   PrimeraVictoria,
   AntesDelTeclado,
   ArbolLlamadas,
+  ArbolCambio,
   Hanoi,
   PilaExpresiones,
   BarrasOrdenacion,

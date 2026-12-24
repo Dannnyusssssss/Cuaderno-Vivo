@@ -236,6 +236,32 @@ export function validarOperacionArbol<const T extends readonly string[]>(
 }
 
 // ---------------------------------------------------------------------------
+// Árbol de llamadas del cambio de monedas (3.1). Dos selectores: el conjunto de
+// monedas y el monto. Solo valen los textos exactos de la lista, así que el árbol
+// más grande que se puede pedir está probado de antemano (25 llamadas, 7 columnas).
+
+/** Valida el conjunto elegido contra los `permitidos` (por su id: «1-3-4», «1-2-5»). */
+export function validarConjuntoMonedas<
+  const T extends readonly { readonly id: string; readonly monedas: readonly number[] }[],
+>(entrada: unknown, permitidos: T): Resultado<T[number]> {
+  const elegido =
+    typeof entrada === 'string' ? permitidos.find((c) => c.id === entrada) : undefined;
+  return elegido === undefined
+    ? error(
+        `Elige las monedas de la lista: ${permitidos.map((c) => c.monedas.join(', ')).join(' · ')}.`,
+      )
+    : ok(elegido);
+}
+
+/** Valida el monto elegido: solo «1», «2»… hasta `maximo` (de una cifra). */
+export function validarMontoCambio(entrada: unknown, maximo: number): Resultado<number> {
+  if (typeof entrada === 'string' && /^[1-9]$/.test(entrada) && Number(entrada) <= maximo) {
+    return ok(Number(entrada));
+  }
+  return error(`Elige un monto de 1 a ${String(maximo)}.`);
+}
+
+// ---------------------------------------------------------------------------
 // Expresiones de la pila (infija, postfija y paréntesis; SECURITY.md §20.2).
 // Texto libre corto: tipo → tope de largo ANTES de recorrer → lista blanca por
 // carácter y por modo. Sin regex sobre la entrada: se recorre carácter por

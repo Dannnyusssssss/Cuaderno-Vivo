@@ -223,6 +223,8 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
     // La vista previa de la 3.2 (Hito 10 B1) se retiró al publicarla (B2).
     expect(archivos.filter((a) => a.startsWith('unidad-3-2-previa'))).toEqual([]);
+    // La maqueta del árbol del cambio de monedas (Hito 11 A0) se retiró en B1.
+    expect(archivos.filter((a) => a.startsWith('arbol-cambio-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html') || a.endsWith('.css'))) {
       const texto = leerTexto(DIST, archivo);
       expect(texto, archivo).not.toContain('Página de estilos');

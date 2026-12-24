@@ -205,11 +205,31 @@ function paresArbolesYGrafos(modo: string, version: 'oscuro' | 'sobre-ink'): Par
   ];
 }
 
+/**
+ * Árbol de llamadas del cambio de monedas (Hito 11, DESIGN.md §5): la llamada
+ * podada se dibuja con un filete de puntos y una rama discontinua en muted-paper
+ * sobre la escena (gráficos, 3:1). El resto ya está medido: «u=» y los valores,
+ * en text-dark y muted-paper sobre la tarjeta y el panel; «tabla», «poda» y «✓», en
+ * el color de la etiqueta (cabecera-vivo.test); la llamada del paso, con resaltador
+ * sobre la escena; las pastillas, como el botón principal de cada tapa.
+ */
+function paresCambio(modo: string): ParContraste[] {
+  return [
+    {
+      uso: `${modo}Cambio de monedas: filete de puntos y rama de la llamada podada sobre la escena`,
+      texto: '--color-muted-paper',
+      fondo: '--color-panel',
+      minimo: 3,
+    },
+  ];
+}
+
 export const PARES_CONTRASTE: readonly ParContraste[] = [
   ...paresDeSuperficies(''),
   ...paresRellenoFijo('', 'oscuro'),
   ...paresCintas('', 'oscuro'),
   ...paresArbolesYGrafos('', 'oscuro'),
+  ...paresCambio(''),
   ...TAPAS.map((tapa): ParContraste => ({
     uso: `Tapa ${NOMBRE_TAPA[tapa]}: texto sobre la tarjeta`,
     texto: `--tapa-${tapa}-oscuro`,
@@ -409,6 +429,7 @@ export const PARES_CONTRASTE_NOCHE: readonly ParContraste[] = [
   ...paresRellenoFijo('Noche: ', 'sobre-ink'),
   ...paresCintas('Noche: ', 'sobre-ink'),
   ...paresArbolesYGrafos('Noche: ', 'sobre-ink'),
+  ...paresCambio('Noche: '),
   {
     uso: 'Noche: texto sobre papel',
     texto: '--color-text-dark',

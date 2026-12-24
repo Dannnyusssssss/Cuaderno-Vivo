@@ -1,0 +1,321 @@
+---
+// Árbol de llamadas del cambio de monedas (DESIGN.md §5, «Árbol de llamadas:
+// cambio de monedas»; 3.1): un nodo por llamada de c(m), la menor cantidad de
+// monedas que pagan m, con todas las llamadas, con tabla o con poda. Dos caras en
+// el HTML, como ArbolLlamadas: la viva (con JS desde el principio, en el paso 0 y
+// con los controles inactivos, para que al montarse no cambie de alto) y la
+// estática (sin JS, si la isla no carga y al imprimir: el árbol terminado y la
+// tabla de c(0) a c(m)). Cada cara lleva su leyenda: la estática siempre es de la
+// forma con que abre, aunque el lector elija otra antes de imprimir. La isla
+// (src/islands/arbol-cambio.ts) se descarga cuando el bloque se acerca y pinta las
+// mismas piezas (pinturaDelCambio).
+import {
+  CONJUNTOS_CAMBIO,
+  FORMAS_CAMBIO,
+  arbolDeCambio,
+  conjuntoDeCambio,
+  descripcionDelCambio,
+  estadoDelCambio,
+  pinturaDelCambio,
+  type FormaCambio,
+} from '../engines/arbol-cambio.ts';
+import { tablaDeCambio } from '../engines/cambio-monedas.ts';
+import { marcaEsencial, sinPropsDesconocidas, textoDeProp } from '../lib/bloques.ts';
+import { selectoresDeCambio } from '../lib/eleccion-cambio.ts';
+import '../styles/vivo.css';
+import '../styles/recursion.css';
+import '../styles/expresiones.css';
+import '../styles/arbol-cambio.css';
+
+interface Props {
+  /** Título del bloque («c(6): probar todas las monedas»). */
+  titulo: string;
+  /** Con qué forma de buscar abre. */
+  forma: FormaCambio;
+  /** Id del conjunto (CONJUNTOS_CAMBIO; por defecto, 1, 3 y 4). */
+  monedas?: string;
+  /** m de c(m) al empezar (por defecto, el mayor que cabe con esas monedas). */
+  monto?: number;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(
+  Astro.props,
+  ['titulo', 'forma', 'monedas', 'monto', 'esencial'],
+  'ArbolCambio',
+);
+const titulo = textoDeProp(Astro.props.titulo, 120, 'ArbolCambio (titulo)');
+const esencial = marcaEsencial(Astro.props.esencial, 'ArbolCambio');
+const { forma, monedas = '1-3-4' } = Astro.props;
+// Valida la forma, el conjunto y el monto (lista blanca y tope); fuera, el build se detiene.
+const { monto: pedido = conjuntoDeCambio(monedas)?.montoMax } = Astro.props;
+const arbol = arbolDeCambio(forma, monedas, pedido);
+const { conjunto, monto } = arbol;
+// Los ids salen del título (dos bloques de una página llevan títulos distintos).
+const slug = titulo
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+if (slug === '') throw new Error('ArbolCambio: el título necesita letras o números.');
+const id = `cambio-${slug}`;
+const selectores = selectoresDeCambio(conjunto, monto);
+const dp = tablaDeCambio(conjunto.monedas, monto);
+const formas = Object.keys(FORMAS_CAMBIO) as FormaCambio[];
+const caras = [
+  { cara: 'vivo', estado: estadoDelCambio(arbol, 0) },
+  { cara: 'estatico', estado: estadoDelCambio(arbol, arbol.eventos.length) },
+] as const;
+---
+
+<section
+  class="arbol vivo cambio"
+  data-arbol-cambio
+  data-forma={arbol.forma}
+  data-monedas={conjunto.id}
+  data-monto={String(monto)}
+  data-esencial={esencial}
+  aria-labelledby={`${id}-titulo`}
+>
+  <header class="vivo__cabecera">
+    <p class="arbol__etiqueta vivo__etiqueta">Experimenta · Árbol de llamadas</p>
+    <h3 class="arbol__titulo" id={`${id}-titulo`}>
+      {titulo}
+    </h3>
+  </header>
+  {caras.map(({ cara, estado }) => (
+    <div class={`arbol__cara arbol__${cara}`} data-arbol-cara={cara}>
+      {cara === 'vivo' ? (
+        <>
+          <div class="pexp__pastillas" role="group" aria-label="Cómo buscar">
+            <span class="pexp__rotulo" aria-hidden="true">
+              Cómo buscar:
+            </span>
+            {formas.map((f) => (
+              <button
+                class="pexp__pastilla"
+                type="button"
+                data-cambio-forma={f}
+                aria-pressed={f === arbol.forma ? 'true' : 'false'}
+                aria-disabled="true"
+                tabindex="-1"
+              >
+                {FORMAS_CAMBIO[f]}
+              </button>
+            ))}
+          </div>
+          <div class="rec__controles">
+            <div class="rec__pasos" role="group" aria-label="Paso a paso">
+              <button
+                class="rec__boton"
+                type="button"
+                data-rec-accion="anterior"
+                aria-disabled="true"
+                tabindex="-1"
+              >
+                <span aria-hidden="true">←</span> Anterior
+              </button>
+              <button
+                class="rec__boton rec__boton--principal"
+                type="button"
+                data-rec-accion="siguiente"
+                aria-disabled="true"
+                tabindex="-1"
+              >
+                Siguiente <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <button
+              class="rec__boton rec__boton--reproducir"
+              type="button"
+              data-rec-accion="reproducir"
+              aria-disabled="true"
+              tabindex="-1"
+            >
+              Reproducir
+            </button>
+            <form class="rec__datos" data-rec-datos novalidate>
+              <label class="rec__datos-rotulo" for={`${id}-monedas`}>
+                Monedas
+              </label>
+              <select
+                class="rec__entrada cambio__conjunto"
+                id={`${id}-monedas`}
+                autocomplete="off"
+                aria-describedby={`${id}-error`}
+                aria-disabled="true"
+                tabindex="-1"
+                data-cambio-monedas
+              >
+                {CONJUNTOS_CAMBIO.map((k) => (
+                  <option value={k.id} selected={k.id === conjunto.id}>
+                    {k.monedas.join(', ')}
+                  </option>
+                ))}
+              </select>
+              <label class="rec__datos-rotulo" for={`${id}-monto`}>
+                Monto{' '}
+                <span class="rec__tope" data-cambio-tope>
+                  {selectores.tope}
+                </span>
+              </label>
+              <select
+                class="rec__entrada"
+                id={`${id}-monto`}
+                autocomplete="off"
+                aria-describedby={`${id}-error`}
+                aria-disabled="true"
+                tabindex="-1"
+                data-cambio-monto
+              >
+                {selectores.montos.map((m) => (
+                  <option value={String(m)} selected={m === monto}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <button class="rec__boton" type="submit" aria-disabled="true" tabindex="-1">
+                Usar
+              </button>
+              <p class="rec__error" id={`${id}-error`} data-rec-error aria-live="polite" />
+            </form>
+          </div>
+        </>
+      ) : (
+        <p class="cambio__estatico-datos">
+          Monedas de {conjunto.monedas.join(', ')} · monto {monto} · {FORMAS_CAMBIO[arbol.forma]}
+        </p>
+      )}
+      <p class="rec__cuenta" data-rec-cuenta>
+        {estado.cuenta}
+      </p>
+      <p class="rec__mensaje" data-rec-mensaje aria-live={cara === 'vivo' ? 'polite' : undefined}>
+        {estado.mensaje}
+      </p>
+      {(['vertical', 'lateral'] as const).map((o) => {
+        const p = pinturaDelCambio(arbol, estado, o);
+        return (
+          <div class={`arbol__lienzo arbol__lienzo--${o}`}>
+            <svg
+              class="arbol__svg"
+              viewBox={`0 0 ${String(p.ancho)} ${String(p.alto)}`}
+              width={p.ancho}
+              height={p.alto}
+              role="img"
+              aria-label={descripcionDelCambio(arbol, estado)}
+              data-arbol-svg={o}
+            >
+              {p.piezas.map((x) => {
+                const Etiqueta = x.etiqueta;
+                return (
+                  <Etiqueta {...x.atributos}>
+                    {x.hijos?.map((h) => {
+                      const Hijo = h.etiqueta;
+                      return <Hijo {...h.atributos}>{h.texto}</Hijo>;
+                    })}
+                  </Etiqueta>
+                );
+              })}
+            </svg>
+          </div>
+        );
+      })}
+      <p class="rec__pila">
+        <span class="rec__pila-rotulo">En la pila ahora: </span>
+        <span data-rec-pila>{estado.pila}</span>
+      </p>
+      {cara === 'estatico' && (
+        <table class="cambio__tabla">
+          <caption>La tabla de c(0) a c({monto})</caption>
+          <tbody>
+            <tr>
+              <th scope="row">m</th>
+              {dp.map((_, i) => (
+                <td>{i}</td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">c(m)</th>
+              {dp.map((v) => (
+                <td>{v}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      )}
+      <ul class="arbol__leyenda">
+        <li>
+          <span class="arbol__muestra" data-estado="activa" /> la llamada de este paso
+        </li>
+        <li>
+          <span class="arbol__muestra" data-estado="en-pila" /> espera a sus hijos (sigue en la
+          pila)
+        </li>
+        <li data-leyenda="todas tabla" hidden={arbol.forma === 'poda'}>
+          <span class="arbol__muestra" data-estado="hecha" /> ya devolvió su valor
+        </li>
+        <li data-leyenda="todas" hidden={arbol.forma !== 'todas'}>
+          <span class="arbol__muestra" data-estado="hecha" data-repetida /> repetida: ese monto ya
+          se había calculado («2.ª vez», «3.ª vez»…)
+        </li>
+        <li data-leyenda="tabla" hidden={arbol.forma !== 'tabla'}>
+          <span class="arbol__muestra" data-estado="hecha" data-repetida /> «tabla»: ya estaba
+          guardado, no se vuelve a calcular
+        </li>
+        <li data-leyenda="poda" hidden={arbol.forma !== 'poda'}>
+          <span class="cambio__clave">u=2</span> monedas usadas en este camino
+        </li>
+        <li data-leyenda="poda" hidden={arbol.forma !== 'poda'}>
+          <span class="cambio__clave">✓</span> solución completa: ya no falta nada por pagar
+        </li>
+        <li data-leyenda="poda" hidden={arbol.forma !== 'poda'}>
+          <span class="cambio__clave">mejor</span> la solución con menos monedas hasta este paso
+        </li>
+        <li data-leyenda="poda" hidden={arbol.forma !== 'poda'}>
+          <span class="arbol__muestra cambio__muestra-poda" /> «poda»: no puede mejorar la mejor
+          solución; no se sigue
+        </li>
+      </ul>
+    </div>
+  ))}
+</section>
+
+<script>
+  import { cargarIsla } from '../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el bloque se acerca a la pantalla.
+  const bloques = document.querySelectorAll<HTMLElement>('[data-arbol-cambio]');
+  // Hasta que la isla se monte, «Usar» no envía el formulario (recargaría la página).
+  bloques.forEach((b) => {
+    b.querySelector('[data-rec-datos]')?.addEventListener('submit', (evento) => {
+      if (!('montado' in b.dataset)) evento.preventDefault();
+    });
+  });
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(
+      import('../islands/arbol-cambio.ts'),
+      (m) => {
+        m.montarArbolCambio(el);
+      },
+      () => {
+        el.dataset['sinIsla'] = '';
+      },
+    );
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    bloques.forEach((b) => {
+      observador.observe(b);
+    });
+  } else {
+    bloques.forEach(montar);
+  }
+</script>

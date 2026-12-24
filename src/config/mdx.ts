@@ -25,6 +25,7 @@ export const COMPONENTES_MDX = [
   'PrimeraVictoria',
   'AntesDelTeclado',
   'ArbolLlamadas',
+  'ArbolCambio',
   'Hanoi',
   'PilaExpresiones',
   'BarrasOrdenacion',
