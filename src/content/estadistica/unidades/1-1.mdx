@@ -503,8 +503,8 @@ Si tu CSV usa coma decimal y punto y coma como separador, léelo con `read.csv2(
 <Esencial>
 
 La **frecuencia absoluta** es cuántas veces aparece un valor; la **relativa**, esa cuenta dividida entre
-n. La **acumulada** suma la de esa fila y las de todas las anteriores. Si la variable es continua, primero
-se agrupa en clases.
+n. La **acumulada** suma la de esa fila y las de todas las anteriores; solo tiene sentido si los valores
+tienen un orden. Si la variable es continua, primero se agrupa en clases.
 
 </Esencial>
 
@@ -524,7 +524,8 @@ se agrupa en clases.
 </Figura>
 
 El paréntesis deja fuera el extremo y el corchete lo incluye: un tiempo de 5 minutos exactos va en la
-primera clase. La columna acumulada responde preguntas directas: el 67,5 % esperó 10 minutos o menos.
+primera clase. La columna «Relativa acumulada» responde preguntas directas: el 67,5 % esperó 10 minutos o
+menos.
 
 <CodigoR ejercicio="estadistica/1-1/tabla-frecuencias" />
 

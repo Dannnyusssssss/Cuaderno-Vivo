@@ -1,5 +1,5 @@
 {
-  "titulo": "Una alarma que acierta casi siempre",
+  "titulo": "Una alarma que detecta casi todos los daños",
   "nivel": "ejemplo",
   "enunciado": "El 2 % de los archivos de un disco está dañado (D). Un detector avisa en el 95 % de los dañados y, por error, en el 10 % de los sanos. Si el detector avisa, ¿qué probabilidad hay de que el archivo esté dañado? ¿Y de que esté sano si no avisa?"
 }

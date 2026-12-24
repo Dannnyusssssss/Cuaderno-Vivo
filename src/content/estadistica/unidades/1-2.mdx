@@ -127,7 +127,7 @@ quiz:
       - Que P(daño | aviso) es igual a P(aviso | daño).
       - Que puede ser más probable una falsa alarma que un daño.
     correcta: 3
-    explicacion: Hay tantos casos sanos que sus pocas falsas alarmas pueden superar a los avisos correctos. Bayes lo calcula con la probabilidad a priori.
+    explicacion: Hay tantos casos sanos que sus falsas alarmas pueden superar a los avisos correctos. Bayes divide el camino «daño y aviso» entre la suma de los dos caminos que terminan en aviso.
   - pregunta: X cuenta fallos, así que toma valores enteros. ¿Cómo se calcula P(X ≥ 4) con la acumulada?
     opciones: ['1 − F(3)', '1 − F(4)', 'F(4)', 'F(4) − F(3)']
     correcta: 0
@@ -448,12 +448,12 @@ resultado se **suma**.
   esencial
 />
 
-Tres servidores atienden el 50 %, el 30 % y el 20 % de las peticiones de un sitio, y fallan en el 1 %, el
-3 % y el 8 % de las que atienden. F es «la petición falla».
+Tres servidores, A, B y C, atienden el 50 %, el 30 % y el 20 % de las peticiones de un sitio, y fallan en el
+1 %, el 3 % y el 8 % de las que atienden. F es «la petición falla».
 
 {/* prettier-ignore */}
 <ArbolProbabilidad
-  titulo="Peticiones por servidor y fallas"
+  titulo="Peticiones por servidor (A, B, C) y fallas (F)"
   ramas={[
     { "evento": "A", "p": 0.5, "hojas": [{"evento": "F", "p": 0.01}, {"evento": "F′", "p": 0.99}] },
     { "evento": "B", "p": 0.3, "hojas": [{"evento": "F", "p": 0.03}, {"evento": "F′", "p": 0.97}] },
@@ -497,7 +497,7 @@ Contado sobre 10 000 archivos se entiende mejor: avisa en 190 dañados y en 980 
 <Critico>
 
 **OJO:** un detector puede avisar en el 95 % de los archivos dañados, P(aviso | dañado) = 0,95, y aun así
-P(dañado | aviso) valer 0,1624, si hay pocos dañados. Fíjate siempre en qué está **después de la barra**: eso
+P(dañado | aviso) valer 0,1624, si hay pocos dañados y también avisa en algunos sanos. Fíjate siempre en qué está **después de la barra**: eso
 es lo que ya se sabe.
 
 </Critico>
@@ -762,7 +762,7 @@ mayor que la muestra, las dos se parecen.
 
 <Definicion termino="Distribución de Poisson" esencial>
   Cuenta los eventos que ocurren en un intervalo de tiempo, longitud o área, cuando son
-  independientes y la tasa media λ es constante.
+  independientes y su ritmo medio es constante. λ es la cantidad media de eventos en ese intervalo.
 </Definicion>
 
 <Mat
@@ -772,7 +772,7 @@ mayor que la muestra, las dos se parecen.
   esencial
 />
 
-**A mano.** Llegan 15 consultas por hora en promedio. Para 10 minutos, λ = 15 · 10/60 = 2,5. La probabilidad
+**A mano.** Llegan 15 consultas por hora en promedio, independientes y con ritmo constante. Para 10 minutos, λ = 15 · 10/60 = 2,5. La probabilidad
 de que lleguen exactamente 3 es e^(−λ) · 2,5³/3! = 0,2138. La de a lo sumo 1 es 0,2873, y la de al menos 2,
 0,7127.
 
@@ -786,13 +786,13 @@ Con λ = 15, la probabilidad de 3 llegadas saldría 0,0002 en vez de 0,2138.
 <CodigoR ejercicio="estadistica/1-2/poisson" />
 
 La última línea muestra otro uso: con n grande y p pequeña, la binomial casi coincide con una Poisson de
-λ = n·p (0,2141 frente a 0,2138).
+λ = n·p. Con n = 1000 y p = 0,0025 sale 0,2141, frente a 0,2138.
 
 ### Cómo elegir
 
 <Esencial>
 
-1. ¿Hay una tasa por hora, por página o por metro, sin un número de ensayos? **Poisson**.
+1. ¿Se cuentan eventos y hay una tasa por hora, por página o por metro, sin un número de ensayos? **Poisson**.
 2. ¿Se repite hasta que salga el primer éxito? **Geométrica**.
 3. ¿El número de ensayos es fijo y se saca sin devolver de un grupo pequeño? **Hipergeométrica**.
 4. ¿El número de ensayos es fijo, con la misma p siempre? **Binomial**.
