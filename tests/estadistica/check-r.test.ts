@@ -11,9 +11,11 @@ import {
   coinciden,
   generador,
   localizarRscript,
+  muestrasCalculadora,
   muestrasDescriptivas,
   normalizarSalida,
   primeraDiferencia,
+  pruebaCalculadora,
   verificarDatosR,
   verificarEjercicioR,
 } from '../../scripts/lib/r.ts';
@@ -190,6 +192,15 @@ describe('Rscript', () => {
     expect(verificarEjercicioR(RUTA, rscript as string, raiz)[0]).toMatch(/no coincide/);
     writeFileSync(join(dir, 'script.R'), 'as.integer("a")\n');
     expect(verificarEjercicioR(RUTA, rscript as string, raiz)[0]).toMatch(/error \(o un warning\)/);
+  });
+
+  it.skipIf(!hayR)('con R: la calculadora da lo mismo que el código R que muestra', () => {
+    const muestras = muestrasCalculadora(4);
+    expect(muestras).toEqual(muestrasCalculadora(4));
+    expect(muestras.length).toBe(10);
+    const { comparados, discrepancias } = pruebaCalculadora(rscript as string, muestras);
+    expect(discrepancias).toEqual([]);
+    expect(comparados).toBe(10 * 14 + 2);
   });
 
   it.skipIf(!hayR)('con R: los CSV de los ejercicios son los que genera _datos/generar.R', () => {

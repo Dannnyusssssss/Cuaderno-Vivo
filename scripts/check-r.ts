@@ -13,7 +13,9 @@ import {
 import {
   casosDistribuciones,
   localizarRscript,
+  muestrasCalculadora,
   muestrasDescriptivas,
+  pruebaCalculadora,
   pruebaDiferencial,
   verificarDatosR,
   verificarEjercicioR,
@@ -71,6 +73,19 @@ if (discrepancias.length === 0) {
     `  ✗ el motor difiere de R en ${String(discrepancias.length)} de ${String(comparados)}:`,
   );
   for (const d of discrepancias.slice(0, 20)) console.error(`    ${d}`);
+}
+
+const calculadora = pruebaCalculadora(rscript, muestrasCalculadora(60));
+if (calculadora.discrepancias.length === 0) {
+  console.log(
+    `  ✓ calculadora = código R equivalente en ${String(calculadora.comparados)} comparaciones`,
+  );
+} else {
+  fallos += 1;
+  console.error(
+    `  ✗ la calculadora difiere de su código R en ${String(calculadora.discrepancias.length)} casos:`,
+  );
+  for (const d of calculadora.discrepancias.slice(0, 20)) console.error(`    ${d}`);
 }
 
 if (fallos > 0) {

@@ -17,6 +17,8 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import * as motor from '../../src/engines/estadistica/index.ts';
+import { EXPRESIONES_R, codigoR, resumirMuestra } from '../../src/lib/estadistica/calculadora.ts';
+import { literal } from '../../src/lib/estadistica/entrada-datos.ts';
 import {
   CARPETA_DATOS,
   GENERADOR,
@@ -468,6 +470,125 @@ export function pruebaDiferencial(
         }
       });
     });
+    return { comparados, discrepancias };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Calculadora descriptiva: el código R que muestra da lo mismo que ella
+
+/** Muestras de prueba de la calculadora: pseudoaleatorias y casos borde. */
+export function muestrasCalculadora(cantidad: number, semilla = 1209): number[][] {
+  const azar = generador(semilla);
+  const muestras: number[][] = [
+    [5, 5, 5],
+    [3, 1, 2],
+    [1, 1, 2, 2],
+    [-2.5, 0, 0, 1.25, 1e9],
+    [12, 15, 15, 17, 18, 19, 21, 22, 22, 22, 25, 41],
+    Array.from({ length: 500 }, (_, i) => (i * 37) % 101),
+  ];
+  for (let i = 0; i < cantidad; i += 1) {
+    const n = 2 + Math.floor(azar() * 80);
+    const escala = 10 ** Math.floor(azar() * 4);
+    const desplazamiento = azar() < 0.3 ? -escala / 2 : 0;
+    muestras.push(
+      Array.from({ length: n }, () => Number((desplazamiento + azar() * escala).toFixed(1))),
+    );
+  }
+  return muestras;
+}
+
+/**
+ * Evalúa en R, para cada muestra, las mismas expresiones que muestra el código
+ * equivalente (EXPRESIONES_R) y las compara con el resumen de la calculadora;
+ * además ejecuta el código completo de dos muestras (sin errores ni warnings).
+ */
+export function pruebaCalculadora(
+  rscript: string,
+  muestras: readonly number[][],
+): { comparados: number; discrepancias: string[] } {
+  const e = EXPRESIONES_R;
+  const bloques = muestras.map((x) =>
+    [
+      `x <- c(${x.map(literal).join(', ')})`,
+      `m <- ${e.modas}`,
+      'modas <- if (max(table(x)) == 1) numeric(0) else as.numeric(names(m))',
+      'f <- fivenum(x)',
+      'd <- psych::describe(x)',
+      `v <- c(${e.media}, ${e.mediana}, ${e.rango}, ${e.varianza}, ${e.desviacion}, ${e.q1Mano}, ${e.q1Quantile}, ${e.q1Boxplot}, f[2] - 1.5 * (f[4] - f[2]), f[4] + 1.5 * (f[4] - f[2]), d$skew, d$kurtosis)`,
+      `cat(sprintf("%.17g", v), "|", sprintf("%.17g", modas), "|", sprintf("%.17g", sort(${e.atipicos})), "\n")`,
+    ].join('\n'),
+  );
+  return conTemporal('cuaderno-r-calc-', (temporal) => {
+    writeFileSync(join(temporal, 'calculadora.R'), `options(warn = 2)\n${bloques.join('\n')}\n`);
+    const resultado = ejecutarR(rscript, temporal, 'calculadora.R');
+    if (!resultado.ok) return { comparados: 0, discrepancias: [`R falló: ${resultado.error}`] };
+    const lineas = normalizarSalida(resultado.salida).split('\n');
+    if (lineas.length !== muestras.length) {
+      return {
+        comparados: 0,
+        discrepancias: [
+          `R devolvió ${String(lineas.length)} líneas; se esperaban ${String(muestras.length)}.`,
+        ],
+      };
+    }
+    const discrepancias: string[] = [];
+    let comparados = 0;
+    const leer = (parte: string | undefined) =>
+      (parte ?? '')
+        .trim()
+        .split(/\s+/)
+        .filter((t) => t !== '')
+        .map(Number);
+    muestras.forEach((x, i) => {
+      const [escalares, modas, atipicos] = (lineas[i] ?? '').split('|');
+      const r = resumirMuestra(x);
+      const esperados = [
+        r.media,
+        r.mediana,
+        r.rango,
+        r.varianza,
+        r.desviacion,
+        r.q1.mano,
+        r.q1.quantile,
+        r.q1.boxplot,
+        r.caja.vallas[0],
+        r.caja.vallas[1],
+        r.asimetria ?? Number.NaN,
+        r.curtosis ?? Number.NaN,
+      ];
+      const deR = leer(escalares);
+      esperados.forEach((valor, k) => {
+        comparados += 1;
+        if (!coinciden(valor, deR[k] ?? Number.NaN, false)) {
+          discrepancias.push(
+            `muestra ${String(i + 1)}, medida ${String(k + 1)}: calculadora ${String(valor)}, R ${String(deR[k])}`,
+          );
+        }
+      });
+      for (const [nombre, nuestras, suyas] of [
+        ['modas', r.modas, leer(modas)],
+        ['atípicos', r.caja.atipicos, leer(atipicos)],
+      ] as const) {
+        comparados += 1;
+        const iguales =
+          nuestras.length === suyas.length &&
+          nuestras.every((v, k) => coinciden(v, suyas[k] ?? Number.NaN, false));
+        if (!iguales) {
+          discrepancias.push(
+            `muestra ${String(i + 1)}, ${nombre}: calculadora [${nuestras.join(', ')}], R [${suyas.join(', ')}]`,
+          );
+        }
+      }
+    });
+    // El código completo que ve el lector corre sin errores ni warnings.
+    for (const x of muestras.slice(0, 2)) {
+      writeFileSync(join(temporal, 'codigo.R'), `options(warn = 2)\n${codigoR(x)}\n`);
+      const completo = ejecutarR(rscript, temporal, 'codigo.R');
+      comparados += 1;
+      if (!completo.ok) discrepancias.push(`El código R mostrado falla: ${completo.error}`);
+    }
     return { comparados, discrepancias };
   });
 }

@@ -4,6 +4,7 @@
 // exactamente los nombres de COMPONENTES_MDX y COMPONENTES_MDX_ESTADISTICA.
 import type { NombreComponenteMdx, NombreComponenteMdxEstadistica } from '../../config/mdx.ts';
 import { componentesMdx } from '../mdx.ts';
+import CalculadoraDescriptiva from './CalculadoraDescriptiva.astro';
 import CodigoR from './CodigoR.astro';
 import Mat from './Mat.astro';
 import Barras from './graficos/Barras.astro';
@@ -23,4 +24,5 @@ export const componentesMdxEstadistica = {
   Sectores,
   GraficoFuncion,
   CodigoR,
+  CalculadoraDescriptiva,
 } as const satisfies Record<NombreComponenteMdx | NombreComponenteMdxEstadistica, unknown>;

@@ -1,0 +1,30 @@
+---
+// Un nodo del plan de gráficos de src/lib/estadistica/calculadora.ts, pintado por
+// Astro (el texto se escapa). Vuelve a comprobar la etiqueta y los atributos
+// contra la lista blanca: el mismo plan que la isla pinta con createElementNS.
+import { ATRIBUTOS_SVG, ETIQUETAS_SVG, type NodoSvg } from '../../lib/estadistica/calculadora.ts';
+
+interface Props {
+  nodo: NodoSvg;
+}
+
+const { nodo } = Astro.props;
+if (!(ETIQUETAS_SVG as readonly string[]).includes(nodo.etiqueta)) {
+  throw new Error(`NodoSvg: etiqueta no permitida «${nodo.etiqueta}».`);
+}
+const atributos: Record<string, string> = {};
+for (const [nombre, valor] of Object.entries(nodo.atributos)) {
+  if (!(ATRIBUTOS_SVG as readonly string[]).includes(nombre) || typeof valor !== 'string') {
+    throw new Error(`NodoSvg: atributo no permitido «${nombre}».`);
+  }
+  atributos[nombre] = valor;
+}
+const Etiqueta = nodo.etiqueta;
+---
+
+<Etiqueta {...atributos}>
+  {nodo.texto}
+  {(nodo.hijos ?? []).map((hijo) => (
+    <Astro.self nodo={hijo} />
+  ))}
+</Etiqueta>

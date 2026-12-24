@@ -45,6 +45,7 @@ export const COMPONENTES_MDX_ESTADISTICA = [
   'Sectores',
   'GraficoFuncion',
   'CodigoR',
+  'CalculadoraDescriptiva',
 ] as const;
 
 export type NombreComponenteMdxEstadistica = (typeof COMPONENTES_MDX_ESTADISTICA)[number];
