@@ -1847,7 +1847,7 @@ describe('hojas de repaso por parcial', () => {
     }
   });
 
-  it('la hoja de la 3.1 lleva sus cuatro ejercicios principales y el propuesto, en las dos páginas', () => {
+  it('la hoja del 3.er parcial lleva los ejercicios principales y los propuestos de la 3.1 y la 3.2, igual que cada unidad', () => {
     const titulos = [
       'Cambio de monedas por cinco caminos',
       'Ordenación por mezcla',
@@ -1861,9 +1861,16 @@ describe('hojas de repaso por parcial', () => {
       );
     const base = 'materias/estructura-de-datos';
     expect(enHoja(leerTexto(DIST, `${base}/3-1/index.html`))).toEqual(titulos);
-    expect(enHoja(leerTexto(DIST, `${base}/repaso/parcial-3/index.html`)).slice(0, 5)).toEqual(
-      titulos,
-    );
+    // En la 3.2, el conteo de ciclos y el propuesto; las recurrencias no van.
+    const deAnalisis = [
+      'Contar las vueltas de un ciclo',
+      'Potencia rápida: de e multiplicaciones a unas 2 log2 de e',
+    ];
+    expect(enHoja(leerTexto(DIST, `${base}/3-2/index.html`))).toEqual(deAnalisis);
+    expect(enHoja(leerTexto(DIST, `${base}/repaso/parcial-3/index.html`))).toEqual([
+      ...titulos,
+      ...deAnalisis,
+    ]);
   });
 
   it.each(hojas)('%s: su código es el núcleo real y trae las líneas con a[i]', (p) => {

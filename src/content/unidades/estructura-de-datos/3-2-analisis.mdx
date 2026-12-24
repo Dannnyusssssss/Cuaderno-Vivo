@@ -97,6 +97,8 @@ propuestos:
       papel: 'Antes de escribir, calcula 2¹⁰ a mano con la idea de la mitad: 2¹⁰ = (2⁵)², 2⁵ = (2²)² · 2, 2² = (2¹)² y 2¹ = (2⁰)² · 2. Cuenta las multiplicaciones. ¿Por qué son 6 y no 10?'
       memoria: 'No hace falta el heap. Cada llamada de potenciaRapida es un marco en la pila con b, e, mitad y resultado: con e = 1000000 hay 21: uno por cada valor de e (1000000, 500000, …, 1, que son 20) y el de 0. mult llega por referencia: todos los marcos suman en la misma variable, multRapida de comparar.'
       estructura: 'La lenta: un for de e vueltas con resultado = resultado * b y mult++. La rápida: si e == 0, devuelve 1; si no, se llama con e / 2, eleva al cuadrado lo que vuelve (mult++) y, si e es impar, multiplica una vez más por b (mult++). T(e) = T(e / 2) + 1 o 2, como la binaria: Θ(log e).'
+nucleo:
+  - estructura-de-datos/3-2-analisis/conteo
 quiz:
   - pregunta: '¿Por qué este cuaderno prefiere contar operaciones (a priori) a medir con reloj (a posteriori) para comparar algoritmos?'
     opciones:

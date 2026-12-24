@@ -39,8 +39,8 @@ type Rutas = Awaited<ReturnType<typeof getStaticPaths>>;
 type Props = Rutas[number]['props'];
 
 const { materia, parcial, otros, unidades } = Astro.props;
-// La nota de la notación solo si algún tramo tiene líneas con *(a + i): el código
-// del 3.er parcial, por ejemplo, no usa arreglos.
+// La nota de la notación solo si algún tramo tiene líneas con *(a + i): un parcial
+// cuyo código no usara arreglos no la necesitaría.
 const hayPares = unidades.some((u) =>
   u.ejercicios.some((e) => e.fragmentos.some((f) => equivalencias(f).length > 0)),
 );
