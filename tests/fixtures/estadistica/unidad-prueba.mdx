@@ -1,0 +1,119 @@
+---
+materia: estadistica
+unidad: '1.1'
+titulo: Análisis exploratorio de datos
+subtemas: ['1.1.1', '1.1.2']
+revisado: 2026-12-08
+prerrequisitos: []
+frase: 'Primero mira los datos; después elige la medida que corresponde a su tipo.'
+idea:
+  - 'Idea central: describir una muestra es resumirla sin perder lo importante.'
+  - 'Cuándo: antes de cualquier inferencia, para conocer los datos.'
+  - 'Cuándo no: no sirve para concluir sobre la población sin un modelo de probabilidad.'
+  - 'Trampa: con datos atípicos, la media engaña y conviene la mediana.'
+funcionesR:
+  - { funcion: mean, uso: 'Promedio muestral.' }
+  - { funcion: quantile, uso: 'Cuantiles; por defecto, con otra regla que la de clase.' }
+  - { funcion: 'psych::describe', uso: 'Resumen completo de una variable numérica.' }
+formulas:
+  - { expr: '\bar{x} = \frac{\sum x}{n}', descripcion: 'Media muestral' }
+  - { expr: 's^2 = \frac{\sum (x - \bar{x})^2}{n - 1}', descripcion: 'Varianza muestral' }
+trampas:
+  - error: Usar la media con datos atípicos.
+    explicacion: Un dato muy alejado arrastra la media; la mediana resiste y describe mejor el centro.
+  - error: Dividir la varianza muestral entre n.
+    explicacion: La varianza muestral divide entre n − 1 (grados de libertad); var() de R lo hace así.
+  - error: Creer que Q1 tiene un único valor.
+    explicacion: A mano, quantile() y boxplot() usan reglas distintas y pueden dar tres valores diferentes.
+papel:
+  - Ordena los datos antes de buscar la mediana o un cuartil, y anota la posición.
+  - Escribe la tabla de desviaciones (x − x̄) y sus cuadrados en columnas.
+quiz:
+  - pregunta: ¿Qué medida de centro conviene con un dato atípico?
+    opciones: [La media, La mediana, El rango, La varianza]
+    correcta: 1
+    explicacion: La mediana no se mueve por un valor extremo; la media sí.
+  - pregunta: ¿Entre qué se divide la varianza muestral?
+    opciones: ['n', 'n − 1', 'n + 1', '2n']
+    correcta: 1
+    explicacion: Se pierde un grado de libertad al usar la media de la muestra.
+  - pregunta: ¿Qué gráfico detecta atípicos?
+    opciones: [Sectores, Barras, Caja, Dispersión]
+    correcta: 2
+    explicacion: El diagrama de caja marca como atípicos los datos fuera de las vallas.
+  - pregunta: ¿Qué mide la desviación estándar?
+    opciones: [El centro, La dispersión, La forma, La posición]
+    correcta: 1
+    explicacion: Mide cuánto se alejan los datos de la media, en las unidades originales.
+  - pregunta: ¿Qué valor tiene la asimetría de unos datos simétricos?
+    opciones: [Cercano a 0, Cercano a 1, Negativo, Igual a la media]
+    correcta: 0
+    explicacion: Sin cola más larga a un lado, la asimetría queda cerca de cero.
+propuestos:
+  - ejercicio: estadistica/1-1/rango-notas
+    pistas:
+      identifica: Son siete notas; piden el rango y la varianza muestral.
+      planteo: Rango = máximo − mínimo; varianza con n − 1 en el denominador.
+      enR: range(), diff() y var().
+recordar:
+  - El tipo de dato decide la medida.
+  - Con atípicos, mediana; sin ellos, media.
+  - La varianza muestral divide entre n − 1.
+  - La desviación estándar vuelve a las unidades de los datos.
+  - Q1 depende de la regla de cálculo.
+tarjetas:
+  - {
+      pregunta: '¿Qué es un parámetro?',
+      respuesta: 'Una medida de la población, fija y desconocida.',
+    }
+  - { pregunta: '¿Qué es un estimador?', respuesta: 'La misma medida, calculada en la muestra.' }
+  - {
+      pregunta: '¿Qué es el error muestral?',
+      respuesta: 'La diferencia entre estimador y parámetro.',
+    }
+  - { pregunta: '¿Qué mide el rango?', respuesta: 'Máximo menos mínimo.' }
+  - { pregunta: '¿Qué es el RIQ?', respuesta: 'Q3 − Q1: el ancho de la caja.' }
+  - {
+      pregunta: '¿Cuándo un dato es atípico?',
+      respuesta: 'Si cae fuera de Q1 − 1,5·RIQ o Q3 + 1,5·RIQ.',
+    }
+  - {
+      pregunta: '¿Qué indica la curtosis?',
+      respuesta: 'Si la forma es más o menos apuntada que la normal.',
+    }
+  - { pregunta: '¿Qué función resume todo en R?', respuesta: 'psych::describe().' }
+---
+
+{/* Fixture de los tests de Estadística: no se publica. */}
+
+## 1.1.1 Medidas descriptivas
+
+<Definicion termino="Media muestral" esencial>
+  El promedio de los datos de la muestra.
+</Definicion>
+
+<Mat expr="\bar{x} = \frac{\sum x}{n}" bloque descripcion="Media muestral" esencial />
+
+### Atípicos
+
+<Esencial>
+
+La caja marca como atípico lo que cae fuera de las vallas.
+
+</Esencial>
+
+<Caja
+  titulo="Tiempos de espera (minutos)"
+  datos={[12, 15, 15, 17, 18, 19, 21, 22, 22, 22, 25, 41]}
+  nombreX="Minutos"
+/>
+
+## 1.1.2 Descriptiva con R
+
+<Esencial>
+
+El script lee los datos de un CSV y calcula las medidas.
+
+</Esencial>
+
+<CodigoR ejercicio="estadistica/1-1/tiempos-espera" />

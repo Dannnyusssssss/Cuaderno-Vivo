@@ -1,0 +1,5 @@
+{
+  "titulo": "Tres maneras de calcular Q1",
+  "nivel": "ejemplo",
+  "enunciado": "Con doce tiempos de espera, calcula el primer cuartil a mano con la posición p·(n + 1), con quantile() por defecto y con la regla de boxplot(), y observa que dan tres valores distintos."
+}

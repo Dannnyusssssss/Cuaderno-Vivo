@@ -1,0 +1,5 @@
+{
+  "titulo": "Rango y varianza de unas notas",
+  "nivel": "basico",
+  "enunciado": "Calcula el rango y la varianza muestral de siete notas de prueba, a mano y en R."
+}

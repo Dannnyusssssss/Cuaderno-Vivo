@@ -1,0 +1,6 @@
+{
+  "titulo": "Tiempos de espera",
+  "nivel": "ejemplo",
+  "enunciado": "Ejemplo de prueba para check:r: medidas de una muestra propia.",
+  "paquetes": ["psych"]
+}

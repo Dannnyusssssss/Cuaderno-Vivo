@@ -1,0 +1,5 @@
+{
+  "titulo": "Cuartiles y atípicos en unas notas",
+  "nivel": "intermedio",
+  "enunciado": "Las notas sobre 20 de un paralelo de quince estudiantes son: 14, 16, 12, 15, 17, 13, 15, 18, 2, 14, 16, 15, 13, 17, 14. Calcula Q1 y Q3 con la regla de clase y con quantile(), el rango intercuartílico, las vallas y los atípicos. ¿Qué medida de centro describe mejor al grupo?"
+}

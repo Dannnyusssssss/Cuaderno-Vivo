@@ -1,0 +1,141 @@
+---
+// Gráfico de sectores (circular) para pocas categorías (hasta 5). La identidad
+// de cada sector la da su etiqueta directa con nombre y porcentaje, no el color:
+// los sectores usan tintes de la tapa con el contorno en la tinta de la materia.
+import {
+  LIENZO,
+  SECTORES_MAXIMOS,
+  ErrorGrafico,
+  caminoSector,
+  f,
+  formatoNumero,
+} from '../../../lib/estadistica/graficos.ts';
+import { categoriasValidas } from '../../../lib/estadistica/categorias.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  categorias: { nombre: string; valor: number }[];
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['categorias'], 'Sectores');
+if (comunes.nombreX !== undefined || comunes.nombreY !== undefined) {
+  throw new Error('Sectores: no tiene ejes («nombreX», «nombreY»).');
+}
+const categorias = categoriasValidas(Astro.props.categorias, 'Sectores', SECTORES_MAXIMOS);
+const total = categorias.reduce((s, c) => s + c.valor, 0);
+if (!(total > 0))
+  throw new ErrorGrafico('Sectores', 'la suma de los valores debe ser mayor que 0.');
+
+const { ancho, alto } = LIENZO;
+const cx = ancho / 2;
+const cy = alto / 2;
+const r = 90;
+let acumulado = 0;
+const sectores = categorias.map((c, i) => {
+  const desde = (acumulado / total) * 2 * Math.PI;
+  acumulado += c.valor;
+  const hasta = (acumulado / total) * 2 * Math.PI;
+  const medio = (desde + hasta) / 2;
+  const porcentaje = (c.valor / total) * 100;
+  return {
+    ...c,
+    i,
+    camino: caminoSector(cx, cy, r, desde, hasta),
+    porcentaje,
+    etiquetaX: cx + (r + 14) * Math.sin(medio),
+    etiquetaY: cy - (r + 14) * Math.cos(medio),
+    ancla: Math.sin(medio) >= 0 ? 'start' : 'end',
+  };
+});
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={sectores.map((s) => `${s.nombre}: ${formatoNumero(s.porcentaje, 2)} %`).join('; ')}
+  marcasX={[]}
+  sinEjes
+  esencial={comunes.esencial}
+>
+  {sectores.map((s) =>
+    s.valor === 0 ? null : (
+      <g>
+        <path class={`grafico__relleno grafico__sector-${String(s.i)}`} d={s.camino}>
+          <title>{`${s.nombre}: ${formatoNumero(s.valor)} (${formatoNumero(s.porcentaje, 2)} %)`}</title>
+        </path>
+        <text
+          class="grafico__texto"
+          x={f(s.etiquetaX)}
+          y={f(s.etiquetaY)}
+          text-anchor={s.ancla}
+          dominant-baseline="middle"
+        >
+          {`${s.nombre} ${formatoNumero(s.porcentaje, 1)} %`}
+        </text>
+      </g>
+    ),
+  )}
+  <table slot="tabla">
+    <thead>
+      <tr>
+        <th scope="col">Categoría</th>
+        <th scope="col">Valor</th>
+        <th scope="col">Porcentaje</th>
+      </tr>
+    </thead>
+    <tbody>
+      {sectores.map((s) => (
+        <tr>
+          <td>{s.nombre}</td>
+          <td>{formatoNumero(s.valor)}</td>
+          <td>{`${formatoNumero(s.porcentaje, 2)} %`}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>
+
+<style>
+  /* Tintes de la tapa, de más a menos intenso; el contorno y la etiqueta identifican. */
+  path.grafico__relleno.grafico__sector-0 {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 85%,
+      var(--color-paper)
+    );
+  }
+
+  path.grafico__relleno.grafico__sector-1 {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 60%,
+      var(--color-paper)
+    );
+  }
+
+  path.grafico__relleno.grafico__sector-2 {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 38%,
+      var(--color-paper)
+    );
+  }
+
+  path.grafico__relleno.grafico__sector-3 {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 18%,
+      var(--color-paper)
+    );
+  }
+
+  path.grafico__relleno.grafico__sector-4 {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 0%,
+      var(--color-paper)
+    );
+  }
+</style>

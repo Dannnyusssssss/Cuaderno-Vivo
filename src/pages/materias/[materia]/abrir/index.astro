@@ -23,6 +23,7 @@ import { progresoMateria } from '../../../../lib/progreso.ts';
 import { conSimulacro, rutaSimulacro } from '../../../../lib/simulacros-build.ts';
 import { tapaDe } from '../../../../lib/tapas-materias.ts';
 import { ruta } from '../../../../lib/url.ts';
+import { unidadesPublicadas } from '../../../../lib/unidades-publicadas.ts';
 
 export async function getStaticPaths() {
   const materias = listaDeMaterias(await getCollection('materias'));
@@ -39,9 +40,9 @@ const { materia } = Astro.props;
 const area = SITE.areas.find((a) => a.slug === materia.area);
 if (area === undefined) throw new Error(`Cuaderno abierto: área desconocida «${materia.area}».`);
 
-const publicadas = (await getCollection('unidades'))
-  .filter((entrada) => entrada.data.materia === materia.slug)
-  .map((entrada) => entrada.data.unidad);
+const publicadas = (await unidadesPublicadas())
+  .filter((u) => u.materia === materia.slug)
+  .map((u) => u.unidad);
 const indice = indiceDeMateria(materia.slug, materia.unidades, publicadas);
 const parciales = parcialesDe(materia.slug, indice);
 const conExamen = conSimulacro(

@@ -1,0 +1,5 @@
+{
+  "titulo": "Consumo diario de agua",
+  "nivel": "basico",
+  "enunciado": "Durante diez días se registró el consumo de agua de una vivienda, en litros: 182, 175, 190, 175, 201, 168, 175, 188, 194, 179. Calcula la media, la mediana, la moda, el rango y la desviación estándar, a mano y en R."
+}

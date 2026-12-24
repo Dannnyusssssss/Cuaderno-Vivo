@@ -1,0 +1,5 @@
+{
+  "titulo": "Media, mediana y moda",
+  "nivel": "ejemplo",
+  "enunciado": "Con los tiempos de carga de una página web (en segundos), calcula la media a mano y con mean(), la mediana y la moda, y comprueba que las desviaciones respecto de la media suman cero."
+}

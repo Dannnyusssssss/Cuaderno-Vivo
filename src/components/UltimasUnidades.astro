@@ -8,20 +8,13 @@ import Tarjeta from './Tarjeta.astro';
 import { rutaUnidad } from '../lib/indice.ts';
 import { listaDeMaterias } from '../lib/materias.ts';
 import { ultimasUnidades } from '../lib/unidades.ts';
+import { unidadesPublicadas } from '../lib/unidades-publicadas.ts';
 import { ruta } from '../lib/url.ts';
 
 const nombres = new Map<string, string>(
   listaDeMaterias(await getCollection('materias')).map((m) => [m.slug, m.nombre]),
 );
-const recientes = ultimasUnidades(
-  (await getCollection('unidades')).map((entrada) => ({
-    id: entrada.id,
-    materia: entrada.data.materia,
-    numero: entrada.data.unidad,
-    titulo: entrada.data.titulo,
-    revisado: entrada.data.revisado,
-  })),
-);
+const recientes = ultimasUnidades(await unidadesPublicadas());
 ---
 
 <section class="ultimas" aria-labelledby="ultimas-titulo">
@@ -38,7 +31,7 @@ const recientes = ultimasUnidades(
         return (
           <Tarjeta etiqueta="li">
             <p class="ultimas__nombre">
-              <a class="ultimas__enlace" href={ruta(rutaUnidad(unidad.materia, unidad.numero))}>
+              <a class="ultimas__enlace" href={ruta(rutaUnidad(unidad.materia, unidad.unidad))}>
                 {unidad.titulo}
               </a>
             </p>

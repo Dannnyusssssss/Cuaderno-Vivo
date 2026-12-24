@@ -1,0 +1,5 @@
+{
+  "titulo": "Rango, varianza y desviación estándar",
+  "nivel": "ejemplo",
+  "enunciado": "Con los mismos tiempos de carga, calcula el rango, la varianza muestral a mano (dividiendo entre n − 1) y con var(), la desviación estándar, y compara con lo que daría dividir entre n."
+}

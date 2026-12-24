@@ -1,0 +1,426 @@
+---
+// Calculadora descriptiva (bloque vivo de la unidad 1.1): el lector escribe sus
+// datos y ve las medidas, los tres Q1 (a mano, quantile() y boxplot()) lado a
+// lado, el diagrama de puntos, el de caja con sus vallas de 1,5 × RIQ y el código
+// R que da lo mismo. El build pinta el ejemplo inicial (se lee sin JavaScript y
+// no salta nada al montar); la isla recalcula con la misma lógica pura
+// (src/lib/estadistica/calculadora.ts) y pinta con textContent y createElementNS.
+// No guarda nada.
+import NodoSvg from './NodoSvg.astro';
+import { marcaEsencial, sinPropsDesconocidas } from '../../lib/bloques.ts';
+import {
+  LIENZO_CAJA,
+  LIENZO_PUNTOS,
+  codigoR,
+  descripcionGraficos,
+  planGraficos,
+  resumirMuestra,
+  textosDelResumen,
+} from '../../lib/estadistica/calculadora.ts';
+import { VALORES_MAXIMOS, escribirDatos, leerDatos } from '../../lib/estadistica/entrada-datos.ts';
+import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
+import { CLASE_TOKEN_R, tokenizarR } from '../../lib/estadistica/tokenizador-r.ts';
+import '../../styles/vivo.css';
+import '../../styles/codigo.css';
+
+interface Props {
+  /** Identificador único en la página (minúsculas y guiones): base de los id. */
+  id: string;
+  /** Datos del ejemplo inicial. */
+  datos: number[];
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(
+  sinAtributosDeAlcance(Astro.props),
+  ['id', 'datos', 'esencial'],
+  'CalculadoraDescriptiva',
+);
+const id: unknown = Astro.props.id;
+if (typeof id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 40) {
+  throw new Error('CalculadoraDescriptiva: «id» en minúsculas y guiones (máximo 40).');
+}
+const esencial = marcaEsencial(Astro.props.esencial, 'CalculadoraDescriptiva');
+const datos: unknown = Astro.props.datos;
+if (!Array.isArray(datos)) throw new Error('CalculadoraDescriptiva: «datos» debe ser una lista.');
+// El ejemplo pasa por el mismo borde de validación que lo que escriba el lector.
+const entrada = leerDatos(
+  escribirDatos(datos.map((v) => (typeof v === 'number' ? v : Number.NaN))),
+);
+if (!entrada.ok) throw new Error(`CalculadoraDescriptiva: «datos» inválidos: ${entrada.error}`);
+const valores = entrada.valores;
+const resumen = resumirMuestra(valores);
+const textos = textosDelResumen(resumen);
+const plan = planGraficos(valores, resumen);
+const descripcion = descripcionGraficos(resumen);
+const codigo = tokenizarR(codigoR(valores)).map((t) => ({
+  texto: t.texto,
+  clase: CLASE_TOKEN_R[t.tipo],
+}));
+const ids = {
+  titulo: `${id}-titulo`,
+  entrada: `${id}-entrada`,
+  ayuda: `${id}-ayuda`,
+  error: `${id}-error`,
+};
+const MEDIDAS: readonly [string, string][] = [
+  ['n', 'Cantidad de datos (n)'],
+  ['media', 'Media'],
+  ['mediana', 'Mediana'],
+  ['moda', 'Moda'],
+  ['rango', 'Rango'],
+  ['varianza', 'Varianza muestral (s²)'],
+  ['desviacion', 'Desviación estándar (s)'],
+  ['asimetria', 'Asimetría (como psych)'],
+  ['curtosis', 'Curtosis (como psych)'],
+];
+const TRES_Q1: readonly [string, string, string][] = [
+  ['q1-mano', 'A mano', 'posición p · (n + 1)'],
+  ['q1-quantile', 'quantile()', 'por defecto (type = 7)'],
+  ['q1-boxplot', 'boxplot()', 'bisagra de Tukey'],
+];
+---
+
+<section
+  class="calculadora vivo"
+  aria-labelledby={ids.titulo}
+  data-calculadora
+  data-esencial={esencial}
+>
+  <header class="vivo__cabecera">
+    <p class="calculadora__etiqueta vivo__etiqueta">Bloque vivo</p>
+    <p class="calculadora__titulo" id={ids.titulo}>
+      Calculadora descriptiva
+    </p>
+  </header>
+
+  <label class="calculadora__rotulo" for={ids.entrada}>
+    Tus datos
+  </label>
+  <p class="calculadora__ayuda" id={ids.ayuda}>
+    {`Separa los números con espacios, saltos de línea o punto y coma (;). El decimal puede ser coma o punto: 12,5 o 12.5 (sin separador de miles). De 2 a ${String(VALORES_MAXIMOS)} valores.`}
+  </p>
+  <textarea
+    class="calculadora__entrada"
+    id={ids.entrada}
+    rows="3"
+    spellcheck="false"
+    autocomplete="off"
+    aria-describedby={`${ids.ayuda} ${ids.error}`}
+    data-entrada
+  >{escribirDatos(valores)}</textarea>
+  <div class="calculadora__acciones">
+    <button class="calculadora__boton" type="button" data-calcular aria-disabled="true">
+      Calcular
+    </button>
+  </div>
+  <p class="calculadora__error" id={ids.error} role="alert" data-error></p>
+
+  <div class="calculadora__resultados" data-resultados>
+    <p class="calculadora__subtitulo">Medidas</p>
+    <dl class="calculadora__medidas">
+      {MEDIDAS.map(([clave, nombre]) => (
+        <div class="calculadora__medida">
+          <dt>{nombre}</dt>
+          <dd data-valor={clave}>{textos[clave]}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <p class="calculadora__subtitulo">El primer cuartil (Q1), con tres reglas</p>
+    <ul class="calculadora__q1">
+      {TRES_Q1.map(([clave, nombre, regla]) => (
+        <li class="calculadora__q1-item">
+          <span class="calculadora__q1-nombre">{nombre}</span>
+          <span class="calculadora__q1-valor" data-valor={clave}>
+            {textos[clave]}
+          </span>
+          <span class="calculadora__q1-regla">{regla}</span>
+        </li>
+      ))}
+    </ul>
+
+    <p class="calculadora__subtitulo">Diagrama de puntos</p>
+    <svg
+      class="calculadora__grafico"
+      viewBox={`0 0 ${String(LIENZO_PUNTOS.ancho)} ${String(LIENZO_PUNTOS.alto)}`}
+      role="img"
+      aria-label={descripcion.puntos}
+      data-grafico="puntos"
+    >
+      <NodoSvg nodo={plan.puntos} />
+    </svg>
+
+    <p class="calculadora__subtitulo">Diagrama de caja (como boxplot())</p>
+    <svg
+      class="calculadora__grafico"
+      viewBox={`0 0 ${String(LIENZO_CAJA.ancho)} ${String(LIENZO_CAJA.alto)}`}
+      role="img"
+      aria-label={descripcion.caja}
+      data-grafico="caja"
+    >
+      <NodoSvg nodo={plan.caja} />
+    </svg>
+    <dl class="calculadora__medidas">
+      <div class="calculadora__medida">
+        <dt>Vallas (1,5 × RIQ desde las bisagras)</dt>
+        <dd data-valor="vallas">{textos['vallas']}</dd>
+      </div>
+      <div class="calculadora__medida">
+        <dt>Atípicos</dt>
+        <dd data-valor="atipicos">{textos['atipicos']}</dd>
+      </div>
+    </dl>
+
+    <p class="calculadora__subtitulo">Lo mismo en R</p>
+    <pre
+      class="calculadora__codigo"
+      tabindex="0"
+      role="region"
+      aria-label="Código R equivalente"
+    ><code data-codigo>{codigo.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
+  </div>
+</section>
+
+<style>
+  .calculadora {
+    --vivo-relleno: var(--espacio-5);
+    margin-block: var(--espacio-6);
+    padding: var(--vivo-relleno);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .calculadora__etiqueta {
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .calculadora__titulo {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .calculadora__rotulo {
+    display: block;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .calculadora__ayuda {
+    margin: var(--espacio-1) 0 var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .calculadora__entrada {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--color-muted-paper);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font-family: var(--fuente-codigo);
+    font-size: 1rem;
+    resize: vertical;
+  }
+
+  .calculadora__entrada[aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  .calculadora__acciones {
+    margin-block: var(--espacio-3);
+  }
+
+  .calculadora__boton {
+    min-block-size: var(--zona-tactil);
+    padding-inline: var(--espacio-4);
+    border: 1px solid var(--materia-texto);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--materia-texto);
+    font: inherit;
+    font-weight: var(--peso-texto-fuerte);
+    cursor: pointer;
+  }
+
+  .calculadora__boton[aria-disabled='true'] {
+    border-color: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    cursor: default;
+  }
+
+  .calculadora__error {
+    margin: 0;
+    color: var(--color-error);
+  }
+
+  .calculadora__error:empty {
+    display: none;
+  }
+
+  .calculadora .calculadora__subtitulo {
+    margin: var(--espacio-6) 0 var(--espacio-2);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .calculadora__medidas {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+  }
+
+  .calculadora__medida {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) 2fr;
+    gap: var(--espacio-3);
+    padding-block: var(--espacio-1);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  .calculadora__medida dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calculadora__q1 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .calculadora__q1-item {
+    display: grid;
+    gap: var(--espacio-1);
+    padding: var(--espacio-3);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+    text-align: center;
+  }
+
+  .calculadora__q1-nombre {
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+  }
+
+  .calculadora__q1-valor {
+    color: var(--materia-texto);
+    font-size: 1.5rem;
+    font-weight: var(--peso-texto-fuerte);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calculadora__q1-regla {
+    color: var(--color-muted-paper);
+    font-size: 0.875rem;
+  }
+
+  .calculadora__grafico {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    block-size: auto;
+    margin-inline: auto;
+    font-family: var(--fuente-texto);
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__eje line) {
+    stroke: var(--color-muted-paper);
+    stroke-width: 1;
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__marca) {
+    fill: var(--color-muted-paper);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rellenos con un tinte de la tapa y contorno en la tinta de la materia (las
+     reglas de color de la materia no permiten materia-texto ni materia-oscuro en fill). */
+  .calculadora__grafico :global(.grafico-vivo__punto),
+  .calculadora__grafico :global(.grafico-vivo__caja) {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 55%,
+      var(--color-paper)
+    );
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 1.5;
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__trazo) {
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 2;
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__mediana) {
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 4;
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__valla) {
+    stroke: var(--color-error);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+
+  .calculadora__grafico :global(.grafico-vivo__atipico) {
+    fill: var(--color-paper);
+    stroke: var(--color-error);
+    stroke-width: 2;
+  }
+
+  .calculadora__codigo {
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 30rem) {
+    .calculadora__medida {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando la calculadora entra en pantalla.
+  // Si no llega, queda el resultado del ejemplo, que ya se lee sin JavaScript.
+  const calculadoras = document.querySelectorAll<HTMLElement>('[data-calculadora]');
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(import('../../islands/estadistica/calculadora-descriptiva.ts'), (m) => {
+      m.montarCalculadora(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    calculadoras.forEach((c) => {
+      observador.observe(c);
+    });
+  } else {
+    calculadoras.forEach(montar);
+  }
+</script>

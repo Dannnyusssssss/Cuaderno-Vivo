@@ -1,0 +1,73 @@
+---
+// Diagrama de puntos: cada dato es un círculo sobre el eje; los repetidos se
+// apilan. Sirve para ver la distribución en bruto antes de resumir.
+import {
+  LIENZO,
+  apilar,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+  numerosValidos,
+} from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  datos: number[];
+  nombreX?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['datos'], 'Puntos');
+if (comunes.nombreY !== undefined) throw new Error('Puntos: no tiene eje y («nombreY»).');
+const datos = numerosValidos(Astro.props.datos, 'Puntos', 'datos', 200);
+const apilados = apilar(datos);
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+const marcas = marcasEje(Math.min(...datos), Math.max(...datos), 6);
+const x = escalaLineal([marcas[0] ?? 0, marcas.at(-1) ?? 1], [izquierda, ancho - derecha]);
+const niveles = Math.max(...apilados.map((p) => p.nivel)) + 1;
+const separacion = Math.min(14, (base - arriba - 16) / niveles);
+const radio = Math.max(2.5, Math.min(5, separacion / 2 - 1));
+const frecuencias = [...new Set(datos)]
+  .sort((a, b) => a - b)
+  .map((v) => [v, datos.filter((d) => d === v).length] as const);
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Diagrama de puntos de ${String(datos.length)} datos, de ${formatoNumero(Math.min(...datos))} a ${formatoNumero(Math.max(...datos))}.`}
+  marcasX={marcas.map((m) => ({ posicion: x(m), texto: formatoNumero(m) }))}
+  nombreX={comunes.nombreX}
+  esencial={comunes.esencial}
+>
+  {apilados.map((p) => (
+    <circle
+      class="grafico__relleno"
+      cx={f(x(p.valor))}
+      cy={f(base - 10 - p.nivel * separacion)}
+      r={f(radio)}
+    >
+      <title>{formatoNumero(p.valor)}</title>
+    </circle>
+  ))}
+  <table slot="tabla">
+    <thead>
+      <tr>
+        <th scope="col">Valor</th>
+        <th scope="col">Veces</th>
+      </tr>
+    </thead>
+    <tbody>
+      {frecuencias.map(([valor, veces]) => (
+        <tr>
+          <td>{formatoNumero(valor)}</td>
+          <td>{veces}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>

@@ -13,6 +13,11 @@
 // teoría, el modo Esencial deja solo los títulos y los bloques marcados
 // `esencial`. El modo lo pone la isla en <html> (data-modo); sin JS, Completo.
 // La usan la ruta de las unidades y la vista de desarrollo con la unidad de prueba.
+//
+// Otras materias (Estadística): la misma página, sin las partes de C++ (chips,
+// práctica con código, propuestos de cpp/ y hoja del código núcleo), que solo se
+// pintan si la unidad las tiene; las suyas llegan por las ranuras «datos-clave»
+// (tras la idea), «practica» (tras el quiz) y «repaso» (tras las tarjetas).
 import Abierto from '../layouts/Abierto.astro';
 import Estudiado from './Estudiado.astro';
 import HojaNucleo from './HojaNucleo.astro';
@@ -25,6 +30,7 @@ import Sello from './Sello.astro';
 import Traza from './Traza.astro';
 import { indiceDeMateria, textoEstadoUnidad, type UnidadDelSilabo } from '../lib/indice.ts';
 import type { Unidad } from '../lib/esquemas-contenido.ts';
+import type { UnidadEstadistica } from '../lib/estadistica/esquema-unidad.ts';
 import { hojaDeUnidad } from '../lib/hoja-nucleo.ts';
 import { DESCRIPCION_MODO, MODOS, NOMBRE_MODO } from '../lib/modos.ts';
 import { partirVineta } from '../lib/vinetas.ts';
@@ -44,7 +50,7 @@ interface Props {
     readonly nombre: string;
     readonly unidades: readonly UnidadDelSilabo[];
   };
-  unidad: Unidad;
+  unidad: Unidad | UnidadEstadistica;
   /** Números de las unidades publicadas de la materia (para enlaces y esquinas). */
   publicadas: readonly string[];
 }
@@ -72,8 +78,10 @@ const prerrequisitos = unidad.prerrequisitos.map((numero) => {
   return entrada;
 });
 const fecha = unidad.revisado.toISOString().slice(0, 10);
+// Las partes de C++ solo existen en las unidades de C++ (las que tienen `practica`).
+const cpp = 'practica' in unidad ? unidad : undefined;
 // Hoja del código núcleo: los propuestos y los que declara la unidad (un error detiene el build).
-const hoja = hojaDeUnidad(unidad);
+const hoja = cpp === undefined ? [] : hojaDeUnidad(cpp);
 
 const CASO: Readonly<Record<'mejor' | 'promedio' | 'peor' | 'siempre', string>> = {
   mejor: 'Mejor caso',
@@ -81,7 +89,7 @@ const CASO: Readonly<Record<'mejor' | 'promedio' | 'peor' | 'siempre', string>> 
   peor: 'Peor caso',
   siempre: 'Siempre',
 };
-const chips = (unidad.chips ?? []).map((c) => {
+const chips = (cpp?.chips ?? []).map((c) => {
   if (c.tipo === 'complejidad') return { etiqueta: CASO[c.caso], valor: c.valor };
   if (c.tipo === 'memoria') return { etiqueta: 'Memoria extra', valor: c.valor };
   return { etiqueta: c.valor ? 'Estable' : 'No estable', valor: undefined };
@@ -343,6 +351,7 @@ const chips = (unidad.chips ?? []).map((c) => {
             ))}
           </ul>
         )}
+        <slot name="datos-clave" />
       </section>
 
       <section class="teoria" id="teoria" aria-label="Teoría" data-modos="completo esencial">
@@ -393,20 +402,21 @@ const chips = (unidad.chips ?? []).map((c) => {
         <h2 class="bloque__titulo" id="practica-titulo">
           Práctica
         </h2>
-        {(unidad.practica.parsons ?? []).map((p) => (
+        {(cpp?.practica.parsons ?? []).map((p) => (
           <Parsons datos={p} />
         ))}
-        {unidad.practica.huecos.map((h) => (
+        {(cpp?.practica.huecos ?? []).map((h) => (
           <Huecos ejercicio={h.ejercicio} archivo={h.archivo} />
         ))}
         <Quiz id="quiz-unidad" preguntas={unidad.quiz} />
-        {unidad.practica.trazas.map((t) => (
+        {(cpp?.practica.trazas ?? []).map((t) => (
           <Traza traza={t} />
         ))}
-        {(unidad.practica.bugs ?? []).map((b) => (
+        {(cpp?.practica.bugs ?? []).map((b) => (
           <EncuentraBug datos={b} />
         ))}
-        <Propuestos propuestos={unidad.propuestos} />
+        {cpp !== undefined && <Propuestos propuestos={cpp.propuestos} />}
+        <slot name="practica" />
       </section>
 
       <section
@@ -459,6 +469,7 @@ const chips = (unidad.chips ?? []).map((c) => {
           <HojaNucleo hoja={hoja} />
         </section>
       )}
+      <slot name="repaso" />
 
       <Estudiado materia={materia.slug} numero={unidad.unidad} />
 

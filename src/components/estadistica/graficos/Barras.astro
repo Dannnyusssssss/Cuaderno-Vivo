@@ -1,0 +1,77 @@
+---
+// Gráfico de barras para datos categóricos: una barra por categoría, con su
+// valor encima (frecuencia absoluta o relativa, según `nombreY`).
+import {
+  LIENZO,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+} from '../../../lib/estadistica/graficos.ts';
+import { categoriasValidas } from '../../../lib/estadistica/categorias.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  categorias: { nombre: string; valor: number }[];
+  nombreX?: string;
+  nombreY?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['categorias'], 'Barras');
+const categorias = categoriasValidas(Astro.props.categorias, 'Barras');
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+const maximo = Math.max(...categorias.map((c) => c.valor));
+const marcasY = marcasEje(0, maximo > 0 ? maximo : 1, 4);
+const y = escalaLineal([0, marcasY.at(-1) ?? 1], [base, arriba + 14]);
+const banda = (ancho - derecha - izquierda) / categorias.length;
+const grosor = Math.min(64, banda * 0.6);
+const centro = (i: number) => izquierda + banda * (i + 0.5);
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={categorias.map((c) => `${c.nombre}: ${formatoNumero(c.valor)}`).join('; ')}
+  marcasX={categorias.map((c, i) => ({ posicion: centro(i), texto: c.nombre }))}
+  marcasY={marcasY.map((m) => ({ posicion: y(m), texto: formatoNumero(m) }))}
+  nombreX={comunes.nombreX}
+  nombreY={comunes.nombreY ?? 'Frecuencia'}
+  esencial={comunes.esencial}
+>
+  {categorias.map((c, i) => (
+    <g>
+      <rect
+        class="grafico__relleno"
+        x={f(centro(i) - grosor / 2)}
+        y={f(y(c.valor))}
+        width={f(grosor)}
+        height={f(base - y(c.valor))}
+      >
+        <title>{`${c.nombre}: ${formatoNumero(c.valor)}`}</title>
+      </rect>
+      <text class="grafico__texto" x={f(centro(i))} y={f(y(c.valor) - 6)} text-anchor="middle">
+        {formatoNumero(c.valor)}
+      </text>
+    </g>
+  ))}
+  <table slot="tabla">
+    <thead>
+      <tr>
+        <th scope="col">Categoría</th>
+        <th scope="col">{comunes.nombreY ?? 'Frecuencia'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {categorias.map((c) => (
+        <tr>
+          <td>{c.nombre}</td>
+          <td>{formatoNumero(c.valor)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</MarcoGrafico>

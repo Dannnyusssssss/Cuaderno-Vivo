@@ -1,0 +1,143 @@
+---
+// Gráfico de una f.d.p.: «masa» (variable discreta: bastones con su punto) o
+// «densidad» (variable continua: curva). `resaltar: [a, b]` marca la región
+// cuya probabilidad se calcula: en masa, los bastones con a ≤ x ≤ b; en
+// densidad, el área bajo la curva entre a y b.
+import {
+  ErrorGrafico,
+  LIENZO,
+  PUNTOS_CURVA_MAXIMOS,
+  escalaLineal,
+  f,
+  formatoNumero,
+  marcasEje,
+  numerosValidos,
+} from '../../../lib/estadistica/graficos.ts';
+import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
+import MarcoGrafico from './MarcoGrafico.astro';
+
+interface Props {
+  titulo: string;
+  tipo: 'masa' | 'densidad';
+  x: number[];
+  y: number[];
+  resaltar?: [number, number];
+  nombreX?: string;
+  nombreY?: string;
+  esencial?: boolean;
+}
+
+const comunes = propsComunes(Astro.props, ['tipo', 'x', 'y', 'resaltar'], 'Funcion');
+const tipoProp: unknown = Astro.props.tipo;
+if (tipoProp !== 'masa' && tipoProp !== 'densidad')
+  throw new ErrorGrafico('Funcion', '«tipo» es «masa» o «densidad».');
+const tipo: 'masa' | 'densidad' = tipoProp;
+const xs = numerosValidos(Astro.props.x, 'Funcion', 'x', PUNTOS_CURVA_MAXIMOS);
+const ys = numerosValidos(Astro.props.y, 'Funcion', 'y', PUNTOS_CURVA_MAXIMOS);
+if (xs.length !== ys.length)
+  throw new ErrorGrafico('Funcion', '«x» e «y» deben tener el mismo largo.');
+if (ys.some((v) => v < 0))
+  throw new ErrorGrafico('Funcion', 'una f.d.p. no toma valores negativos.');
+for (let k = 1; k < xs.length; k += 1) {
+  if (!((xs[k] ?? 0) > (xs[k - 1] ?? 0)))
+    throw new ErrorGrafico('Funcion', '«x» debe ser estrictamente creciente.');
+}
+const resaltar =
+  Astro.props.resaltar === undefined
+    ? undefined
+    : numerosValidos(Astro.props.resaltar, 'Funcion', 'resaltar', 2);
+if (
+  resaltar !== undefined &&
+  (resaltar.length !== 2 || !((resaltar[1] ?? 0) >= (resaltar[0] ?? 0)))
+) {
+  throw new ErrorGrafico('Funcion', '«resaltar» es [a, b] con a ≤ b.');
+}
+const a = resaltar?.[0] ?? Number.NaN;
+const b = resaltar?.[1] ?? Number.NaN;
+const dentro = (v: number) => resaltar !== undefined && v >= a && v <= b;
+
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+const minX = xs[0] ?? 0;
+const maxX = xs.at(-1) ?? 1;
+const margen = tipo === 'masa' ? Math.max(0.5, (maxX - minX) * 0.05) : 0;
+const marcasX =
+  tipo === 'masa' && xs.length <= 16 && xs.every((v) => Number.isInteger(v))
+    ? xs
+    : marcasEje(minX, maxX, 6);
+const x = escalaLineal([minX - margen, maxX + margen], [izquierda, ancho - derecha]);
+const marcasY = marcasEje(0, Math.max(...ys) > 0 ? Math.max(...ys) : 1, 4);
+const y = escalaLineal([0, marcasY.at(-1) ?? 1], [base, arriba]);
+
+const curva = xs.map((v, k) => `${k === 0 ? 'M' : 'L'} ${f(x(v))} ${f(y(ys[k] ?? 0))}`).join(' ');
+/** Área bajo la curva entre a y b (con los puntos dados y los extremos interpolados). */
+function area(): string {
+  const interpolar = (t: number) => {
+    const k = xs.findIndex((v) => v >= t);
+    if (k <= 0) return ys[Math.max(0, k)] ?? 0;
+    const x0 = xs[k - 1] ?? 0;
+    const x1 = xs[k] ?? 0;
+    const y0 = ys[k - 1] ?? 0;
+    const y1 = ys[k] ?? 0;
+    return y0 + ((t - x0) / (x1 - x0)) * (y1 - y0);
+  };
+  const desde = Math.max(a, minX);
+  const hasta = Math.min(b, maxX);
+  if (!(hasta > desde)) return '';
+  const puntos: [number, number][] = [[desde, interpolar(desde)]];
+  xs.forEach((v, k) => {
+    if (v > desde && v < hasta) puntos.push([v, ys[k] ?? 0]);
+  });
+  puntos.push([hasta, interpolar(hasta)]);
+  return `M ${f(x(desde))} ${f(base)} ${puntos.map(([px, py]) => `L ${f(x(px))} ${f(y(py))}`).join(' ')} L ${f(x(hasta))} ${f(base)} Z`;
+}
+const caminoArea = tipo === 'densidad' && resaltar !== undefined ? area() : '';
+const nombre = tipo === 'masa' ? 'masa' : 'densidad';
+---
+
+<MarcoGrafico
+  titulo={comunes.titulo}
+  resumen={`Función de ${nombre} de probabilidad sobre ${String(xs.length)} puntos, de ${formatoNumero(minX)} a ${formatoNumero(maxX)}${resaltar === undefined ? '' : `; resaltado de ${formatoNumero(a)} a ${formatoNumero(b)}`}.`}
+  marcasX={marcasX.map((m) => ({ posicion: x(m), texto: formatoNumero(m) }))}
+  marcasY={marcasY.map((m) => ({ posicion: y(m), texto: formatoNumero(m) }))}
+  nombreX={comunes.nombreX ?? 'x'}
+  nombreY={comunes.nombreY ?? 'f(x)'}
+  esencial={comunes.esencial}
+>
+  {caminoArea !== '' && <path class="grafico__suave" d={caminoArea} />}
+  {tipo === 'densidad' ? (
+    <path class="grafico__trazo" d={curva} />
+  ) : (
+    xs.map((v, k) => (
+      <g>
+        <line class="grafico__trazo" x1={f(x(v))} x2={f(x(v))} y1={base} y2={f(y(ys[k] ?? 0))} />
+        <circle
+          class={dentro(v) || resaltar === undefined ? 'grafico__relleno' : 'grafico__hueco'}
+          cx={f(x(v))}
+          cy={f(y(ys[k] ?? 0))}
+          r="5"
+        >
+          <title>{`f(${formatoNumero(v)}) = ${formatoNumero(ys[k] ?? 0)}`}</title>
+        </circle>
+      </g>
+    ))
+  )}
+  <table slot="tabla">
+    <thead>
+      <tr>
+        <th scope="col">x</th>
+        <th scope="col">f(x)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {(tipo === 'masa' ? xs : xs.filter((_, k) => k % Math.ceil(xs.length / 20) === 0)).map(
+        (v) => (
+          <tr>
+            <td>{formatoNumero(v)}</td>
+            <td>{formatoNumero(ys[xs.indexOf(v)] ?? 0)}</td>
+          </tr>
+        ),
+      )}
+    </tbody>
+  </table>
+</MarcoGrafico>

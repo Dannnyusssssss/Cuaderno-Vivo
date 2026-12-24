@@ -1,0 +1,222 @@
+---
+// Marco común de los gráficos de Estadística: figura con pie, SVG escalable con
+// nombre accesible (role="img" y aria-label: título y resumen), ejes con marcas
+// y, debajo, la tabla de datos plegada («Ver los datos»), que es la vista
+// accesible y la que se lee sin color. Las marcas llegan por el slot; cada una
+// lleva su <title> (descripción emergente nativa, sin JavaScript).
+import { LIENZO, f } from '../../../lib/estadistica/graficos.ts';
+
+interface Marca {
+  readonly posicion: number;
+  readonly texto: string;
+}
+
+interface Props {
+  titulo: string;
+  resumen: string;
+  marcasX: readonly Marca[];
+  nombreX?: string | undefined;
+  marcasY?: readonly Marca[] | undefined;
+  nombreY?: string | undefined;
+  esencial?: '' | undefined;
+  /** Sin ejes (sectores). */
+  sinEjes?: boolean | undefined;
+}
+
+const { titulo, resumen, marcasX, nombreX, marcasY, nombreY, esencial, sinEjes } = Astro.props;
+const { ancho, alto, izquierda, derecha, arriba, abajo } = LIENZO;
+const base = alto - abajo;
+---
+
+<figure class="grafico" data-esencial={esencial}>
+  <svg
+    class="grafico__lienzo"
+    viewBox={`0 0 ${String(ancho)} ${String(alto)}`}
+    role="img"
+    aria-label={`${titulo}. ${resumen}`}
+  >
+    {!sinEjes && (
+      <g class="grafico__ejes" aria-hidden="true">
+        {marcasY?.map((m) => (
+          <g>
+            <line
+              class="grafico__rejilla"
+              x1={izquierda}
+              x2={ancho - derecha}
+              y1={f(m.posicion)}
+              y2={f(m.posicion)}
+            />
+            <text
+              class="grafico__marca"
+              x={izquierda - 6}
+              y={f(m.posicion)}
+              text-anchor="end"
+              dominant-baseline="middle"
+            >
+              {m.texto}
+            </text>
+          </g>
+        ))}
+        <line class="grafico__eje" x1={izquierda} x2={ancho - derecha} y1={base} y2={base} />
+        {marcasX.map((m) => (
+          <g>
+            <line
+              class="grafico__eje"
+              x1={f(m.posicion)}
+              x2={f(m.posicion)}
+              y1={base}
+              y2={base + 4}
+            />
+            <text class="grafico__marca" x={f(m.posicion)} y={base + 18} text-anchor="middle">
+              {m.texto}
+            </text>
+          </g>
+        ))}
+        {nombreX !== undefined && (
+          <text
+            class="grafico__nombre"
+            x={(izquierda + ancho - derecha) / 2}
+            y={alto - 4}
+            text-anchor="middle"
+          >
+            {nombreX}
+          </text>
+        )}
+        {nombreY !== undefined && (
+          <text
+            class="grafico__nombre"
+            x={12}
+            y={(arriba + base) / 2}
+            text-anchor="middle"
+            transform={`rotate(-90 12 ${f((arriba + base) / 2)})`}
+          >
+            {nombreY}
+          </text>
+        )}
+      </g>
+    )}
+    <g class="grafico__marcas">
+      <slot />
+    </g>
+  </svg>
+  <figcaption class="grafico__pie">{titulo}</figcaption>
+  <details class="grafico__datos">
+    <summary>Ver los datos</summary>
+    <slot name="tabla" />
+  </details>
+</figure>
+
+<style>
+  .grafico {
+    margin-inline: 0;
+  }
+
+  .grafico__lienzo {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    block-size: auto;
+    margin-inline: auto;
+    font-family: var(--fuente-texto);
+  }
+
+  .grafico__eje {
+    stroke: var(--color-muted-paper);
+    stroke-width: 1;
+  }
+
+  .grafico__rejilla {
+    stroke: var(--color-paper-line);
+    stroke-width: 1;
+  }
+
+  .grafico__marca {
+    fill: var(--color-muted-paper);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grafico__nombre {
+    fill: var(--color-text-dark);
+    font-size: 13px;
+  }
+
+  /* Marcas de datos (las pintan los gráficos con estas clases). */
+  /*
+   * Rellenos: un tinte de la tapa (nunca materia-texto ni materia-oscuro en fill:
+   * reglas de color de la materia); el contorno en materia-texto da el contraste
+   * de 3:1 que piden las marcas gráficas.
+   */
+  .grafico__marcas :global(.grafico__relleno) {
+    fill: color-mix(
+      in srgb,
+      var(--materia-sobre-ink, var(--color-muted-paper)) 55%,
+      var(--color-paper)
+    );
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 1.5;
+  }
+
+  .grafico__marcas :global(.grafico__suave) {
+    fill: color-mix(in srgb, var(--materia-sobre-ink, var(--color-muted-paper)) 28%, transparent);
+    stroke: none;
+  }
+
+  .grafico__marcas :global(.grafico__trazo) {
+    fill: none;
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .grafico__marcas :global(.grafico__hueco) {
+    fill: var(--color-paper);
+    stroke: var(--materia-texto, var(--color-text-dark));
+    stroke-width: 2;
+  }
+
+  .grafico__marcas :global(.grafico__texto) {
+    fill: var(--color-text-dark);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grafico__pie {
+    margin-block-start: var(--espacio-2);
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
+  .grafico__datos {
+    margin-block-start: var(--espacio-2);
+    font-size: 0.9375rem;
+  }
+
+  .grafico__datos > summary {
+    cursor: pointer;
+    min-block-size: var(--zona-tactil);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .grafico__datos :global(table) {
+    margin-inline: auto;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grafico__datos :global(th),
+  .grafico__datos :global(td) {
+    padding: var(--espacio-1) var(--espacio-3);
+    border-block-end: 1px solid var(--color-paper-line);
+    text-align: end;
+  }
+
+  .grafico__datos :global(th:first-child),
+  .grafico__datos :global(td:first-child) {
+    text-align: start;
+  }
+</style>
