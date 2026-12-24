@@ -70,13 +70,22 @@ export class Elemento {
     for (const n of nuevos) if (n instanceof Elemento) n.padre = this;
     this.hijos.push(...nuevos);
   }
+  appendChild(nuevo: Elemento): void {
+    this.append(nuevo);
+  }
+  get className(): string {
+    return this.atributos.get('class') ?? '';
+  }
+  set className(clase: string) {
+    this.atributos.set('class', clase);
+  }
   replaceChildren(...nuevos: (Elemento | string)[]): void {
     this.hijos = [];
     this.append(...nuevos);
   }
   querySelectorAll(selector: string): Elemento[] {
-    const partes = /^([a-z]*)((?:\[[a-z-]+(?:="[^"]*")?\])+)$/.exec(selector);
-    if (partes === null) throw new Error(`Selector no admitido: ${selector}`);
+    const partes = /^([a-z]*)((?:\[[a-z-]+(?:="[^"]*")?\])*)$/.exec(selector);
+    if (partes === null || selector === '') throw new Error(`Selector no admitido: ${selector}`);
     const pedidos = [...(partes[2] ?? '').matchAll(/\[([a-z-]+)(?:="([^"]*)")?\]/g)];
     const cumple = (e: Elemento) =>
       (partes[1] === '' || partes[1] === e.nombre) &&
@@ -114,7 +123,16 @@ export class Elemento {
   }
 }
 
-export class Entrada extends Elemento {}
+/** Un <input>: `value` empieza en el atributo y luego es lo que escribe el lector. */
+export class Entrada extends Elemento {
+  private escrito: string | undefined;
+  get value(): string {
+    return this.escrito ?? this.atributos.get('value') ?? '';
+  }
+  set value(v: string) {
+    this.escrito = v;
+  }
+}
 
 export class Opcion extends Elemento {
   get value(): string {
