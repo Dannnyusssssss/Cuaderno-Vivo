@@ -1,0 +1,517 @@
+---
+materia: estructura-de-datos
+unidad: '3.1'
+titulo: Metodologías de solución algorítmica
+subtemas: ['3.1.1', '3.1.2', '3.1.3', '3.1.4', '3.1.5']
+revisado: 2026-12-23
+prerrequisitos: ['1.2', '2.1', '2.3']
+frase: 'Prueba todo si es chico; si no, elige lo mejor de cada paso, parte el problema, guarda lo ya calculado o vuelve atrás en cuanto un camino no sirva.'
+idea:
+  - 'Búsqueda exhaustiva: prueba todas las posibilidades y se queda con la mejor. Siempre acierta, pero suele crecer de forma exponencial.'
+  - 'Voraz: en cada paso toma lo que parece mejor y no se arrepiente. Es rápido, pero solo hay garantía de que da lo mejor cuando está demostrado.'
+  - 'Divide y vencerás: parte el problema en otros más chicos e independientes, resuelve cada uno y combina los resultados.'
+  - 'Programación dinámica: cuando los subproblemas se repiten, resuelve cada uno una sola vez y guarda su resultado en una tabla.'
+  - 'Backtracking: arma la solución paso a paso y, en cuanto un camino ya no puede servir, vuelve atrás y prueba otro.'
+sinChips: 'Cada método tiene su costo: en el cambio de monedas, con k tipos de moneda y monto m, el voraz es O(k + monedas entregadas), la programación dinámica Θ(k · m) y la búsqueda exhaustiva, exponencial.'
+trampas:
+  - error: 'Dar por bueno un voraz porque acertó en los ejemplos que se probaron.'
+    explicacion: 'Síntoma: con monedas de 1, 3 y 4 acierta en todos los montos del 1 al 5 y falla en el 6: paga 4 + 1 + 1, y con 3 + 3 alcanza. Está en «¿Y si son 1, 3 y 4?», en 3.1.2. Un ejemplo donde falla lo descarta; mil donde acierta no lo demuestran.'
+  - error: 'Creer que el voraz solo acierta si cada moneda divide a la siguiente.'
+    explicacion: 'Síntoma: se descarta el voraz para 1, 5, 10 y 25 porque 10 no divide a 25. Esa condición basta, pero no hace falta: con esas monedas el voraz siempre da el mínimo.'
+  - error: 'Usar el mayor int posible como INF.'
+    explicacion: 'Síntoma: al sumarle 1, el int se desborda: en C++ el resultado no está definido y, en la práctica, suele salir un número negativo, que gana todas las comparaciones de «menor que». INF tiene que ser más grande que cualquier respuesta, pero con lugar para sumar: aquí, 100000.'
+  - error: 'Olvidar dp[0] = 0 en la tabla del cambio.'
+    explicacion: 'Síntoma: new int[m + 1] no pone ceros, así que dp[0] queda con basura: puede salir bien por casualidad o dar cualquier número. Y si se llena con INF como las demás, la función devuelve 100000 para todo monto mayor que 0: INF + 1 nunca es menor que INF y ninguna celda mejora.'
+  - error: 'Leer la misma fila, y no la de arriba, al sumar un objeto en la mochila 0/1.'
+    explicacion: 'Síntoma: un objeto se lleva más de una vez. Con uno solo, que pesa 3 y vale 4, y capacidad 7, la tabla dice 8 en lugar de 4. La fila i ya puede incluir al objeto i; la fila i − 1, no.'
+  - error: 'Escribir la memoización y no guardar el resultado antes de devolverlo.'
+    explicacion: 'Síntoma: la respuesta es correcta, pero hace las mismas llamadas que la búsqueda exhaustiva: 24 en c(6) con 1, 3 y 4, en vez de 14. La tabla existe, pero siempre está vacía.'
+  - error: 'Crear el arreglo auxiliar dentro de la función que mezcla.'
+    explicacion: 'Síntoma: el resultado es correcto, pero hay un new por cada mezcla (7 con 8 datos) y, si falta un delete[], una fuga en cada una. Se crea una sola vez, antes de empezar, y se pasa como parámetro.'
+  - error: 'Volver de un camino en backtracking sin deshacer lo que se cambió.'
+    explicacion: 'Síntoma: faltan soluciones. Si al poner una pieza se marca su lugar como ocupado en un arreglo compartido y al volver no se desmarca, las ramas siguientes lo ven ocupado y lo saltan. Lo que se pasa por valor o se escribe encima no hace falta deshacerlo.'
+papel:
+  - 'Árbol de llamadas: un nodo por llamada, con su monto. Cuando un monto ya apareció antes, enciérralo: esos son los subproblemas repetidos, y dicen si conviene una tabla.'
+  - 'Voraz: una tabla con lo que queda, la moneda que se toma y cuántas van. Después busca un contraejemplo con montos chicos, a mano.'
+  - 'Mezcla, con 8 datos: un renglón con tramos de 1, otro de 2, otro de 4 y otro de 8. En cada renglón que mezcla pasan los 8 elementos. Si n no es potencia de 2, dibuja primero cómo se parte por la mitad.'
+  - 'Tabla del cambio: los montos arriba, del 0 a m, y un 0 en la primera celda. Para cada celda, escribe al costado un candidato por moneda y encierra el menor.'
+  - 'Mochila: una fila por objeto y una columna por capacidad. Para cada celda, dos flechas: a la de arriba (no lo llevo) y a la de arriba, corrida a la izquierda tantas columnas como pesa (lo llevo).'
+  - 'Backtracking: junto a cada nodo, lo que llevas y la mejor solución hasta ese momento. Si cortas una rama, escribe por qué.'
+---
+
+Esta unidad no trae una estructura nueva: trae cinco maneras de pensar un problema antes de
+escribirlo. Cuatro se ven con el mismo ejemplo, el cambio de monedas, para poder compararlas; la
+otra, divide y vencerás, con un problema que ya conoces, ordenar. Los costos usan O y Θ, que se
+explican en la [3.2](../3-2/#3-2-3).
+
+## 3.1.1 Búsqueda exhaustiva
+
+<Definicion termino="Búsqueda exhaustiva (fuerza bruta)" esencial>
+  Generar todas las soluciones posibles, comprobar cada una y quedarse con la mejor.
+</Definicion>
+
+<Esencial>
+
+**El problema de la unidad:** hay monedas de ciertos valores, tantas como quieras de cada una, y
+tienes que pagar un monto m con la **menor cantidad** de monedas. A esa cantidad la llamo c(m). Con
+monedas de 1, 3 y 4, c(6) = 2, porque 3 + 3 = 6 y ninguna moneda sola vale 6.
+
+Aquí siempre hay una moneda de 1, así que todo monto se puede pagar. Pagar 0 no usa monedas: c(0) = 0. Para pagar m, pones una moneda d que quepa y te queda pagar m − d. Como no sabes cuál conviene,
+las pruebas todas:
+
+</Esencial>
+
+<Formula
+  descripcion="c de m es 1 más el mínimo de c de m menos d, entre todas las monedas d que caben en m."
+  esencial
+>
+  c(m) = 1 + mín c(m − d)
+</Formula>
+
+Las mismas tres piezas aparecen en cualquier búsqueda exhaustiva: cómo se generan los candidatos,
+cómo se comprueba cada uno y cómo se compara con el mejor. Cambia cuántos son: un candado de 3
+dígitos tiene 1000 claves; n objetos se pueden elegir de 2ⁿ maneras y ordenar de n!.
+
+<ArbolCambio titulo="c(6): probar todas las monedas" forma="todas" esencial />
+
+<Esencial>
+
+Son **24 llamadas** para un monto de 6, y muchas repiten trabajo: c(2) se calcula 4 veces.
+
+</Esencial>
+
+### Cuándo sirve
+
+<Esencial>
+
+Siempre encuentra lo mejor, porque no deja nada sin mirar. Pero es caro: con m = 30 ya
+son 2 550 408 llamadas. Crece de forma [exponencial](../3-2/#3-2-5). Sirve para entradas chicas y
+para comprobar, con casos chicos, que un método más rápido está bien.
+
+</Esencial>
+
+Con 1, 3 y 4, cada unidad más en el monto multiplica las llamadas por 1,6 más o menos: el mismo
+ritmo que `fib` en la [1.2](../1-2/#1-2-2), y por la misma razón, las llamadas repetidas. Por eso el
+programa de esta unidad no acepta montos mayores que 30 en la búsqueda exhaustiva.
+
+## 3.1.2 Algoritmos voraces
+
+<Definicion termino="Algoritmo voraz" esencial>
+  Arma la solución paso a paso: en cada paso toma la opción que parece mejor en ese momento y nunca
+  la cambia.
+</Definicion>
+
+<Esencial>
+
+Para el cambio, la opción que parece mejor es **la mayor moneda que cabe**. No prueba alternativas,
+así que es muy rápido: O(k + monedas entregadas), con k tipos de moneda. Pero no siempre da el
+mínimo:
+
+</Esencial>
+
+<Figura pie="Lo que paga el voraz frente al pago mínimo." esencial>
+
+| Monedas       | Monto | Voraz           | Mínimo          | ¿Acierta? |
+| ------------- | ----- | --------------- | --------------- | --------- |
+| 1, 5, 10 y 25 | 41    | 25 + 10 + 5 + 1 | 25 + 10 + 5 + 1 | Sí        |
+| 1, 3 y 4      | 8     | 4 + 4           | 4 + 4           | Sí        |
+| 1, 3 y 4      | 6     | 4 + 1 + 1       | 3 + 3           | No        |
+
+</Figura>
+
+En el simulador, sigue la variable `queda`: baja con cada moneda y nunca vuelve a subir. Eso es ser
+voraz. Después abre la pestaña «¿Y si son 1, 3 y 4?» y mira el momento en que toma el 4: ahí se
+pierde el mejor pago, y ya no hay manera de recuperarlo.
+
+<SimuladorMemoria escenario="cambio-voraz" esencial />
+
+### Cuándo acierta
+
+<Esencial>
+
+Un conjunto de monedas es <Clave significa="Conjunto de monedas con el que el voraz da la menor cantidad para todos los montos.">canónico</Clave> si el voraz da el mínimo para **todos** los montos.
+
+- **Una condición que basta:** cada moneda divide a la siguiente, como 1, 5, 10 y 50.
+- **Pero no hace falta:** 1, 5, 10 y 25 es canónico, aunque 10 no divide a 25.
+
+</Esencial>
+
+¿Por qué basta? Si cada moneda divide a la siguiente, las chicas que suman una grande se pueden
+cambiar por ella: cinco de 10 por una de 50. Un pago mínimo no puede tener cinco de 10, porque ese
+cambio lo mejoraría. Tampoco dos de 5 (son una de 10) ni cinco de 1 (son una de 5). Las chicas suman
+a lo sumo 4 · 10 + 5 + 4 = 49, menos de 50: hay que usar tantas de 50 como quepan, y lo mismo con
+las demás. Es justo lo que hace el voraz. Con 1, 3 y 4 el argumento se rompe: dos de 3 suman más que
+una de 4, pero ese 6, pagado con la de 4, pide tres monedas.
+
+<Critico>
+
+**El voraz no avisa cuando falla:** devuelve un pago válido, pero no el menor. Un contraejemplo
+basta para descartarlo; para confiar en él hace falta una demostración. El de Dijkstra
+([2.5](../2-5/#2-5-3)) la tiene: elegir siempre el vértice más cercano es correcto si no hay pesos
+negativos.
+
+</Critico>
+
+## 3.1.3 Divide y vencerás
+
+<Definicion termino="Divide y vencerás" esencial>
+  **Dividir** el problema en otros del mismo tipo, más chicos e independientes; **vencer**, es
+  decir, resolver cada uno con el mismo método; y **combinar** los resultados.
+</Definicion>
+
+<Esencial>
+
+La **ordenación por mezcla** (_mergesort_) lo hace tal cual: parte el arreglo por la mitad, ordena
+cada mitad con una llamada recursiva y las mezcla. Mezclar es fácil porque las dos ya están
+ordenadas: 2 5 y 1 8 dan 1 2 5 8.
+
+</Esencial>
+
+En la [2.2](../2-2/#2-2-1) la mezcla ordenaba archivos, con cintas. Aquí ordena un arreglo en
+memoria, con un arreglo auxiliar:
+
+<Figura pie="5 2 8 1 9 3 7 4 por mezcla: cómo quedan los tramos en cada nivel, desde el caso base.">
+
+| Tramos de | Cómo queda                    | Elementos que pasan por la mezcla |
+| --------- | ----------------------------- | --------------------------------- |
+| 1         | 5 · 2 · 8 · 1 · 9 · 3 · 7 · 4 | 0                                 |
+| 2         | 2 5 · 1 8 · 3 9 · 4 7         | 8                                 |
+| 4         | 1 2 5 8 · 3 4 7 9             | 8                                 |
+| 8         | 1 2 3 4 5 7 8 9               | 8                                 |
+| **Total** |                               | **24**                            |
+
+</Figura>
+
+La tabla está por niveles para poder contar. La recursión no va nivel por nivel: termina toda la
+primera mitad antes de empezar la segunda.
+
+<Formula descripcion="T de n es igual a 2 T de n medios más n." esencial>
+  T(n) = 2 · T(n/2) + n
+</Formula>
+
+<Esencial>
+
+T(n) cuenta los elementos que pasan por la mezcla, con n potencia de 2: los de las dos mitades más
+estos n. Con un solo dato no se mezcla: T(1) = 0. Con n = 8 son 8 · log₂ 8 = 24. La
+[3.2](../3-2/#3-2-6) la resuelve por niveles: **Θ(n log n) siempre**.
+
+</Esencial>
+
+### La receta: ordenar por mezcla
+
+<Esencial>
+
+1. Un solo auxiliar para todo, creado antes de empezar ([líneas 5 y 6](#estudio-orden-mezcla-cpp-l5)).
+2. El caso base: un tramo de un elemento ([líneas 14 a 16](#estudio-orden-mezcla-cpp-l14)).
+3. Dividir: calcular el medio ([línea 17](#estudio-orden-mezcla-cpp-l17)).
+4. Vencer: ordenar cada mitad ([líneas 18 y 19](#estudio-orden-mezcla-cpp-l18)).
+5. Combinar: mezclar en el auxiliar, siempre el menor de los dos que siguen ([línea 27](#estudio-orden-mezcla-cpp-l27)), y copiar de vuelta ([líneas 36 a 38](#estudio-orden-mezcla-cpp-l36)).
+
+</Esencial>
+
+<Estudio estudio="orden-mezcla-cpp" esencial />
+
+### Dónde está el trabajo
+
+<Esencial>
+
+Quicksort ([2.1](../2-1/#2-1-3)) también es divide y vencerás, pero trabaja en el otro extremo:
+**quicksort trabaja al dividir; la mezcla, al combinar**.
+
+</Esencial>
+
+<Figura pie="Quicksort y mezcla: el mismo método, con el trabajo en lados opuestos." esencial>
+
+| Aspecto       | Quicksort                                      | Mezcla                            |
+| ------------- | ---------------------------------------------- | --------------------------------- |
+| Dividir       | Reparte según el pivote: Θ(n)                  | Calcula el medio: Θ(1)            |
+| Combinar      | Nada: ya quedó ordenado                        | Mezcla las dos mitades: Θ(n)      |
+| Las partes    | Pueden salir desparejas                        | Mitades: difieren en 1 como mucho |
+| Tiempo        | Θ(n log n) en promedio, Θ(n²) en el peor       | Θ(n log n) siempre                |
+| Memoria extra | La pila: O(log n) en promedio, O(n) en el peor | Θ(n), por el arreglo auxiliar     |
+| Estable       | No                                             | Sí                                |
+
+</Figura>
+
+La búsqueda binaria ([2.3](../2-3/#2-3-2)) es el caso más simple: divide en dos, sigue con una sola
+mitad y no hay nada que combinar. Por eso es Θ(log n) en el peor caso.
+
+## 3.1.4 Programación dinámica
+
+<Definicion termino="Programación dinámica" esencial>
+  Resolver cada subproblema una sola vez y guardar su resultado. Sirve cuando se cumplen dos cosas:
+  los subproblemas **se repiten**, y la mejor solución se arma con las mejores soluciones de sus
+  partes (**subestructura óptima**).
+</Definicion>
+
+<Esencial>
+
+Es la diferencia con divide y vencerás: allí las dos mitades son independientes y no hay nada que
+repetir. En c(6), en cambio, c(2) aparece 4 veces.
+
+</Esencial>
+
+### Memoización: la misma recursión, con tabla
+
+<Esencial>
+
+La <Clave significa="Guardar en una tabla el resultado de cada llamada. Si se vuelve a pedir, se lee de la tabla en lugar de calcularlo.">memoización</Clave> no cambia la recursión: antes de calcular, mira si ese monto ya está en la
+tabla; después de calcular, lo guarda. Vuelve al [árbol de 3.1.1](#3-1-1) y pulsa «Con tabla»: las 24
+llamadas bajan a **14**.
+
+</Esencial>
+
+El [árbol de fib(5)](../1-2/#1-2-2) tiene el mismo problema y se arregla igual. Allí ni siquiera
+hace falta la tabla entera: `fibIterativo` guarda solo los dos últimos valores, porque cada uno
+depende nada más que de esos dos.
+
+### De abajo hacia arriba: la tabla dp
+
+<Esencial>
+
+En lugar de bajar desde m, se empieza por el monto 0 y se sube. `dp[j]` guarda c(j): cuando le toca
+a `j`, los montos menores ya están resueltos y solo hay que leerlos. Lo que todavía no se sabe pagar
+empieza en `INF`, un número más grande que cualquier respuesta.
+
+</Esencial>
+
+<Figura pie="La tabla dp con monedas de 1, 3 y 4, hasta el monto 6, y un pago mínimo de cada monto." esencial>
+
+| j               | 0   | 1   | 2     | 3   | 4   | 5     | 6     |
+| --------------- | --- | --- | ----- | --- | --- | ----- | ----- |
+| **dp[j]**       | 0   | 1   | 2     | 1   | 1   | 2     | 2     |
+| **Se paga con** | —   | 1   | 1 + 1 | 3   | 4   | 4 + 1 | 3 + 3 |
+
+</Figura>
+
+<SimuladorMemoria escenario="cambio-pd" esencial />
+
+<Esencial>
+
+Para el 6 hay tres candidatos: `dp[5] + 1` = 3, `dp[3] + 1` = 2 y `dp[2] + 1` = 3. Gana el del
+medio. Son k monedas por cada uno de los m montos: **Θ(k · m) de tiempo y Θ(m) de memoria**. No
+depende solo de cuántas monedas hay, sino también del **valor** de m: es
+[pseudo-polinomial](../3-2/#3-2-5).
+
+Antes del código, escribe cuatro cosas: qué guarda cada celda, cómo se calcula a partir de otras,
+cuáles son los casos base y en qué orden se llena la tabla.
+
+</Esencial>
+
+Las dos formas calculan lo mismo. La memoización solo resuelve los montos que hacen falta (aquí son
+todos, por la moneda de 1), pero usa la pila: hasta m + 1 marcos. La tabla los resuelve todos, sin
+recursión. Pseudo-polinomial quiere decir que, con un dígito más en m, el costo se multiplica por
+unas 10, aunque las monedas sean las mismas. En la mochila pasa lo mismo con la capacidad.
+
+En el cambio, esas cuatro cosas son: `dp[j]` es la menor cantidad de monedas para pagar `j`; sale de
+las celdas `j` menos cada moneda; `dp[0]` es 0, y se llena de menor a mayor, para que lo que se lee
+ya esté listo.
+
+### La mochila 0/1
+
+<Esencial>
+
+Hay n objetos, cada uno con su peso y su valor, y una mochila con capacidad W. Cada objeto se lleva
+entero o se deja, **una sola vez**, y se busca el mayor valor. La tabla ahora tiene dos dimensiones:
+`t[i][w]` es lo mejor que se logra con los primeros i objetos y capacidad w. Con el objeto i, de
+peso p y valor v, hay dos opciones:
+
+</Esencial>
+
+<Formula
+  descripcion="Sin el objeto i, el valor de la fila de arriba, en la misma columna w."
+  esencial
+>
+  sin = t[i − 1][w]
+</Formula>
+
+<Formula
+  descripcion="Con el objeto i, el valor de la fila de arriba en la columna w menos p, más v."
+  esencial
+>
+  con = t[i − 1][w − p] + v
+</Formula>
+
+<Esencial>
+
+Se guarda la mayor de las dos; si el objeto no cabe, solo está la primera. Las dos leen la fila de
+arriba: así el objeto i no puede entrar dos veces. La fila 0, sin objetos, es toda ceros: el caso
+base.
+
+</Esencial>
+
+<Figura pie="La mochila con capacidad 7: el mayor valor con los primeros i objetos (fila) y capacidad w (columna)." esencial>
+
+| Objeto i          | 0   | 1   | 2   | 3   | 4   | 5   | 6   | 7   |
+| ----------------- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ninguno           | 0   | 0   | 0   | 0   | 0   | 0   | 0   | 0   |
+| 1: pesa 3, vale 4 | 0   | 0   | 0   | 4   | 4   | 4   | 4   | 4   |
+| 2: pesa 4, vale 5 | 0   | 0   | 0   | 4   | 5   | 5   | 5   | 9   |
+| 3: pesa 2, vale 3 | 0   | 0   | 3   | 4   | 5   | 7   | 8   | 9   |
+| 4: pesa 5, vale 5 | 0   | 0   | 3   | 4   | 5   | 7   | 8   | 9   |
+
+</Figura>
+
+<Esencial>
+
+La celda `t[2][7]`: sin el objeto 2, 4; con él, `t[1][3] + 5` = 4 + 5 = 9. Gana 9. La respuesta está
+en la última celda, `t[4][7]` = 9, y la tabla cuesta Θ(n · W) de tiempo y de memoria. Para saber qué
+objetos se llevan, se sube fila por fila: si la celda es distinta a la de arriba, ese objeto está, y
+se sigue en la columna w − p.
+
+</Esencial>
+
+En el ejemplo se empieza en `t[4][7]`. Es igual a la de arriba, así que el 4 no se lleva, y con el 3
+pasa lo mismo. Después cambia: el 2 está (9 frente a 4), y quedan 7 − 4 = 3 de capacidad. En
+`t[1][3]` pasa de 0 a 4: el 1 también. Son los objetos 1 y 2, que pesan 7.
+
+Aquí un voraz falla. Si toma primero el que más vale por unidad de peso, se lleva el 3 y el 1, ya no
+cabe ninguno de los otros y se queda en 7. Puedes comprobar el 9 en el programa, con estos mismos
+cuatro objetos.
+
+## 3.1.5 Backtracking
+
+<Definicion termino="Backtracking (vuelta atrás)" esencial>
+  Una búsqueda exhaustiva que arma la solución paso a paso: elige una opción, sigue y, al volver,
+  prueba la siguiente.
+</Definicion>
+
+<Definicion termino="Poda" esencial>
+  Dejar un camino sin recorrerlo entero, porque ya se sabe que no lleva a una solución válida o que
+  no mejora la mejor encontrada.
+</Definicion>
+
+<Esencial>
+
+En el árbol, u es la cantidad de monedas usadas en ese camino. La búsqueda prueba de la moneda mayor
+a la menor: encuentra 4 + 1 + 1, con 3 monedas, y vuelve atrás. Después, 3 + 3, con 2.
+Desde ahí, todo camino que ya no pueda bajar de 2 se poda.
+
+</Esencial>
+
+<ArbolCambio titulo="c(6): dejar lo que no puede mejorar" forma="poda" esencial />
+
+<Esencial>
+
+Son **8 llamadas**; sin la poda serían 15. Y no 24, como en 3.1.1, porque no repite un pago en otro
+orden: después de una moneda, solo prueba esa o las menores.
+
+</Esencial>
+
+El recorrido completo, con las monedas de cada camino:
+
+1. 4, 4 + 1 y 4 + 1 + 1: primera solución, con 3 monedas. La moneda de 1 era la última opción en cada
+   paso, así que vuelve hasta el principio.
+2. 3 y 3 + 3: segunda solución, con 2. Vuelve al 3 y prueba 3 + 1: falta pagar 2, haría falta al menos
+   una tercera moneda, y se poda.
+3. 1: falta pagar 5, haría falta al menos una segunda moneda, que no mejora las 2 que ya tiene. Se poda.
+
+<Critico>
+
+**Una poda solo es correcta si no puede descartar una solución que se busca.** Aquí lo es: si
+todavía falta pagar algo, hace falta al menos una moneda más.
+
+</Critico>
+
+Cuánto ahorra depende de los datos: puede no cortar casi nada, y aun con poda las reinas pasan de 17
+llamadas con n = 4 a 2057 con n = 8.
+
+### Las n reinas
+
+<Esencial>
+
+Hay que poner n reinas en un tablero de n por n sin que ninguna ataque a otra: ni en la misma fila,
+ni en la misma columna, ni en la misma diagonal. Va una por fila, así que basta un arreglo con la
+columna de cada una.
+
+1. **Elegir:** probar cada columna de la fila ([líneas 25 y 31](#estudio-reinas-cpp-l25)).
+2. **Podar:** si la atacan, no seguir por ahí ([líneas 26 y 30](#estudio-reinas-cpp-l26)).
+3. **Seguir y volver:** poner la reina, resolver la fila siguiente y, al volver, probar otra columna ([líneas 27 y 28](#estudio-reinas-cpp-l27)).
+4. **Solución:** ya no quedan filas ([líneas 16, 17, 23 y 24](#estudio-reinas-cpp-l16)).
+
+</Esencial>
+
+<Estudio estudio="reinas-cpp" esencial />
+
+Con n = 4 hay 2 soluciones. La primera que encuentra pone las reinas en las columnas 1, 3, 0 y 2,
+contando desde 0. Poner una por fila sin mirar nada daría nⁿ tableros:
+
+<Figura pie="Las n reinas: tableros con una reina por fila, llamadas de colocar y soluciones.">
+
+| n   | Tableros   | Llamadas | Soluciones |
+| --- | ---------- | -------- | ---------- |
+| 4   | 256        | 17       | 2          |
+| 5   | 3125       | 54       | 10         |
+| 6   | 46 656     | 153      | 4          |
+| 8   | 16 777 216 | 2057     | 92         |
+
+</Figura>
+
+### Los cinco métodos, lado a lado
+
+<Figura pie="Los cinco métodos: qué hace cada uno, cuándo da lo mejor y cuánto le cuesta c(6) con monedas de 1, 3 y 4." esencial>
+
+| Método                | En una frase                        | ¿Da siempre lo mejor?              | c(6)                        |
+| --------------------- | ----------------------------------- | ---------------------------------- | --------------------------- |
+| Búsqueda exhaustiva   | Prueba todo                         | Sí                                 | 2 monedas, 24 llamadas      |
+| Voraz                 | Lo mejor de ahora, sin arrepentirse | Hay garantía si está demostrado    | 3 monedas, sin recursión    |
+| Divide y vencerás     | Partes independientes, y combinar   | Sí, si combinar no pierde la mejor | No conviene: c(m) se repite |
+| Programación dinámica | Cada subproblema, una sola vez      | Sí, si hay subestructura óptima    | 2 monedas, 7 celdas         |
+| Backtracking          | Elegir, seguir y volver             | Sí, si la poda es correcta         | 2 monedas, 8 llamadas       |
+
+</Figura>
+
+<Esencial>
+
+**Cómo elegir:** si hay un voraz demostrado, ese. Si no: con subproblemas repetidos y subestructura
+óptima, programación dinámica; con partes independientes, divide y vencerás; con combinaciones y
+restricciones, backtracking. Si la entrada es chica, alcanza la exhaustiva.
+
+</Esencial>
+
+La diferencia se nota al crecer el monto:
+
+<Figura pie="Llamadas para calcular c(m) con monedas de 1, 3 y 4, según la forma de buscar.">
+
+| m   | Todas     | Con tabla | Vuelta atrás sin poda | Vuelta atrás con poda |
+| --- | --------- | --------- | --------------------- | --------------------- |
+| 6   | 24        | 14        | 15                    | 8                     |
+| 10  | 168       | 26        | 41                    | 14                    |
+| 20  | 20 736    | 56        | 202                   | 38                    |
+| 30  | 2 550 408 | 86        | 567                   | 124                   |
+
+</Figura>
+
+### Del dibujo al código
+
+<Esencial>
+
+El cambio de monedas, por sus cinco caminos:
+
+1. **Exhaustiva:** una moneda, más lo que cueste el resto ([línea 12](#estudio-cambio-monedas-cpp-l12)).
+2. **Voraz:** mientras quepa, se entrega ([líneas 25 a 28](#estudio-cambio-monedas-cpp-l25)).
+3. **Memoización:** mirar la tabla ([líneas 49 a 51](#estudio-cambio-monedas-cpp-l49)) y guardar antes de devolver ([líneas 61 y 62](#estudio-cambio-monedas-cpp-l61)).
+4. **Tabla dp:** el caso base ([líneas 66 y 67](#estudio-cambio-monedas-cpp-l66)), los montos, de menor a mayor ([líneas 71 y 78](#estudio-cambio-monedas-cpp-l71)), y el mejor de los candidatos ([líneas 74 a 76](#estudio-cambio-monedas-cpp-l74)).
+5. **Backtracking:** podar ([líneas 98 a 100](#estudio-cambio-monedas-cpp-l98)), probar y volver ([líneas 101 a 105](#estudio-cambio-monedas-cpp-l101)).
+
+</Esencial>
+
+<Estudio estudio="cambio-monedas-cpp" esencial />
+
+<Esencial>
+
+La mochila completa: `t` es un arreglo de punteros en el heap, uno por
+fila. Al final se libera cada fila y después `t`.
+
+</Esencial>
+
+<BloqueCodigo ejercicio="estructura-de-datos/3-1-metodologias/mochila" esencial />
+
+Los otros tres programas completos, con sus menús y sus topes: la exhaustiva acepta montos hasta 30;
+las demás, hasta 99; la mezcla, 20 números, y las reinas, un tablero de 8 por 8.
+
+<BloqueCodigo ejercicio="estructura-de-datos/3-1-metodologias/cambio-monedas" />
+
+<BloqueCodigo ejercicio="estructura-de-datos/3-1-metodologias/orden-mezcla" />
+
+<BloqueCodigo ejercicio="estructura-de-datos/3-1-metodologias/reinas" />

@@ -13,6 +13,7 @@ import { ESTUDIO_ARREGLO_UML } from './arreglo-uml.ts';
 import { ESTUDIO_AVL_CPP } from './avl-cpp.ts';
 import { ESTUDIO_BICOLA_CPP } from './bicola-cpp.ts';
 import { ESTUDIO_BUSQUEDA_CPP } from './busqueda-cpp.ts';
+import { ESTUDIO_CAMBIO_MONEDAS_CPP } from './cambio-monedas-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_CPP } from './cola-circular-cpp.ts';
 import { ESTUDIO_COLA_CIRCULAR_H } from './cola-circular-h.ts';
 import { ESTUDIO_COLA_DINAMICA_CPP } from './cola-dinamica-cpp.ts';
@@ -31,6 +32,7 @@ import { ESTUDIO_NODO_DOBLE_H } from './nodo-doble-h.ts';
 import { ESTUDIO_NODO_H } from './nodo-h.ts';
 import { ESTUDIO_NODO_MAIN } from './nodo-main.ts';
 import { ESTUDIO_NODO_UML } from './nodo-uml.ts';
+import { ESTUDIO_ORDEN_MEZCLA_CPP } from './orden-mezcla-cpp.ts';
 import { ESTUDIO_ORDENAMIENTO_CPP } from './ordenamiento-cpp.ts';
 import { ESTUDIO_PARENTESIS_CPP } from './parentesis-cpp.ts';
 import { ESTUDIO_PILA_DINAMICA_CPP } from './pila-dinamica-cpp.ts';
@@ -39,6 +41,7 @@ import { ESTUDIO_PILA_ESTATICA_H } from './pila-estatica-h.ts';
 import { ESTUDIO_PILA_H } from './pila-h.ts';
 import { ESTUDIO_POLINOMIO_CPP } from './polinomio-cpp.ts';
 import { ESTUDIO_RECURRENCIAS_CPP } from './recurrencias-cpp.ts';
+import { ESTUDIO_REINAS_CPP } from './reinas-cpp.ts';
 import { ESTUDIO_TABLA_HASH_CPP } from './tabla-hash-cpp.ts';
 import { ESTUDIO_TABLA_LINEAL_CPP } from './tabla-lineal-cpp.ts';
 
@@ -81,6 +84,9 @@ export const ESTUDIOS = {
   'grafo-lista-cpp': ESTUDIO_GRAFO_LISTA_CPP,
   'conteo-cpp': ESTUDIO_CONTEO_CPP,
   'recurrencias-cpp': ESTUDIO_RECURRENCIAS_CPP,
+  'cambio-monedas-cpp': ESTUDIO_CAMBIO_MONEDAS_CPP,
+  'orden-mezcla-cpp': ESTUDIO_ORDEN_MEZCLA_CPP,
+  'reinas-cpp': ESTUDIO_REINAS_CPP,
 } as const satisfies Record<string, DefinicionEstudio>;
 
 export type IdEstudio = keyof typeof ESTUDIOS;

@@ -223,12 +223,16 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
     // La vista previa de la 3.2 (Hito 10 B1) se retiró al publicarla (B2).
     expect(archivos.filter((a) => a.startsWith('unidad-3-2-previa'))).toEqual([]);
+    // Teoría de la 3.1 antes de publicarse (Hito 11 B2): ni su ruta ni su texto.
+    expect(archivos.filter((a) => a.startsWith('unidad-3-1-previa'))).toEqual([]);
     // La maqueta del árbol del cambio de monedas (Hito 11 A0) se retiró en B1.
     expect(archivos.filter((a) => a.startsWith('arbol-cambio-prototipo'))).toEqual([]);
     for (const archivo of archivos.filter((a) => a.endsWith('.html') || a.endsWith('.css'))) {
       const texto = leerTexto(DIST, archivo);
       expect(texto, archivo).not.toContain('Página de estilos');
       expect(texto, archivo).not.toContain('Maqueta A0 del Hito 7');
+      // Al publicar la 3.1 (B3) esta frase llega a dist/ y esta comprobación se quita.
+      expect(texto, archivo).not.toContain('Lo que paga el voraz frente al pago mínimo');
       expect(texto, archivo).not.toContain('data-a7-maqueta');
       expect(texto, archivo).not.toMatch(/\.a7-[a-z]/);
     }
