@@ -123,4 +123,14 @@ export const FIGURAS: Readonly<Record<FiguraMemoria, Escenario>> = {
       parametros: [{ nombre: 'n', tipo: 'int', valor: { entero: n } }],
     })),
   },
+  /** Los arreglos inicio y fin de tres actividades: la celda i de los dos es la misma. */
+  actividades: {
+    lineas: 1,
+    funcion: 'main',
+    operaciones: [
+      { op: 'declarar', linea: 1, nombre: 'n', tipo: 'int', valor: { entero: 3 } },
+      { op: 'nuevoArreglo', linea: 1, nombre: 'inicio', valores: [9, 11, 12] },
+      { op: 'nuevoArreglo', linea: 1, nombre: 'fin', valores: [12, 13, 16] },
+    ],
+  },
 };

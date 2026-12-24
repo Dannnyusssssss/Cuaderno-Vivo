@@ -184,6 +184,53 @@ export const PRIMERAS_VICTORIAS = {
       ],
     },
   },
+  'tabla-chica': {
+    titulo: 'Paga 3 sin volver a contar desde cero',
+    codigo: {
+      ejercicio: 'estructura-de-datos/3-1-metodologias/primera-victoria',
+      archivo: 'main.cpp',
+      desde: 7,
+      hasta: 11,
+    },
+    pasos: [
+      {
+        linea: 'int* dp = new int[4];',
+        pregunta: 'Hay monedas de 1 y de 3. ¿Para qué cuatro celdas, si hay que pagar 3?',
+        idea: 'Una celda por monto, del 0 al 3. Cada una guardará la menor cantidad de monedas para pagar ese monto. Por ahora tienen basura.',
+      },
+      {
+        linea: '*(dp + 0) = 0;  // dp[0] = 0;',
+        pregunta: '¿Cuántas monedas hacen falta para pagar 0?',
+        idea: 'Ninguna. Es lo único que se sabe sin calcular, y de ahí sale todo lo demás.',
+      },
+      {
+        linea: '*(dp + 1) = *(dp + 0) + 1;  // dp[1] = dp[0] + 1;',
+        pregunta: '¿Cómo se paga 1 con lo que ya está en la tabla?',
+        idea: 'Pones una moneda de 1 y te queda pagar 0, que ya está resuelto: 0 + 1.',
+      },
+      {
+        linea: '*(dp + 2) = *(dp + 1) + 1;  // dp[2] = dp[1] + 1;',
+        pregunta: '¿Hay que volver a contar desde cero para pagar 2?',
+        idea: 'No: pones una de 1 y lees lo que cuesta el 1 que falta. La de 3 no cabe.',
+      },
+      {
+        linea: '*(dp + 3) = *(dp + 0) + 1;  // dp[3] = dp[0] + 1;',
+        pregunta: '¿Por qué sale de dp[0] y no de dp[2]?',
+        idea: 'Hay dos caminos: con la de 1, dp[2] + 1 = 3; con la de 3, dp[0] + 1 = 1. Gana el menor: el 3 se paga con una moneda. Leer lo guardado en lugar de repetir la cuenta es la idea de este tema.',
+      },
+    ],
+    escenario: {
+      lineas: 5,
+      funcion: 'main',
+      operaciones: [
+        { op: 'nuevoArreglo', linea: 1, nombre: 'dp', valores: [null, null, null, null] },
+        { op: 'escribir', linea: 2, puntero: 'dp', indice: 0, valor: 0 },
+        { op: 'escribir', linea: 3, puntero: 'dp', indice: 1, valor: 1 },
+        { op: 'escribir', linea: 4, puntero: 'dp', indice: 2, valor: 2 },
+        { op: 'escribir', linea: 5, puntero: 'dp', indice: 3, valor: 1 },
+      ],
+    },
+  },
 } as const satisfies Readonly<Record<string, PrimeraVictoria>>;
 
 export type IdPrimeraVictoria = keyof typeof PRIMERAS_VICTORIAS;

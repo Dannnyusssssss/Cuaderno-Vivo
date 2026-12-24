@@ -341,10 +341,10 @@ export function plegarFilas(
 const esDigito = (c: number) => c >= 48 && c <= 57;
 const esLetra = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95;
 
-/** Palabras equivalentes: nullptr y NULL dicen lo mismo en una traza. */
-const SINONIMOS: Readonly<Record<string, string>> = { NULLPTR: 'NULL' };
+/** Palabras equivalentes en una traza: nullptr es NULL e infinito es INF. */
+const SINONIMOS: Readonly<Record<string, string>> = { NULLPTR: 'NULL', INFINITO: 'INF' };
 
-/** «5 -> 8 -> 3 -> NULL» → «5 8 3 NULL»; «nullptr» → «NULL». Lineal. */
+/** «5 -> 8 -> 3 -> NULL» → «5 8 3 NULL»; «nullptr» → «NULL»; «infinito» → «INF». Lineal. */
 export function fichasTraza(texto: string): string {
   const fichas: string[] = [];
   let i = 0;

@@ -223,7 +223,7 @@ describe('dist/', () => {
     expect(archivos.filter((a) => a.startsWith('a0-hito7-prototipo'))).toEqual([]);
     // La vista previa de la 3.2 (Hito 10 B1) se retiró al publicarla (B2).
     expect(archivos.filter((a) => a.startsWith('unidad-3-2-previa'))).toEqual([]);
-    // Teoría de la 3.1 antes de publicarse (Hito 11 B2): ni su ruta ni su texto.
+    // La vista previa de la 3.1 (Hito 11 B2) se retiró al publicarla (B3).
     expect(archivos.filter((a) => a.startsWith('unidad-3-1-previa'))).toEqual([]);
     // La maqueta del árbol del cambio de monedas (Hito 11 A0) se retiró en B1.
     expect(archivos.filter((a) => a.startsWith('arbol-cambio-prototipo'))).toEqual([]);
@@ -231,8 +231,6 @@ describe('dist/', () => {
       const texto = leerTexto(DIST, archivo);
       expect(texto, archivo).not.toContain('Página de estilos');
       expect(texto, archivo).not.toContain('Maqueta A0 del Hito 7');
-      // Al publicar la 3.1 (B3) esta frase llega a dist/ y esta comprobación se quita.
-      expect(texto, archivo).not.toContain('Lo que paga el voraz frente al pago mínimo');
       expect(texto, archivo).not.toContain('data-a7-maqueta');
       expect(texto, archivo).not.toMatch(/\.a7-[a-z]/);
     }
@@ -1875,11 +1873,9 @@ describe('hojas de repaso por parcial', () => {
         sinEtiquetas(c[1] ?? ''),
       ),
     );
-    // El código del 3.er parcial (la 3.2) no usa arreglos: ni pares ni la nota de la
-    // notación. Los otros dos los tienen. Si eso cambia, este test avisa.
-    const conPares = parcial !== '3';
-    expect(pares.length > 0, p).toBe(conPares);
-    expect(sinEtiquetas(html).includes('donde cambia algo'), p).toBe(conPares);
+    // Los tres parciales usan arreglos: sus hojas traen pares y la nota de la notación.
+    expect(pares.length, p).toBeGreaterThan(0);
+    expect(sinEtiquetas(html), p).toContain('donde cambia algo');
     for (const [punteros = '', corchetes = ''] of pares) {
       expect(punteros).not.toBe(corchetes);
       expect(aCorchetes(punteros)).toBe(corchetes);

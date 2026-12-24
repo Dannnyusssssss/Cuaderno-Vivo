@@ -23,7 +23,7 @@ int voraz(int* monedas, int k, int m) {
     int queda = m;
     for (int i = ⟦k - 1⟧; i >= 0; i--) {
         while (⟦*(monedas + i) <= queda⟧) {                // monedas[i] <= queda
-            ⟪queda = queda - *(monedas + i);⟫              // queda - monedas[i]
+            queda = ⟪queda - *(monedas + i)⟫;              // queda - monedas[i]
             usadas++;
         }
     }

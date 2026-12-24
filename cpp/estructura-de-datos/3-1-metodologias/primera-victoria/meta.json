@@ -1,0 +1,14 @@
+{
+  "titulo": "Primera victoria: pagar 3 con una tabla de cuatro celdas",
+  "nivel": "basico",
+  "ejemplo": true,
+  "enunciado": "Ejemplo de la teoría de 3.1.4: con monedas de 1 y 3, dp guarda en cada celda la menor cantidad de monedas para ese monto, del 0 al 3. Cada celda sale de otra que ya está resuelta. Imprime 1: el 3 se paga con una sola moneda.",
+  "archivos": ["main.cpp"],
+  "nucleo": [],
+  "casos": [
+    {
+      "id": "1",
+      "descripcion": "Sin entrada: imprime 1."
+    }
+  ]
+}

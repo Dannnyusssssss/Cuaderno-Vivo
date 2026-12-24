@@ -2,7 +2,7 @@
 #define ORDENMEZCLA_H
 
 // Ordena los n valores de a de menor a mayor por mezcla (mergesort). Devuelve cuantos
-// elementos paso por la mezcla en total: n por log2(n) si n es potencia de 2. Precondicion: n >= 1.
+// elementos pasaron por la mezcla en total: n por log2(n) si n es potencia de 2. Precondicion: n >= 1.
 int ordenarPorMezcla(int* a, int n);
 
 // Ordena el tramo de a que va de inicio a fin, los dos incluidos: divide, ordena cada mitad y mezcla.

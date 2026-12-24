@@ -1,0 +1,42 @@
+
+1. Elegir actividades  0. Salir
+Opcion (0 a 1): Cuantas actividades (1 a 10): Actividad 1
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 2
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 3
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 4
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 5
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 6
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 7
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 8
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 9
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 10
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): 
+Caben 10 de 10:
+  Actividad 1, de 18 a 20
+  Actividad 2, de 16 a 18
+  Actividad 3, de 14 a 16
+  Actividad 4, de 12 a 14
+  Actividad 5, de 10 a 12
+  Actividad 6, de 8 a 10
+  Actividad 7, de 6 a 8
+  Actividad 8, de 4 a 6
+  Actividad 9, de 2 a 4
+  Actividad 10, de 0 a 2
+
+1. Elegir actividades  0. Salir
+Opcion (0 a 1): Cuantas actividades (1 a 10): Actividad 1
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 2
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 3
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 4
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 5
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 6
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 7
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 8
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 9
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 10
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): 
+Caben 1 de 10:
+  Actividad 1, de 0 a 12
+
+1. Elegir actividades  0. Salir
+Opcion (0 a 1): Fin.

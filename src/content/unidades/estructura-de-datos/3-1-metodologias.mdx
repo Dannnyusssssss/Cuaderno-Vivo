@@ -5,7 +5,7 @@ titulo: Metodologías de solución algorítmica
 subtemas: ['3.1.1', '3.1.2', '3.1.3', '3.1.4', '3.1.5']
 revisado: 2026-12-23
 prerrequisitos: ['1.2', '2.1', '2.3']
-frase: 'Prueba todo si es chico; si no, elige lo mejor de cada paso, parte el problema, guarda lo ya calculado o vuelve atrás en cuanto un camino no sirva.'
+frase: 'Prueba todo si es chico; si no, elige lo mejor de cada paso (si está demostrado que sirve), parte el problema, guarda lo ya calculado o vuelve atrás en cuanto un camino no sirva.'
 idea:
   - 'Búsqueda exhaustiva: prueba todas las posibilidades y se queda con la mejor. Siempre acierta, pero suele crecer de forma exponencial.'
   - 'Voraz: en cada paso toma lo que parece mejor y no se arrepiente. Es rápido, pero solo hay garantía de que da lo mejor cuando está demostrado.'
@@ -37,6 +37,191 @@ papel:
   - 'Tabla del cambio: los montos arriba, del 0 a m, y un 0 en la primera celda. Para cada celda, escribe al costado un candidato por moneda y encierra el menor.'
   - 'Mochila: una fila por objeto y una columna por capacidad. Para cada celda, dos flechas: a la de arriba (no lo llevo) y a la de arriba, corrida a la izquierda tantas columnas como pesa (lo llevo).'
   - 'Backtracking: junto a cada nodo, lo que llevas y la mejor solución hasta ese momento. Si cortas una rama, escribe por qué.'
+practica:
+  parsons:
+    - ejercicio: estructura-de-datos/3-1-metodologias/cambio-monedas
+      archivo: CambioMonedas.cpp
+      funcion: 'void probar(int* monedas, int ultima, int m, int usadas, int& mejor, int& llamadas) {'
+      titulo: 'Vuelta atrás: el cuerpo de probar'
+      consigna: 'Ordena el cuerpo de probar, la vuelta atrás del cambio de monedas. llamadas tiene que contar todas las llamadas, también las que terminan de pagar y las que se podan. Dos líneas no van: márcalas con «No va».'
+      distractores:
+        - codigo: 'mejor = INF;'
+          porque: 'mejor llega por referencia: es la mejor solución de toda la búsqueda. Si cada llamada la reinicia, se olvida lo encontrado y la poda deja de cortar.'
+        - codigo: 'usadas++;'
+          porque: 'La moneda ya se cuenta al llamar, con usadas + 1. Si además se suma aquí, cada camino sale con monedas de más.'
+      explicacion: 'llamadas++ va primero: después de un return ya no se cuenta. m == 0 va antes que la poda: con 1, 3 y 4 y el monto 6, al llegar a 3 + 3 usadas es 2 y mejor es 3; si la poda se mira antes, 2 + 1 >= 3 corta y la función se queda con 3. La poda va antes del for: después no ahorra nada, y además deja llegar a pagos peores que pisan al mejor (para el 6 saldría 6).'
+  huecos:
+    - { ejercicio: estructura-de-datos/3-1-metodologias/cambio-monedas, archivo: CambioMonedas.cpp }
+    - { ejercicio: estructura-de-datos/3-1-metodologias/orden-mezcla, archivo: OrdenMezcla.cpp }
+    - { ejercicio: estructura-de-datos/3-1-metodologias/mochila, archivo: Mochila.cpp }
+    - { ejercicio: estructura-de-datos/3-1-metodologias/reinas, archivo: Reinas.cpp }
+  trazas: [cambio-voraz-diez, cambio-tabla]
+  bugs:
+    - ejercicio: estructura-de-datos/3-1-metodologias/orden-mezcla
+      archivo: OrdenMezcla.cpp
+      desde: 23
+      hasta: 28
+      titulo: 'La mezcla no cuadra'
+      pregunta: 'mezclar de OrdenMezcla.cpp. Con 5 2 8 1 9 3 7 4 el programa muestra 5 5 5 8 8 9 9 9 en lugar de 1 2 3 4 5 7 8 9. ¿Qué línea falla?'
+      causa: 'La línea 25 empieza j en medio, que todavía es de la primera mitad. Ese elemento queda en los dos tramos, se copia dos veces y uno del final se pierde: con solo 5 y 2 ya sale 5 5. La segunda mitad empieza en el siguiente. Tiene que ser int j = medio + 1;.'
+      lineas:
+        - linea: 23
+          que: 'Recibe el arreglo, el auxiliar y los límites de los dos tramos. Es correcta.'
+        - linea: 24
+          que: 'i empieza en el primer elemento de la primera mitad. Es correcta.'
+        - linea: 26
+          que: 'k recorre todos los lugares del auxiliar que hay que llenar, con fin incluido. Es correcta.'
+        - linea: 27
+          que: 'Toma de la primera mitad si la segunda se acabó, o si a la primera le queda un valor menor o igual que el de la segunda. Es correcta.'
+        - linea: 28
+          que: 'Copia ese elemento al auxiliar. Es correcta.'
+    - ejercicio: estructura-de-datos/3-1-metodologias/reinas
+      archivo: Reinas.cpp
+      desde: 34
+      hasta: 43
+      titulo: 'Las cuentas de las reinas'
+      pregunta: 'esSegura de Reinas.cpp. Con n = 4 tendría que haber 2 soluciones y 17 llamadas, pero el programa dice 7 soluciones y 33 llamadas. ¿Qué línea falla?'
+      causa: 'La línea 39 usa la resta con su signo. Si la reina de arriba está a la izquierda, c - columna[i] es positiva y se compara bien; si está a la derecha, es negativa, nunca es igual a fila - i y ese ataque no se ve. Hace falta la distancia: if (abs(c - *(columna + i)) == fila - i) {.'
+      lineas:
+        - linea: 34
+          que: 'Recibe las columnas ya ocupadas, la fila y la columna que se quiere probar. Es correcta.'
+        - linea: 35
+          que: 'Mira solo las filas de arriba, que ya tienen reina. Es correcta.'
+        - linea: 36
+          que: 'Si una reina de arriba está en la columna c… Es correcta.'
+        - linea: 37
+          que: '…la ataca, y no hace falta mirar más. Es correcta.'
+        - linea: 40
+          que: 'Si la condición de su if da sí, la reina no puede ir ahí. Es correcta.'
+        - linea: 43
+          que: 'Ninguna de arriba la ataca. Es correcta.'
+propuestos:
+  - ejercicio: estructura-de-datos/3-1-metodologias/seleccion-actividades
+    antes:
+      entra: 'Entran n y, por cada actividad, su inicio y su fin. Salen cuántas caben, cuáles son y su horario.'
+      memoria: 'Tres arreglos de n celdas en el heap: inicio y fin, de int, y uno de bool para las elegidas. Quien los crea los libera. Si tu función necesita otro, lo crea y lo libera ella.'
+      trampa: 'Una actividad muy larga que empieza antes que todas; dos que se tocan (una termina a las 12 y otra empieza a las 12); y dos con el mismo horario.'
+      dibujo: 'En la pila, inicio y fin con una flecha a su arreglo: la celda i de los dos es la misma actividad. La figura los muestra con tres actividades; falta el arreglo de bool. Para ver los cruces dibuja además una línea con las horas y una barra por actividad.'
+      figura: actividades
+    pistas:
+      papel: 'Usa estas cinco: 8 a 20, 9 a 12, 11 a 13, 12 a 16 y 16 a 19. Prueba tres reglas: tomar siempre la que empieza antes, la más corta o la que termina antes. ¿Con cuál llegas a 3? Para las otras dos, señala qué actividad estorba.'
+      memoria: 'Si reordenas inicio, tienes que mover fin a la par, y ya no sabes cuál era cada actividad. Es más simple no tocarlos: ordena un arreglo de posiciones, de 0 a n − 1, creado y liberado dentro de la función.'
+      estructura: 'Ordena las posiciones por hora de fin y recórrelas con una variable libre, que empieza en 0: si inicio >= libre, la eliges y libre pasa a su fin. Da lo mejor porque, en cualquier elección, puedes cambiar la primera por la que termina antes: no choca con las demás y la cantidad no baja.'
+quiz:
+  - pregunta: 'Una clave tiene 4 dígitos, del 0 al 9, y se pueden repetir. ¿Cuántas prueba, en el peor caso, una búsqueda exhaustiva?'
+    opciones: ['40', '5040', '10 000', '1 048 576']
+    correcta: 2
+    explicacion: 'Cada lugar tiene 10 opciones y se multiplican: 10⁴ = 10 000. 40 las suma. 5040 = 10 · 9 · 8 · 7 sería sin repetir dígitos, y 1 048 576 es 4¹⁰, con la base y el exponente cambiados.'
+  - pregunta: 'Con monedas de 1, 5 y 6, ¿qué paga el voraz para el monto 10 y cuál es el mínimo?'
+    opciones:
+      [
+        'Paga 6 + 1 + 1 + 1 + 1, y el mínimo es 5 + 5',
+        'Paga 5 + 5, y es el mínimo',
+        'Paga 6 + 1 + 1 + 1 + 1, y es el mínimo',
+        'Paga 5 + 5, y el mínimo es 6 + 1 + 1 + 1 + 1',
+      ]
+    correcta: 0
+    explicacion: 'Toma la mayor que cabe, la de 6, y para los 4 que quedan solo sirve la de 1: 5 monedas. Con dos de 5 bastan 2. El voraz no vuelve atrás para cambiar la de 6.'
+  - pregunta: '¿Qué hace falta para confiar en un voraz?'
+    opciones:
+      [
+        'Que acierte en todos los ejemplos del enunciado',
+        'Que sea más rápido que la búsqueda exhaustiva',
+        'Que en cada paso tome lo que parece mejor',
+        'Que esté demostrado que siempre llega a lo mejor',
+      ]
+    correcta: 3
+    explicacion: 'Tomar lo que parece mejor es lo que lo hace voraz, no lo que lo hace correcto. Muchos aciertos no demuestran nada, y un solo contraejemplo lo descarta. Ser rápido tampoco dice si el resultado es el mejor.'
+  - pregunta: 'La ordenación por mezcla recibe 16 datos. ¿Cuántos elementos pasan por la mezcla en total?'
+    opciones: ['16', '64', '256', '32']
+    correcta: 1
+    explicacion: 'Hay log₂ 16 = 4 niveles que mezclan (tramos de 2, 4, 8 y 16) y en cada uno pasan los 16: 16 · 4 = 64. 16 es un solo nivel, 32 son dos y 256 = 16² sería un método cuadrático.'
+  - pregunta: '¿Cuándo conviene programación dinámica en lugar de divide y vencerás?'
+    opciones:
+      [
+        'Cuando los subproblemas se repiten',
+        'Cuando no se quiere usar recursión',
+        'Cuando las partes son independientes',
+        'Cuando los datos ya están ordenados',
+      ]
+    correcta: 0
+    explicacion: 'Si los subproblemas se repiten, vale la pena guardar cada resultado (además, la mejor solución tiene que armarse con las mejores de sus partes). Si son independientes, no hay nada que reutilizar. La recursión no decide, porque la memoización también es recursiva, y el orden de los datos tampoco.'
+  - pregunta: 'Con 1, 3 y 4, la exhaustiva hace 168 llamadas para c(10) y la memoización, 26. ¿A qué se debe?'
+    opciones:
+      [
+        'Toma siempre la moneda mayor',
+        'Deja los caminos que no pueden mejorar',
+        'Calcula cada monto una sola vez y después lo lee',
+        'Llena la tabla sin recursión, desde el monto 0',
+      ]
+    correcta: 2
+    explicacion: 'La memoización es la misma recursión con una tabla: la primera vez guarda el resultado de cada monto y las demás lo lee. Tomar la mayor es el voraz; dejar caminos es podar, en backtracking; y llenar desde 0 es la otra forma de la programación dinámica.'
+  - pregunta: 'Con monedas de 1, 4 y 5, ya se sabe que dp[4] = 1, dp[5] = 1 y dp[8] = 2. ¿Cuánto vale dp[9]?'
+    opciones: ['1', '2', '3', '9']
+    correcta: 1
+    explicacion: 'Un candidato por moneda: dp[8] + 1 = 3, dp[5] + 1 = 2 y dp[4] + 1 = 2. El menor es 2: 4 + 5. El 1 olvida sumar la moneda que se pone, el 3 se queda con el primer candidato y 9 sería pagar todo con monedas de 1.'
+  - pregunta: 'Mochila 0/1 con capacidad 5 y tres objetos: pesa 2 y vale 3, pesa 3 y vale 4, pesa 4 y vale 6. ¿Cuál es el mayor valor?'
+    opciones: ['6', '10', '13', '7']
+    correcta: 3
+    explicacion: 'Los dos primeros pesan 2 + 3 = 5 y valen 3 + 4 = 7. El tercero solo vale 6 y no deja lugar para otro. 10 sería el segundo y el tercero, que pesan 7, y 13, los tres.'
+  - pregunta: 'Se busca la mejor solución. ¿Cuándo es correcto podar un camino?'
+    opciones:
+      [
+        'Cuando ya no puede mejorar lo encontrado',
+        'Cuando ya se hicieron muchas llamadas',
+        'Cuando el camino hasta ahí es peor que el anterior',
+        'Cuando ya se encontró una solución cualquiera',
+      ]
+    correcta: 0
+    explicacion: 'La poda no puede descartar la mejor. En el cambio, si ya no puede bajar de la mejor cantidad, se corta sin riesgo. Tener una solución, o ir peor que en otro camino, no alcanza: todavía puede aparecer una mejor. Y la cantidad de llamadas no dice qué falta por explorar.'
+  - pregunta: 'Hay que mostrar todas las formas de llenar un tablero que cumplen unas reglas. ¿Qué método conviene?'
+    opciones:
+      [
+        'Un voraz que ponga cada pieza en el primer lugar libre',
+        'Backtracking, que deja un camino en cuanto rompe una regla',
+        'Divide y vencerás, con el tablero partido en dos',
+        'Una tabla con el mejor valor de cada casilla',
+      ]
+    correcta: 1
+    explicacion: 'Son combinaciones con restricciones, y se piden todas: backtracking arma el tablero pieza por pieza y vuelve atrás. El voraz da a lo sumo una y puede quedarse sin salida. Las dos mitades no son independientes, porque las reglas las cruzan. Una tabla así guarda un mejor valor, no todas las formas.'
+recordar:
+  - 'La búsqueda exhaustiva siempre acierta, pero suele crecer de forma exponencial: sirve para entradas chicas y para comprobar otros métodos.'
+  - 'Un voraz toma lo que parece mejor y no se arrepiente. Un contraejemplo lo descarta; para confiar en él hace falta una demostración.'
+  - 'En el cambio, basta que cada moneda divida a la siguiente para que el voraz dé el mínimo, pero no hace falta: 1, 5, 10 y 25 también sirve.'
+  - 'Divide y vencerás: dividir, vencer y combinar partes independientes. La mezcla hace el trabajo al combinar: T(n) = 2 · T(n/2) + n, Θ(n log n) siempre, con Θ(n) de memoria extra.'
+  - 'La programación dinámica pide dos cosas: subproblemas que se repiten y subestructura óptima. Con recursión y tabla es memoización; desde los casos base hacia arriba, una tabla.'
+  - 'Antes de escribir una tabla: qué guarda cada celda, de cuáles sale, cuáles son los casos base y en qué orden se llena.'
+  - 'En la mochila 0/1, cada celda es la mayor de dos, sin el objeto o con él, y las dos leen la fila de arriba. Las tablas del cambio y de la mochila son pseudo-polinomiales: su costo depende del valor del monto o de la capacidad.'
+  - 'Backtracking: elegir, seguir y volver. Una poda es correcta solo si no puede descartar una solución que se busca.'
+tarjetas:
+  - pregunta: '¿Cuáles son las tres piezas de una búsqueda exhaustiva?'
+    respuesta: 'Generar los candidatos, comprobar cada uno y compararlo con el mejor hasta ese momento.'
+  - pregunta: '¿Qué hace un algoritmo voraz?'
+    respuesta: 'Arma la solución paso a paso: toma la opción que parece mejor en ese momento y nunca la cambia.'
+  - pregunta: '¿Qué es un conjunto de monedas canónico?'
+    respuesta: 'Uno con el que el voraz da la menor cantidad de monedas para todos los montos. 1, 5, 10 y 25 lo es; 1, 3 y 4, no.'
+  - pregunta: '¿Cuánto cuesta el voraz del cambio, con las monedas ya ordenadas?'
+    respuesta: 'O(k + monedas entregadas), con k tipos de moneda.'
+  - pregunta: '¿Cuáles son los tres pasos de divide y vencerás?'
+    respuesta: 'Dividir el problema en partes del mismo tipo, vencer (resolver cada una con el mismo método) y combinar los resultados.'
+  - pregunta: '¿Dónde hace el trabajo quicksort y dónde la mezcla?'
+    respuesta: 'Quicksort, al dividir: reparte según el pivote y no hay nada que combinar. La mezcla, al combinar: dividir es solo calcular el medio.'
+  - pregunta: '¿Qué dos condiciones pide la programación dinámica?'
+    respuesta: 'Que los subproblemas se repitan y que la mejor solución se arme con las mejores soluciones de sus partes (subestructura óptima).'
+  - pregunta: '¿En qué se diferencian la memoización y la tabla de abajo hacia arriba?'
+    respuesta: 'La memoización es la recursión con una tabla: resuelve solo lo que hace falta, pero usa la pila. La otra empieza en los casos base, llena todas las celdas y no usa recursión.'
+  - pregunta: 'En el cambio de monedas, ¿qué guarda dp[j] y de dónde sale?'
+    respuesta: 'La menor cantidad de monedas para pagar j. Es 1 más el menor dp[j − d], entre las monedas d que caben en j; dp[0] = 0.'
+  - pregunta: '¿Por qué INF no es el mayor int posible?'
+    respuesta: 'Porque el programa le suma 1, y se desbordaría. Basta un número mayor que cualquier respuesta y con lugar para sumar.'
+  - pregunta: '¿Qué quiere decir que la programación dinámica del cambio de monedas sea pseudo-polinomial?'
+    respuesta: 'Que su costo, Θ(k · m), depende del valor del monto m: con un dígito más en m, se multiplica por unas 10.'
+  - pregunta: 'En la mochila 0/1, ¿de qué dos celdas sale t[i][w]?'
+    respuesta: 'De t[i − 1][w], sin el objeto i, y de t[i − 1][w − p] más su valor, si cabe. Se guarda la mayor.'
+  - pregunta: '¿Cómo se sabe qué objetos van en la mochila al terminar la tabla?'
+    respuesta: 'Se sube desde la última celda: si es distinta a la de arriba, ese objeto va, y se sigue en la columna w − p.'
+  - pregunta: '¿Qué agrega el backtracking a una búsqueda exhaustiva?'
+    respuesta: 'Arma la solución paso a paso y, en cuanto sabe que un camino no sirve, vuelve atrás sin terminarlo (poda).'
 ---
 
 Esta unidad no trae una estructura nueva: trae cinco maneras de pensar un problema antes de
@@ -238,6 +423,8 @@ mitad y no hay nada que combinar. Por eso es Θ(log n) en el peor caso.
 
 ## 3.1.4 Programación dinámica
 
+<PrimeraVictoria id="tabla-chica" />
+
 <Definicion termino="Programación dinámica" esencial>
   Resolver cada subproblema una sola vez y guardar su resultado. Sirve cuando se cumplen dos cosas:
   los subproblemas **se repiten**, y la mejor solución se arma con las mejores soluciones de sus
@@ -274,6 +461,8 @@ a `j`, los montos menores ya están resueltos y solo hay que leerlos. Lo que tod
 empieza en `INF`, un número más grande que cualquier respuesta.
 
 </Esencial>
+
+Es lo mismo que hiciste al empezar 3.1.4, ahora con un ciclo y con las monedas de 1, 3 y 4.
 
 <Figura pie="La tabla dp con monedas de 1, 3 y 4, hasta el monto 6, y un pago mínimo de cada monto." esencial>
 
@@ -469,7 +658,9 @@ restricciones, backtracking. Si la entrada es chica, alcanza la exhaustiva.
 
 </Esencial>
 
-La diferencia se nota al crecer el monto:
+Practica este tema en Práctica: [Una sala para muchas actividades (examen)](#propuesto-estructura-de-datos-3-1-metodologias-seleccion-actividades). Decide antes de escribir qué método conviene.
+
+En el cambio de monedas, la diferencia entre los métodos se nota al crecer el monto:
 
 <Figura pie="Llamadas para calcular c(m) con monedas de 1, 3 y 4, según la forma de buscar.">
 

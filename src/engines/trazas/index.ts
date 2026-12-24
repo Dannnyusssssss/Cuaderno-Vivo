@@ -16,6 +16,7 @@ import {
 import {
   esCampoArreglo,
   generarPasos,
+  textoDeValor,
   type Paso,
   type Valor,
   type Variable,
@@ -1994,6 +1995,167 @@ export const TRAZAS = {
       },
     ],
   },
+  'cambio-tabla': {
+    titulo: 'La tabla dp, a mano: monedas de 1, 3 y 4, monto 9',
+    escenario: 'cambio-pd',
+    datos: [9],
+    guia: {
+      anotar: [
+        'Una fila con los montos del 0 al 9 y, debajo, la celda dp de cada uno: 0 en la primera e INF en las demás.',
+        'Para cada j, los candidatos en orden: con la moneda de 1, con la de 3 y con la de 4, si caben.',
+      ],
+      marcar: [
+        'Cuando un candidato es menor que lo que hay en la celda, tacha el valor viejo y escribe el nuevo: cada tachón es una pasada por la línea 75.',
+        'Si el candidato empata o es mayor, no escribas nada: el if da no.',
+      ],
+      comprobaciones: [
+        '¿Alguna celda subió? No puede: dp[j] solo cambia por un valor menor.',
+        '¿Queda algún INF al terminar? No: con la moneda de 1 se paga cualquier monto.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 71,
+        vez: 6,
+        consulta: { tipo: 'arreglo', puntero: 'dp' },
+        pista:
+          'La vuelta 6 empieza con j = 6 y todavía no toca dp[6]. Las celdas del 0 al 5 ya están resueltas; las que siguen, no.',
+        errores: [
+          {
+            respuesta: '0 1 2 1 1 2 2 INF INF INF',
+            significa:
+              'Eso es al terminar la vuelta de j = 6. Corrige: la línea 71 solo pone j en 6; dp[6] se calcula después.',
+          },
+          {
+            respuesta: '0 1 2 1 1 2 0 0 0 0',
+            significa:
+              'Las celdas sin calcular no valen 0: el primer for las llenó con INF. Un 0 diría que ese monto se paga sin monedas.',
+          },
+          {
+            respuesta: '0 1 2 3 4 5 INF INF INF INF',
+            significa:
+              'Solo usaste la moneda de 1. Corrige: en cada monto prueba también la de 3 y la de 4, y quédate con el menor.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 75,
+        vez: 8,
+        consulta: { tipo: 'arreglo', puntero: 'dp' },
+        pista:
+          'Cuenta los tachones de izquierda a derecha hasta el octavo: una celda puede cambiar más de una vez, y un empate no cuenta.',
+        errores: [
+          {
+            respuesta: '0 1 2 1 1 2 2 INF INF INF',
+            significa:
+              'Ese es el noveno cambio. Corrige: con la moneda de 1, dp[6] pasa primero por dp[5] + 1; después la de 3 lo mejora.',
+          },
+          {
+            respuesta: '0 1 2 1 1 2 INF INF INF INF',
+            significa:
+              'Te quedaste en el séptimo cambio, el de dp[5]. Falta uno: el primer candidato de dp[6].',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 79,
+        consulta: { tipo: 'valor', variable: 'minimo' },
+        pista:
+          'minimo es la última celda. Sus candidatos son dp[8] + 1, dp[6] + 1 y dp[5] + 1, y los tres salen de celdas ya resueltas.',
+        errores: [
+          {
+            respuesta: '2',
+            significa:
+              'Con dos monedas de 1, 3 o 4 se llega como mucho a 8. Corrige: al valor que lees súmale 1, por la moneda que pones.',
+          },
+          {
+            respuesta: '9',
+            significa:
+              'Ese es el monto, o el pago con nueve monedas de 1. minimo guarda la menor cantidad de monedas.',
+          },
+        ],
+      },
+    ],
+  },
+  'cambio-voraz-diez': {
+    titulo: 'El voraz, a mano: monedas de 1, 3 y 4, monto 10',
+    escenario: 'cambio-voraz',
+    variante: 'falla',
+    datos: [10],
+    guia: {
+      anotar: [
+        'Tres columnas: la moneda que se prueba, queda y usadas. La primera fila, queda = 10 y usadas = 0.',
+        'Una fila nueva cada vez que el while da sí.',
+      ],
+      marcar: [
+        'Cuando el while da no, traza una raya: i baja y esa moneda ya no se vuelve a probar.',
+        'Rodea el momento en que queda deja de ser mayor o igual que la moneda.',
+      ],
+      comprobaciones: [
+        '¿Las monedas que tomaste suman 10?',
+        '¿Hay un pago con menos monedas? Búscalo a mano y compáralo con lo que devuelve la función.',
+      ],
+    },
+    preguntas: [
+      {
+        despuesDeLinea: 26,
+        vez: 2,
+        consulta: { tipo: 'valor', variable: 'queda' },
+        pista:
+          'La primera moneda que se prueba es la de 4, y el while la repite mientras quepa. Anota queda después de cada resta.',
+        errores: [
+          {
+            respuesta: '6',
+            significa: 'Ese es queda después de la primera resta. Corrige: el while se repite.',
+          },
+          {
+            respuesta: '3',
+            significa:
+              'Tomaste una de 4 y una de 3. Corrige: el while no pasa a la de 3 mientras la de 4 quepa, y en 6 todavía cabe.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 27,
+        vez: 3,
+        consulta: { tipo: 'valor', variable: 'queda' },
+        pista:
+          'La línea 27 corre una vez por moneda tomada: averigua cuál es la tercera y réstala. Antes de tomarla, el while comprueba que quepa.',
+        errores: [
+          {
+            respuesta: '2',
+            significa: 'Ese es queda antes de tomar la tercera moneda. Corrige: réstala también.',
+          },
+          {
+            respuesta: '-1',
+            significa:
+              'Tomaste la de 3 sin que cupiera. Corrige: el while compara antes de restar, así que queda nunca baja de 0.',
+          },
+          {
+            respuesta: '0',
+            significa: 'Ese es queda al terminar. La vez 3 todavía falta tomar otra moneda.',
+          },
+        ],
+      },
+      {
+        despuesDeLinea: 30,
+        consulta: { tipo: 'valor', variable: 'total' },
+        pista:
+          'voraz devuelve usadas cuando queda llega a 0, y ese número llega a total en main. No es lo mínimo que se puede pagar: es lo que pagó el voraz.',
+        errores: [
+          {
+            respuesta: '3',
+            significa:
+              'Ese es el mínimo, 3 + 3 + 4, pero el voraz no lo encuentra: después de dos de 4 ya no puede volver atrás.',
+          },
+          {
+            respuesta: '0',
+            significa: 'Ese es queda al terminar. La función devuelve usadas.',
+          },
+        ],
+      },
+    ],
+  },
 } as const satisfies Record<string, DefinicionCualquiera>;
 
 export type IdTraza = keyof typeof TRAZAS;
@@ -2217,7 +2379,7 @@ export function valoresDelBloque(paso: Paso, valor: Valor): { fichas: string; pa
     if (c.valor.tipo !== 'entero' || c.valor.sinIniciar === true) {
       throw new Error('traza: el arreglo tiene casillas sin un entero conocido.');
     }
-    return String(c.valor.n);
+    return textoDeValor(c.valor);
   });
   const lista = datos.join(' ');
   if (bloque.liberado) {
@@ -2231,8 +2393,14 @@ export function valoresDelBloque(paso: Paso, valor: Valor): { fichas: string; pa
 }
 
 /** A qué apunta un puntero, en fichas y en palabras. */
-function destino(paso: Paso, valor: Valor): { fichas: string; palabras: string } {
-  if (valor.tipo === 'entero') return { fichas: String(valor.n), palabras: String(valor.n) };
+export function destino(paso: Paso, valor: Valor): { fichas: string; palabras: string } {
+  if (valor.tipo === 'entero') {
+    if (valor.sinIniciar === true) {
+      throw new Error('traza: la variable todavía no tiene un valor conocido.');
+    }
+    const texto = textoDeValor(valor);
+    return { fichas: texto, palabras: texto };
+  }
   if (valor.dir === null) return { fichas: 'NULL', palabras: 'NULL' };
   const bloque = paso.heap.find((b) => b.dir === valor.dir);
   const dato = bloque?.campos.find((c) => c.nombre === 'dato')?.valor;
@@ -2298,7 +2466,9 @@ export function prepararDefinicion(def: DefinicionTraza, id: string): TrazaPrepa
   const variante =
     def.variante === undefined ? variantes[0] : variantes.find((v) => v.id === def.variante);
   if (variante === undefined) throw new Error(`traza «${id}»: variante desconocida.`);
-  const pasos = generarPasos(variante.construir(def.datos ?? variante.datos?.porDefecto ?? []));
+  const armado = variante.construir(def.datos ?? variante.datos?.porDefecto ?? []);
+  const { infinito } = armado;
+  const pasos = generarPasos(armado);
   const preguntas: PreguntaPreparada[] = def.preguntas.map((p, k) => {
     const en = `traza «${id}», pregunta ${String(k + 1)}`;
     // La línea debe estar en el tramo de código que muestra la traza.
@@ -2348,11 +2518,24 @@ export function prepararDefinicion(def: DefinicionTraza, id: string): TrazaPrepa
       const motivo = (e instanceof Error ? e.message : String(e)).replace(/^traza: /, '');
       throw new Error(`${en} («${nombre}»): ${motivo}`, { cause: e });
     }
+    // Con infinito en el escenario se avisa cómo se escribe, haya o no uno en la respuesta.
+    if (infinito !== undefined) texto += ' El infinito se escribe INF.';
     const cadena = p.consulta.tipo === 'cadena';
     const errores: Record<string, string> = {};
+    let conNumero: string | undefined;
+    if (infinito !== undefined && esperada.split(' ').includes('INF')) {
+      conNumero = esperada
+        .split(' ')
+        .map((f) => (f === 'INF' ? String(infinito) : f))
+        .join(' ');
+      errores[conNumero] =
+        `Los valores están bien: INF es la constante del programa que vale ${String(infinito)}. Aquí se escribe INF, para distinguir «todavía no se sabe» de una cantidad.`;
+    }
     for (const e of p.errores ?? []) {
       const fichas = cadena ? sinNullFinal(fichasTraza(e.respuesta)) : fichasTraza(e.respuesta);
       if (fichas === esperada) throw new Error(`${en}: un error típico es la respuesta correcta.`);
+      if (fichas === conNumero)
+        throw new Error(`${en}: ese error típico ya se genera solo (el infinito con su número).`);
       if (Object.hasOwn(errores, fichas))
         throw new Error(`${en}: dos errores típicos dicen lo mismo.`);
       errores[fichas] = e.significa;

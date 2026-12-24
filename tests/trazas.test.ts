@@ -15,12 +15,21 @@ import { TEXTO_LINEAS_RECURSION } from '../src/engines/escenarios/recursion.ts';
 import { LINEAS_LISTA_DOBLE, LINEAS_LISTA_SIMPLE } from '../src/engines/escenarios/listas.ts';
 import { LINEAS_FACTORIAL_PILA } from '../src/engines/escenarios/pilas.ts';
 import { LINEAS_COLA_CIRCULAR, LINEAS_COLA_PRIORIDAD } from '../src/engines/escenarios/colas.ts';
+import {
+  INF_CAMBIO,
+  LINEAS_DINAMICA,
+  LINEAS_VORAZ,
+  TEXTO_DINAMICA,
+  TEXTO_VORAZ,
+} from '../src/engines/escenarios/cambio.ts';
+import { tablaDeCambio, vorazDeCambio } from '../src/engines/cambio-monedas.ts';
 import { LINEAS_CONTEO, TEXTO_CONTEO } from '../src/engines/escenarios/conteo.ts';
 import type { IdEscenarioMemoria } from '../src/engines/escenarios/index.ts';
 import { generarPasos, type Operacion, type Paso, type Valor } from '../src/engines/memoria.ts';
 import { escenarioNodoCadena } from '../src/engines/escenarios/nodo-cadena.ts';
 import {
   buscarValor,
+  destino,
   esIdTraza,
   pasoDespuesDe,
   prepararDefinicion,
@@ -40,6 +49,11 @@ describe('fichasTraza y revisarTraza', () => {
     ['5, 8, 3', '5 8 3'],
     ['nullptr', 'NULL'],
     ['Null', 'NULL'],
+    ['INF', 'INF'],
+    ['0, inf, Infinito; INFINITO', '0 INF INF INF'],
+    ['infinitos', 'INFINITOS'],
+    ['-INF', 'INF'],
+    ['1INF', '1 INF'],
     ['  colgante ', 'COLGANTE'],
     ['-4', '-4'],
     ['x-4', 'X 4'],
@@ -154,6 +168,84 @@ describe('respuestas calculadas por el motor', () => {
     ]);
   });
 
+  it('las trazas de la 3.1: la tabla dp con sus INF y el voraz que no da lo mínimo', () => {
+    const tabla = tablaDeCambio([1, 3, 4], 9);
+    const inf = (n: number) => Array.from({ length: n }, () => 'INF');
+    const [antes, durante, minimo] = prepararTraza('cambio-tabla').preguntas;
+    expect(antes?.esperada).toBe([...tabla.slice(0, 6), ...inf(4)].join(' '));
+    expect(antes?.respuesta).toBe(`${antes?.esperada ?? ''} (un bloque de 10 int)`);
+    // El primer candidato de dp[6] es dp[5] + 1 = 3; el de la moneda de 3 lo mejora después.
+    expect(durante?.esperada).toBe([...tabla.slice(0, 6), 3, ...inf(3)].join(' '));
+    expect(tabla[6]).toBe(2);
+    expect(minimo?.esperada).toBe(String(tabla[9]));
+    const voraz = prepararTraza('cambio-voraz-diez');
+    expect(voraz.preguntas.map((p) => p.esperada)).toEqual(['2', '1', '4']);
+    expect(vorazDeCambio([1, 3, 4], 10)).toHaveLength(4);
+    expect(tablaDeCambio([1, 3, 4], 10)[10]).toBe(3);
+  });
+
+  it('el infinito se escribe INF: se avisa en la pregunta y 100000 recibe su explicación', () => {
+    for (const p of prepararTraza('cambio-tabla').preguntas) {
+      expect(p.texto).toMatch(/ El infinito se escribe INF\.$/);
+      expect(`${p.esperada} ${p.respuesta}`).not.toContain(String(INF_CAMBIO));
+    }
+    // Sin infinito en el escenario, ni aviso ni explicación: las demás trazas no cambian.
+    for (const id of ['cambio-voraz-diez', 'arreglo-copia', 'mitades-veinte'] as const) {
+      for (const p of prepararTraza(id).preguntas) {
+        expect(p.texto).not.toContain('INF');
+        expect(Object.keys(p.errores).join(' ')).not.toContain(String(INF_CAMBIO));
+      }
+    }
+    const [p] = prepararTraza('cambio-tabla').preguntas;
+    if (p === undefined) throw new Error('falta la pregunta');
+    const revisar = (texto: unknown) => revisarTraza(texto, p.esperada, p.cadena, p.errores);
+    for (const bien of [
+      '0 1 2 1 1 2 INF INF INF INF',
+      '0,1,2,1,1,2,inf,Inf,INFINITO,infinito',
+      '{0, 1, 2, 1, 1, 2, infinito, infinito, infinito, infinito}',
+    ]) {
+      expect(revisar(bien).estado, bien).toBe('bien');
+    }
+    const numero = revisar('0 1 2 1 1 2 100000 100000 100000 100000');
+    expect(numero.estado).toBe('mal');
+    expect(numero.significa).toMatch(/Los valores están bien.*se escribe INF/);
+    // Entradas hostiles o a medias: mal o vacío, nunca un fallo ni la explicación de otra.
+    for (const [raro, estado] of [
+      ['0 1 2 1 1 2 INF INF INF', 'mal'],
+      ['0 1 2 1 1 2 INF INF INF INF INF', 'mal'],
+      ['0 1 2 1 1 2 100000 INF 100000 INF', 'mal'],
+      ['0 1 2 1 1 2 1e5 1e5 1e5 1e5', 'mal'],
+      ['0 1 2 1 1 2 ∞ ∞ ∞ ∞', 'mal'],
+      ['Infinity', 'mal'],
+      ['__proto__', 'mal'],
+      ['constructor', 'mal'],
+      ['<b>INF</b>', 'mal'],
+      ['INF\nINF', 'mal'],
+      ['INF '.repeat(31), 'mal'],
+      ['∞', 'vacio'],
+      ['   ', 'vacio'],
+      [null, 'vacio'],
+      [{ toString: () => p.esperada }, 'vacio'],
+    ] as const) {
+      expect(revisar(raro), String(raro)).toEqual({ estado });
+    }
+  });
+
+  it('un valor suelto: el infinito es INF y uno sin iniciar no se pregunta', () => {
+    const paso = generarPasos(escenarioNodoCadena([5, 8, 3]))[0];
+    if (paso === undefined) throw new Error('falta el paso');
+    const con = { tipo: 'entero', n: INF_CAMBIO, rotulo: 'INF' } as const;
+    expect(destino(paso, con)).toEqual({ fichas: 'INF', palabras: 'INF' });
+    expect(destino(paso, { tipo: 'entero', n: INF_CAMBIO }).fichas).toBe(String(INF_CAMBIO));
+    for (const texto of ['INF', 'inf', 'Infinito', ' infinito ']) {
+      expect(revisarTraza(texto, 'INF', false).estado, texto).toBe('bien');
+    }
+    expect(revisarTraza('100000', 'INF', false).estado).toBe('mal');
+    expect(() => destino(paso, { tipo: 'entero', n: 0, sinIniciar: true })).toThrow(
+      /todavía no tiene un valor conocido/,
+    );
+  });
+
   it('cada pregunta de cada traza pregunta por una línea que el escenario usa', () => {
     const lineasDe: Partial<Record<IdEscenarioMemoria, Readonly<Record<number, string>>>> = {
       'nodo-cadena': LINEAS_NODO_CADENA,
@@ -174,6 +266,16 @@ describe('respuestas calculadas por el motor', () => {
         [LINEAS_CONTEO.mitades.externo]: TEXTO_CONTEO.mitades.externo ?? '',
         [LINEAS_CONTEO.mitades.cuerpo]: TEXTO_CONTEO.mitades.cuerpo ?? '',
         [LINEAS_CONTEO.mitades.retorno]: TEXTO_CONTEO.mitades.retorno ?? '',
+      },
+      'cambio-pd': {
+        [LINEAS_DINAMICA.montos]: TEXTO_DINAMICA.montos,
+        [LINEAS_DINAMICA.guarda]: TEXTO_DINAMICA.guarda,
+        [LINEAS_DINAMICA.resultado]: TEXTO_DINAMICA.resultado,
+      },
+      'cambio-voraz': {
+        [LINEAS_VORAZ.resta]: TEXTO_VORAZ.resta,
+        [LINEAS_VORAZ.suma]: TEXTO_VORAZ.suma,
+        [LINEAS_VORAZ.retorno]: TEXTO_VORAZ.retorno,
       },
     };
     // Las trazas de expresión, de ordenación, de mezcla, de búsqueda y de hash no tienen
@@ -429,6 +531,15 @@ describe('respuestas calculadas por el motor', () => {
         ],
       }),
     ).toThrow(/dos errores típicos dicen lo mismo/);
+    // El error del infinito con su número se genera solo: escribirlo a mano se avisa aparte.
+    const conInf: DefinicionTraza = TRAZAS['cambio-tabla'];
+    const repetido = conInf.preguntas.map((q) => ({
+      ...q,
+      errores: [{ respuesta: `0 1 2 1 1 2${` ${String(INF_CAMBIO)}`.repeat(4)}`, significa: 'x' }],
+    }));
+    expect(() => prepararDefinicion({ ...conInf, preguntas: repetido }, 'prueba')).toThrow(
+      /ya se genera solo/,
+    );
     expect(() => con({ ...p, despuesDeLinea: 10 })).toThrow(/no está en el código que se muestra/);
     expect(() => prepararDefinicion({ ...base, variante: 'otra' }, 'prueba')).toThrow(
       /variante desconocida/,

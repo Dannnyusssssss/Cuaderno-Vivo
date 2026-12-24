@@ -1,0 +1,15 @@
+
+1. Elegir actividades  0. Salir
+Opcion (0 a 1): Cuantas actividades (1 a 10): Actividad 1
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 2
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 3
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 4
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): Actividad 5
+  Inicio (0 a 23):   Fin (despues del inicio, hasta 24): 
+Caben 3 de 5:
+  Actividad 2, de 9 a 12
+  Actividad 4, de 12 a 16
+  Actividad 5, de 16 a 19
+
+1. Elegir actividades  0. Salir
+Opcion (0 a 1): Fin.

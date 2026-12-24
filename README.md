@@ -22,8 +22,9 @@ propios. Está publicado en GitHub Pages: <https://dannnyusssssss.github.io/Cuad
 > compila y prueba el C++. De Estructura de Datos están publicadas la
 > Unidad 0 (antes de empezar: compilación, memoria, punteros, clases y diagramas de clases) y las
 > unidades 1.1 Tipos de datos abstractos, 1.2 Recursividad, 1.3 Listas, 1.4 Pilas, 1.5 Colas, 2.1
-> Ordenación interna, 2.2 Ordenación externa, 2.3 Búsqueda, 2.4 Árboles, 2.5 Grafos y 3.2 Técnicas
-> de análisis de algoritmos, con sus 46 programas en C++. El resto del temario llega por unidades.
+> Ordenación interna, 2.2 Ordenación externa, 2.3 Búsqueda, 2.4 Árboles, 2.5 Grafos, 3.1
+> Metodologías de solución algorítmica y 3.2 Técnicas de análisis de algoritmos, con sus 52 programas
+> en C++. Falta el simulacro del tercer parcial.
 
 ## Requisitos
 

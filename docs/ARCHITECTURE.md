@@ -602,9 +602,7 @@ flowchart LR
   `EjercicioNucleo.astro`, que también usan las hojas por parcial.
 - **Impresión.** Sin barra, menú, pie ni controles, y sin color de fondo.
 - **Vista de desarrollo.** Con `npm run dev`, `/unidad-de-prueba` pinta la unidad de los tests con
-  esta misma página, y `/unidad-3-1-previa`, la teoría de una unidad que todavía no se publica
-  (`src/dev/unidad-3-1.mdx`, con el quiz, la práctica, los propuestos, el repaso y las tarjetas de
-  relleno de la unidad de los tests); ninguna existe en el build.
+  esta misma página; no existe en el build.
 
 ## Flujo del build
 
@@ -797,9 +795,10 @@ anterior en cada push y pull request y, en un push a `main` que lo pasa, publica
 
 ## Límites conocidos
 
-- El contenido llega por unidades: hoy están publicadas la 0, de la 1.1 a la 1.5, de la 2.1 a la 2.5
-  y la 3.2 de Estructura de Datos; las demás (la 3.1) aparecen en el cuaderno abierto como «en
-  preparación». El tercer parcial todavía no tiene simulacro.
+- El contenido llega por unidades: de Estructura de Datos están publicadas las 12 del sílabo (de la
+  1.1 a la 1.5, de la 2.1 a la 2.5, la 3.1 y la 3.2), además de la 0; una unidad sin publicar
+  aparecería en el cuaderno abierto como «en preparación». El tercer parcial todavía no tiene
+  simulacro.
 - Los huecos se muestran en la notación del archivo (`*(a + i)`), aunque se aceptan las dos. Las
   trazas preguntan por enteros, punteros a nodos, cadenas de nodos y los valores de un arreglo
   del heap (también por el campo de un objeto, `copia.datos`, y a través de una referencia); no
