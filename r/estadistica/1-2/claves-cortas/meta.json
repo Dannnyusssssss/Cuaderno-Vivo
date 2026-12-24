@@ -1,0 +1,5 @@
+{
+  "titulo": "Claves de tres letras",
+  "nivel": "basico",
+  "enunciado": "Una clave tiene 3 letras tomadas de A, B, C, D y E. (a) ¿Cuántas claves hay si se pueden repetir letras? (b) ¿Y si no se repiten? (c) ¿Cuántos grupos de 3 letras distintas hay si no importa el orden? (d) Si la clave se genera al azar con repetición permitida, ¿qué probabilidad hay de que no repita ninguna letra?"
+}

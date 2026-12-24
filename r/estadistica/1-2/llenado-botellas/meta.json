@@ -1,0 +1,5 @@
+{
+  "titulo": "Llenado de botellas",
+  "nivel": "examen",
+  "enunciado": "Una máquina llena botellas con un volumen normal de media 1000 ml y desviación estándar 5 ml, y el llenado de una no influye en el de las demás. Una botella se acepta si tiene entre 992 y 1008 ml. (a) ¿Qué proporción se acepta? (b) En una caja de 10 botellas, ¿qué probabilidad hay de que se acepten todas? (c) ¿Y de que se acepten al menos 9? (d) ¿En qué media habría que ajustar la máquina para que solo el 1 % quede por debajo de 992 ml?"
+}

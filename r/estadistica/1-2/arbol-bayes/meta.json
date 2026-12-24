@@ -1,0 +1,5 @@
+{
+  "titulo": "Probabilidad total y Bayes con tres servidores",
+  "nivel": "ejemplo",
+  "enunciado": "Tres servidores atienden el 50 %, el 30 % y el 20 % de las peticiones de un sitio, y fallan en el 1 %, el 3 % y el 8 % de las que atienden. Calcula la probabilidad de que una petición falle y, si falló, la probabilidad de que la haya atendido cada servidor."
+}

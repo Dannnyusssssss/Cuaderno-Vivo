@@ -1,0 +1,5 @@
+{
+  "titulo": "Hipergeométrica: sacar sin devolver",
+  "nivel": "ejemplo",
+  "enunciado": "En una caja hay 20 cables y 6 son de fibra. Se sacan 5 sin devolverlos. Calcula la probabilidad de que exactamente 2 sean de fibra y de que haya al menos uno, la esperanza y la varianza, y compara con lo que daría la binomial."
+}

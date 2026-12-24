@@ -1,0 +1,5 @@
+{
+  "titulo": "Llegadas a una ventanilla",
+  "nivel": "examen",
+  "enunciado": "A una ventanilla llegan, en promedio, 9 personas por hora, con ritmo constante e independencia. (a) Probabilidad de que no llegue nadie en 10 minutos. (b) Probabilidad de que lleguen al menos 3 en 10 minutos. (c) Probabilidad de que pasen más de 10 minutos hasta la próxima llegada; compárala con (a). (d) Probabilidad de que la próxima llegue en menos de 4 minutos. (e) Tiempo que no se supera en el 90 % de los casos."
+}

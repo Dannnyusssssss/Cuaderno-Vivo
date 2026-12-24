@@ -1,0 +1,6 @@
+      tarjeta transferencia      efectivo
+        0.011         0.014         0.006
+[1] 0.031
+      tarjeta transferencia      efectivo
+       0.3548        0.4516        0.1935
+[1] "transferencia"

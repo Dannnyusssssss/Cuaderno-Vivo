@@ -1,0 +1,5 @@
+{
+  "titulo": "Complemento, suma y condicional",
+  "nivel": "ejemplo",
+  "enunciado": "De 50 visitantes de una biblioteca, 30 piden un libro (L), 20 usan una computadora (C) y 14 hacen las dos cosas. Calcula la probabilidad de no pedir libro, de hacer al menos una de las dos cosas, de usar la computadora si pidió un libro, y decide si L y C son independientes."
+}

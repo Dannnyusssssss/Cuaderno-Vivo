@@ -1,0 +1,5 @@
+{
+  "titulo": "Las cuatro letras: d, p, q y r",
+  "nivel": "ejemplo",
+  "enunciado": "Con la binomial de 8 ensayos y p = 0,35 y con la normal estándar, usa las cuatro funciones de R (d, p, q, r) y comprueba que p y q son inversas. Después simula 10 000 valores y compara las proporciones simuladas con las teóricas."
+}

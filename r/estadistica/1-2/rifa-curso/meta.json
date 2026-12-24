@@ -1,0 +1,5 @@
+{
+  "titulo": "¿Conviene la rifa del curso?",
+  "nivel": "intermedio",
+  "enunciado": "Una rifa vende sus 100 boletos a 3 dólares cada uno. Hay un premio de 100 dólares y cuatro de 20, y ningún boleto gana dos veces. Sea X la ganancia neta de quien compra un boleto. (a) Escribe la función de probabilidad de X. (b) Calcula E[X] e interprétala. (c) Calcula V[X] y la desviación estándar. (d) ¿Qué precio haría que la rifa fuera justa?"
+}

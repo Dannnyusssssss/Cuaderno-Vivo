@@ -1,0 +1,5 @@
+{
+  "titulo": "Elige la distribución",
+  "nivel": "intermedio",
+  "enunciado": "Para cada caso, di qué distribución sigue X y calcula la probabilidad. (a) Cada uno de 12 focos falla con probabilidad 0,15, sin influir en los demás; exactamente 2 fallan. (b) En cada intento, sin depender de los anteriores, contestan una llamada con probabilidad 0,4; la primera respuesta llega en el tercer intento. (c) De 15 exámenes, 5 están corregidos; de 4 tomados sin devolver, exactamente 1 está corregido. (d) Un libro tiene 3 erratas por página en promedio; una página tiene a lo sumo 1."
+}

@@ -1,0 +1,5 @@
+{
+  "titulo": "Uniforme: esperar un bus",
+  "nivel": "ejemplo",
+  "enunciado": "Un bus pasa cada 12 minutos exactos y llegas en un momento cualquiera. X es tu espera, uniforme entre 0 y 12 minutos. Calcula la densidad, la probabilidad de esperar entre 3 y 9 minutos y más de 10, la esperanza y la desviación estándar."
+}

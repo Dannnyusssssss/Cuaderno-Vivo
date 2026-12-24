@@ -1,0 +1,5 @@
+{
+  "titulo": "Una densidad con integrate()",
+  "nivel": "ejemplo",
+  "enunciado": "X tiene densidad f(x) = c·x² entre 0 y 3, y 0 fuera. Encuentra c, y calcula P(1 < X < 2), la esperanza y la varianza a mano y con integrate()."
+}

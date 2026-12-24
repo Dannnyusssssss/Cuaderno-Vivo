@@ -1,0 +1,5 @@
+{
+  "titulo": "Probabilidades desde una tabla de contingencia",
+  "nivel": "ejemplo",
+  "enunciado": "El archivo soporte.csv tiene 200 solicitudes de soporte (datos sintéticos) con su canal y si se resolvieron en el primer contacto. Construye la tabla de contingencia con totales y saca de ella una probabilidad marginal, una conjunta y las condicionales por canal."
+}

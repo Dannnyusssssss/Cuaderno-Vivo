@@ -1,0 +1,5 @@
+{
+  "titulo": "Esperanza y varianza de una variable discreta",
+  "nivel": "ejemplo",
+  "enunciado": "X es la cantidad de reintentos que necesita una descarga: 0, 1, 2 o 3, con probabilidades 0,50; 0,25; 0,15 y 0,10. Comprueba que es una función de probabilidad, calcula la f.d.a., la esperanza, la varianza y la desviación estándar, y el costo esperado si cada descarga cuesta 2 centavos más 1,5 por reintento."
+}

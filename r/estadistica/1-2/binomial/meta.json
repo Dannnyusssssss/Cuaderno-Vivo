@@ -1,0 +1,5 @@
+{
+  "titulo": "Binomial: éxitos en ocho ensayos",
+  "nivel": "ejemplo",
+  "enunciado": "Cada persona que visita una página acepta el boletín con probabilidad 0,35, sin influir en las demás. Llegan 8 personas. Calcula la probabilidad de que acepten exactamente 3, a lo sumo 2 y al menos 3, la esperanza y la varianza."
+}

@@ -1,0 +1,5 @@
+{
+  "titulo": "Geométrica: ensayos o fracasos",
+  "nivel": "ejemplo",
+  "enunciado": "Un juego se gana con probabilidad 0,25 en cada intento, siempre igual. Calcula la probabilidad de ganar por primera vez en el cuarto intento y a más tardar en el cuarto intento, y la cantidad esperada de intentos. Cuida que R cuenta los fracasos, no los intentos."
+}

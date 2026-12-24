@@ -1,0 +1,5 @@
+{
+  "titulo": "Dos sensores de humo",
+  "nivel": "basico",
+  "enunciado": "Ante humo, el sensor A suena con probabilidad 0,90, el B con 0,80 y los dos a la vez con 0,75. Calcula la probabilidad de que (a) suene al menos uno, (b) no suene ninguno, (c) suene exactamente uno y (d) suene B si ya sonó A. (e) ¿Son independientes?"
+}

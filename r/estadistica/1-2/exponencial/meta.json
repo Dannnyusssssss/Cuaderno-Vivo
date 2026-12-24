@@ -1,0 +1,5 @@
+{
+  "titulo": "Exponencial: tiempo hasta el próximo evento",
+  "nivel": "ejemplo",
+  "enunciado": "El tiempo entre dos mensajes de un grupo es exponencial con media de 10 minutos. Calcula la probabilidad de esperar a lo sumo 5 minutos y más de 15, la mediana, y comprueba que, si ya pasaron 5 minutos, la espera que falta se comporta igual que al principio."
+}

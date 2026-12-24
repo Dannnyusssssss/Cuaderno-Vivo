@@ -1,0 +1,6 @@
+[1] 0.117
+[1] 0.019
+[1] 0.1624
+[1] 0.9989
+danados_con_aviso   sanos_con_aviso
+              190               980

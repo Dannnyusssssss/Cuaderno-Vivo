@@ -1,0 +1,1012 @@
+---
+materia: estadistica
+unidad: '1.2'
+titulo: Teoría de probabilidad
+subtemas: ['1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5']
+revisado: 2026-12-24
+prerrequisitos: ['1.1']
+frase: 'Primero escribe qué cuenta o mide X; la distribución y la función de R salen de ahí.'
+idea:
+  - 'Idea central: la probabilidad mide, de 0 a 1, cuánto se espera que ocurra un evento; una distribución la reparte entre los valores de X.'
+  - 'Cuándo: para calcular el riesgo de algo antes de que pase, o para actualizarlo cuando llega un dato nuevo.'
+  - 'Cuándo no: una distribución no sirve si no se cumplen sus condiciones (ensayos independientes, tasa constante, forma de campana).'
+  - 'Trampa: en una variable discreta, P(X ≥ a) no es 1 − P(X ≤ a). Se resta hasta a − 1.'
+funcionesR:
+  - { funcion: choose, uso: 'Combinaciones: choose(n, x) es nCx.' }
+  - { funcion: factorial, uso: 'n!, para permutaciones.' }
+  - {
+      funcion: prop.table,
+      uso: 'Probabilidades condicionales por fila o por columna de una tabla.',
+    }
+  - { funcion: addmargins, uso: 'Añade los totales a una tabla de contingencia.' }
+  - { funcion: dbinom, uso: 'Binomial: dbinom(x, n, p) es P(X = x). Con pbinom, P(X ≤ x).' }
+  - { funcion: dgeom, uso: 'Geométrica: dgeom(x, p), con x fracasos antes del primer éxito.' }
+  - { funcion: dhyper, uso: 'Hipergeométrica: dhyper(x, éxitos, fracasos, muestra).' }
+  - { funcion: dpois, uso: 'Poisson: dpois(x, λ), con λ del intervalo que se pide.' }
+  - { funcion: punif, uso: 'Uniforme: punif(x, a, b) es P(X ≤ x).' }
+  - { funcion: pnorm, uso: 'Normal: pnorm(x, μ, σ), con la desviación estándar, no la varianza.' }
+  - { funcion: qnorm, uso: 'Normal al revés: el valor que deja debajo la probabilidad dada.' }
+  - { funcion: pexp, uso: 'Exponencial: pexp(x, λ), con la tasa, no la media.' }
+  - { funcion: rbinom, uso: 'Simula valores; con set.seed() antes, se pueden repetir.' }
+  - { funcion: integrate, uso: 'Área bajo una función entre dos valores.' }
+formulas:
+  - {
+      expr: 'P(A) = \frac{\op{card}(A)}{\op{card}(S)}',
+      descripcion: 'Laplace, solo con resultados igual de probables',
+    }
+  - { expr: "P(A') = 1 - P(A)", descripcion: 'Complemento' }
+  - { expr: 'P(A \cup B) = P(A) + P(B) - P(A \cap B)', descripcion: 'Regla de la suma' }
+  - { expr: 'P(B|A) = \frac{P(A \cap B)}{P(A)}', descripcion: 'Probabilidad condicional' }
+  - {
+      expr: 'P(A \cap B) = P(A) \cdot P(B|A)',
+      descripcion: 'Regla del producto; si son independientes, P(A)·P(B)',
+    }
+  - {
+      expr: 'P(B) = \sum P(A_i) \cdot P(B|A_i)',
+      descripcion: 'Probabilidad total; los A_i parten S',
+    }
+  - { expr: 'P(A_k|B) = \frac{P(A_k) \cdot P(B|A_k)}{P(B)}', descripcion: 'Teorema de Bayes' }
+  - { expr: '\binom{n}{x} = \frac{n!}{x!(n - x)!}', descripcion: 'Combinaciones, nCx' }
+  - {
+      expr: 'V[X] = E[(X - \mu)^2] = E[X^2] - E[X]^2',
+      descripcion: 'Varianza; con μ = E[X] = Σ x·f(x)',
+    }
+  - {
+      expr: 'E[aX + b] = a \cdot E[X] + b, \, V[aX + b] = a^2 \cdot V[X]',
+      descripcion: 'Cambio de escala y de origen',
+    }
+  - {
+      expr: 'f(x) = \binom{n}{x} p^x (1 - p)^{n - x}',
+      descripcion: 'Binomial: E = n·p, V = n·p·(1 − p)',
+    }
+  - {
+      expr: 'f(x) = (1 - p)^{x - 1} p',
+      descripcion: 'Geométrica, x ensayos: E = 1/p, V = (1 − p)/p²',
+    }
+  - {
+      expr: 'f(x) = \frac{\binom{R}{x} \binom{N - R}{n - x}}{\binom{N}{n}}',
+      descripcion: 'Hipergeométrica, con p = R/N: E = n·p, V = n·p·(1 − p)·(N − n)/(N − 1)',
+    }
+  - { expr: 'f(x) = \frac{e^{-\lambda} \lambda^x}{x!}', descripcion: 'Poisson: E = V = λ' }
+  - {
+      expr: 'f(x) = \frac{1}{b - a}, \, F(x) = \frac{x - a}{b - a}',
+      descripcion: 'Uniforme entre a y b: E = (a + b)/2, V = (b − a)²/12',
+    }
+  - { expr: 'z = \frac{x - \mu}{\sigma}', descripcion: 'Estandarizar una normal' }
+  - {
+      expr: 'f(x) = \lambda e^{-\lambda x}, \, F(x) = 1 - e^{-\lambda x}',
+      descripcion: 'Exponencial: E = 1/λ, V = 1/λ²',
+    }
+trampas:
+  - error: Sumar P(A) y P(B) sin restar la intersección.
+    explicacion: Lo que está en los dos eventos se cuenta dos veces. Solo se suman sin más cuando son mutuamente excluyentes.
+  - error: Confundir mutuamente excluyentes con independientes.
+    explicacion: Si dos eventos con probabilidad positiva son excluyentes, saber que pasó uno descarta el otro. Eso es lo contrario de la independencia.
+  - error: Leer P(A|B) como si fuera P(B|A).
+    explicacion: La condición va después de la barra. Un aviso muy probable si hay daño no significa que el daño sea muy probable si hay aviso; Bayes hace ese cambio.
+  - error: Calcular «al menos a» como 1 − pbinom(a, …) en una discreta.
+    explicacion: Eso da P(X > a) y pierde P(X = a). Para P(X ≥ a) se escribe 1 − pbinom(a − 1, …).
+  - error: Dar a dgeom() el número de ensayos.
+    explicacion: R cuenta los fracasos antes del primer éxito. Si el éxito llega en el ensayo 4, se escribe dgeom(3, p).
+  - error: Usar en Poisson la tasa de otro intervalo.
+    explicacion: Si llegan 15 por hora y preguntan por 10 minutos, λ es 2,5, no 15. Ajusta λ antes de calcular.
+  - error: Usar la binomial cuando se saca sin devolver de un grupo pequeño.
+    explicacion: Sin devolución, la probabilidad cambia en cada extracción y corresponde la hipergeométrica.
+  - error: Confundir f(x) con F(x) en la uniforme.
+    explicacion: f(x) = 1/(b − a) es una altura constante. La probabilidad acumulada es F(x) = (x − a)/(b − a).
+  - error: Dar a pnorm() la varianza.
+    explicacion: El tercer argumento es la desviación estándar. Si el enunciado da σ² = 64, se escribe 8.
+  - error: Usar la fórmula de Poisson en la exponencial, o la media en lugar de la tasa.
+    explicacion: Poisson cuenta eventos y la exponencial mide el tiempo entre ellos, con F(x) = 1 − e^(−λx). Si la media es 10 minutos, la tasa es 1/10.
+papel:
+  - Empieza con una frase, «X es la cantidad de…» o «X es el tiempo hasta…», y anota si es discreta o continua.
+  - Traduce las palabras antes de calcular. «A lo sumo 2» es X ≤ 2; «al menos 3», X ≥ 3; «más de 3», X > 3.
+  - En un problema de Bayes, dibuja el árbol y comprueba que las ramas de cada nodo suman 1.
+  - En la normal, dibuja la campana, marca μ y sombrea lo que piden. Así ves si el resultado debe pasar de 0,5.
+quiz:
+  - pregunta: A y B son mutuamente excluyentes. ¿Cuánto vale P(A ∩ B)?
+    opciones: ['P(A) · P(B)', '0', '1', 'P(A) + P(B)']
+    correcta: 1
+    explicacion: No pueden ocurrir a la vez, así que la intersección es vacía. El producto corresponde a eventos independientes.
+  - pregunta: ¿Qué condición indica que A y B son independientes?
+    opciones:
+      - 'P(A ∪ B) = 1'
+      - 'P(A ∩ B) = 0'
+      - 'P(B|A) = P(B)'
+      - 'P(A) = P(B)'
+    correcta: 2
+    explicacion: Saber que ocurrió A no cambia la probabilidad de B. Es lo mismo que P(A ∩ B) = P(A) · P(B).
+  - pregunta: Se eligen 2 delegados iguales en funciones entre 6 personas. ¿Cuántas parejas hay?
+    opciones: ['12', '15', '30', '36']
+    correcta: 1
+    explicacion: El orden no importa, así que se cuentan combinaciones. 6 · 5 / 2 = 15; el 30 cuenta cada pareja dos veces.
+  - pregunta: Un detector avisa casi siempre que hay daño, pero el daño es muy raro. Suena un aviso. ¿Qué se puede decir?
+    opciones:
+      - Que el daño es casi seguro.
+      - Que el detector no sirve.
+      - Que P(daño | aviso) es igual a P(aviso | daño).
+      - Que puede ser más probable una falsa alarma que un daño.
+    correcta: 3
+    explicacion: Hay tantos casos sanos que sus pocas falsas alarmas pueden superar a los avisos correctos. Bayes lo calcula con la probabilidad a priori.
+  - pregunta: X cuenta fallos, así que toma valores enteros. ¿Cómo se calcula P(X ≥ 4) con la acumulada?
+    opciones: ['1 − F(3)', '1 − F(4)', 'F(4)', 'F(4) − F(3)']
+    correcta: 0
+    explicacion: Lo contrario de 4 o más es 3 o menos. Con 1 − F(4) se pierde el 4; F(4) − F(3) es P(X = 4).
+  - pregunta: Si Y = 3X + 5, ¿cuánto vale V[Y]?
+    opciones: ['3 · V[X]', '3 · V[X] + 5', '9 · V[X]', '9 · V[X] + 5']
+    correcta: 2
+    explicacion: El factor sale al cuadrado y sumar una constante solo desplaza los valores, sin separarlos más.
+  - pregunta: Un baloncestista lanza hasta encestar por primera vez, siempre con la misma p. X es el número de lanzamientos. ¿Qué distribución sigue?
+    opciones: [Binomial, Geométrica, Hipergeométrica, Poisson]
+    correcta: 1
+    explicacion: No hay un número fijo de ensayos; se repite hasta el primer éxito. En la binomial, n se fija de antemano.
+  - pregunta: Se revisan 5 de los 30 equipos de un laboratorio, sin repetir. 4 de los 30 están mal. ¿Qué distribución sigue la cantidad de equipos malos en la muestra?
+    opciones: [Hipergeométrica, Binomial, Geométrica, Uniforme]
+    correcta: 0
+    explicacion: Se saca sin devolver de una población pequeña, así que la probabilidad cambia en cada extracción.
+  - pregunta: Llegan 12 pedidos por hora en promedio. ¿Qué λ se usa para 15 minutos?
+    opciones: ['12', '4', '180', '3']
+    correcta: 3
+    explicacion: Quince minutos son un cuarto de hora, y 12/4 = 3. La tasa se ajusta al intervalo de la pregunta.
+  - pregunta: X es continua. ¿Cuánto vale P(X = 7)?
+    opciones: ['f(7)', 'P(X ≤ 7)', '0', '1']
+    correcta: 2
+    explicacion: Un solo punto no tiene área. f(7) es la altura de la curva, no una probabilidad.
+  - pregunta: Un peso es normal con μ = 60 kg y σ² = 25. ¿Qué se escribe para P(X ≤ 65)?
+    opciones: ['pnorm(65, 60, 25)', 'pnorm(65, 60, 5)', 'dnorm(65, 60, 5)', 'qnorm(65, 60, 5)']
+    correcta: 1
+    explicacion: R pide la desviación estándar, que es √25 = 5. dnorm da una altura y qnorm recibe una probabilidad.
+  - pregunta: La vida de una pieza es exponencial con media 50 horas. ¿Qué tasa se le da a pexp()?
+    opciones: ['1/50', '50', '50²', '√50']
+    correcta: 0
+    explicacion: En la exponencial la media es 1/λ, así que λ = 1/50 fallas por hora.
+propuestos:
+  - ejercicio: estadistica/1-2/claves-cortas
+    pistas:
+      identifica: Hay 3 posiciones y 5 letras. Fíjate en si se puede repetir y en si importa el orden.
+      planteo: Decide en cada apartado cuántas opciones quedan para cada posición. Para la probabilidad, cuenta casos favorables y posibles.
+      enR: Potencias con ^, factorial() para los cocientes y choose() si el orden no importa.
+  - ejercicio: estadistica/1-2/dos-sensores
+    pistas:
+      identifica: Dan P(A), P(B) y P(A ∩ B). Piden la unión, su complemento, «exactamente uno» y una condicional.
+      planteo: Regla de la suma para (a). «Exactamente uno» es la unión menos la intersección. Para (e) compara P(A ∩ B) con P(A)·P(B).
+      enR: Basta con guardar las tres probabilidades en objetos y operar; all.equal() compara decimales.
+  - ejercicio: estadistica/1-2/reclamos-pago
+    pistas:
+      identifica: La forma de pago es el evento previo; el reclamo, el posterior. Las tres formas de pago suman 1.
+      planteo: Dibuja el árbol. Multiplica cada camino, suma para (a) y divide cada camino entre esa suma para (b).
+      enR: Dos vectores con nombres, su producto, sum() y which.max().
+  - ejercicio: estadistica/1-2/rifa-curso
+    pistas:
+      identifica: X es la ganancia neta, es decir, el premio menos los 3 dólares. Toma tres valores.
+      planteo: Cuenta cuántos boletos llevan a cada ganancia y escribe la tabla x y f(x). Luego E[X] y E[X²] − E[X]².
+      enR: Vectores x y f, sum(x * f) y sum(x^2 * f).
+  - ejercicio: estadistica/1-2/elegir-modelo
+    pistas:
+      identifica: En cada caso pregunta si n es fijo, si se repite hasta el primer éxito, si se devuelve y si hay una tasa.
+      planteo: Son, en algún orden, una de cada distribución discreta de la unidad. Escribe sus parámetros antes de calcular.
+      enR: Usarás dgeom() (cuenta fracasos), ppois(), dbinom() y dhyper(x, éxitos, fracasos, muestra), no en el orden de los casos.
+  - ejercicio: estadistica/1-2/llegadas-ventanilla
+    pistas:
+      identifica: Distingue en cada apartado si se cuentan llegadas en un tiempo fijo o si se mide el tiempo hasta una llegada.
+      planteo: Ajusta la tasa a la unidad de cada pregunta. «Al menos» y «más de» salen por el complemento.
+      enR: dpois(), ppois(), pexp() con la tasa por minuto y qexp() para el tiempo de (e).
+  - ejercicio: estadistica/1-2/llenado-botellas
+    pistas:
+      identifica: El volumen es normal. La cantidad de botellas aceptadas entre 10 es binomial, con la p que sale de (a).
+      planteo: Estandariza 992 y 1008. En (d), la incógnita es μ; el valor z que deja el 1 % por debajo es negativo.
+      enR: Una resta de pnorm(), dbinom() y pbinom() con esa p, y qnorm(0.01).
+  - ejercicio: estadistica/1-2/album-cromos
+    pistas:
+      identifica: Cada cromo nuevo es una espera geométrica, con una p que baja a medida que el álbum se llena.
+      planteo: Con k cromos, p = (6 − k)/6 y se esperan 1/p sobres. La esperanza de una suma es la suma de las esperanzas.
+      enR: Una función con while y sample(), replicate() para repetirla y mean() para promediar, con set.seed().
+recordar:
+  - La unión resta la intersección; el complemento resta de 1.
+  - Independientes quiere decir que P(A ∩ B) = P(A)·P(B). Excluyentes, que P(A ∩ B) = 0.
+  - Bayes es el camino que interesa dividido entre la suma de los caminos que terminan en lo observado.
+  - V[aX + b] = a²·V[X].
+  - Binomial, n fijo. Geométrica, hasta el primer éxito. Hipergeométrica, sin devolver. Poisson, tasa por intervalo.
+  - En una discreta, P(X ≥ a) = 1 − P(X ≤ a − 1).
+  - En una continua, la probabilidad es un área y un punto vale 0.
+  - dgeom() cuenta fracasos, pnorm() pide σ y pexp() pide la tasa.
+  - 'En R: d es f(x), p es P(X ≤ x), q es el valor que acumula p y r simula.'
+tarjetas:
+  - pregunta: ¿Qué dicen los tres axiomas de la probabilidad?
+    respuesta: P(A) ≥ 0, P(S) = 1 y, si A y B son excluyentes, P(A ∪ B) = P(A) + P(B).
+  - pregunta: ¿Cómo se calcula P(B|A)?
+    respuesta: P(A ∩ B) entre P(A). Se mira solo dentro de A.
+  - pregunta: ¿Cuándo se usan permutaciones y cuándo combinaciones?
+    respuesta: Permutaciones si el orden importa; combinaciones si no.
+  - pregunta: ¿Qué calcula la probabilidad total?
+    respuesta: La probabilidad de un resultado, sumando los caminos que llegan a él desde cada causa posible.
+  - pregunta: ¿Qué debe cumplir una función de probabilidad discreta?
+    respuesta: Que f(x) no sea negativa y que la suma de todos sus valores sea 1.
+  - pregunta: ¿Y una función de densidad?
+    respuesta: Que f(x) no sea negativa y que el área total bajo la curva sea 1. Puede pasar de 1 en algún punto.
+  - pregunta: ¿Qué es F(x)?
+    respuesta: La función de distribución acumulada, P(X ≤ x). Nunca baja, y va de 0 a 1.
+  - pregunta: ¿Cuáles son E[X] y V[X] en la binomial?
+    respuesta: n·p y n·p·(1 − p).
+  - pregunta: ¿Qué cuenta la geométrica en R?
+    respuesta: Los fracasos antes del primer éxito. Los ensayos son uno más.
+  - pregunta: ¿Qué orden llevan los argumentos de dhyper()?
+    respuesta: x, éxitos de la población, fracasos de la población y tamaño de la muestra.
+  - pregunta: ¿Qué relación hay entre E[X] y V[X] en la Poisson?
+    respuesta: Son iguales, las dos valen λ.
+  - pregunta: ¿Cuál es la densidad de la uniforme entre a y b?
+    respuesta: 1/(b − a), constante entre a y b, y 0 fuera.
+  - pregunta: ¿Qué dice la regla 68-95-99,7?
+    respuesta: En una normal, a menos de 1, 2 y 3 desviaciones de la media queda más o menos ese porcentaje de los valores.
+  - pregunta: ¿Qué significa que la exponencial no tenga memoria?
+    respuesta: Que lo ya esperado no cambia la espera que falta. P(X > s + t | X > s) = P(X > t).
+  - pregunta: ¿Qué diferencia hay entre pnorm() y qnorm()?
+    respuesta: pnorm recibe un valor y da la probabilidad acumulada. qnorm recibe la probabilidad y da el valor.
+---
+
+En la 1.1 describiste datos que ya tenías. Ahora la pregunta va antes de los datos: qué puede pasar y
+con qué probabilidad. Es la herramienta que después permite pasar de una muestra a la población.
+
+## 1.2.1 Axiomas y reglas, Bayes, conteo, tablas y árboles
+
+### Experimento, espacio muestral y eventos
+
+<Esencial>
+
+Un experimento es **aleatorio** si no se sabe de antemano qué saldrá. El conjunto de todos sus resultados
+posibles es el <Clave significa="Conjunto S de todos los resultados posibles de un experimento aleatorio.">espacio muestral</Clave>, S, y un <Clave significa="Subconjunto del espacio muestral: los resultados que cumplen una condición.">evento</Clave> es una parte de S. card(A) es la cantidad de resultados de A.
+
+</Esencial>
+
+<Figura pie="Operaciones entre eventos." esencial>
+
+| Se escribe | Se lee | Ocurre cuando                |
+| ---------- | ------ | ---------------------------- |
+| A′         | no A   | A no ocurre (complementario) |
+| A ∪ B      | A o B  | ocurre A, B o los dos        |
+| A ∩ B      | A y B  | ocurren los dos a la vez     |
+
+</Figura>
+
+<Esencial>
+
+A y B son **mutuamente excluyentes** si no pueden ocurrir juntos: A ∩ B está vacío.
+
+</Esencial>
+
+### Los axiomas y la regla de Laplace
+
+<Definicion termino="Axiomas de la probabilidad" esencial>
+  Una probabilidad nunca es negativa; la del espacio muestral completo es 1; y si dos eventos son
+  excluyentes, la de su unión es la suma de las dos. El tercero vale igual para varios eventos,
+  excluyentes dos a dos. De los tres sale que 0 ≤ P(A) ≤ 1.
+</Definicion>
+
+<Mat
+  expr="P(A) \ge 0, \, P(S) = 1, \, P(A \cup B) = P(A) + P(B) \text{ si } A \cap B = \emptyset"
+  bloque
+  descripcion="Los tres axiomas"
+  esencial
+/>
+
+Todas las demás reglas salen de estos tres. Si además todos los resultados son **igual de probables**,
+la probabilidad es una cuenta, casos favorables entre casos posibles:
+
+<Mat
+  expr="P(A) = \frac{\op{card}(A)}{\op{card}(S)}"
+  bloque
+  descripcion="Regla de Laplace, solo con resultados igual de probables"
+  esencial
+/>
+
+<Esencial>
+
+Si no son igual de probables, la probabilidad se estima con datos: la **frecuencia relativa** es cuántas
+veces ocurrió A entre cuántas veces se repitió el experimento. Con muchas repeticiones se acerca a P(A).
+
+</Esencial>
+
+### Complemento y regla de la suma
+
+<Mat expr="P(A') = 1 - P(A)" bloque descripcion="Regla del complemento" esencial />
+
+<Mat
+  expr="P(A \cup B) = P(A) + P(B) - P(A \cap B)"
+  bloque
+  descripcion="Regla de la suma: la intersección se resta porque se contó dos veces"
+  esencial
+/>
+
+<Esencial>
+
+Los problemas de probabilidad se resuelven en **tres pasos**:
+
+1. Escribe los eventos conocidos con su probabilidad.
+2. Escribe el evento que piden en función de los conocidos.
+3. Elige la regla que los une y calcula.
+
+</Esencial>
+
+**A mano.** De 50 visitantes de una biblioteca, 30 piden un libro (L), 20 usan una computadora (C) y 14
+hacen las dos cosas. ¿Qué probabilidad hay de que un visitante haga al menos una?
+
+1. P(L) = 30/50 = 0,60; P(C) = 20/50 = 0,40; P(L ∩ C) = 14/50 = 0,28.
+2. «Al menos una» es L ∪ C.
+3. Regla de la suma: 0,60 + 0,40 − 0,28 = 0,72, el 72 % de los visitantes.
+
+El 28 % restante no hace ninguna de las dos cosas. Que coincida con P(L ∩ C) es casualidad.
+
+### Condicional e independencia
+
+<Mat
+  expr="P(B|A) = \frac{P(A \cap B)}{P(A)}"
+  bloque
+  descripcion="Probabilidad de B sabiendo que ocurrió A"
+  esencial
+/>
+
+<Esencial>
+
+P(B|A) se lee «probabilidad de B dado A». Condicionar es achicar el espacio muestral: solo cuentan los casos en que ocurrió A. Si saberlo no cambia
+la probabilidad de B, los eventos son <Clave significa="Eventos en los que saber que ocurrió uno no cambia la probabilidad del otro: P(A ∩ B) = P(A)·P(B).">independientes</Clave>, y entonces P(A ∩ B) = P(A) · P(B).
+
+</Esencial>
+
+En la biblioteca, P(C|L) = 0,28/0,60 = 0,4667. Entre quienes piden un libro, casi la mitad usa la
+computadora, frente al 40 % del total. No son independientes: P(L) · P(C) = 0,24, que no es 0,28.
+
+<CodigoR ejercicio="estadistica/1-2/reglas-basicas" />
+
+<Critico>
+
+**OJO:** excluyentes e independientes **no son lo mismo**. Si A y B son excluyentes y ocurre A, la
+probabilidad de B baja a 0: uno informa por completo sobre el otro.
+
+</Critico>
+
+### Conteo
+
+<Figura pie="Tres preguntas deciden cómo contar." esencial>
+
+| Situación                    | Fórmula     | Ejemplo                             |
+| ---------------------------- | ----------- | ----------------------------------- |
+| Varias etapas                | n₁ · n₂ · … | Dos letras y dos dígitos: 26² · 10² |
+| Elegir x de n, **con** orden | n!/(n − x)! | Oro, plata y bronce entre 8: 336    |
+| Elegir x de n, **sin** orden | nCx         | Comisión de 3 entre 10: 120         |
+
+</Figura>
+
+<Mat
+  expr="\binom{n}{x} = \frac{n!}{x!(n - x)!}"
+  bloque
+  descripcion="Combinaciones de n en x, que también se escriben nCx"
+  esencial
+/>
+
+**A mano.** En un grupo hay 6 mujeres y 4 hombres, y se sortea una comisión de 3. ¿Qué probabilidad hay
+de que tenga exactamente 2 mujeres? Hay 10C3 = 120 comisiones. Las favorables eligen 2 de 6 mujeres y 1
+de 4 hombres: 15 · 4 = 60. La probabilidad es 60/120 = 0,5.
+
+<CodigoR ejercicio="estadistica/1-2/conteo" />
+
+### Tablas de contingencia
+
+<Esencial>
+
+Una tabla de contingencia cruza dos variables categóricas. De ella salen tres probabilidades, y cambia
+solo **entre qué se divide**:
+
+- **Marginal**: el total de una fila o columna entre el gran total.
+- **Conjunta**: una celda entre el gran total.
+- **Condicional**: una celda entre el total de **su condición**.
+
+</Esencial>
+
+<Figura pie="Solicitudes de soporte por canal (200 datos sintéticos)." esencial>
+
+| Canal    | No resuelta | Resuelta | Total |
+| -------- | ----------- | -------- | ----- |
+| Chat     | 31          | 60       | 91    |
+| Correo   | 27          | 33       | 60    |
+| Teléfono | 13          | 36       | 49    |
+| Total    | 71          | 129      | 200   |
+
+</Figura>
+
+- P(resuelta) = 129/200 = 0,645.
+- P(teléfono ∩ resuelta) = 36/200 = 0,18.
+- P(resuelta | teléfono) = 36/49 = 0,7347.
+
+Por teléfono se resuelve más que en general (0,7347 frente a 0,645): en estos datos, el canal y el
+resultado no son independientes.
+
+<CodigoR ejercicio="estadistica/1-2/contingencia" />
+
+### Árboles y probabilidad total
+
+<Esencial>
+
+Cuando algo pasa en dos etapas, un árbol ordena la cuenta. Primero va el **evento previo** (la causa) y
+después el **evento posterior** (el resultado). Los eventos previos A₁, A₂… no se solapan y juntos forman
+todo S: son una **partición**. Las probabilidades de las ramas que salen de
+un mismo punto suman uno. A lo largo de un camino se **multiplica**; entre caminos que llegan al mismo
+resultado se **suma**.
+
+</Esencial>
+
+<Mat
+  expr="P(A \cap B) = P(A) \cdot P(B|A)"
+  bloque
+  descripcion="Regla del producto: un camino del árbol"
+  esencial
+/>
+
+<Mat
+  expr="P(B) = \sum P(A_i) \cdot P(B|A_i)"
+  bloque
+  descripcion="Probabilidad total: la suma de los caminos que terminan en B"
+  esencial
+/>
+
+Tres servidores atienden el 50 %, el 30 % y el 20 % de las peticiones de un sitio, y fallan en el 1 %, el
+3 % y el 8 % de las que atienden. F es «la petición falla».
+
+{/* prettier-ignore */}
+<ArbolProbabilidad
+  titulo="Peticiones por servidor y fallas"
+  ramas={[
+    { "evento": "A", "p": 0.5, "hojas": [{"evento": "F", "p": 0.01}, {"evento": "F′", "p": 0.99}] },
+    { "evento": "B", "p": 0.3, "hojas": [{"evento": "F", "p": 0.03}, {"evento": "F′", "p": 0.97}] },
+    { "evento": "C", "p": 0.2, "hojas": [{"evento": "F", "p": 0.08}, {"evento": "F′", "p": 0.92}] }
+  ]}
+  esencial
+/>
+
+Los tres caminos que terminan en falla suman 0,005 + 0,009 + 0,016 = 0,03. Falla el 3 % de las peticiones.
+
+### Teorema de Bayes
+
+<Mat
+  expr="P(A_k|B) = \frac{P(A_k) \cdot P(B|A_k)}{P(B)}"
+  bloque
+  descripcion="Teorema de Bayes: un camino entre la suma de los que terminan en B"
+  esencial
+/>
+
+<Esencial>
+
+Bayes recorre el árbol al revés: ya se vio el resultado y se pregunta por la causa. Se divide el camino de
+esa causa entre la suma de los caminos que terminan en lo observado. La probabilidad de la causa antes de ver el dato es la probabilidad <Clave significa="Probabilidad de una causa antes de observar el resultado.">a priori</Clave>; la que sale después, la probabilidad <Clave significa="Probabilidad de una causa después de observar el resultado; la da el teorema de Bayes.">a posteriori</Clave>.
+
+</Esencial>
+
+Una petición falló. ¿La atendió C? P(C|F) = 0,016/0,03 = 0,5333. C atiende solo el 20 % de las
+peticiones, pero causa más de la mitad de las fallas. Para A sale 0,1667 y para B, 0,3; las tres suman 1.
+
+<CodigoR ejercicio="estadistica/1-2/arbol-bayes" />
+
+**Un caso que sorprende.** El 2 % de los archivos de un disco está dañado (D). Un detector avisa en el
+95 % de los dañados y, por error, en el 10 % de los sanos. El aviso tiene probabilidad
+0,02 · 0,95 + 0,98 · 0,10 = 0,117, y P(D|aviso) = 0,019/0,117 = 0,1624. Con el aviso encendido, lo más
+probable sigue siendo que el archivo esté sano.
+
+<CodigoR ejercicio="estadistica/1-2/prueba-diagnostica" />
+
+Contado sobre 10 000 archivos se entiende mejor: avisa en 190 dañados y en 980 sanos.
+
+<Critico>
+
+**OJO:** un detector puede avisar en el 95 % de los archivos dañados, P(aviso | dañado) = 0,95, y aun así
+P(dañado | aviso) valer 0,1624, si hay pocos dañados. Fíjate siempre en qué está **después de la barra**: eso
+es lo que ya se sabe.
+
+</Critico>
+
+## 1.2.2 Variables aleatorias, esperanza y varianza
+
+### Variable aleatoria
+
+<Definicion termino="Variable aleatoria" esencial>
+  Una regla X que asigna un número a cada resultado del experimento. Los valores que puede tomar son
+  su soporte, Sop(X).
+</Definicion>
+
+<Esencial>
+
+Es **discreta** si sus valores se pueden contar (0, 1, 2…), y **continua** si toma cualquier valor de un
+intervalo. Dos funciones la describen:
+
+- La **f.d.p.**, f(x). En una discreta es P(X = x) y se llama masa; en una continua es una densidad, y la probabilidad es el área bajo ella.
+- La **f.d.a.**, F(x) = P(X ≤ x), que acumula. Nunca baja, y va de 0 a 1.
+
+</Esencial>
+
+### Esperanza y varianza de una discreta
+
+<Mat
+  expr="\mu = E[X] = \sum x \cdot f(x)"
+  bloque
+  descripcion="Esperanza: el promedio de los valores, cada uno con su probabilidad como peso"
+  esencial
+/>
+
+<Mat
+  expr="\sigma^2 = V[X] = E[(X - \mu)^2] = \sum (x - \mu)^2 \cdot f(x)"
+  bloque
+  descripcion="Varianza: el promedio de las distancias a la media, al cuadrado"
+  esencial
+/>
+
+<Mat
+  expr="V[X] = E[X^2] - E[X]^2"
+  bloque
+  descripcion="La misma varianza, por el camino corto: la esperanza del cuadrado menos el cuadrado de la esperanza"
+  esencial
+/>
+
+<Esencial>
+
+La **desviación estándar**, σ = DE[X], es la raíz de la varianza y vuelve a la unidad de X.
+
+La <Clave significa="Promedio a largo plazo de X: cada valor multiplicado por su probabilidad. No tiene que ser un valor posible.">esperanza</Clave> es el valor al que se acerca el promedio de X cuando el experimento se repite muchas veces. No tiene que ser un valor posible.
+
+</Esencial>
+
+**A mano.** X es la cantidad de reintentos que necesita una descarga.
+
+<Figura pie="Tabla de trabajo: las sumas dan E[X] y E[X²].">
+
+| x    | f(x) | F(x) | x·f(x) | x²·f(x) |
+| ---- | ---- | ---- | ------ | ------- |
+| 0    | 0,50 | 0,50 | 0      | 0       |
+| 1    | 0,25 | 0,75 | 0,25   | 0,25    |
+| 2    | 0,15 | 0,90 | 0,30   | 0,60    |
+| 3    | 0,10 | 1,00 | 0,30   | 0,90    |
+| Suma | 1,00 |      | 0,85   | 1,75    |
+
+</Figura>
+
+E[X] = 0,85 reintentos por descarga. V[X] = 1,75 − 0,85² = 1,0275 y DE[X] = 1,0137.
+
+<GraficoFuncion
+  titulo="Reintentos por descarga"
+  tipo="masa"
+  x={[0, 1, 2, 3]}
+  y={[0.5, 0.25, 0.15, 0.1]}
+  nombreX="Reintentos"
+  nombreY="f(x)"
+/>
+
+### Propiedades
+
+<Mat
+  expr="E[aX + b] = a \cdot E[X] + b, \, V[aX + b] = a^2 \cdot V[X]"
+  bloque
+  descripcion="Cambio de escala y de origen"
+  esencial
+/>
+
+La primera se demuestra en una línea, separando la suma: Σ (a·x + b)·f(x) = a·Σ x·f(x) + b·Σ f(x), y
+Σ f(x) vale 1. En la segunda, b desaparece porque mueve por igual a X y a su media.
+
+<Esencial>
+
+Con dos variables, las esperanzas **siempre** se suman: E[X + Y] = E[X] + E[Y]. Las varianzas, solo si X e Y
+son **independientes**: V[X + Y] = V[X] + V[Y].
+
+</Esencial>
+
+Si cada descarga cuesta 2 centavos más 1,5 por reintento, el costo esperado es 2 + 1,5 · 0,85 = 3,275
+centavos, y su varianza, 1,5² · 1,0275 = 2,3119.
+
+<CodigoR ejercicio="estadistica/1-2/va-discreta" />
+
+### Variables continuas
+
+<Mat
+  expr="P(a \le X \le b) = \int_{a}^{b} f(x) \, dx"
+  bloque
+  descripcion="La probabilidad es el área bajo la densidad entre a y b"
+  esencial
+/>
+
+<Mat
+  expr="F(x) = \int_{-\infty}^{x} f(t) \, dt \text{ y } P(a < X \le b) = F(b) - F(a)"
+  bloque
+  descripcion="La acumulada es el área hasta x, y una probabilidad es una resta de acumuladas"
+  esencial
+/>
+
+<Esencial>
+
+El área total es 1. La esperanza y la varianza se calculan igual que antes, con integrales en lugar de
+sumas: E[X] = ∫ x·f(x) dx.
+
+</Esencial>
+
+**A mano.** f(x) = c·x² entre 0 y 3, y 0 fuera.
+
+1. El área debe ser 1. La integral de x² entre 0 y 3 vale 3³/3 = 9, así que c = 1/9.
+2. La acumulada es el área de 0 a x: F(x) = x³/27 si x está entre 0 y 3. Antes de 0 vale 0; después de 3, 1.
+3. P(1 < X < 2) = F(2) − F(1) = 8/27 − 1/27 = 7/27 = 0,2593.
+4. E[X] = 3⁴/36 = 2,25. E[X²] = 3⁵/45 = 5,4. V[X] = 5,4 − 2,25² = 0,3375.
+
+{/* prettier-ignore */}
+<GraficoFuncion
+  titulo="f(x) = x²/9, con P(1 < X < 2) resaltada"
+  tipo="densidad"
+  x={[0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4, 2.55, 2.7, 2.85, 3]}
+  y={[0, 0.0025, 0.01, 0.0225, 0.04, 0.0625, 0.09, 0.1225, 0.16, 0.2025, 0.25, 0.3025, 0.36, 0.4225, 0.49, 0.5625, 0.64, 0.7225, 0.81, 0.9025, 1]}
+  resaltar={[1, 2]}
+  nombreX="x"
+  nombreY="f(x)"
+  esencial
+/>
+
+<CodigoR ejercicio="estadistica/1-2/va-continua" />
+
+<Critico>
+
+**OJO:** una densidad **no es una probabilidad**. Puede pasar de 1, y P(X = x) vale 0 en cualquier punto.
+Por eso, en una continua, da igual escribir menor que «menor o igual que».
+
+</Critico>
+
+## 1.2.3 Distribuciones discretas
+
+Hay cuatro situaciones que se repiten tanto que tienen su propia fórmula. Lo difícil no es calcular, sino
+reconocer cuál es.
+
+<Figura pie="Las cuatro discretas de la unidad. En la hipergeométrica, p = R/N." esencial>
+
+| Experimento                                 | X                       | f(x)                    | E[X] | V[X]                        |
+| ------------------------------------------- | ----------------------- | ----------------------- | ---- | --------------------------- |
+| Binomial: n ensayos independientes, p fija  | éxitos                  | nCx · pˣ · (1 − p)ⁿ⁻ˣ   | n·p  | n·p·(1 − p)                 |
+| Geométrica: repetir hasta el primer éxito   | ensayos                 | (1 − p)ˣ⁻¹ · p          | 1/p  | (1 − p)/p²                  |
+| Hipergeométrica: n de N, sin devolver       | éxitos en la muestra    | RCx · (N−R)C(n−x) / NCn | n·p  | n·p·(1 − p)·(N − n)/(N − 1) |
+| Poisson: eventos en un intervalo, tasa fija | eventos en el intervalo | e^(−λ) · λˣ / x!        | λ    | λ                           |
+
+</Figura>
+
+<Esencial>
+
+Antes de calcular, mira qué valores puede tomar X:
+
+- **Binomial:** de 0 a n.
+- **Geométrica:** 1, 2, 3… sin tope, si X son ensayos.
+- **Hipergeométrica:** desde el mayor entre 0 y n − (N − R) hasta el menor entre n y R.
+- **Poisson:** 0, 1, 2… sin tope.
+
+</Esencial>
+
+### Binomial
+
+<Definicion termino="Distribución binomial" esencial>
+  Cuenta los éxitos en n ensayos fijados de antemano, independientes, cada uno con dos resultados y
+  la misma probabilidad de éxito p.
+</Definicion>
+
+<Mat
+  expr="f(x) = \binom{n}{x} p^x (1 - p)^{n - x}"
+  bloque
+  descripcion="Binomial: las maneras de ubicar x éxitos por la probabilidad de cada una"
+  esencial
+/>
+
+**A mano.** Cada visitante acepta un boletín con probabilidad 0,35, sin influir en los demás. Llegan 8.
+La probabilidad de que acepten exactamente 3 es 56 · 0,35³ · 0,65⁵ = 0,2786.
+
+«Al menos 3» se calcula por el complemento: 1 − P(X ≤ 2) = 1 − 0,4278 = 0,5722. Se esperan
+8 · 0,35 = 2,80 aceptaciones, con varianza 1,82.
+
+<GraficoFuncion
+  titulo="Binomial con n = 8 y p = 0,35"
+  distribucion="binomial"
+  parametros={[8, 0.35]}
+  nombreX="Aceptaciones"
+  nombreY="f(x)"
+  esencial
+/>
+
+<CodigoR ejercicio="estadistica/1-2/binomial" />
+
+### Geométrica
+
+<Definicion termino="Distribución geométrica" esencial>
+  Repite ensayos independientes, con la misma p, hasta el primer éxito. X es el número de ensayos.
+</Definicion>
+
+<Mat
+  expr="f(x) = (1 - p)^{x - 1} p"
+  bloque
+  descripcion="Geométrica: x menos uno fracasos y después un éxito"
+  esencial
+/>
+
+**A mano.** Un juego se gana con probabilidad 0,25 en cada intento. Ganar por primera vez en el cuarto es
+fallar tres y acertar uno: 0,75³ · 0,25 = 0,1055. Ganar a más tardar en el cuarto es no fallar los cuatro:
+1 − 0,75⁴ = 0,6836. Se esperan 1/0,25 = 4 intentos.
+
+<Critico>
+
+**OJO:** la fórmula cuenta **ensayos** y R cuenta **fracasos**. Con p = 0,25, «ganar en el cuarto intento» es `dgeom(3, 0.25)`.
+Con `dgeom(4, 0.25)` sale 0,0791, que es la probabilidad del quinto intento.
+
+</Critico>
+
+<CodigoR ejercicio="estadistica/1-2/geometrica" />
+
+### Hipergeométrica
+
+<Definicion termino="Distribución hipergeométrica" esencial>
+  Saca n elementos **sin devolver** de una población de N con R éxitos. X cuenta los éxitos de la
+  muestra.
+</Definicion>
+
+<Mat
+  expr="f(x) = \frac{\binom{R}{x} \binom{N - R}{n - x}}{\binom{N}{n}}"
+  bloque
+  descripcion="Hipergeométrica: muestras favorables entre muestras posibles"
+  esencial
+/>
+
+**A mano.** En una caja hay 20 cables y 6 son de fibra. Se sacan 5. Que exactamente 2 sean de fibra tiene
+probabilidad 6C2 · 14C3 / 20C5 = 15 · 364 / 15504 = 0,3522. Al menos uno, 1 − P(X = 0) = 0,8709.
+
+Si se devolviera cada cable, sería una binomial con p = 6/20 y daría 0,3087. Con una población mucho
+mayor que la muestra, las dos se parecen.
+
+<CodigoR ejercicio="estadistica/1-2/hipergeometrica" />
+
+### Poisson
+
+<Definicion termino="Distribución de Poisson" esencial>
+  Cuenta los eventos que ocurren en un intervalo de tiempo, longitud o área, cuando son
+  independientes y la tasa media λ es constante.
+</Definicion>
+
+<Mat
+  expr="f(x) = \frac{e^{-\lambda} \lambda^x}{x!}"
+  bloque
+  descripcion="Poisson: lambda es la cantidad media de eventos en ese intervalo"
+  esencial
+/>
+
+**A mano.** Llegan 15 consultas por hora en promedio. Para 10 minutos, λ = 15 · 10/60 = 2,5. La probabilidad
+de que lleguen exactamente 3 es e^(−λ) · 2,5³/3! = 0,2138. La de a lo sumo 1 es 0,2873, y la de al menos 2,
+0,7127.
+
+<Critico>
+
+**OJO:** ajusta λ **al intervalo de la pregunta**. Con 15 llegadas por hora, para 10 minutos se usa λ = 2,5.
+Con λ = 15, la probabilidad de 3 llegadas saldría 0,0002 en vez de 0,2138.
+
+</Critico>
+
+<CodigoR ejercicio="estadistica/1-2/poisson" />
+
+La última línea muestra otro uso: con n grande y p pequeña, la binomial casi coincide con una Poisson de
+λ = n·p (0,2141 frente a 0,2138).
+
+### Cómo elegir
+
+<Esencial>
+
+1. ¿Hay una tasa por hora, por página o por metro, sin un número de ensayos? **Poisson**.
+2. ¿Se repite hasta que salga el primer éxito? **Geométrica**.
+3. ¿El número de ensayos es fijo y se saca sin devolver de un grupo pequeño? **Hipergeométrica**.
+4. ¿El número de ensayos es fijo, con la misma p siempre? **Binomial**.
+
+</Esencial>
+
+## 1.2.4 Distribuciones continuas
+
+<Figura pie="Las tres continuas de la unidad." esencial>
+
+| Experimento                                   | X                  | f(x)         | F(x)              | E[X]      | V[X]        |
+| --------------------------------------------- | ------------------ | ------------ | ----------------- | --------- | ----------- |
+| Uniforme: cualquier valor de a a b, por igual | el valor           | 1/(b − a)    | (x − a)/(b − a)   | (a + b)/2 | (b − a)²/12 |
+| Normal: valores alrededor de una media        | la medida          | campana en μ | tabla o `pnorm()` | μ         | σ²          |
+| Exponencial: espera entre eventos de Poisson  | tiempo o distancia | λ · e^(−λx)  | 1 − e^(−λx)       | 1/λ       | 1/λ²        |
+
+</Figura>
+
+### Uniforme
+
+<Definicion termino="Distribución uniforme" esencial>
+  Todos los tramos del mismo ancho entre a y b tienen la misma probabilidad. La densidad es una
+  recta horizontal.
+</Definicion>
+
+<Mat
+  expr="f(x) = \frac{1}{b - a} \text{ y } F(x) = \frac{x - a}{b - a}, \, a \le x \le b"
+  bloque
+  descripcion="Uniforme: f es la altura y F, la probabilidad acumulada"
+  esencial
+/>
+
+**A mano.** Un bus pasa cada 12 minutos y llegas en cualquier momento. La espera es uniforme entre 0 y 12.
+La densidad es 1/12 = 0,0833. La probabilidad de esperar entre 3 y 9 minutos es 6/12 = 0,5, y la de
+esperar más de 10, 2/12 = 0,1667. Se esperan 6 minutos en promedio, con desviación estándar 3,4641.
+
+<GraficoFuncion
+  titulo="Espera uniforme, con P(3 < X < 9) resaltada"
+  distribucion="uniforme"
+  parametros={[0, 12]}
+  resaltar={[3, 9]}
+  nombreX="Minutos"
+  nombreY="f(x)"
+/>
+
+<CodigoR ejercicio="estadistica/1-2/uniforme" />
+
+### Normal
+
+<Definicion termino="Distribución normal" esencial>
+  Una campana simétrica alrededor de μ, más ancha cuanto mayor es σ. Describe bien muchas medidas
+  que resultan de sumar pequeñas causas.
+</Definicion>
+
+<Mat
+  expr="z = \frac{x - \mu}{\sigma}"
+  bloque
+  descripcion="Estandarizar: a cuántas desviaciones de la media está x"
+  esencial
+/>
+
+<Esencial>
+
+Con la z de arriba se puede <Clave significa="Restar la media y dividir entre la desviación estándar. El resultado, z, sigue una normal de media 0 y desviación 1.">estandarizar</Clave>: llevar cualquier normal a la **normal estándar**, con media 0 y desviación 1, que es la de las tablas impresas. Aquí se usa `pnorm(z)`, que da lo mismo.
+Las dos dan P(Z ≤ z). Lo demás sale de ahí:
+
+- P(X > x) = 1 − P(Z ≤ z).
+- P(a < X < b) = P(Z ≤ z del b) − P(Z ≤ z del a).
+
+</Esencial>
+
+**A mano.** El peso de una funda de café es normal con μ = 500 g y σ = 8 g.
+
+- Menos de 490 g: z = (490 − 500)/8 = −1,25 y P = 0,1056.
+- Más de 512 g: z = 1,5 y P = 1 − 0,9332 = 0,0668.
+- Entre 494 y 510 g: z va de −0,75 a 1,25, y P = 0,8944 − 0,2266 = 0,6678.
+
+R da 0,6677 en la última. No es un error: la tabla ya venía redondeada a cuatro decimales.
+
+<GraficoFuncion
+  titulo="Peso de una funda, con P(494 < X < 510) resaltada"
+  distribucion="normal"
+  parametros={[500, 8]}
+  resaltar={[494, 510]}
+  nombreX="Gramos"
+  nombreY="f(x)"
+  esencial
+/>
+
+**Al revés.** ¿Qué peso supera solo el 5 % de las fundas? Deja el 95 % por debajo, y su z es 1,6449.
+Despejando, x = μ + z·σ = 500 + 1,6449 · 8 = 513,16 g.
+
+<CodigoR ejercicio="estadistica/1-2/normal" />
+
+<Esencial>
+
+**Regla 68-95-99,7.** En cualquier normal, a menos de 1, 2 y 3 desviaciones de la media queda el 68,27 %, el
+95,45 % y el 99,73 % de los valores.
+
+</Esencial>
+
+<NotaAdhesiva esencial>
+
+`pnorm(x, μ, σ)` pide la desviación estándar. Si el enunciado da la varianza, saca la raíz antes.
+
+</NotaAdhesiva>
+
+### Exponencial
+
+<Definicion termino="Distribución exponencial" esencial>
+  Mide el tiempo o la distancia hasta el próximo evento, cuando los eventos siguen una Poisson de
+  tasa λ.
+</Definicion>
+
+<Mat
+  expr="f(x) = \lambda e^{-\lambda x} \text{ y } F(x) = 1 - e^{-\lambda x}, \, x \ge 0"
+  bloque
+  descripcion="Exponencial: densidad y probabilidad acumulada"
+  esencial
+/>
+
+**A mano.** El tiempo entre dos mensajes de un grupo es exponencial con media de 10 minutos, así que
+λ = 1/10 = 0,1 por minuto. La probabilidad de esperar a lo sumo 5 minutos es 1 − e^(−0,5) = 0,3935, y la de
+esperar más de 15, e^(−1,5) = 0,2231. La mediana es 6,9315 minutos, menor que la media por la cola derecha.
+
+<GraficoFuncion
+  titulo="Espera exponencial, con P(X ≤ 5) resaltada"
+  distribucion="exponencial"
+  parametros={[0.1]}
+  resaltar={[0, 5]}
+  nombreX="Minutos"
+  nombreY="f(x)"
+/>
+
+<Esencial>
+
+La exponencial **no tiene memoria**: si ya esperaste 5 minutos, la probabilidad de esperar más de 10
+minutos adicionales es la misma que tenías al empezar.
+
+</Esencial>
+
+<CodigoR ejercicio="estadistica/1-2/exponencial" />
+
+<Critico>
+
+**OJO:** Poisson **cuenta** eventos en un tiempo fijo y la exponencial **mide** el tiempo entre eventos. No
+uses e^(−λ)·λˣ/x! para un tiempo. Y R pide la tasa: con media 10 es `pexp(5, 1/10)`, no `pexp(5, 10)`.
+
+</Critico>
+
+## 1.2.5 Aplicación con software estadístico
+
+### Las cuatro letras de R
+
+<Figura pie="La primera letra dice qué hace la función; el resto, qué distribución es." esencial>
+
+| Letra | Recibe           | Devuelve                                                 | Ejemplo                  |
+| ----- | ---------------- | -------------------------------------------------------- | ------------------------ |
+| d     | un valor x       | f(x): probabilidad si es discreta, altura si es continua | `dbinom(2, 8, 0.35)`     |
+| p     | un valor x       | F(x) = P(X ≤ x)                                          | `pnorm(1.96)`            |
+| q     | una probabilidad | el valor que la acumula                                  | `qnorm(0.975)`           |
+| r     | cuántos valores  | valores simulados                                        | `rbinom(10000, 8, 0.35)` |
+
+</Figura>
+
+<Figura pie="Sufijos y parámetros en R." esencial>
+
+| Distribución    | Sufijo  | Parámetros                             | Cuidado con                    |
+| --------------- | ------- | -------------------------------------- | ------------------------------ |
+| Binomial        | `binom` | n, p                                   | «al menos»: restar hasta a − 1 |
+| Geométrica      | `geom`  | p                                      | x son fracasos                 |
+| Hipergeométrica | `hyper` | éxitos, fracasos, tamaño de la muestra | el segundo es N − R, no N      |
+| Poisson         | `pois`  | λ                                      | λ del intervalo pedido         |
+| Uniforme        | `unif`  | a, b                                   | `dunif()` es una altura        |
+| Normal          | `norm`  | μ, σ                                   | σ, no σ²                       |
+| Exponencial     | `exp`   | λ                                      | la tasa, no la media           |
+
+</Figura>
+
+<CodigoR ejercicio="estadistica/1-2/dpqr" esencial />
+
+<Esencial>
+
+En una simulación, la proporción de veces que ocurre algo se acerca a su probabilidad cuando se repite
+mucho. Aquí, 0,4233 frente a 0,4278 con 10 000 valores. `set.seed()` fija el punto de partida para que
+otra persona obtenga lo mismo.
+
+</Esencial>
+
+### Explora las distribuciones
+
+<Esencial>
+
+Elige una distribución, cambia sus parámetros y la probabilidad que buscas. El gráfico resalta las barras
+que se suman o el área, y debajo aparece la llamada de R que da lo mismo. Prueba tres cosas:
+
+- En la binomial, sube p de 0,35 a 0,5 y mira cómo se vuelve simétrica.
+- En la normal, compara P(X = a) con P(X ≤ b).
+- En la geométrica, busca «ganar a más tardar en el cuarto intento»: b vale 3, porque aquí X son fracasos, como en R. Por eso la esperanza que ves es (1 − p)/p, una unidad menos que 1/p.
+
+</Esencial>
+
+<ExploradorDistribuciones id="explorador" distribucion="binomial" evento="entre" esencial />
+
+### Cómo resolver un problema
+
+<Esencial>
+
+1. Escribe X con palabras y di si es discreta o continua.
+2. Elige la distribución, comprueba sus condiciones y anota los parámetros.
+3. Traduce la pregunta: X = x, X ≤ b, X ≥ a o a ≤ X ≤ b.
+4. Calcula a mano, comprueba en R e interpreta con la unidad y el contexto.
+
+</Esencial>
+
+Los propuestos de esta unidad siguen ese orden. Los dos de nivel examen juntan dos distribuciones en un
+mismo problema, y es lo más parecido a lo que te pueden pedir con RStudio.

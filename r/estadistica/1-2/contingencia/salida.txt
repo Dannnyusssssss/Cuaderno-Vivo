@@ -1,0 +1,13 @@
+
+            no  si Sum
+  Chat      31  60  91
+  Correo    27  33  60
+  Telefono  13  36  49
+  Sum       71 129 200
+[1] 0.645
+[1] 0.18
+
+               no     si
+  Chat     0.3407 0.6593
+  Correo   0.4500 0.5500
+  Telefono 0.2653 0.7347

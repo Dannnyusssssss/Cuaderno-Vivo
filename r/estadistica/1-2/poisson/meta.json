@@ -1,0 +1,5 @@
+{
+  "titulo": "Poisson: ajustar la tasa al intervalo",
+  "nivel": "ejemplo",
+  "enunciado": "A una página de ayuda llegan, en promedio, 15 consultas por hora, de forma independiente y con ritmo constante. En 10 minutos, calcula la probabilidad de que lleguen exactamente 3, a lo sumo 1 y al menos 2."
+}
