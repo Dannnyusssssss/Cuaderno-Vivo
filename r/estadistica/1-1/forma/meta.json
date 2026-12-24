@@ -1,0 +1,8 @@
+{
+  "titulo": "Forma: asimetría, curtosis y psych::describe",
+  "nivel": "ejemplo",
+  "enunciado": "Con los tiempos de atención, obtén el resumen completo con psych::describe y usa la asimetría, la curtosis y la relación entre media y mediana para describir la forma de los datos.",
+  "paquetes": [
+    "psych"
+  ]
+}

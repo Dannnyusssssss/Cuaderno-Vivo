@@ -18,8 +18,12 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import * as motor from '../../src/engines/estadistica/index.ts';
 import {
+  CARPETA_DATOS,
+  GENERADOR,
   archivosDescargables,
   carpetaR,
+  csvDeLaUnidad,
+  revisarCarpetaDatos,
   revisarCarpetaR,
   revisarScriptR,
   validarMetaR,
@@ -152,6 +156,62 @@ export function verificarEjercicioR(ruta: string, rscript: string, raiz?: string
       resultado.salida,
     );
     return diferencia === null ? [] : [`la salida no coincide con salida.txt (${diferencia}).`];
+  });
+}
+
+/**
+ * Verifica los datos sintéticos de una unidad: corre _datos/generar.R (con su
+ * semilla) en una carpeta temporal y exige que cada CSV de los ejercicios de la
+ * unidad sea idéntico a uno generado (finales de línea aparte). Devuelve los
+ * errores y cuántos CSV comprobó.
+ */
+export function verificarDatosR(
+  unidad: string,
+  rscript: string,
+  raiz?: string,
+): { errores: string[]; comprobados: number } {
+  const errores = revisarCarpetaDatos(unidad, raiz);
+  if (errores.length > 0) return { errores, comprobados: 0 };
+  const generador = readFileSync(join(carpetaR(raiz), unidad, CARPETA_DATOS, GENERADOR), 'utf8');
+  const estaticos = revisarScriptR(generador, []).map((e) =>
+    e.replace(/^script\.R/, `${CARPETA_DATOS}/${GENERADOR}`),
+  );
+  if (estaticos.length > 0) return { errores: estaticos, comprobados: 0 };
+  return conTemporal('cuaderno-r-datos-', (temporal) => {
+    writeFileSync(join(temporal, 'ejecutar.R'), `options(warn = 2)\n${generador}`);
+    const resultado = ejecutarR(rscript, temporal, 'ejecutar.R');
+    if (!resultado.ok) {
+      return {
+        errores: [`${GENERADOR} terminó con error (o un warning):\n${resultado.error}`],
+        comprobados: 0,
+      };
+    }
+    const generados = new Map(
+      readdirSync(temporal)
+        .filter((n) => n.endsWith('.csv'))
+        .map((n) => [n, normalizarSalida(readFileSync(join(temporal, n), 'utf8'))]),
+    );
+    const fallos: string[] = [];
+    let comprobados = 0;
+    for (const [nombre, ejercicios] of csvDeLaUnidad(unidad, raiz)) {
+      const esperado = generados.get(nombre);
+      for (const ejercicio of ejercicios) {
+        comprobados += 1;
+        if (esperado === undefined) {
+          fallos.push(`${ejercicio}/${nombre} no lo genera ${CARPETA_DATOS}/${GENERADOR}.`);
+          continue;
+        }
+        const actual = normalizarSalida(
+          readFileSync(join(carpetaR(raiz), ejercicio, nombre), 'utf8'),
+        );
+        if (actual !== esperado) {
+          fallos.push(
+            `${ejercicio}/${nombre} no coincide con lo que genera ${GENERADOR} (¿datos editados a mano?).`,
+          );
+        }
+      }
+    }
+    return { errores: fallos, comprobados };
   });
 }
 

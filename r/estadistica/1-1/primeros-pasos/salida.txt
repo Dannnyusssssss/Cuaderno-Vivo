@@ -1,0 +1,15 @@
+[1] 5
+[1] 270 432 228 546 360
+[1] 6.12
+'data.frame':	40 obs. of  2 variables:
+ $ minutos: num  2.4 31.5 4 1 7.4 4.2 8.4 21 7.3 6.5 ...
+ $ turno  : chr  "matutino" "vespertino" "matutino" "vespertino" ...
+  minutos      turno
+1     2.4   matutino
+2    31.5 vespertino
+3     4.0   matutino
+[1] 40
+[1]  2.4 31.5  4.0  1.0  7.4
+
+  matutino vespertino 
+        21         19 

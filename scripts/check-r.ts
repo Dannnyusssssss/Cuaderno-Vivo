@@ -5,12 +5,17 @@
 //   RSCRIPT=<ruta de Rscript>   elige el Rscript; si falta, el del PATH o el de Windows.
 // Sale con código 1 si algún ejercicio falla, si el motor difiere de R o si no hay R.
 
-import { listarEjerciciosR } from '../src/lib/estadistica/ejercicios-r.ts';
+import {
+  csvDeLaUnidad,
+  listarEjerciciosR,
+  listarUnidadesConDatos,
+} from '../src/lib/estadistica/ejercicios-r.ts';
 import {
   casosDistribuciones,
   localizarRscript,
   muestrasDescriptivas,
   pruebaDiferencial,
+  verificarDatosR,
   verificarEjercicioR,
 } from './lib/r.ts';
 
@@ -30,6 +35,27 @@ for (const ruta of ejercicios) {
   } else {
     fallos += 1;
     console.error(`  ✗ ${ruta}`);
+    for (const error of errores) console.error(`    ${error.replaceAll('\n', '\n    ')}`);
+  }
+}
+
+// Datos sintéticos: toda unidad con CSV debe tener su generador, y lo que genera
+// debe coincidir con los CSV de sus ejercicios.
+const conDatos = new Set(listarUnidadesConDatos(raiz));
+const unidades = new Set(ejercicios.map((e) => e.split('/').slice(0, 2).join('/')));
+for (const unidad of unidades) {
+  if (csvDeLaUnidad(unidad, raiz).size > 0 && !conDatos.has(unidad)) {
+    fallos += 1;
+    console.error(`  ✗ ${unidad}: tiene CSV pero no _datos/generar.R con su semilla.`);
+  }
+}
+for (const unidad of conDatos) {
+  const { errores, comprobados } = verificarDatosR(unidad, rscript, raiz);
+  if (errores.length === 0) {
+    console.log(`  ✓ ${unidad}/_datos: ${String(comprobados)} CSV iguales a los generados`);
+  } else {
+    fallos += 1;
+    console.error(`  ✗ ${unidad}/_datos`);
     for (const error of errores) console.error(`    ${error.replaceAll('\n', '\n    ')}`);
   }
 }

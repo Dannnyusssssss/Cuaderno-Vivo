@@ -1,0 +1,9 @@
+
+    A pie      Auto Bicicleta       Bus 
+       19        30        14        57 
+
+    A pie      Auto Bicicleta       Bus 
+0.1583333 0.2500000 0.1166667 0.4750000 
+
+    A pie      Auto Bicicleta       Bus 
+    15.83     25.00     11.67     47.50 

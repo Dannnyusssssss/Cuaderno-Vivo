@@ -66,6 +66,57 @@ export function listarEjerciciosR(raiz?: string): string[] {
   return rutas;
 }
 
+/**
+ * Generador de los datos sintéticos de una unidad: r/estadistica/<unidad>/_datos/generar.R
+ * (con su semilla). check:r lo ejecuta y exige que cada CSV de los ejercicios de esa
+ * unidad sea idéntico a lo que genera. La carpeta no es un ejercicio (no tiene meta.json).
+ */
+export const CARPETA_DATOS = '_datos';
+export const GENERADOR = 'generar.R';
+
+/** Unidades («estadistica/1-1») que tienen carpeta de datos. */
+export function listarUnidadesConDatos(raiz?: string): string[] {
+  const base = join(carpetaR(raiz), 'estadistica');
+  if (!existsSync(base)) return [];
+  return readdirSync(base)
+    .filter((u) => existsSync(join(base, u, CARPETA_DATOS)))
+    .sort()
+    .map((u) => `estadistica/${u}`);
+}
+
+/** CSV de los ejercicios de una unidad: nombre → rutas de los ejercicios que lo traen. */
+export function csvDeLaUnidad(unidad: string, raiz?: string): Map<string, string[]> {
+  const csv = new Map<string, string[]>();
+  for (const ejercicio of listarEjerciciosR(raiz).filter((e) => e.startsWith(`${unidad}/`))) {
+    for (const nombre of archivosDescargables(ejercicio, raiz).filter((n) => n.endsWith('.csv'))) {
+      csv.set(nombre, [...(csv.get(nombre) ?? []), ejercicio]);
+    }
+  }
+  return csv;
+}
+
+/** Revisa la carpeta de datos: solo generar.R, con tamaño acotado y sin caracteres raros. */
+export function revisarCarpetaDatos(unidad: string, raiz?: string): string[] {
+  const dir = join(carpetaR(raiz), unidad, CARPETA_DATOS);
+  const errores: string[] = [];
+  const archivos = readdirSync(dir);
+  for (const nombre of archivos) {
+    if (nombre !== GENERADOR) errores.push(`${CARPETA_DATOS}: archivo no permitido «${nombre}».`);
+  }
+  if (!archivos.includes(GENERADOR)) return [...errores, `${CARPETA_DATOS}: falta ${GENERADOR}.`];
+  const camino = join(dir, GENERADOR);
+  if (statSync(camino).size > 20_000)
+    errores.push(`${CARPETA_DATOS}/${GENERADOR} es demasiado grande.`);
+  const texto = readFileSync(camino, 'utf8');
+  if (tieneCaracteresDeControl(texto.replace(/[\n\r\t]/g, ''))) {
+    errores.push(`${CARPETA_DATOS}/${GENERADOR} tiene caracteres de control o invisibles.`);
+  }
+  if (!/\bset\.seed\s*\(\s*\d+\s*\)/.test(texto)) {
+    errores.push(`${CARPETA_DATOS}/${GENERADOR} debe fijar la semilla con set.seed(<número>).`);
+  }
+  return errores;
+}
+
 /** Archivos que se publican para descargar: el script, los datos y las plantillas. */
 export function archivosDescargables(ruta: string, raiz?: string): string[] {
   return readdirSync(join(carpetaR(raiz), ruta))

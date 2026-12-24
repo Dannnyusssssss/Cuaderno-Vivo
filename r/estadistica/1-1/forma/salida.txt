@@ -1,0 +1,4 @@
+   vars  n mean   sd median trimmed mad min  max range skew kurtosis   se
+X1    1 40 9.11 7.35   6.95    7.84 4.6   1 36.2  35.2 1.95     4.17 1.16
+  media mediana 
+ 9.1125  6.9500 

@@ -14,6 +14,7 @@ import {
   muestrasDescriptivas,
   normalizarSalida,
   primeraDiferencia,
+  verificarDatosR,
   verificarEjercicioR,
 } from '../../scripts/lib/r.ts';
 import {
@@ -21,11 +22,15 @@ import {
   listarEjerciciosR,
   revisarCarpetaR,
   revisarScriptR,
+  csvDeLaUnidad,
+  listarUnidadesConDatos,
+  revisarCarpetaDatos,
   validarMetaR,
 } from '../../src/lib/estadistica/ejercicios-r.ts';
 
 const FIXTURE = join(import.meta.dirname, '..', 'fixtures', 'r-ejercicios');
 const RUTA = 'estadistica/1-1/tiempos-espera';
+const UNIDAD = 'estadistica/1-1';
 
 const temporales: string[] = [];
 afterAll(() => {
@@ -186,4 +191,54 @@ describe('Rscript', () => {
     writeFileSync(join(dir, 'script.R'), 'as.integer("a")\n');
     expect(verificarEjercicioR(RUTA, rscript as string, raiz)[0]).toMatch(/error \(o un warning\)/);
   });
+
+  it.skipIf(!hayR)('con R: los CSV de los ejercicios son los que genera _datos/generar.R', () => {
+    expect(verificarDatosR(UNIDAD, rscript as string, FIXTURE)).toEqual({
+      errores: [],
+      comprobados: 1,
+    });
+  });
+
+  it.skipIf(!hayR)('con R: un CSV editado a mano o que no se genera falla', () => {
+    const raiz = copia();
+    const dir = join(raiz, 'r', RUTA);
+    writeFileSync(join(dir, 'tiempos.csv'), 'minutos\n12\n99\n');
+    writeFileSync(join(dir, 'otros.csv'), 'x\n1\n');
+    const { errores } = verificarDatosR(UNIDAD, rscript as string, raiz);
+    expect(errores).toContain(
+      `${RUTA}/tiempos.csv no coincide con lo que genera generar.R (¿datos editados a mano?).`,
+    );
+    expect(errores).toContain(`${RUTA}/otros.csv no lo genera _datos/generar.R.`);
+  });
+});
+
+describe('carpeta de datos', () => {
+  it('lista las unidades con datos y los CSV de cada ejercicio', () => {
+    expect(listarUnidadesConDatos(FIXTURE)).toEqual([UNIDAD]);
+    expect(csvDeLaUnidad(UNIDAD, FIXTURE)).toEqual(new Map([['tiempos.csv', [RUTA]]]));
+    expect(revisarCarpetaDatos(UNIDAD, FIXTURE)).toEqual([]);
+  });
+
+  it('solo generar.R, con su semilla y sin llamadas prohibidas', () => {
+    const raiz = copia();
+    const dir = join(raiz, 'r', UNIDAD, '_datos');
+    writeFileSync(join(dir, 'notas.txt'), 'x');
+    writeFileSync(join(dir, 'generar.R'), 'write.csv(data.frame(a = 1), "a.csv")\n');
+    const errores = revisarCarpetaDatos(UNIDAD, raiz);
+    expect(errores).toContain('_datos: archivo no permitido «notas.txt».');
+    expect(errores.join(' ')).toMatch(/fijar la semilla/);
+  });
+
+  it.skipIf(localizarRscript() instanceof Error)(
+    'un generador con llamadas prohibidas no se ejecuta',
+    () => {
+      const raiz = copia();
+      writeFileSync(
+        join(raiz, 'r', UNIDAD, '_datos', 'generar.R'),
+        'set.seed(1)\ndownload.file("https://x.org/d.csv", "d.csv")\n',
+      );
+      const { errores } = verificarDatosR(UNIDAD, localizarRscript() as string, raiz);
+      expect(errores[0]).toMatch(/^_datos\/generar\.R:2: no se permite usar la red/);
+    },
+  );
 });

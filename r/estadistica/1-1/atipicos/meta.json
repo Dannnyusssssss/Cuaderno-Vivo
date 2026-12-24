@@ -1,0 +1,5 @@
+{
+  "titulo": "Datos atípicos con 1,5 × RIQ",
+  "nivel": "ejemplo",
+  "enunciado": "Con los tiempos de atención de una ventanilla, calcula los cuartiles, el rango intercuartílico y las vallas, y encuentra los datos atípicos; compáralos con los que marca boxplot()."
+}

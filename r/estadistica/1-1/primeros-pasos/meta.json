@@ -1,0 +1,5 @@
+{
+  "titulo": "Primeros pasos en R: objetos, vectores y datos",
+  "nivel": "ejemplo",
+  "enunciado": "Crea objetos y vectores, opera con ellos y lee un archivo CSV propio como data frame para ver su estructura antes de analizarlo."
+}
