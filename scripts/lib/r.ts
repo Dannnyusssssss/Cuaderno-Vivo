@@ -18,7 +18,18 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import * as motor from '../../src/engines/estadistica/index.ts';
 import { EXPRESIONES_R, codigoR, resumirMuestra } from '../../src/lib/estadistica/calculadora.ts';
+import {
+  CATALOGO,
+  DISTRIBUCIONES,
+  type NombreDistribucion,
+} from '../../src/lib/estadistica/distribuciones.ts';
 import { literal } from '../../src/lib/estadistica/entrada-datos.ts';
+import {
+  EVENTOS,
+  calcular,
+  codigoExplorador,
+  type Consulta,
+} from '../../src/lib/estadistica/explorador.ts';
 import {
   CARPETA_DATOS,
   GENERADOR,
@@ -589,6 +600,148 @@ export function pruebaCalculadora(
       comparados += 1;
       if (!completo.ok) discrepancias.push(`El código R mostrado falla: ${completo.error}`);
     }
+    return { comparados, discrepancias };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Explorador de distribuciones: el código R que muestra da lo mismo que él
+
+/** Consultas de prueba: el ejemplo de cada distribución y otras pseudoaleatorias. */
+export function consultasExplorador(cantidad: number, semilla = 2412): Consulta[] {
+  const azar = generador(semilla);
+  const entre = (min: number, max: number) => min + azar() * (max - min);
+  const entero = (min: number, max: number) => Math.floor(entre(min, max + 1));
+  const redondo = (x: number) => Number(x.toFixed(3));
+  const sortear: Readonly<Record<NombreDistribucion, () => number[]>> = {
+    binomial: () => [entero(1, 100), redondo(entre(0.01, 0.99))],
+    geometrica: () => [redondo(entre(0.05, 0.99))],
+    hipergeometrica: () => {
+      const poblacion = entero(60, 1000);
+      return [poblacion, entero(0, poblacion), entero(1, 60)];
+    },
+    poisson: () => [redondo(entre(0.1, 50))],
+    uniforme: () => {
+      const a = redondo(entre(-50, 50));
+      return [a, redondo(a + entre(0.5, 80))];
+    },
+    normal: () => [redondo(entre(-100, 100)), redondo(entre(0.1, 30))],
+    exponencial: () => [redondo(entre(0.01, 5))],
+  };
+  // Los topes de cada parámetro, con extremos lejos de la media: ahí se pierden las colas.
+  const enLosTopes: readonly [NombreDistribucion, readonly number[], number, number][] = [
+    ['binomial', [1, 0.01], 0, 1],
+    ['binomial', [100, 0.99], 40, 60],
+    ['geometrica', [0.05], 90, 400],
+    ['geometrica', [0.99], 0, 6],
+    ['hipergeometrica', [1000, 1000, 60], 59, 60],
+    ['hipergeometrica', [1000, 5, 60], 4, 5],
+    ['poisson', [0.1], 0, 9],
+    ['poisson', [50], 120, 200],
+    ['uniforme', [1, 1.001], 1, 1.0005],
+    ['uniforme', [-100000, 100000], -99999, 1e6],
+    ['normal', [500, 8], 600, 700],
+    ['normal', [0, 0.001], -0.001, 0.002],
+    ['normal', [0, 100000], -1e6, 1e6],
+    ['exponencial', [0.001], 0, 1e4],
+    ['exponencial', [1000], 0.001, 0.02],
+    ['exponencial', [1], 40, 50],
+  ];
+  const consultas: Consulta[] = [];
+  for (const distribucion of DISTRIBUCIONES) {
+    const d = CATALOGO[distribucion];
+    for (const evento of EVENTOS) {
+      consultas.push({
+        distribucion,
+        parametros: d.parametros.map((p) => p.inicial),
+        evento,
+        a: d.a,
+        b: d.b,
+      });
+    }
+    for (let i = 0; i < cantidad; i += 1) {
+      const parametros = sortear[distribucion]();
+      const [desde, hasta] = d.rango(parametros);
+      const extremos = [entre(desde, hasta), entre(desde, hasta)]
+        .map((x) => (d.tipo === 'discreta' ? Math.floor(x) : redondo(x)))
+        .sort((x, y) => x - y);
+      consultas.push({
+        distribucion,
+        parametros,
+        evento: EVENTOS[i % EVENTOS.length] ?? 'entre',
+        a: extremos[0] ?? 0,
+        b: extremos[1] ?? 0,
+      });
+    }
+  }
+  for (const [distribucion, parametros, a, b] of enLosTopes) {
+    for (const evento of EVENTOS) consultas.push({ distribucion, parametros, evento, a, b });
+  }
+  return consultas;
+}
+
+/** E[X] y V[X] en R, sumando o integrando la f.d.p. (no con la fórmula cerrada). */
+function momentosR(sufijo: string, args: string, consulta: Consulta): string {
+  if (CATALOGO[consulta.distribucion].tipo === 'discreta') {
+    return `k <- 0:5000; fk <- d${sufijo}(k, ${args}); m <- sum(k * fk); s <- sum((k - m)^2 * fk)`;
+  }
+  // E[X] = ∫ de la función cuantil en (0, 1), por el punto medio.
+  return `u <- (seq_len(200000) - 0.5) / 200000; k <- q${sufijo}(u, ${args}); m <- mean(k); s <- mean((k - m)^2)`;
+}
+
+/**
+ * Evalúa en R el código que muestra el explorador en cada consulta y lo compara
+ * con su probabilidad; en las consultas de ejemplo compara también E[X] y V[X].
+ */
+export function pruebaExplorador(
+  rscript: string,
+  consultas: readonly Consulta[],
+): { comparados: number; discrepancias: string[] } {
+  const calculos = consultas.map((c) => calcular(c));
+  const lineas = calculos.map((c, i) => {
+    const d = CATALOGO[c.consulta.distribucion];
+    const momentos = momentosR(d.sufijoR, d.argumentosR(c.consulta.parametros), c.consulta);
+    return [
+      `p <- {\n${codigoExplorador(c)}\n}`,
+      i % 4 === 0 ? momentos : 'm <- NA; s <- NA',
+      'cat(sprintf("%.17g", c(p, m, s)), "\\n")',
+    ].join('\n');
+  });
+  return conTemporal('cuaderno-r-expl-', (temporal) => {
+    writeFileSync(join(temporal, 'explorador.R'), `options(warn = 2)\n${lineas.join('\n')}\n`);
+    const resultado = ejecutarR(rscript, temporal, 'explorador.R');
+    if (!resultado.ok) return { comparados: 0, discrepancias: [`R falló: ${resultado.error}`] };
+    const deR = normalizarSalida(resultado.salida).split('\n');
+    if (deR.length !== consultas.length) {
+      return {
+        comparados: 0,
+        discrepancias: [
+          `R devolvió ${String(deR.length)} líneas; se esperaban ${String(consultas.length)}.`,
+        ],
+      };
+    }
+    const discrepancias: string[] = [];
+    let comparados = 0;
+    calculos.forEach((c, i) => {
+      const [p, m, s] = (deR[i] ?? '').trim().split(/\s+/).map(Number);
+      const { distribucion, parametros, evento } = c.consulta;
+      const caso = `${distribucion}(${parametros.join(', ')}) ${evento} ${String(c.consulta.a)}, ${String(c.consulta.b)}`;
+      const revisar = (nombre: string, nuestro: number, suyo: number, tolerancia: number) => {
+        comparados += 1;
+        if (!(Math.abs(nuestro - suyo) <= tolerancia)) {
+          discrepancias.push(
+            `${caso}, ${nombre}: explorador ${String(nuestro)}, R ${String(suyo)}`,
+          );
+        }
+      };
+      revisar('probabilidad', c.probabilidad, p ?? Number.NaN, 1e-12);
+      if (i % 4 === 0) {
+        // Las continuas se integran por puntos: se compara con 4 cifras.
+        const relativa = CATALOGO[distribucion].tipo === 'discreta' ? 1e-9 : 1e-4;
+        revisar('E[X]', c.media, m ?? Number.NaN, relativa * Math.max(1, c.desviacion));
+        revisar('V[X]', c.varianza, s ?? Number.NaN, relativa * 5 * Math.max(1e-9, c.varianza));
+      }
+    });
     return { comparados, discrepancias };
   });
 }

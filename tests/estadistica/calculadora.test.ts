@@ -8,16 +8,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import CalculadoraDescriptiva from '../../src/components/estadistica/CalculadoraDescriptiva.astro';
 import { etiquetas } from '../../scripts/lib/dist.ts';
 import {
-  ATRIBUTOS_SVG,
   CLAVES_RESUMEN,
-  ETIQUETAS_SVG,
   codigoR,
   descripcionGraficos,
   planGraficos,
   resumirMuestra,
   textosDelResumen,
-  type NodoSvg,
 } from '../../src/lib/estadistica/calculadora.ts';
+import { ATRIBUTOS_SVG, ETIQUETAS_SVG, type NodoSvg } from '../../src/lib/estadistica/nodo-svg.ts';
 import {
   LARGO_MAXIMO,
   VALORES_MAXIMOS,

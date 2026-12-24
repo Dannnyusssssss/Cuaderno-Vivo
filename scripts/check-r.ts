@@ -13,9 +13,11 @@ import {
 import {
   casosDistribuciones,
   localizarRscript,
+  consultasExplorador,
   muestrasCalculadora,
   muestrasDescriptivas,
   pruebaCalculadora,
+  pruebaExplorador,
   pruebaDiferencial,
   verificarDatosR,
   verificarEjercicioR,
@@ -86,6 +88,19 @@ if (calculadora.discrepancias.length === 0) {
     `  ✗ la calculadora difiere de su código R en ${String(calculadora.discrepancias.length)} casos:`,
   );
   for (const d of calculadora.discrepancias.slice(0, 20)) console.error(`    ${d}`);
+}
+
+const explorador = pruebaExplorador(rscript, consultasExplorador(60));
+if (explorador.discrepancias.length === 0) {
+  console.log(
+    `  ✓ explorador = código R equivalente en ${String(explorador.comparados)} comparaciones`,
+  );
+} else {
+  fallos += 1;
+  console.error(
+    `  ✗ el explorador difiere de su código R en ${String(explorador.discrepancias.length)} casos:`,
+  );
+  for (const d of explorador.discrepancias.slice(0, 20)) console.error(`    ${d}`);
 }
 
 if (fallos > 0) {

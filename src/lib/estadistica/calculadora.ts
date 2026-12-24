@@ -29,6 +29,7 @@ import {
   formatoNumero,
   marcasEje,
 } from './graficos.ts';
+import { conTitulo, nodo, type NodoSvg } from './nodo-svg.ts';
 
 export interface Resumen {
   readonly n: number;
@@ -192,50 +193,12 @@ export function codigoR(valores: readonly number[]): string {
 // ---------------------------------------------------------------------------
 // Plan de los gráficos
 
-export const ETIQUETAS_SVG = ['g', 'line', 'rect', 'circle', 'text', 'title'] as const;
-export const ATRIBUTOS_SVG = [
-  'class',
-  'x',
-  'y',
-  'x1',
-  'x2',
-  'y1',
-  'y2',
-  'cx',
-  'cy',
-  'r',
-  'width',
-  'height',
-  'text-anchor',
-  'dominant-baseline',
-] as const;
-export type EtiquetaSvg = (typeof ETIQUETAS_SVG)[number];
-export type AtributoSvg = (typeof ATRIBUTOS_SVG)[number];
-
-export interface NodoSvg {
-  readonly etiqueta: EtiquetaSvg;
-  readonly atributos: Readonly<Partial<Record<AtributoSvg, string>>>;
-  readonly texto?: string;
-  readonly hijos?: readonly NodoSvg[];
-}
-
 /** Lienzos de los dos gráficos (unidades del viewBox). */
 export const LIENZO_PUNTOS = { ancho: 360, alto: 110 } as const;
 export const LIENZO_CAJA = { ancho: 360, alto: 110 } as const;
 const ANCHO = 360;
 const IZQUIERDA = 18;
 const DERECHA = 18;
-
-const nodo = (
-  etiqueta: EtiquetaSvg,
-  atributos: NodoSvg['atributos'],
-  extra: { texto?: string; hijos?: NodoSvg[] } = {},
-): NodoSvg => ({ etiqueta, atributos, ...extra });
-
-const conTitulo = (base: NodoSvg, titulo: string): NodoSvg => ({
-  ...base,
-  hijos: [...(base.hijos ?? []), nodo('title', {}, { texto: titulo })],
-});
 
 /** Eje x común a los dos gráficos: marcas limpias que cubren datos y vallas. */
 function ejeComun(valores: readonly number[], r: Resumen) {

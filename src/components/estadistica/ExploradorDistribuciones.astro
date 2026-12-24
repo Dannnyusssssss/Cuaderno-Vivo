@@ -1,0 +1,394 @@
+---
+// Explorador de distribuciones (bloque vivo de la unidad 1.2): el lector elige una
+// distribución, sus parámetros y un evento, y ve las barras (discreta) o el área
+// bajo la curva (continua), la probabilidad, μ, σ² y σ, y la llamada de R que da lo
+// mismo. El build pinta el ejemplo inicial (se lee sin JavaScript y no salta nada al
+// montar); la isla recalcula con la misma lógica pura
+// (src/lib/estadistica/explorador.ts). No guarda nada.
+import NodoSvg from './NodoSvg.astro';
+import { marcaEsencial, sinPropsDesconocidas } from '../../lib/bloques.ts';
+import { CATALOGO, DISTRIBUCIONES, esDistribucion } from '../../lib/estadistica/distribuciones.ts';
+import {
+  EVENTOS,
+  LIENZO_EXPLORADOR,
+  ROTULO_EVENTO,
+  USA,
+  calcular,
+  codigoExplorador,
+  descripcionExplorador,
+  esEvento,
+  escribirNumero,
+  planExplorador,
+  textosExplorador,
+} from '../../lib/estadistica/explorador.ts';
+import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
+import { CLASE_TOKEN_R, tokenizarR } from '../../lib/estadistica/tokenizador-r.ts';
+import '../../styles/vivo.css';
+import '../../styles/codigo.css';
+import '../../styles/grafico-vivo.css';
+
+interface Props {
+  /** Identificador único en la página (minúsculas y guiones): base de los id. */
+  id: string;
+  /** Distribución con la que abre; los demás valores son los de su ejemplo. */
+  distribucion: string;
+  evento?: string;
+  esencial?: boolean;
+}
+
+sinPropsDesconocidas(
+  sinAtributosDeAlcance(Astro.props),
+  ['id', 'distribucion', 'evento', 'esencial'],
+  'ExploradorDistribuciones',
+);
+const id: unknown = Astro.props.id;
+if (typeof id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 40) {
+  throw new Error('ExploradorDistribuciones: «id» en minúsculas y guiones (máximo 40).');
+}
+const inicial: unknown = Astro.props.distribucion;
+if (!esDistribucion(inicial)) {
+  throw new Error(
+    `ExploradorDistribuciones: «distribucion» es una de ${DISTRIBUCIONES.join(', ')}.`,
+  );
+}
+const evento: unknown = Astro.props.evento ?? 'entre';
+if (!esEvento(evento)) {
+  throw new Error(`ExploradorDistribuciones: «evento» es uno de ${EVENTOS.join(', ')}.`);
+}
+const esencial = marcaEsencial(Astro.props.esencial, 'ExploradorDistribuciones');
+const { a, b, parametros } = CATALOGO[inicial];
+const calculo = calcular({
+  distribucion: inicial,
+  parametros: parametros.map((p) => p.inicial),
+  evento,
+  a,
+  b,
+});
+const textos = textosExplorador(calculo);
+const codigo = tokenizarR(codigoExplorador(calculo)).map((t) => ({
+  texto: t.texto,
+  clase: CLASE_TOKEN_R[t.tipo],
+}));
+const usa = USA[evento];
+const ids = {
+  titulo: `${id}-titulo`,
+  distribucion: `${id}-distribucion`,
+  evento: `${id}-evento`,
+  a: `${id}-a`,
+  b: `${id}-b`,
+  error: `${id}-error`,
+};
+const MEDIDAS: readonly [string, string][] = [
+  ['media', 'Esperanza, μ = E[X]'],
+  ['varianza', 'Varianza, σ² = V[X]'],
+  ['desviacion', 'Desviación estándar, σ'],
+];
+---
+
+<section
+  class="explorador vivo"
+  aria-labelledby={ids.titulo}
+  data-explorador
+  data-esencial={esencial}
+>
+  <header class="vivo__cabecera">
+    <p class="explorador__etiqueta vivo__etiqueta">Bloque vivo</p>
+    <p class="explorador__titulo" id={ids.titulo}>
+      Explorador de distribuciones
+    </p>
+  </header>
+
+  <div class="explorador__campos">
+    <div class="explorador__campo">
+      <label for={ids.distribucion}>Distribución</label>
+      <select class="explorador__control" id={ids.distribucion} data-distribucion>
+        {DISTRIBUCIONES.map((d) => (
+          <option value={d} selected={d === inicial}>
+            {CATALOGO[d].nombre}
+          </option>
+        ))}
+      </select>
+    </div>
+    {DISTRIBUCIONES.map((d) => (
+      <div class="explorador__parametros" data-parametros={d} hidden={d !== inicial}>
+        {CATALOGO[d].parametros.map((p) => (
+          <div class="explorador__campo">
+            <label for={`${id}-${d}-${p.clave}`}>{p.rotulo}</label>
+            <input
+              class="explorador__control"
+              id={`${id}-${d}-${p.clave}`}
+              type="text"
+              inputmode={p.entero ? 'numeric' : 'decimal'}
+              autocomplete="off"
+              maxlength="40"
+              value={escribirNumero(p.inicial)}
+              aria-describedby={ids.error}
+              data-parametro={p.clave}
+            />
+          </div>
+        ))}
+      </div>
+    ))}
+    <div class="explorador__campo">
+      <label for={ids.evento}>Probabilidad que buscas</label>
+      <select class="explorador__control" id={ids.evento} data-evento>
+        {EVENTOS.map((e) => (
+          <option value={e} selected={e === evento}>
+            {ROTULO_EVENTO[e]}
+          </option>
+        ))}
+      </select>
+    </div>
+    <div class="explorador__parametros">
+      <div class="explorador__campo" data-extremo="a" hidden={!usa.a}>
+        <label for={ids.a}>a</label>
+        <input
+          class="explorador__control"
+          id={ids.a}
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="40"
+          value={escribirNumero(a)}
+          aria-describedby={ids.error}
+          data-valor-a
+        />
+      </div>
+      <div class="explorador__campo" data-extremo="b" hidden={!usa.b}>
+        <label for={ids.b}>b</label>
+        <input
+          class="explorador__control"
+          id={ids.b}
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="40"
+          value={escribirNumero(b)}
+          aria-describedby={ids.error}
+          data-valor-b
+        />
+      </div>
+    </div>
+  </div>
+  <button class="explorador__boton" type="button" data-calcular aria-disabled="true">
+    Calcular
+  </button>
+  <p class="explorador__error" id={ids.error} role="alert" data-error></p>
+
+  <div class="explorador__resultados">
+    <p class="explorador__probabilidad" role="status" data-valor="probabilidad">
+      {textos['probabilidad']}
+    </p>
+    <svg
+      class="explorador__grafico grafico-vivo"
+      viewBox={`0 0 ${String(LIENZO_EXPLORADOR.ancho)} ${String(LIENZO_EXPLORADOR.alto)}`}
+      role="img"
+      aria-label={descripcionExplorador(calculo)}
+      data-grafico
+    >
+      <NodoSvg nodo={planExplorador(calculo)} />
+    </svg>
+    <p class="explorador__nota" data-valor="nota">
+      {textos['nota']}
+    </p>
+    <dl class="explorador__medidas">
+      {MEDIDAS.map(([clave, nombre]) => (
+        <div class="explorador__medida">
+          <dt>{nombre}</dt>
+          <dd data-valor={clave}>{textos[clave]}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="explorador__subtitulo">Lo mismo en R</p>
+    <pre
+      class="explorador__codigo"
+      tabindex="0"
+      role="region"
+      aria-label="Código R equivalente"
+    ><code data-codigo>{codigo.map((t) => (t.clase === undefined ? t.texto : <span class={t.clase}>{t.texto}</span>))}</code></pre>
+  </div>
+</section>
+
+<style>
+  .explorador {
+    --vivo-relleno: var(--espacio-5);
+    margin-block: var(--espacio-6);
+    padding: var(--vivo-relleno);
+    border: 1px solid var(--color-paper-line);
+    border-radius: var(--radio);
+  }
+
+  .explorador__etiqueta {
+    font-size: 0.875rem;
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .explorador__titulo,
+  .explorador__campo label {
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .explorador__campos {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .explorador__parametros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--espacio-3);
+  }
+
+  .explorador__campo {
+    display: grid;
+    gap: var(--espacio-1);
+    align-content: end;
+  }
+
+  .explorador__parametros[hidden],
+  .explorador__campo[hidden] {
+    display: none;
+  }
+
+  .explorador__control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--zona-tactil);
+    padding: var(--espacio-2) var(--espacio-3);
+    border: 1px solid var(--color-muted-paper);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--color-text-dark);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .explorador__control[aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  .explorador__boton {
+    min-block-size: var(--zona-tactil);
+    margin-block: var(--espacio-3);
+    padding-inline: var(--espacio-4);
+    border: 1px solid var(--materia-texto);
+    border-radius: var(--radio);
+    background: var(--color-paper);
+    color: var(--materia-texto);
+    font: inherit;
+    font-weight: var(--peso-texto-fuerte);
+    cursor: pointer;
+  }
+
+  .explorador__boton[aria-disabled='true'] {
+    border-color: var(--color-paper-line);
+    color: var(--color-muted-paper);
+    cursor: default;
+  }
+
+  .explorador__error {
+    margin: 0;
+    color: var(--color-error);
+  }
+
+  .explorador__error:empty {
+    display: none;
+  }
+
+  .explorador .explorador__probabilidad {
+    margin: var(--espacio-4) 0 var(--espacio-2);
+    color: var(--materia-texto);
+    font-size: 1.25rem;
+    font-weight: var(--peso-texto-fuerte);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .explorador__grafico {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    block-size: auto;
+    margin-inline: auto;
+    font-family: var(--fuente-texto);
+  }
+
+  .explorador__nota {
+    color: var(--color-muted-paper);
+    font-size: 0.9375rem;
+  }
+
+  .explorador__medidas {
+    display: grid;
+    gap: var(--espacio-1);
+    margin: 0;
+  }
+
+  .explorador__medida {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) 2fr;
+    gap: var(--espacio-3);
+    padding-block: var(--espacio-1);
+    border-block-end: 1px solid var(--color-paper-line);
+  }
+
+  .explorador__medida dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .explorador .explorador__subtitulo {
+    margin: var(--espacio-5) 0 var(--espacio-2);
+    font-weight: var(--peso-texto-fuerte);
+  }
+
+  .explorador__codigo {
+    --color-foco: var(--color-focus-ink);
+    overflow-x: auto;
+    margin: 0;
+    padding: var(--espacio-5);
+    border-radius: var(--radio);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--filete-codigo);
+    color: var(--color-code-base);
+    font-family: var(--fuente-codigo);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 30rem) {
+    .explorador__medida {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
+
+<script>
+  import { cargarIsla } from '../../lib/cargar-isla.ts';
+  // Carga perezosa: la isla se descarga cuando el explorador entra en pantalla.
+  // Si no llega, queda el resultado del ejemplo, que ya se lee sin JavaScript.
+  const exploradores = document.querySelectorAll<HTMLElement>('[data-explorador]');
+  const montar = (el: HTMLElement): void => {
+    cargarIsla(import('../../islands/estadistica/explorador-distribuciones.ts'), (m) => {
+      m.montarExplorador(el);
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            montar(e.target as HTMLElement);
+          }
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    exploradores.forEach((c) => {
+      observador.observe(c);
+    });
+  } else {
+    exploradores.forEach(montar);
+  }
+</script>

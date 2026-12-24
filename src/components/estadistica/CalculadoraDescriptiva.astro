@@ -22,6 +22,7 @@ import { sinAtributosDeAlcance } from '../../lib/estadistica/props.ts';
 import { CLASE_TOKEN_R, tokenizarR } from '../../lib/estadistica/tokenizador-r.ts';
 import '../../styles/vivo.css';
 import '../../styles/codigo.css';
+import '../../styles/grafico-vivo.css';
 
 interface Props {
   /** Identificador único en la página (minúsculas y guiones): base de los id. */
@@ -142,7 +143,7 @@ const TRES_Q1: readonly [string, string, string][] = [
 
     <p class="calculadora__subtitulo">Diagrama de puntos</p>
     <svg
-      class="calculadora__grafico"
+      class="calculadora__grafico grafico-vivo"
       viewBox={`0 0 ${String(LIENZO_PUNTOS.ancho)} ${String(LIENZO_PUNTOS.alto)}`}
       role="img"
       aria-label={descripcion.puntos}
@@ -153,7 +154,7 @@ const TRES_Q1: readonly [string, string, string][] = [
 
     <p class="calculadora__subtitulo">Diagrama de caja (como boxplot())</p>
     <svg
-      class="calculadora__grafico"
+      class="calculadora__grafico grafico-vivo"
       viewBox={`0 0 ${String(LIENZO_CAJA.ancho)} ${String(LIENZO_CAJA.alto)}`}
       role="img"
       aria-label={descripcion.caja}
@@ -325,52 +326,6 @@ const TRES_Q1: readonly [string, string, string][] = [
     block-size: auto;
     margin-inline: auto;
     font-family: var(--fuente-texto);
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__eje line) {
-    stroke: var(--color-muted-paper);
-    stroke-width: 1;
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__marca) {
-    fill: var(--color-muted-paper);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Rellenos con un tinte de la tapa y contorno en la tinta de la materia (las
-     reglas de color de la materia no permiten materia-texto ni materia-oscuro en fill). */
-  .calculadora__grafico :global(.grafico-vivo__punto),
-  .calculadora__grafico :global(.grafico-vivo__caja) {
-    fill: color-mix(
-      in srgb,
-      var(--materia-sobre-ink, var(--color-muted-paper)) 55%,
-      var(--color-paper)
-    );
-    stroke: var(--materia-texto, var(--color-text-dark));
-    stroke-width: 1.5;
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__trazo) {
-    stroke: var(--materia-texto, var(--color-text-dark));
-    stroke-width: 2;
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__mediana) {
-    stroke: var(--materia-texto, var(--color-text-dark));
-    stroke-width: 4;
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__valla) {
-    stroke: var(--color-error);
-    stroke-width: 1.5;
-    stroke-dasharray: 4 3;
-  }
-
-  .calculadora__grafico :global(.grafico-vivo__atipico) {
-    fill: var(--color-paper);
-    stroke: var(--color-error);
-    stroke-width: 2;
   }
 
   .calculadora__codigo {

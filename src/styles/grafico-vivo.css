@@ -1,0 +1,66 @@
+/* Marcas de los gráficos de los bloques vivos de Estadística (calculadora y
+   explorador): las pinta el build y, al recalcular, la isla con createElementNS. */
+.grafico-vivo .grafico-vivo__eje line {
+  stroke: var(--color-muted-paper);
+  stroke-width: 1;
+}
+
+.grafico-vivo .grafico-vivo__marca {
+  fill: var(--color-muted-paper);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rellenos con un tinte de la tapa y contorno en la tinta de la materia (las
+   reglas de color de la materia no permiten materia-texto ni materia-oscuro en fill). */
+.grafico-vivo .grafico-vivo__punto,
+.grafico-vivo .grafico-vivo__caja {
+  fill: color-mix(
+    in srgb,
+    var(--materia-sobre-ink, var(--color-muted-paper)) 55%,
+    var(--color-paper)
+  );
+  stroke: var(--materia-texto, var(--color-text-dark));
+  stroke-width: 1.5;
+}
+
+.grafico-vivo .grafico-vivo__trazo {
+  stroke: var(--materia-texto, var(--color-text-dark));
+  stroke-width: 2;
+}
+
+.grafico-vivo .grafico-vivo__mediana {
+  stroke: var(--materia-texto, var(--color-text-dark));
+  stroke-width: 4;
+}
+
+.grafico-vivo .grafico-vivo__valla {
+  stroke: var(--color-error);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.grafico-vivo .grafico-vivo__atipico {
+  fill: var(--color-paper);
+  stroke: var(--color-error);
+  stroke-width: 2;
+}
+
+/* Explorador: barra fuera del evento (solo contorno), área del evento y curva. */
+.grafico-vivo .grafico-vivo__hueco {
+  fill: var(--color-paper);
+  stroke: var(--materia-texto, var(--color-text-dark));
+  stroke-width: 1.5;
+}
+
+.grafico-vivo .grafico-vivo__area {
+  fill: color-mix(in srgb, var(--materia-sobre-ink, var(--color-muted-paper)) 45%, transparent);
+  stroke: none;
+}
+
+.grafico-vivo .grafico-vivo__curva {
+  fill: none;
+  stroke: var(--materia-texto, var(--color-text-dark));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
