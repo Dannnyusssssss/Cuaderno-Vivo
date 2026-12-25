@@ -4,12 +4,13 @@
 // con etiquetas de la lista blanca; las funciones de R tras la idea; los
 // propuestos con sus tres pistas en orden; y la hoja de fórmulas solo en Repaso,
 // tras las tarjetas. También la hoja del parcial, con las fórmulas y las funciones
-// de R de sus unidades.
+// de R de sus unidades, y los bloques que se maquetan después del primer pintado.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { etiquetas, leerTexto, listarArchivos } from '../../scripts/lib/dist.ts';
+import { BLOQUES_DIFERIDOS } from '../../src/lib/bloques-diferidos.ts';
 import { ETIQUETAS_CAJA, ETIQUETAS_HOJA } from '../../src/lib/estadistica/mathml.ts';
 
 const DIST = join(process.cwd(), 'dist');
@@ -77,6 +78,85 @@ describe('páginas de unidad de Estadística', () => {
     // Las partes de C++ no aparecen en una unidad de Estadística.
     expect(todas.some((e) => e.atributos.get('id') === 'hoja-nucleo')).toBe(false);
     expect(todas.some((e) => e.atributos.has('data-huecos-vivo'))).toBe(false);
+  });
+});
+
+// Maquetarlos antes del primer pintado retrasaba el título. Sus reglas solo pueden
+// alcanzar a Estadística: la hoja diferido.css también la cargan las otras unidades.
+describe('bloques de Estadística que se maquetan después del primer pintado', () => {
+  const PROPIOS = [
+    'codigo-r',
+    'grafico',
+    'calculadora',
+    'explorador',
+    'funciones-r',
+    'formulas',
+  ] as const;
+  const clasesDe = (p: string): Set<string> =>
+    new Set(
+      etiquetas(leerTexto(DIST, p)).flatMap((e) => e.atributos.get('class')?.split(' ') ?? []),
+    );
+  const usadas = new Set(paginas.flatMap((p) => [...clasesDe(p)]));
+
+  it.each(PROPIOS)('«%s» está en la lista y en alguna unidad', (clase) => {
+    expect(BLOQUES_DIFERIDOS).toContain(clase);
+    expect(usadas.has(clase)).toBe(true);
+  });
+
+  it('las fórmulas sueltas no se aplazan: van entre el texto y al dibujarse lo movían', () => {
+    expect(usadas.has('mat')).toBe(true);
+    expect(BLOQUES_DIFERIDOS).not.toContain('mat');
+  });
+
+  it('el código de una solución plegada no se aplaza: al abrirla no da un salto', () => {
+    const reglas = listarArchivos(join(DIST, '_astro'))
+      .filter((a) => a.endsWith('.css'))
+      .flatMap((a) => [
+        ...leerTexto(join(DIST, '_astro'), a).matchAll(
+          /([^{}]*\.codigo-r[^{}]*)\{content-visibility:/g,
+        ),
+      ])
+      .map((m) => m[1] ?? '');
+    expect(reglas.length).toBeGreaterThan(0);
+    for (const r of reglas) expect(r).toContain(':not(.propuesto__solucion .codigo-r)');
+    // La excepción solo sirve si el HTML usa esa clase: cada solución con código R la lleva.
+    for (const p of paginas) {
+      const soluciones = leerTexto(DIST, p)
+        .split(/<details(?=[\s>])/)
+        .slice(1)
+        .map((x) => x.slice(0, x.indexOf('</details>')))
+        .filter((x) => /class="codigo-r[ "]/.test(x));
+      expect(soluciones.length, p).toBeGreaterThan(0);
+      for (const s of soluciones)
+        expect(s.slice(0, s.indexOf('>')), p).toContain('propuesto__solucion');
+    }
+  });
+
+  it('una página sin la isla que los dibuja no carga la regla que los aplaza', () => {
+    const aplaza = (a: string): boolean =>
+      leerTexto(DIST, a).includes(':not([data-dibujado]){content-visibility:');
+    const cargan = listarArchivos(DIST)
+      .map((p) => p.split(/[\\/]/).join('/'))
+      .filter((p) => p.endsWith('.html'))
+      .filter((p) => {
+        const html = leerTexto(DIST, p);
+        const hojas = [...html.matchAll(/_astro\/[\w.@-]+\.css/g)].map((m) => m[0]);
+        return html.includes(':not([data-dibujado])') || hojas.some(aplaza);
+      });
+    expect(cargan).toEqual(expect.arrayContaining(paginas));
+    for (const p of cargan) expect(leerTexto(DIST, p), p).toContain('data-modos-control');
+  });
+
+  it('ninguna página de otra materia usa sus clases', () => {
+    const otras = listarArchivos(DIST)
+      .map((p) => p.split(/[\\/]/).join('/'))
+      .filter((p) => p.endsWith('.html') && !p.startsWith('materias/estadistica/'));
+    expect(otras.some((p) => p.startsWith('materias/estructura-de-datos/'))).toBe(true);
+    for (const p of otras) {
+      const clases = clasesDe(p);
+      const ajenas = PROPIOS.filter((c) => clases.has(c));
+      expect(ajenas, p).toEqual([]);
+    }
   });
 });
 

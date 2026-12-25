@@ -604,7 +604,9 @@ flowchart LR
   código, por tramos de líneas (`data-tramo-alto`, `src/lib/reserva-alto.ts`). Dura poco, porque un
   bloque saltado no está en el árbol de accesibilidad: en cuanto la página se ve, la isla de modos
   los dibuja de uno en uno en los ratos libres (`src/lib/bloques-diferidos.ts`). Si se entra por un
-  ancla, los dibuja todos antes de saltar. Sin JavaScript y al imprimir, la regla no se aplica.
+  ancla, los dibuja todos antes de saltar. Sin JavaScript y al imprimir, la regla no se aplica. En
+  Estadística quedan fuera el código R de una solución plegada (se vería un salto al abrirla) y las
+  fórmulas sueltas (movían el texto al dibujarse).
   Lo mismo pasa unos instantes al pulsar Completo desde otro modo: reaparece casi toda la
   unidad, así que la isla marca el contenido de las secciones (no sus títulos) con
   `data-reanuda`, suelta en el mismo clic lo que está cerca de la pantalla y el resto en los ratos

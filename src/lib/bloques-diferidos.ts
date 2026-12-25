@@ -20,6 +20,14 @@ export const BLOQUES_DIFERIDOS = [
   'parsons',
   'propuesto',
   'quiz',
+  // Los de Estadística: ninguna otra materia usa estas clases. Las fórmulas sueltas
+  // (.mat) no están: son bajas y van entre el texto, y al dibujarse lo movían.
+  'codigo-r',
+  'grafico',
+  'calculadora',
+  'explorador',
+  'funciones-r',
+  'formulas',
 ] as const;
 
 export const SELECTOR_DIFERIDOS = BLOQUES_DIFERIDOS.map((b) => `.${b}`).join(',');

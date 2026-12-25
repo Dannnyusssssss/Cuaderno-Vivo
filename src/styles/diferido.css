@@ -11,24 +11,33 @@
  *
  * Mientras no se dibuja, cada bloque ocupa --reserva: su alto típico, medido en
  * Chrome a 375, 768 y 1280 px.
+ *
+ * El código R de una solución plegada queda fuera: cerrada no se maqueta, y al
+ * abrirla antes de tiempo se vería un instante su alto reservado.
  */
 @media screen and (scripting: enabled) {
-  :is(
-    .sim,
-    .orden,
-    .arbol,
-    .hanoi,
-    .pexp,
-    .victoria,
-    .estudio,
-    .bloque-codigo,
-    .huecos,
-    .traza,
-    .bug,
-    .parsons,
-    .propuesto,
-    .quiz
-  ):not([data-dibujado]) {
+  :where(:not(.propuesto__solucion .codigo-r)):is(
+      .sim,
+      .orden,
+      .arbol,
+      .hanoi,
+      .pexp,
+      .victoria,
+      .estudio,
+      .bloque-codigo,
+      .huecos,
+      .traza,
+      .bug,
+      .parsons,
+      .propuesto,
+      .quiz,
+      .codigo-r,
+      .grafico,
+      .calculadora,
+      .explorador,
+      .funciones-r,
+      .formulas
+    ):not([data-dibujado]) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--reserva);
   }
@@ -84,6 +93,31 @@
     --reserva: 228rem;
   }
 
+  /* Los de Estadística. El código R, con su salida, mide de 33 a 67rem. */
+  .codigo-r {
+    --reserva: 46rem;
+  }
+
+  .grafico {
+    --reserva: 17rem;
+  }
+
+  .calculadora {
+    --reserva: 166rem;
+  }
+
+  .explorador {
+    --reserva: 91rem;
+  }
+
+  .funciones-r {
+    --reserva: 80rem;
+  }
+
+  .formulas {
+    --reserva: 91rem;
+  }
+
   /* Los que dependen de las líneas de su archivo (--lineas, más abajo). */
   .bloque-codigo {
     --reserva: calc(23rem + var(--lineas, 12) * 1.42rem);
@@ -136,6 +170,30 @@
 
     .quiz {
       --reserva: 202rem;
+    }
+
+    .codigo-r {
+      --reserva: 46rem;
+    }
+
+    .grafico {
+      --reserva: 27rem;
+    }
+
+    .calculadora {
+      --reserva: 138rem;
+    }
+
+    .explorador {
+      --reserva: 83rem;
+    }
+
+    .funciones-r {
+      --reserva: 38rem;
+    }
+
+    .formulas {
+      --reserva: 61rem;
     }
 
     .bloque-codigo {
