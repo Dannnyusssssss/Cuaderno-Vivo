@@ -169,7 +169,8 @@ flowchart LR
 - **Números de la teoría.** Un test compara cada decimal escrito en una unidad con las salidas de R de
   sus ejercicios, y los datos de los gráficos de la 1.1 con sus CSV.
 - **Cálculo.** `src/engines/estadistica/` calcula en TypeScript las medidas descriptivas y las
-  distribuciones de la unidad 1. `check:r` lo contrasta con R en miles de casos.
+  distribuciones de la unidad 1, más la t de Student, la χ² y la F de la unidad 2. `check:r` lo
+  contrasta con R en miles de casos, con error relativo también en las colas lejanas de estas tres.
 - **Bloques vivos.** `CalculadoraDescriptiva.astro` resume los datos del lector y
   `ExploradorDistribuciones.astro` dibuja las barras o el área bajo la curva de siete distribuciones.
   La lógica es pura (`calculadora.ts` y `explorador.ts` en `src/lib/estadistica/`) y la usan el build

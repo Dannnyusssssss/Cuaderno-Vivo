@@ -1,5 +1,5 @@
 // Distribuciones continuas con los mismos argumentos que R: uniforme,
-// exponencial y normal (t, χ² y F llegan en E2). La normal acumulada sale de
+// exponencial y normal (t, χ² y F, en muestrales.ts). La normal acumulada sale de
 // erfc: serie de términos positivos para |z| < 2 y fracción continua (Lentz)
 // para |z| ≥ 2, sin tablas de coeficientes; el cuantil, por bisección y dos
 // pasos de Newton. La prueba diferencial de check:r las compara con R.

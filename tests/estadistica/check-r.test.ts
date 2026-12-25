@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   casosDistribuciones,
+  casosMuestrales,
   coinciden,
   generador,
   localizarRscript,
@@ -16,6 +17,7 @@ import {
   normalizarSalida,
   primeraDiferencia,
   pruebaCalculadora,
+  pruebaDiferencial,
   verificarDatosR,
   verificarEjercicioR,
 } from '../../scripts/lib/r.ts';
@@ -201,6 +203,36 @@ describe('Rscript', () => {
     const { comparados, discrepancias } = pruebaCalculadora(rscript as string, muestras);
     expect(discrepancias).toEqual([]);
     expect(comparados).toBe(10 * 14 + 2);
+  });
+
+  it.skipIf(!hayR)('con R: t, χ² y F dan lo mismo, y un error de 1e-7 en cualquiera se ve', () => {
+    const casos = casosMuestrales(180);
+    expect(casos).toEqual(casosMuestrales(180));
+    expect(new Set(casos.map((c) => c.funcion)).size).toBe(9);
+    const muestras = muestrasDescriptivas(1);
+    expect(pruebaDiferencial(rscript as string, casos, muestras).discrepancias).toEqual([]);
+    // Donde el valor es 0 o infinito, multiplicarlo no lo cambia; en qf cerca de 0 la
+    // referencia de R está redondeada, y de eso se ocupa el caso de vuelta con pf.
+    const alterables = casos.filter(
+      (c) => c.funcion !== 'qf' && Number.isFinite(c.motor) && Math.abs(c.motor) > 1e-290,
+    );
+    const alterados = alterables.map((c) => ({ ...c, motor: c.motor * (1 + 1e-7) }));
+    const { discrepancias } = pruebaDiferencial(rscript as string, alterados, muestras);
+    expect(alterados.length).toBeGreaterThan(2500);
+    expect(discrepancias).toHaveLength(alterados.length);
+
+    // Un qf con error de 1e-6 lo delata el pf de vuelta, que va justo detrás de cada qf.
+    const vueltas = casos.flatMap((c, i) => {
+      const vuelta = casos[i + 1];
+      if (c.funcion !== 'qf' || vuelta === undefined) return [];
+      expect(vuelta.funcion).toBe('pf');
+      expect(vuelta.args[0]).toBe(c.motor);
+      return [{ ...vuelta, args: [c.motor * (1 + 1e-6), ...vuelta.args.slice(1)] }];
+    });
+    expect(vueltas.length).toBeGreaterThan(700);
+    expect(pruebaDiferencial(rscript as string, vueltas, muestras).discrepancias).toHaveLength(
+      vueltas.length,
+    );
   });
 
   it.skipIf(!hayR)('con R: los CSV de los ejercicios son los que genera _datos/generar.R', () => {

@@ -250,6 +250,8 @@ export interface Caso {
   readonly motor: number;
   /** Comparación exacta (cuantiles discretos). */
   readonly exacto: boolean;
+  /** Holgura absoluta que se suma al error relativo (por defecto, HOLGURA). */
+  readonly holgura?: number;
 }
 
 /** Cada función del motor con sus argumentos en el orden de R (cola: 1 = inferior). */
@@ -273,6 +275,15 @@ const EVALUADORES: Readonly<Record<string, (a: readonly number[]) => number>> = 
   dnorm: (a) => motor.dnorm(n(a, 0), n(a, 1), n(a, 2)),
   pnorm: (a) => motor.pnorm(n(a, 0), n(a, 1), n(a, 2), a[3] === 1),
   qnorm: (a) => motor.qnorm(n(a, 0), n(a, 1), n(a, 2)),
+  dt: (a) => motor.dt(n(a, 0), n(a, 1)),
+  pt: (a) => motor.pt(n(a, 0), n(a, 1), a[2] === 1),
+  qt: (a) => motor.qt(n(a, 0), n(a, 1)),
+  dchisq: (a) => motor.dchisq(n(a, 0), n(a, 1)),
+  pchisq: (a) => motor.pchisq(n(a, 0), n(a, 1), a[2] === 1),
+  qchisq: (a) => motor.qchisq(n(a, 0), n(a, 1)),
+  df: (a) => motor.df(n(a, 0), n(a, 1), n(a, 2)),
+  pf: (a) => motor.pf(n(a, 0), n(a, 1), n(a, 2), a[3] === 1),
+  qf: (a) => motor.qf(n(a, 0), n(a, 1), n(a, 2)),
 };
 
 function n(a: readonly number[], i: number): number {
@@ -359,6 +370,97 @@ export function casosDistribuciones(cantidad: number, semilla = 20261208): Caso[
   return casos;
 }
 
+/** Cerca de 0, lo que se perdona en valor absoluto a las medidas y a las primeras distribuciones. */
+const HOLGURA = 1e-13;
+/** En t, χ² y F, solo lo que ya no cabe en un número: si no, una cola de 1e-30 pasaría siempre. */
+const HOLGURA_MINIMA = 1e-300;
+
+/** Grados de libertad de borde: los topes, el salto en 2 y dos de Welch (con decimales). */
+const GL_DE_BORDE = [1, 1.5, 2, 2.7, 9, 30.43, 250, 10_000];
+const P_DE_BORDE = [1e-30, 1e-12, 1e-6, 0.005, 0.025, 0.05, 0.5, 0.95, 0.975, 0.995, 1 - 1e-9];
+
+/**
+ * Casos de t, χ² y F: los cruces de bordes (grados de libertad por probabilidades y
+ * valores que caen muy lejos en las colas) y `cantidad` más, pseudoaleatorios.
+ *
+ * El `qf` de R calcula (1/x − 1)·gl2/gl1 y pierde cifras si el cuantil es casi 0: ahí
+ * se perdona ese redondeo. Como el motor no lo tiene, cada cuantil de F se comprueba
+ * además de vuelta: el `pf` de R en ese punto tiene que dar la probabilidad pedida.
+ */
+export function casosMuestrales(cantidad: number, semilla = 20261224): Caso[] {
+  const azar = generador(semilla);
+  const entre = (a: number, b: number) => a + azar() * (b - a);
+  const cifras = (x: number) => Number(x.toPrecision(6));
+  const gl = () => {
+    const x = 10 ** entre(0, 4);
+    return azar() < 0.5 ? Math.floor(x) : cifras(x);
+  };
+  const cola = () => (azar() < 0.5 ? 1 : 0);
+  const p = () =>
+    azar() < 0.3 ? cifras(10 ** -entre(2, 30)) : Number(entre(0.0001, 0.9999).toFixed(6));
+  const enT = () => cifras((azar() < 0.5 ? -1 : 1) * 10 ** entre(-4, 2));
+  /** Alrededor del centro de χ²: de casi 0 a varias veces los grados de libertad. */
+  const enChi = (g: number) => cifras(g * 10 ** entre(-3, 0.9));
+  const enF = () => cifras(10 ** entre(-5, 3));
+
+  const lista: [string, number[]][] = [];
+  for (const g of GL_DE_BORDE) {
+    for (const q of P_DE_BORDE) lista.push(['qt', [q, g]], ['qchisq', [q, g]]);
+    for (const x of [-1e4, -40, -2, -1e-6, 0, 0.7, 6, 1e4]) {
+      lista.push(['dt', [x, g]], ['pt', [x, g, 1]], ['pt', [x, g, 0]]);
+    }
+    for (const veces of [-1, 0, 1e-9, 0.01, 0.5, 1, 1 + 1e-9, 1.5, 4]) {
+      const x = veces * g;
+      lista.push(['dchisq', [x, g]], ['pchisq', [x, g, 1]], ['pchisq', [x, g, 0]]);
+    }
+    for (const g2 of GL_DE_BORDE) {
+      for (const q of P_DE_BORDE) lista.push(['qf', [q, g, g2]]);
+      for (const x of [-1, 0, 1e-9, 0.02, 1, 1.3, 25, 1e5]) {
+        lista.push(['df', [x, g, g2]], ['pf', [x, g, g2, 1]], ['pf', [x, g, g2, 0]]);
+      }
+    }
+  }
+  const sortear: readonly (() => [string, number[]])[] = [
+    () => ['dt', [enT(), gl()]],
+    () => ['pt', [enT(), gl(), cola()]],
+    () => ['qt', [p(), gl()]],
+    () => {
+      const g = gl();
+      return ['dchisq', [enChi(g), g]];
+    },
+    () => {
+      const g = gl();
+      return ['pchisq', [enChi(g), g, cola()]];
+    },
+    () => ['qchisq', [p(), gl()]],
+    () => ['df', [enF(), gl(), gl()]],
+    () => ['pf', [enF(), gl(), gl(), cola()]],
+    () => ['qf', [p(), gl(), gl()]],
+  ];
+  for (let i = 0; i < cantidad; i += 1) {
+    const uno = sortear[i % sortear.length];
+    if (uno !== undefined) lista.push(uno());
+  }
+  return lista.flatMap(([funcion, args]): Caso[] => {
+    const evaluar = EVALUADORES[funcion];
+    if (evaluar === undefined) throw new Error(`Sin evaluador para ${funcion}.`);
+    const valor = evaluar(args);
+    const caso = { funcion, args, motor: valor, exacto: false, holgura: HOLGURA_MINIMA };
+    if (funcion !== 'qf') return [caso];
+    const [q, g1, g2] = [n(args, 0), n(args, 1), n(args, 2)];
+    const inferior = q <= 0.5;
+    return [
+      { ...caso, holgura: 8 * Number.EPSILON * (g2 / g1) },
+      {
+        ...caso,
+        funcion: 'pf',
+        args: [valor, g1, g2, inferior ? 1 : 0],
+        motor: inferior ? q : 1 - q,
+      },
+    ];
+  });
+}
+
 export interface MuestraDiferencial {
   readonly datos: readonly number[];
   readonly otros: readonly number[];
@@ -417,12 +519,21 @@ export function muestrasDescriptivas(cantidad: number, semilla = 7): MuestraDife
   return muestras;
 }
 
-/** ¿Coinciden el motor y R? Tolerancia relativa 1e-9 (y absoluta 1e-13 cerca de 0). */
-export function coinciden(motorValor: number, rValor: number, exacto: boolean): boolean {
+/** ¿Coinciden el motor y R? Tolerancia relativa 1e-9, más la holgura absoluta cerca de 0. */
+export function coinciden(
+  motorValor: number,
+  rValor: number,
+  exacto: boolean,
+  holgura = HOLGURA,
+): boolean {
   if (Number.isNaN(motorValor) && Number.isNaN(rValor)) return true;
   if (exacto || !Number.isFinite(rValor)) return motorValor === rValor;
-  return Math.abs(motorValor - rValor) <= 1e-13 + 1e-9 * Math.abs(rValor);
+  return Math.abs(motorValor - rValor) <= holgura + 1e-9 * Math.abs(rValor);
 }
+
+/** Un número escrito por R: su infinito es «Inf», que Number() no entiende. */
+const numeroDeR = (texto: string | undefined): number =>
+  Number((texto ?? '').trim().replace(/^(-?)Inf$/, '$1Infinity'));
 
 const SCRIPT_DIFERENCIAL = join(import.meta.dirname, 'diferencial.R');
 
@@ -458,9 +569,9 @@ export function pruebaDiferencial(
     const discrepancias: string[] = [];
     let comparados = 0;
     casos.forEach((c, i) => {
-      const r = Number(lineas[i]);
+      const r = numeroDeR(lineas[i]);
       comparados += 1;
-      if (!coinciden(c.motor, r, c.exacto)) {
+      if (!coinciden(c.motor, r, c.exacto, c.holgura)) {
         discrepancias.push(
           `${c.funcion}(${c.args.join(', ')}): motor ${String(c.motor)}, R ${String(r)}`,
         );

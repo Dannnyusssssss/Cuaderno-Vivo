@@ -10,6 +10,8 @@ export const X_MAXIMO = 100_000;
 export const REAL_MAXIMO = 1e9;
 /** Tope de la tasa de Poisson y la exponencial. */
 export const TASA_MAXIMA = 10_000;
+/** Tope de los grados de libertad de t, χ² y F. */
+export const GL_MAXIMO = 10_000;
 /** Tope de datos de una muestra. */
 export const DATOS_MAXIMOS = 5_000;
 

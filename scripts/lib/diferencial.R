@@ -31,6 +31,15 @@ for (linea in casos) {
     dnorm = dnorm(a[1], a[2], a[3]),
     pnorm = pnorm(a[1], a[2], a[3], lower.tail = cola(4)),
     qnorm = qnorm(a[1], a[2], a[3]),
+    dt = dt(a[1], a[2]),
+    pt = pt(a[1], a[2], lower.tail = cola(3)),
+    qt = qt(a[1], a[2]),
+    dchisq = dchisq(a[1], a[2]),
+    pchisq = pchisq(a[1], a[2], lower.tail = cola(3)),
+    qchisq = qchisq(a[1], a[2]),
+    df = df(a[1], a[2], a[3]),
+    pf = pf(a[1], a[2], a[3], lower.tail = cola(4)),
+    qf = qf(a[1], a[2], a[3]),
     stop(paste("función desconocida:", f))
   )
   cat(num(v), "\n", sep = "")

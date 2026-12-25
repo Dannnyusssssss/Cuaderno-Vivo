@@ -19,7 +19,15 @@ import {
   ppois,
   punif,
 } from '../../engines/estadistica/index.ts';
-import { literal } from './entrada-datos.ts';
+import {
+  comprobarParametros,
+  lista,
+  puntosDeCurva,
+  v,
+  type DistribucionBase,
+} from './catalogo-comun.ts';
+
+export { ErrorDeCampo } from './catalogo-comun.ts';
 
 export const DISTRIBUCIONES = [
   'binomial',
@@ -32,46 +40,15 @@ export const DISTRIBUCIONES = [
 ] as const;
 export type NombreDistribucion = (typeof DISTRIBUCIONES)[number];
 
-export interface Parametro {
-  /** Clave del campo (minúsculas): «n», «p», «tasa». */
-  readonly clave: string;
-  /** Lo que lee el lector: «n (ensayos)». */
-  readonly rotulo: string;
-  readonly min: number;
-  readonly max: number;
-  readonly entero: boolean;
-  readonly inicial: number;
-}
-
-export interface Distribucion {
-  readonly nombre: string;
-  readonly tipo: 'discreta' | 'continua';
-  readonly parametros: readonly Parametro[];
-  /** Comprobación entre parámetros: el error y el campo que hay que corregir, o null si valen. */
-  readonly revisar?: (p: readonly number[]) => { texto: string; campo: string } | null;
-  readonly f: (x: number, p: readonly number[]) => number;
-  /** P(X ≤ q), o P(X > q) con `inferior` en false. */
-  readonly F: (q: number, p: readonly number[], inferior: boolean) => number;
+export interface Distribucion extends DistribucionBase {
   readonly media: (p: readonly number[]) => number;
   readonly varianza: (p: readonly number[]) => number;
-  /** Menor y mayor valor posible de X (±Infinity si no hay tope). */
-  readonly soporte: (p: readonly number[]) => readonly [number, number];
-  /** Primer y último valor que muestra el gráfico. */
-  readonly rango: (p: readonly number[]) => readonly [number, number];
-  /** Sufijo de las funciones de R: «binom» → dbinom, pbinom. */
-  readonly sufijoR: string;
-  /** Los argumentos de R tras el primero: «10, 0.3». */
-  readonly argumentosR: (p: readonly number[]) => string;
   /** Extremos del ejemplo al elegirla. */
   readonly a: number;
   readonly b: number;
   /** Qué cuenta o mide X. */
   readonly nota: string;
 }
-
-/** Valor i de los parámetros (ya comprobados: siempre está). */
-const v = (p: readonly number[], i: number): number => p[i] ?? Number.NaN;
-const lista = (...valores: number[]): string => valores.map(literal).join(', ');
 
 export const CATALOGO: Readonly<Record<NombreDistribucion, Distribucion>> = {
   binomial: {
@@ -300,53 +277,14 @@ export const CATALOGO: Readonly<Record<NombreDistribucion, Distribucion>> = {
 export const esDistribucion = (valor: unknown): valor is NombreDistribucion =>
   typeof valor === 'string' && (DISTRIBUCIONES as readonly string[]).includes(valor);
 
-/** Un valor que no vale, con la clave del campo que hay que corregir. */
-export class ErrorDeCampo extends RangeError {
-  readonly campo: string;
-  constructor(mensaje: string, campo: string) {
-    super(mensaje);
-    this.name = 'ErrorDeCampo';
-    this.campo = campo;
-  }
-}
-
 /** Comprueba los parámetros contra la lista blanca y los topes. Lanza un RangeError claro. */
-export function parametrosValidos(
+export const parametrosValidos = (
   nombre: NombreDistribucion,
   valores: readonly unknown[],
-): number[] {
-  const d = CATALOGO[nombre];
-  if (valores.length !== d.parametros.length) {
-    throw new RangeError(
-      `${d.nombre} lleva ${String(d.parametros.length)} parámetro${d.parametros.length === 1 ? '' : 's'}.`,
-    );
-  }
-  const p = d.parametros.map((parametro, i) => {
-    const valor = valores[i];
-    const simbolo = parametro.rotulo.split(' ')[0] ?? '';
-    if (typeof valor !== 'number' || !Number.isFinite(valor)) {
-      throw new ErrorDeCampo(`${simbolo} debe ser un número.`, parametro.clave);
-    }
-    if (parametro.entero && !Number.isInteger(valor)) {
-      throw new ErrorDeCampo(`${simbolo} debe ser un número entero.`, parametro.clave);
-    }
-    if (valor < parametro.min || valor > parametro.max) {
-      const texto = (x: number) => literal(x).replace('-', '−').replace('.', ',');
-      throw new ErrorDeCampo(
-        `${simbolo} debe estar entre ${texto(parametro.min)} y ${texto(parametro.max)}.`,
-        parametro.clave,
-      );
-    }
-    return valor;
-  });
-  const problema = d.revisar?.(p) ?? null;
-  if (problema !== null) throw new ErrorDeCampo(problema.texto, problema.campo);
-  return p;
-}
+): number[] => comprobarParametros(CATALOGO[nombre], valores);
 
 /** Barras que caben en el dibujo de una discreta: los topes de los parámetros no dan más. */
 export const BARRAS_MAXIMAS = 130;
-const PUNTOS_CURVA = 160;
 
 /**
  * Los puntos (x, f(x)) del gráfico: todos los enteros del rango en una discreta
@@ -372,9 +310,5 @@ export function puntosDeGrafico(
     const x = [desde, a - paso, a, b, b + paso, hasta];
     return { x, y: x.map((valor) => d.f(valor, p)) };
   }
-  const x = Array.from(
-    { length: PUNTOS_CURVA + 1 },
-    (_, i) => desde + ((hasta - desde) * i) / PUNTOS_CURVA,
-  );
-  return { x, y: x.map((valor) => d.f(valor, p)) };
+  return puntosDeCurva(d, p);
 }

@@ -4,7 +4,8 @@
 // cuya probabilidad se calcula: en masa, los bastones con a ≤ x ≤ b; en
 // densidad, el área bajo la curva entre a y b. Los puntos se dan con «tipo», «x» e
 // «y», o salen de una distribución notable con sus parámetros («distribucion» y
-// «parametros»): los calcula el motor, que check:r compara con R.
+// «parametros»), también «t», «chi-cuadrado» y «f» con sus grados de libertad: los
+// calcula el motor, que check:r compara con R.
 import {
   ErrorGrafico,
   LIENZO,
@@ -21,6 +22,7 @@ import {
   parametrosValidos,
   puntosDeGrafico,
 } from '../../../lib/estadistica/distribuciones.ts';
+import { esMuestral, puntosDeMuestral } from '../../../lib/estadistica/muestrales.ts';
 import { propsComunes } from '../../../lib/estadistica/props-grafico.ts';
 import MarcoGrafico from './MarcoGrafico.astro';
 
@@ -48,12 +50,14 @@ function origen(): { tipo: unknown; x: unknown; y: unknown } {
   const { tipo, x, y, parametros } = Astro.props;
   const distribucion: unknown = Astro.props.distribucion;
   if (distribucion === undefined) return { tipo, x, y };
-  if (!esDistribucion(distribucion) || !Array.isArray(parametros)) {
+  const muestral = esMuestral(distribucion);
+  if ((!muestral && !esDistribucion(distribucion)) || !Array.isArray(parametros)) {
     throw new ErrorGrafico('Funcion', '«distribucion» desconocida o sin sus «parametros».');
   }
   if (tipo !== undefined || x !== undefined || y !== undefined) {
     throw new ErrorGrafico('Funcion', 'con «distribucion» sobran «tipo», «x» e «y».');
   }
+  if (muestral) return { tipo: 'densidad', ...puntosDeMuestral(distribucion, parametros) };
   return {
     tipo: CATALOGO[distribucion].tipo === 'discreta' ? 'masa' : 'densidad',
     ...puntosDeGrafico(distribucion, parametrosValidos(distribucion, parametros)),

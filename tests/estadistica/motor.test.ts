@@ -163,6 +163,109 @@ describe('continuas', () => {
   });
 });
 
+describe('t, χ² y F (contra R 4.6.2)', () => {
+  it('densidades, también en el borde x = 0', () => {
+    cerca(m.dt(1.3, 7), 0.16209295508952071);
+    cerca(m.dt(0, 1), 1 / Math.PI);
+    cerca(m.dt(-25, 3.6), 2.5962317808824981e-6);
+    cerca(m.dt(2, 10_000), 0.054000412160239042);
+    cerca(m.dchisq(3.2, 5), 0.15368893726785562);
+    cerca(m.dchisq(900, 1000), 0.00067929589628741539);
+    expect([1, 2, 3].map((gl) => m.dchisq(0, gl))).toEqual([Infinity, 0.5, 0]);
+    cerca(m.df(1.7, 6, 11), 0.23793802819770538);
+    cerca(m.df(50, 4, 9), 3.2344885867012052e-7);
+    expect([1, 2, 3].map((gl) => m.df(0, gl, 8))).toEqual([Infinity, 1, 0]);
+    expect([m.dchisq(-1, 3), m.df(-1, 3, 3)]).toEqual([0, 0]);
+    // El menor número mayor que 0: v/2 sería 0 y 1/w no cabría en un número.
+    cerca(m.dchisq(5e-324, 2), 0.5);
+    cerca(m.df(5e-324, 1, 1), 1 / (Math.PI * Math.sqrt(5e-324)));
+  });
+
+  it('acumuladas, con error relativo también en las colas lejanas', () => {
+    const relativo = (obtenido: number, esperado: number) => {
+      expect(Math.abs(obtenido / esperado - 1)).toBeLessThan(1e-9);
+    };
+    relativo(m.pt(2.262157, 9), 0.9749999933477842);
+    relativo(m.pt(-40, 5), 9.2059810858864758e-8);
+    relativo(m.pt(12, 33.7, false), 5.1293515188209312e-14);
+    relativo(m.pt(1e6, 1, false), 3.1830988618368455e-7);
+    expect(m.pt(0, 4)).toBe(0.5);
+    relativo(m.pchisq(3.841459, 1), 0.95000000534680429);
+    relativo(m.pchisq(200, 10, false), 1.6139305336977309e-37);
+    relativo(m.pchisq(1e-8, 4), 1.2499999958333336e-17);
+    relativo(m.pchisq(10_300, 10_000, false), 0.017638117447345399);
+    relativo(m.pf(3.5, 4, 10), 0.95081185967506854);
+    relativo(m.pf(400, 3, 12, false), 2.7509098106618313e-12);
+    relativo(m.pf(1e-6, 1, 30), 0.00079126423351490952);
+    relativo(m.pf(1.05, 10_000, 10_000, false), 0.0073573382358560948);
+    expect([m.pchisq(0, 3), m.pchisq(-2, 3, false), m.pf(-2, 3, 3)]).toEqual([0, 1, 0]);
+  });
+
+  it('cuantiles', () => {
+    cerca(m.qt(0.975, 9), 2.2621571627982049);
+    cerca(m.qt(0.995, 12.4), 3.0366932634708359);
+    cerca(m.qt(0.05, 1), -6.3137515146750438);
+    cerca(m.qt(1e-10, 3), -2225.7692846830946);
+    cerca(m.qchisq(0.025, 19), 8.9065164819879712);
+    cerca(m.qchisq(0.975, 19), 32.852326861729708);
+    cerca(m.qchisq(0.99, 1), 6.6348966010212127);
+    cerca(m.qf(0.05, 7, 11), 0.27754361814355732);
+    cerca(m.qf(0.95, 7, 11), 3.0123303430431001);
+    cerca(m.qf(0.975, 1, 4), 12.2178626330711);
+    expect([m.qt(0, 5), m.qt(0.5, 5), m.qt(1, 5)]).toEqual([-Infinity, 0, Infinity]);
+    expect([m.qchisq(0, 5), m.qchisq(1, 5)]).toEqual([0, Infinity]);
+    expect([m.qf(0, 5, 5), m.qf(1, 5, 5)]).toEqual([0, Infinity]);
+    // Exacto: tan²(πp/2). R pierde aquí las últimas cifras (da 2,46736e-12).
+    cerca(m.qf(1e-6, 1, 1) / Math.tan((Math.PI * 1e-6) / 2) ** 2, 1);
+  });
+
+  it('en todos los topes: acumulada y cuantil son inversas y las colas se complementan', () => {
+    const grados = [1, 1.5, 2, 9, 30.43, 1000, m.GL_MAXIMO];
+    // Con 1 grado de libertad, el cuantil de 1e-9 ya ronda −3e8: cerca del tope de entrada.
+    const probabilidades = [1e-9, 0.005, 0.05, 0.3, 0.7, 0.95, 0.995];
+    for (const gl of grados) {
+      for (const p of probabilidades) {
+        cerca(m.pt(m.qt(p, gl), gl), p);
+        cerca(m.pchisq(m.qchisq(p, gl), gl), p);
+        for (const gl2 of grados) {
+          const x = m.qf(p, gl, gl2);
+          cerca(m.pf(x, gl, gl2), p);
+          cerca(m.pf(x, gl, gl2) + m.pf(x, gl, gl2, false), 1);
+        }
+      }
+    }
+  });
+
+  it('relaciones entre ellas y con la normal', () => {
+    for (const x of [0.2, 1.4, 5]) {
+      cerca(m.pf(x * x, 1, 12), 1 - 2 * m.pt(x, 12, false)); // T² es F(1, gl)
+      cerca(m.pchisq(x * x, 1), 1 - 2 * m.pnorm(x, 0, 1, false)); // Z² es χ²(1)
+      cerca(m.pchisq(x, 2), m.pexp(x, 0.5));
+      cerca(m.pf(x, 5, 8), m.pf(1 / x, 8, 5, false));
+      cerca(m.pt(-x, 6), m.pt(x, 6, false));
+    }
+    expect(Math.abs(m.qt(0.975, 10_000) - m.qnorm(0.975))).toBeLessThan(3e-4);
+  });
+
+  it('un cuantil que pasa del tope de las acumuladas se rechaza, no se calcula mal', () => {
+    cerca(m.qt(1e-12, 1), -318309886183.79);
+    expect(() => m.pt(m.qt(1e-12, 1), 1)).toThrow(RangeError);
+    // Con los niveles de significación y los grados de la interfaz queda muy lejos.
+    expect(Math.abs(m.qt(0.005, 1))).toBeLessThan(100);
+    expect(m.qf(0.995, 1, 1)).toBeLessThan(20_000);
+  });
+
+  it('valida sus argumentos', () => {
+    expect(() => m.pt(1, 0.5)).toThrow(/«df» debe ser un número entre 1 y 10000/);
+    expect(() => m.qchisq(0.5, 10_001)).toThrow(/«df»/);
+    expect(() => m.pf(1, 0, 5)).toThrow(/«df1»/);
+    expect(() => m.df(1, 5, Number.NaN)).toThrow(/«df2»/);
+    expect(() => m.qf(1.2, 5, 5)).toThrow(/«p»/);
+    expect(() => m.dt(Number.POSITIVE_INFINITY, 5)).toThrow(/«x»/);
+    expect(() => m.pchisq('3' as unknown as number, 5)).toThrow(/«q»/);
+  });
+});
+
 describe('borde de validación', () => {
   it('muestras: tipo, tamaño y valores', () => {
     expect(() => m.media([])).toThrow(/de 1 a 5000/);

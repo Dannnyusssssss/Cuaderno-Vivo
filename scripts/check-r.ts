@@ -12,6 +12,7 @@ import {
 } from '../src/lib/estadistica/ejercicios-r.ts';
 import {
   casosDistribuciones,
+  casosMuestrales,
   localizarRscript,
   consultasExplorador,
   muestrasCalculadora,
@@ -64,7 +65,7 @@ for (const unidad of conDatos) {
   }
 }
 
-const casos = casosDistribuciones(3800);
+const casos = [...casosDistribuciones(3800), ...casosMuestrales(3600)];
 const muestras = muestrasDescriptivas(400);
 const { comparados, discrepancias } = pruebaDiferencial(rscript, casos, muestras);
 if (discrepancias.length === 0) {

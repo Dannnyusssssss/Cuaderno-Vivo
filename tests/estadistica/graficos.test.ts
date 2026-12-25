@@ -306,6 +306,26 @@ describe('gráficos de probabilidad y de dos variables', () => {
     expect(normal).not.toMatch(/NaN|Infinity/);
   });
 
+  it('Funcion dibuja t, χ² y F, también con el pico infinito en 0', async () => {
+    for (const [distribucion, parametros] of [
+      ['t', [12.4]],
+      ['chi-cuadrado', [1]],
+      ['f', [1, 9]],
+    ] as const) {
+      const html = await pintar(Funcion, {
+        titulo: 'Curva',
+        distribucion,
+        parametros,
+        resaltar: [2, 4],
+      });
+      expect(etiquetas(html).filter((e) => e.nombre === 'path')).toHaveLength(2);
+      expect(html).not.toMatch(/NaN|Infinity/);
+    }
+    await expect(
+      pintar(Funcion, { titulo: 'X', distribucion: 't', parametros: [0] }),
+    ).rejects.toThrow(/entre 1 y 1000/);
+  });
+
   it('Funcion no mezcla la distribución con puntos propios ni admite una desconocida', async () => {
     const base = { titulo: 'X', parametros: [4, 0.5] };
     await expect(pintar(Funcion, { ...base, distribucion: 'beta' })).rejects.toThrow(/desconocida/);
